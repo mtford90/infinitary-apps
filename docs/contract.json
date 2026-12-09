@@ -83,7 +83,8 @@
           "package-manager",
           "own-window",
           "installation",
-          "unpublished"
+          "unpublished",
+          "policy"
         ],
         "unknown": "installation"
       }
@@ -15462,7 +15463,8 @@
                         "package-manager",
                         "own-window",
                         "installation",
-                        "unpublished"
+                        "unpublished",
+                        "policy"
                       ]
                     },
                     "problem": {
@@ -16134,7 +16136,8 @@
                           "package-manager",
                           "own-window",
                           "installation",
-                          "unpublished"
+                          "unpublished",
+                          "policy"
                         ]
                       },
                       "problem": {
@@ -17275,7 +17278,8 @@
                           "package-manager",
                           "own-window",
                           "installation",
-                          "unpublished"
+                          "unpublished",
+                          "policy"
                         ]
                       },
                       "problem": {
@@ -19269,6 +19273,20 @@
                               }
                             }
                           }
+                        },
+                        "updateChannel": {
+                          "type": "string",
+                          "maxLength": 2048
+                        },
+                        "runbooks": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "maxLength": 2048
+                          },
+                          "additionalProperties": {
+                            "type": "boolean"
+                          }
                         }
                       }
                     },
@@ -19407,6 +19425,20 @@
                                 "maxLength": 2048
                               }
                             }
+                          }
+                        },
+                        "updateChannel": {
+                          "type": "string",
+                          "maxLength": 2048
+                        },
+                        "runbooks": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "maxLength": 2048
+                          },
+                          "additionalProperties": {
+                            "type": "boolean"
                           }
                         }
                       }
@@ -19582,6 +19614,29 @@
                           "maxLength": 2048
                         }
                       }
+                    }
+                  },
+                  "updateChannel": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "runbooks": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 2048
+                    },
+                    "additionalProperties": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -20025,7 +20080,8 @@
                       "package-manager",
                       "own-window",
                       "installation",
-                      "unpublished"
+                      "unpublished",
+                      "policy"
                     ]
                   },
                   "problem": {
@@ -20629,7 +20685,8 @@
                       "package-manager",
                       "own-window",
                       "installation",
-                      "unpublished"
+                      "unpublished",
+                      "policy"
                     ]
                   },
                   "problem": {
@@ -21192,7 +21249,8 @@
                       "package-manager",
                       "own-window",
                       "installation",
-                      "unpublished"
+                      "unpublished",
+                      "policy"
                     ]
                   },
                   "problem": {
@@ -21780,7 +21838,8 @@
                   "package-manager",
                   "own-window",
                   "installation",
-                  "unpublished"
+                  "unpublished",
+                  "policy"
                 ]
               },
               "problem": {
@@ -22107,7 +22166,8 @@
                           "package-manager",
                           "own-window",
                           "installation",
-                          "unpublished"
+                          "unpublished",
+                          "policy"
                         ]
                       },
                       "problem": {
@@ -65333,6 +65393,39 @@
           },
           "askedFrom": {
             "type": "string"
+          },
+          "channelLock": {
+            "type": "object",
+            "properties": {
+              "sources": {
+                "maxItems": 128,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "location": {
+                      "type": "string",
+                      "maxLength": 4096
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "location"
+                  ]
+                }
+              },
+              "cask": {
+                "type": "string",
+                "maxLength": 256
+              }
+            },
+            "required": [
+              "sources"
+            ]
           }
         },
         "required": [
@@ -65499,6 +65592,39 @@
           },
           "askedFrom": {
             "type": "string"
+          },
+          "channelLock": {
+            "type": "object",
+            "properties": {
+              "sources": {
+                "maxItems": 128,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "location": {
+                      "type": "string",
+                      "maxLength": 4096
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "location"
+                  ]
+                }
+              },
+              "cask": {
+                "type": "string",
+                "maxLength": 256
+              }
+            },
+            "required": [
+              "sources"
+            ]
           }
         },
         "required": [
@@ -65675,6 +65801,39 @@
           },
           "askedFrom": {
             "type": "string"
+          },
+          "channelLock": {
+            "type": "object",
+            "properties": {
+              "sources": {
+                "maxItems": 128,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "location": {
+                      "type": "string",
+                      "maxLength": 4096
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "location"
+                  ]
+                }
+              },
+              "cask": {
+                "type": "string",
+                "maxLength": 256
+              }
+            },
+            "required": [
+              "sources"
+            ]
           }
         },
         "required": [
@@ -65919,6 +66078,39 @@
           },
           "askedFrom": {
             "type": "string"
+          },
+          "channelLock": {
+            "type": "object",
+            "properties": {
+              "sources": {
+                "maxItems": 128,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "location": {
+                      "type": "string",
+                      "maxLength": 4096
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "location"
+                  ]
+                }
+              },
+              "cask": {
+                "type": "string",
+                "maxLength": 256
+              }
+            },
+            "required": [
+              "sources"
+            ]
           }
         },
         "required": [
@@ -86403,6 +86595,20 @@
                           }
                         }
                       }
+                    },
+                    "updateChannel": {
+                      "type": "string",
+                      "maxLength": 2048
+                    },
+                    "runbooks": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 2048
+                      },
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
                     }
                   }
                 },
@@ -86542,6 +86748,20 @@
                             "maxLength": 2048
                           }
                         }
+                      }
+                    },
+                    "updateChannel": {
+                      "type": "string",
+                      "maxLength": 2048
+                    },
+                    "runbooks": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 2048
+                      },
+                      "additionalProperties": {
+                        "type": "boolean"
                       }
                     }
                   }
@@ -86725,6 +86945,29 @@
                   "soft_deny",
                   "hard_deny"
                 ]
+              },
+              "updateChannel": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "runbooks": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                "additionalProperties": {
+                  "type": "boolean"
+                }
               }
             },
             "required": [
@@ -86738,7 +86981,9 @@
               "disableRepositorySkills",
               "disableBuiltInBrowserEngine",
               "allowedApprovalModes",
-              "autoReview"
+              "autoReview",
+              "updateChannel",
+              "runbooks"
             ]
           }
         },
@@ -127212,6 +127457,39 @@
                       },
                       "askedFrom": {
                         "type": "string"
+                      },
+                      "channelLock": {
+                        "type": "object",
+                        "properties": {
+                          "sources": {
+                            "maxItems": 128,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "location": {
+                                  "type": "string",
+                                  "maxLength": 4096
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "location"
+                              ]
+                            }
+                          },
+                          "cask": {
+                            "type": "string",
+                            "maxLength": 256
+                          }
+                        },
+                        "required": [
+                          "sources"
+                        ]
                       }
                     },
                     "required": [
@@ -160309,7 +160587,8 @@
                         "package-manager",
                         "own-window",
                         "installation",
-                        "unpublished"
+                        "unpublished",
+                        "policy"
                       ]
                     },
                     "problem": {
@@ -161735,6 +162014,20 @@
                           }
                         }
                       }
+                    },
+                    "updateChannel": {
+                      "type": "string",
+                      "maxLength": 2048
+                    },
+                    "runbooks": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 2048
+                      },
+                      "additionalProperties": {
+                        "type": "boolean"
+                      }
                     }
                   }
                 },
@@ -161874,6 +162167,20 @@
                             "maxLength": 2048
                           }
                         }
+                      }
+                    },
+                    "updateChannel": {
+                      "type": "string",
+                      "maxLength": 2048
+                    },
+                    "runbooks": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 2048
+                      },
+                      "additionalProperties": {
+                        "type": "boolean"
                       }
                     }
                   }
@@ -162057,6 +162364,29 @@
                   "soft_deny",
                   "hard_deny"
                 ]
+              },
+              "updateChannel": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "runbooks": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                "additionalProperties": {
+                  "type": "boolean"
+                }
               }
             },
             "required": [
@@ -162070,7 +162400,9 @@
               "disableRepositorySkills",
               "disableBuiltInBrowserEngine",
               "allowedApprovalModes",
-              "autoReview"
+              "autoReview",
+              "updateChannel",
+              "runbooks"
             ]
           }
         },
