@@ -35,6 +35,8 @@ jobs:
       candidate_sha: ${{ steps.sync.outputs.candidate_sha }}
       base_sha: ${{ steps.sync.outputs.base_sha }}
       pull_number: ${{ steps.sync.outputs.pull_number }}
+      tag: ${{ steps.sync.outputs.tag }}
+      tag_sha: ${{ steps.sync.outputs.tag_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -71,6 +73,8 @@ jobs:
           CANDIDATE_SHA: ${{ needs.prepare.outputs.candidate_sha }}
           BASE_SHA: ${{ needs.prepare.outputs.base_sha }}
           PULL_NUMBER: ${{ needs.prepare.outputs.pull_number }}
+          UPSTREAM_TAG: ${{ needs.prepare.outputs.tag }}
+          UPSTREAM_TAG_SHA: ${{ needs.prepare.outputs.tag_sha }}
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -87,6 +91,12 @@ jobs:
             if (pull.data.base.ref !== 'stable' || pull.data.base.sha !== process.env.BASE_SHA ||
                 pull.data.head.sha !== process.env.CANDIDATE_SHA || stable.data.object.sha !== process.env.BASE_SHA) {
               throw new Error('The candidate pull request no longer has its pinned stable base and head.');
+            }
+            const upstream = await github.rest.repos.getCommit({
+              owner: 'infinitary-labs', repo: 'infinitary-apps', ref: process.env.UPSTREAM_TAG,
+            });
+            if (upstream.data.sha !== process.env.UPSTREAM_TAG_SHA) {
+              throw new Error('The upstream stable tag moved before candidate checks started.');
             }
             await github.rest.actions.createWorkflowDispatch({
               owner, repo, workflow_id: 'ci.yml', ref: branch,

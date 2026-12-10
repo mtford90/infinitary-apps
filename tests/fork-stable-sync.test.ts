@@ -96,18 +96,35 @@ describe("the fork stable-tag sync", () => {
     type Workflow = {
       on: Record<string, unknown>;
       permissions: Record<string, string>;
-      jobs: Record<string, { if?: string; permissions?: Record<string, string> }>;
+      jobs: Record<
+        string,
+        {
+          if?: string;
+          outputs?: Record<string, string>;
+          permissions?: Record<string, string>;
+          steps?: Array<{ env?: Record<string, string> }>;
+        }
+      >;
     };
     const workflow = loadYamlFile(".github/workflows/fork-stable-sync.yml") as Workflow;
     const dispatch = workflow.on.workflow_dispatch as { inputs: { dry_run: { default: boolean } } };
     const prepare = workflow.jobs.prepare!;
+    const checks = workflow.jobs.checks!;
 
     expect(workflow.on.schedule).toEqual([{ cron: "17 3 * * *" }]);
     expect(dispatch.inputs.dry_run.default).toBe(true);
     expect(prepare.if).toContain("mtford90/infinitary-apps");
     expect(prepare.if).toContain("refs/heads/main");
     expect(prepare.permissions).toEqual({ contents: "write", "pull-requests": "write" });
-    expect(workflow.jobs.checks!.permissions).toEqual({
+    expect(prepare.outputs).toMatchObject({
+      tag: "${{ steps.sync.outputs.tag }}",
+      tag_sha: "${{ steps.sync.outputs.tag_sha }}",
+    });
+    expect(checks.steps?.[0]?.env).toMatchObject({
+      UPSTREAM_TAG: "${{ needs.prepare.outputs.tag }}",
+      UPSTREAM_TAG_SHA: "${{ needs.prepare.outputs.tag_sha }}",
+    });
+    expect(checks.permissions).toEqual({
       actions: "write",
       contents: "read",
       "pull-requests": "read",
