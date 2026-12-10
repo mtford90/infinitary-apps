@@ -234,7 +234,9 @@ test("secure entry and an exact command meet at the app's trusted approval", asy
     await expect(line(SECRET_CHECKED_WORDS.secrets)).toContainText(
       `SERVICE_TOKEN ${SECRET_CHECKED_WORDS.gets} ${LABEL}`,
     );
-    await expect(body.locator('input, textarea, select:not([name="standing-choice"])')).toHaveCount(0);
+    await expect(body.locator('input, textarea, select:not([name="standing-choice"])')).toHaveCount(
+      0,
+    );
     await expect(body.locator('select[name="standing-choice"]')).toHaveValue("");
     // INF-4087's rows: one labelled row per fact in the open, the secret with the
     // variable it goes in as, and the command as a shell reads it.
