@@ -145,7 +145,7 @@ public struct PhoneTaskFacts: Sendable {
         let onRequest = task.startPolicy == "on-request"
         if task.status == "done" { return reading("done", task.requiredAction?.result ?? (task.closedReason == "answered" ? PhoneMessages.phoneTaskFactsClosedAnswered() : "")) }
         if task.status == "dropped" { return reading("dropped", task.requiredAction?.result ?? (task.closedReason == "failed" ? PhoneMessages.phoneTaskFactsClosedFailed() : "")) }
-        if let required = task.requiredAction { return reading("waiting", required.state == "blocked" ? PhoneMessages.phoneTaskFactsWaitingPrerequisites() : "") }
+        if task.requiredAction?.awaitsCaptain == true { return reading("waiting", "") }
         // A note's answer waits on the captain, with how long (`answerWaitWords`, src/shared/cardLeave.ts).
         if task.answerNoteId != nil {
             guard let since = task.answerSince else { return reading("waiting", PhoneMessages.phoneTaskFactsAnswerReady()) }
@@ -154,6 +154,7 @@ public struct PhoneTaskFacts: Sendable {
         if task.waitingCardId != nil {
             return reading("waiting", task.waitingCardMerges == true ? PhoneMessages.phoneTaskFactsWaitingMerge() : PhoneMessages.phoneTaskFactsDecisionReady())
         }
+        if task.requiredAction?.state == "blocked" { return reading("backlog", PhoneMessages.phoneTaskFactsWaitingPrerequisites()) }
         if task.startAttempt?.phase == "preparing" || task.startAttempt?.phase == "checking"
             || (task.status == "active" && task.activity == "starting") {
             return reading("starting", "")

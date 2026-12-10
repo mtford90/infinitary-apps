@@ -15,6 +15,7 @@ import { freshDatabase as openInMemoryDatabase } from "../../../tests/helpers/da
 import { type ReadApi, ReadExecutor } from "../../renderer/src/plugins/reads/executor";
 import { CardService } from "../orchestrator/cardService";
 import { CardStore } from "../storage/cardStore";
+import { seedTask } from "./seedTask";
 import { TaskProtocol } from "./taskProtocol";
 import { TaskService } from "./taskService";
 
@@ -201,6 +202,86 @@ function setup() {
 describe("ready decisions and saved answers are the waiting facts", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  // Reported bug: a required action waiting for unstarted work is not waiting on the person yet.
+  it("only lists a required action under Waiting on you when its prerequisites have finished", () => {
+    const h = setup();
+    try {
+      const plan = seedTask(h.tasks, {
+        id: "move-plan",
+        title: "Plan the move to the new Mac",
+        status: "completed",
+      });
+      const check = seedTask(h.tasks, {
+        id: "check-projects",
+        title: "Check the new Mac can run projects",
+        status: "queued",
+        startPolicy: "on-request",
+      });
+      h.tasks.delivery.declareRequiredActions(
+        plan.id,
+        {
+          cardId: "move-plan-card",
+          offerId: "move-plan-offer",
+          actions: [
+            {
+              id: "approve-move",
+              title: "Approve the move to the new Mac",
+              target: "the new Mac",
+              consequence: "Projects still run on the old Mac.",
+              instructions: ["Approve the move after the new Mac passes its checks."],
+              criterion: "The move is approved.",
+              prerequisites: [check.id],
+              completion: { kind: "manual", label: "Approve move" },
+            },
+          ],
+        },
+        true,
+      );
+      const step = required(h.tasks.listOpen().find((task) => task.delivery?.captainAction));
+      const read = () => {
+        const board = presentBoard(h.protocol.board(), []);
+        const detail = h.protocol.detail(step.id);
+        return {
+          lane: nowGroupsOf(board).get(step.id),
+          prerequisiteLane: nowGroupsOf(board).get(check.id),
+          status: taskStatusWord(detail),
+          waits: detail.waits?.map(({ kind }) => kind),
+          dependencies: detail.blockedBy,
+          needsYou: detail.flags.needsYou,
+          hostCount: h.protocol.projects()[0]?.counts.waitingOnYou,
+          panelCount: board.projects[0]?.counts.waitingOnYou,
+        };
+      };
+      expect(read()).toEqual({
+        lane: "backlog",
+        prerequisiteLane: "backlog",
+        status: "Backlog",
+        waits: ["dependency"],
+        dependencies: [check.key],
+        needsYou: false,
+        hostCount: 0,
+        panelCount: 0,
+      });
+
+      h.tasks.close(check.id, { status: "done", reason: "settled", actor: "host" });
+      h.tasks.delivery.presentCaptainAction(step.id);
+      expect(read()).toMatchObject({
+        lane: "waiting",
+        status: "Waiting on you",
+        waits: ["decision"],
+        dependencies: [],
+        needsYou: true,
+        hostCount: 1,
+        panelCount: 1,
+      });
+
+      h.tasks.delivery.deferCaptainAction(step.id);
+      expect(read()).toMatchObject({ lane: "waiting", hostCount: 1, panelCount: 1 });
+    } finally {
+      h.dispose();
+    }
+  });
 
   // INF-2794: putting the answer aside keeps it open; only its Done ends it.
   it("INF-1879: a saved answer stays in waiting rows and project counts after it is put aside and restart", async () => {

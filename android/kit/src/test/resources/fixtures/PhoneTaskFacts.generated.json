@@ -732,8 +732,8 @@
       "facts": {
         "key": "INF-1887",
         "status": {
-          "mark": "waiting",
-          "word": "Waiting on you",
+          "mark": "backlog",
+          "word": "Backlog",
           "reason": "Waiting for prerequisites"
         },
         "title": "Show the crewmate's checks on the phone",
@@ -744,7 +744,7 @@
         "delivery": null,
         "browser": null,
         "priority": "Urgent",
-        "label": "Waiting on you · Waiting for prerequisites"
+        "label": "Backlog · Waiting for prerequisites"
       }
     },
     {

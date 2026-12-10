@@ -1,4 +1,5 @@
 import { type Card, isReadyDecision } from "./cards";
+import { requiredActionAwaitsCaptain } from "./requiredActions";
 import { cardMerges, taskMovesOf } from "./taskMoves";
 import type { ProjectView, TaskBoard, TaskView } from "./tasks";
 
@@ -56,7 +57,8 @@ export function presentProjects(
       task.answerNoteId ||
       task.waitingCardId ||
       task.minimizedCardId ||
-      (task.requiredAction && (task.status === "open" || task.status === "active"))
+      ((task.status === "open" || task.status === "active") &&
+        requiredActionAwaitsCaptain(task.requiredAction))
     ) {
       counts.set(task.projectId, (counts.get(task.projectId) ?? 0) + 1);
     }

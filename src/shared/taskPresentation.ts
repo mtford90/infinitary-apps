@@ -1,6 +1,7 @@
 import { answerWaitWords } from "./cardLeave.ts";
 import { formatDate, formatTime } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { requiredActionAwaitsCaptain } from "./requiredActions";
 import type { TaskView } from "./tasks";
 import { workPostureLabel } from "./workPosture";
 
@@ -177,11 +178,7 @@ export function taskStatusOf(task: TaskStatusInput, now = Date.now()): TaskStatu
       task.requiredAction?.result ?? (task.closedReason === "failed" ? "Failed" : ""),
     );
   }
-  if (task.requiredAction)
-    return reading(
-      "waiting",
-      task.requiredAction.state === "blocked" ? "Waiting for prerequisites" : "",
-    );
+  if (requiredActionAwaitsCaptain(task.requiredAction)) return reading("waiting", "");
   if (task.answerNoteId)
     return {
       ...reading(
@@ -197,6 +194,8 @@ export function taskStatusOf(task: TaskStatusInput, now = Date.now()): TaskStatu
       task.waitingCardMerges ? "Waiting for your merge" : "A decision card is ready",
     );
   }
+  if (task.requiredAction?.state === "blocked")
+    return reading("backlog", "Waiting for prerequisites");
   // Preparation is not Working and not Idle. A ready decision above still wins.
   if (
     task.startAttempt?.phase === "preparing" ||

@@ -197,3 +197,7 @@ export const requiredActionStatusSchema = z.object({
   result: z.string(),
 });
 export type RequiredActionStatus = z.infer<typeof requiredActionStatusSchema>;
+
+export function requiredActionAwaitsCaptain(action?: Pick<RequiredActionStatus, "state">): boolean {
+  return action?.state === "ready" || action?.state === "deferred";
+}
