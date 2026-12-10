@@ -18,7 +18,8 @@ import { appTool } from "../axi/appToolWords";
 import { INTEGRATIONS_COMMAND } from "../integrations/commandWords";
 import type { SecretAskEnded } from "../secrets/asks";
 import type { SecretBringEnded } from "../secrets/bring";
-import type { EndedUseReceipt } from "../secrets/requests";
+import { type EndedUseReceipt, SECRETS_COMMAND } from "../secrets/requests";
+import { WAKE_RESULT_INLINE_MAX_BYTES } from "../secrets/result";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
 import type { SettleRefusal } from "../tasks/taskGraph";
 import type { KindWords, TypedWake, WakeFacts, WakeTask } from "./wakes";
@@ -1285,7 +1286,7 @@ export const DELIVERY_WORDS: KindWords<DeliveryFacts> = {
     `[fm-op] ${SECRETS_USE_ENDED_LEAD} ${facts.request}: started. The captain allowed it and its program is running, so it no longer waits on the captain. You hear once more when it ends. This is a receipt, not permission for another use or an external action.`,
   // i18n-exempt: served to the crewmate as its steer, stays English
   "secrets-use-ended": (facts) =>
-    `[fm-op] ${SECRETS_USE_ENDED_LEAD} ${facts.receipt.request}: ${facts.receipt.state}.${facts.restarted ? ` ${SECRETS_USE_RESTARTED}` : ""}${facts.receipt.exitCode === undefined ? "" : ` The recipient exited with status ${facts.receipt.exitCode}.`} This is a receipt, not permission for another use or an external action.${facts.receipt.state === "unknown" ? " Do not repeat this request; reconcile what happened before depending on it." : ""}`,
+    `[fm-op] ${SECRETS_USE_ENDED_LEAD} ${facts.receipt.request}: ${facts.receipt.state}.${facts.restarted ? ` ${SECRETS_USE_RESTARTED}` : ""}${facts.receipt.exitCode === undefined ? "" : ` The recipient exited with status ${facts.receipt.exitCode}.`}${secretsUseResultWords(facts.receipt)} This is a receipt, not permission for another use or an external action.${facts.receipt.state === "unknown" ? " Do not repeat this request; reconcile what happened before depending on it." : ""}`,
   "secrets-ask-ended": (facts) => secretsAskEndedWords(facts.ended),
   "secrets-bring-ended": (facts) => secretsBringEndedWords(facts.ended),
   settled: (facts) =>
@@ -1346,6 +1347,29 @@ export const DELIVERY_WORDS: KindWords<DeliveryFacts> = {
 
 /** Protected-use start and completion, metadata only; neither receipt grants further authority. */
 export const SECRETS_USE_ENDED_LEAD = "Secrets request";
+
+function secretsUseResultWords(receipt: EndedUseReceipt): string {
+  if (receipt.result !== undefined) {
+    const json = JSON.stringify(receipt.result);
+    const bytes = Buffer.byteLength(json, "utf8");
+    if (bytes <= WAKE_RESULT_INLINE_MAX_BYTES) {
+      // i18n-exempt: served to the crewmate as its steer, stays English
+      return ` Approved JSON result:\n\`\`\`json\n${json}\n\`\`\``;
+    }
+    // i18n-exempt: served to the crewmate as its steer, stays English
+    return ` Approved JSON result (${bytes} bytes) is ready; read it with \`${SECRETS_COMMAND} status ${receipt.request}\`.`;
+  }
+  if (receipt.resultError === "too-large")
+    // i18n-exempt: served to the crewmate as its steer, stays English
+    return " No result was returned because standard output exceeded the approved byte limit.";
+  if (receipt.resultError === "invalid-json")
+    // i18n-exempt: served to the crewmate as its steer, stays English
+    return " No result was returned because standard output was not valid JSON.";
+  if (receipt.resultError === "secret-detected")
+    // i18n-exempt: served to the crewmate as its steer, stays English
+    return " No result was returned because standard output contained an injected secret value.";
+  return "";
+}
 /** The ended receipt's sentence for a use the app's close cut off, told as Secrets opens again. */
 export const SECRETS_USE_RESTARTED = "The app closed while this request waited or ran.";
 export const SECRETS_ASK_ENDED_LEAD = "Your ask to keep a secret";

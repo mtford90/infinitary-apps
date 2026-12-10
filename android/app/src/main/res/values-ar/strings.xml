@@ -5091,6 +5091,8 @@
     <string name="secretsApprovalReason">سببه</string>
     <string name="secretsApprovalReasonCrewmate">سبب فرد الطاقم</string>
     <string name="secretsApprovalRequest">الطلب</string>
+    <string name="secretsApprovalReturns">يُرجع</string>
+    <string name="secretsApprovalReturnsJson">مخرجات JSON محدودة (حتى %1$s)</string>
     <string name="secretsApprovalRuns">يشغّل</string>
     <string name="secretsApprovalSecret">السر</string>
     <string name="secretsApprovalSecrets">الأسرار</string>
@@ -5175,6 +5177,7 @@
     <string name="secretsBringNote">يشغّل Infinitary الأمر أو يقرأ الملف بنفسه ويحتفظ فقط بما تحدده. لا تظهر أي قيمة هنا.</string>
     <string name="secretsBringPicks">حدِّد كل سر تريد جلبه</string>
     <string name="secretsBringReplaces">موجود بالفعل في الأسرار، النسخة %1$s. حدِّده لاستبداله.</string>
+    <string name="secretsCheckedOutputJson">مخرجات JSON محدودة من المخرج القياسي (حتى %1$s). تبقى مخرجات الأخطاء خاصة.</string>
     <string name="secretsDeny">ليس الآن</string>
     <string name="secretsDevicesNeedsWindowsHello">يحتاج %1$s إلى Windows Hello قبل أن يستطيع الموافقة. على %1$s، اضبط رقم PIN أو بصمة أو الوجه من إعدادات Windows، الحسابات، خيارات تسجيل الدخول.</string>
     <string name="secretsEnrollConfirmHere">سيطلب منك النظام التأكيد.</string>

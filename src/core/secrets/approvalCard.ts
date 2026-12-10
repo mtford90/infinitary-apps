@@ -13,6 +13,7 @@ import { escapeCardText } from "../orchestrator/cardText";
 import type { BrokerFacts } from "./brokers";
 import type { ProtectedSecrets } from "./protected";
 import type { RecipientFacts } from "./recipient";
+import { formatResultSize, type ResultSpec } from "./result";
 
 type Use = SecretsView["uses"][number];
 
@@ -41,6 +42,8 @@ type ProgramRun = {
    * (docs/secrets.md, "A decision that follows the project").
    */
   follows?: true;
+  /** Optional approved result channel returned to the asking task after exit 0. */
+  result?: ResultSpec;
 };
 
 /**
@@ -147,7 +150,12 @@ export function checkedFacts(
     { name: words.arguments, value: facts.argv.map(shellWord).join(" ") },
     { name: words.folder, value: facts.cwd },
     { name: words.secrets, value: goesIn(facts.env, secrets) },
-    { name: words.output, value: words.outputValue },
+    {
+      name: words.output,
+      value: facts.result
+        ? words.outputJsonValue(formatResultSize(facts.result.maxBytes))
+        : words.outputValue,
+    },
     { name: words.limit, value: words.limitValue },
   ];
 }
@@ -275,7 +283,10 @@ export function secretApprovalBody(
   const what =
     run.kind === "program"
       ? row(words.runs, `<code class="secret-request-cmd">${text(runWords(run))}</code>`) +
-        (run.computer ? row(words.on, `<b>${text(run.computer)}</b>`) : "")
+        (run.computer ? row(words.on, `<b>${text(run.computer)}</b>`) : "") +
+        (run.result
+          ? row(words.returns, text(words.returnsJson(formatResultSize(run.result.maxBytes))))
+          : "")
       : row(words.sends, `<code class="secret-request-cmd">${text(run.destination)}</code>`) +
         row(words.request, text(run.operation));
   const checked = [
@@ -391,6 +402,7 @@ export function secretAskOf(
         // A run's own key leads a second one only when it names the project
         // (`operationKeys`, `elsewhereOperations`).
         ...(script.operations.length > 1 ? { follows: true as const } : {}),
+        ...(script.facts.result ? { result: script.facts.result } : {}),
       },
     };
   const broker = owner.describeBrokered(request);
@@ -464,7 +476,7 @@ export function secretRowsBody(
       "</div>",
       `<ul class="secret-row-secrets" aria-label="${text(card.listSecrets)}">${secrets}</ul>`,
       `<p class="inf-ask-why">“${text(use.reason)}”</p>`,
-      `<p class="secret-row-task">${text(ask.task ? words.askedBy(ask.task) : card.askedApp)}${run.kind === "program" && run.computer ? ` · ${text(words.on(run.computer))}` : ""}</p>`,
+      `<p class="secret-row-task">${text(ask.task ? words.askedBy(ask.task) : card.askedApp)}${run.kind === "program" && run.computer ? ` · ${text(words.on(run.computer))}` : ""}${run.kind === "program" && run.result ? ` · ${text(card.returnsJson(formatResultSize(run.result.maxBytes)))}` : ""}</p>`,
       `<details class="secret-row-checked"><summary>${text(card.checked)}</summary><dl class="secret-request-deep" aria-label="${text(card.listChecked)}">${checked}</dl></details>`,
       "</li>",
     ].join("");

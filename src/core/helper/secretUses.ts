@@ -91,8 +91,15 @@ export class SecretUsesThere implements SecretsCommand {
   /** The home's brings for this task while it takes them; one follower, so a press runs once. */
   private bringsHome: SecretBringsHome | undefined;
   private brings: SecretBringsThere | undefined;
+  /** Whether the home lists `secret-bounded-result` and accepts `facts.result`. */
+  private takesResult = false;
 
   constructor(private readonly options: SecretUsesThereOptions) {}
+
+  /** The home takes bounded JSON result channels from here (`secret-bounded-result.md`). */
+  offerResult(takes: boolean): void {
+    this.takesResult = takes;
+  }
 
   /** The home takes brings from here, or no longer does (a conversation opened again without them). */
   offerBrings(home: SecretBringsHome | undefined): void {
@@ -153,7 +160,10 @@ export class SecretUsesThere implements SecretsCommand {
   }
 
   receipts(): UseReceipt[] {
-    return [...this.receiptsSeen.values()].map((receipt) => ({ ...receipt }));
+    return [...this.receiptsSeen.values()].map((receipt) => {
+      const { result: _result, resultError: _resultError, ...meta } = receipt;
+      return { ...meta };
+    });
   }
 
   /** The same checks a request meets, here and at the home, with nothing recorded, approved or run. */
@@ -162,6 +172,7 @@ export class SecretUsesThere implements SecretsCommand {
     if (!validInjection({ ...copied, id: "check", reason: "Check before asking" }))
       throw new Error("Invalid check request.");
     if (!copied.cwd) return { problem: "folder" };
+    if (copied.result && !this.takesResult) return { problem: "unavailable" };
     const runDir = join(this.options.runsDir, `check-${randomUUID()}`);
     try {
       const recipient = await this.bind(copied, runDir);
@@ -215,7 +226,8 @@ export class SecretUsesThere implements SecretsCommand {
   }
 
   private async askHome(input: Injection): Promise<UseReceipt> {
-    if (!input.cwd) return { request: input.id, state: "unavailable" };
+    if (!input.cwd || (input.result && !this.takesResult))
+      return { request: input.id, state: "unavailable" };
     const runDir = join(this.options.runsDir, randomUUID());
     const recipient = await this.bind(input, runDir).catch(() => undefined);
     if (!recipient || "refused" in recipient) {
@@ -266,7 +278,12 @@ export class SecretUsesThere implements SecretsCommand {
   private async bindInPlace(input: Injection, sent: RecipientFacts): Promise<PreparedRecipient> {
     const runDir = join(this.options.runsDir, randomUUID());
     const placed = await prepareRecipient(
-      { argv: input.argv, cwd: input.cwd ?? "", env: input.env },
+      {
+        argv: input.argv,
+        cwd: input.cwd ?? "",
+        env: input.env,
+        ...(input.result ? { result: input.result } : {}),
+      },
       runDir,
       this.options.environment().PATH ?? "",
       undefined,
@@ -335,7 +352,12 @@ export class SecretUsesThere implements SecretsCommand {
 
   private bind(input: UseCheckInput, runDir: string) {
     return prepareRecipient(
-      { argv: input.argv, cwd: input.cwd ?? "", env: input.env },
+      {
+        argv: input.argv,
+        cwd: input.cwd ?? "",
+        env: input.env,
+        ...(input.result ? { result: input.result } : {}),
+      },
       runDir,
       this.options.environment().PATH ?? "",
     );
@@ -343,8 +365,8 @@ export class SecretUsesThere implements SecretsCommand {
 
   private seen(receipt: UseReceipt | null): UseReceipt | undefined {
     if (!receipt) return undefined;
-    const kept = { ...receipt };
+    const kept = structuredClone(receipt);
     this.receiptsSeen.set(kept.request, kept);
-    return { ...kept };
+    return structuredClone(kept);
   }
 }

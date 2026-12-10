@@ -338,7 +338,13 @@ export class ProtectedSecrets implements SecretsBackend {
     const place = asker ? this.options.workingCopy?.(asker.task) : undefined;
     const recipientFor = (inPlace: boolean) =>
       prepareRecipient(
-        { argv: input.argv, cwd: input.cwd as string, env: input.env, ...(place ? { place } : {}) },
+        {
+          argv: input.argv,
+          cwd: input.cwd as string,
+          env: input.env,
+          ...(place ? { place } : {}),
+          ...(input.result ? { result: input.result } : {}),
+        },
         runDir,
         base.PATH ?? "",
         capture,
@@ -349,6 +355,7 @@ export class ProtectedSecrets implements SecretsBackend {
     // exact run, from private copies.
     const holds =
       !capture &&
+      !input.result &&
       !!asker &&
       this.taskUses.holds(
         asker.task,
@@ -394,7 +401,7 @@ export class ProtectedSecrets implements SecretsBackend {
     recipient: Pick<PreparedRecipient, "facts" | "operations">,
     computer: string | undefined,
   ): TaskUse | undefined {
-    if (!asker) return undefined;
+    if (!asker || recipient.facts.result) return undefined;
     const saved = ready.authority.evaluate(
       entries.map((entry) => entry.ref),
       recipient.operations,
@@ -499,8 +506,11 @@ export class ProtectedSecrets implements SecretsBackend {
     // here, or on a computer that binds a covered run again in place. One
     // without that change keeps today's card, since it would run the next
     // run from private copies, where the files beside a script are missing.
+    // Result-returning runs never use Allow for this task: reusable result
+    // return must bind one exact reviewed script via Always allow.
     const forTask =
       asker &&
+      !recipient.facts.result &&
       (!computer || computer.inPlace) &&
       !freshOnly &&
       saved.effect === "ask" &&
@@ -656,7 +666,11 @@ export class ProtectedSecrets implements SecretsBackend {
             .catch(() => {
               // The effect happened; the next open reads this use as unknown, which is honest.
             });
-          return { exitCode: launched.exitCode };
+          return {
+            exitCode: launched.exitCode,
+            ...(launched.output !== undefined ? { result: launched.output } : {}),
+            ...(launched.outputError ? { resultError: launched.outputError } : {}),
+          };
         } finally {
           for (const value of Object.values(values)) value.fill(0);
         }
@@ -1087,7 +1101,13 @@ export class ProtectedSecrets implements SecretsBackend {
     const place = asker ? this.options.workingCopy?.(asker.task) : undefined;
     try {
       const recipient = await prepareRecipient(
-        { argv: input.argv, cwd: input.cwd, env: input.env, ...(place ? { place } : {}) },
+        {
+          argv: input.argv,
+          cwd: input.cwd,
+          env: input.env,
+          ...(place ? { place } : {}),
+          ...(input.result ? { result: input.result } : {}),
+        },
         runDir,
         this.options.environment().PATH ?? "",
       ).catch(() => undefined);

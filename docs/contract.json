@@ -134604,6 +134604,25 @@
                           "delivery": {
                             "type": "string",
                             "const": "environment"
+                          },
+                          "result": {
+                            "type": "object",
+                            "properties": {
+                              "format": {
+                                "type": "string",
+                                "const": "json"
+                              },
+                              "maxBytes": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 262144
+                              }
+                            },
+                            "required": [
+                              "format",
+                              "maxBytes"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -134738,6 +134757,25 @@
                           "delivery": {
                             "type": "string",
                             "const": "environment"
+                          },
+                          "result": {
+                            "type": "object",
+                            "properties": {
+                              "format": {
+                                "type": "string",
+                                "const": "json"
+                              },
+                              "maxBytes": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 262144
+                              }
+                            },
+                            "required": [
+                              "format",
+                              "maxBytes"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -134815,6 +134853,17 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "output": {
+                                "$ref": "#/$defs/__schema0"
+                              },
+                              "outputError": {
+                                "type": "string",
+                                "enum": [
+                                  "too-large",
+                                  "invalid-json",
+                                  "secret-detected"
+                                ]
                               }
                             },
                             "required": [
@@ -134874,7 +134923,40 @@
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 1,
+        "$defs": {
+          "__schema0": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              }
+            ]
+          }
+        }
       },
       "response": {
         "anyOf": [
@@ -134953,6 +135035,17 @@
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
                       },
+                      "result": {
+                        "$ref": "#/$defs/__schema0"
+                      },
+                      "resultError": {
+                        "type": "string",
+                        "enum": [
+                          "too-large",
+                          "invalid-json",
+                          "secret-detected"
+                        ]
+                      },
                       "reason": {
                         "type": "string",
                         "const": "confirmation"
@@ -134989,7 +135082,40 @@
               "ok"
             ]
           }
-        ]
+        ],
+        "$defs": {
+          "__schema0": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              }
+            ]
+          }
+        }
       }
     },
     "inf:work:secret-take": {

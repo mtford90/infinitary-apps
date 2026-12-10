@@ -4431,6 +4431,8 @@
     <string name="secretsApprovalReason">Die Begründung</string>
     <string name="secretsApprovalReasonCrewmate">Grund des Crewmitglieds</string>
     <string name="secretsApprovalRequest">Anfrage</string>
+    <string name="secretsApprovalReturns">Gibt zurück</string>
+    <string name="secretsApprovalReturnsJson">Begrenzte JSON-Ausgabe (bis zu %1$s)</string>
     <string name="secretsApprovalRuns">Führt aus</string>
     <string name="secretsApprovalSecret">Geheimnis</string>
     <string name="secretsApprovalSecrets">Geheimnisse</string>
@@ -4507,6 +4509,7 @@
     <string name="secretsBringNote">Infinitary führt den Befehl selbst aus oder liest die Datei selbst und behält nur, was du anhakst. Hier wird kein Wert angezeigt.</string>
     <string name="secretsBringPicks">Hake jedes Geheimnis an, das übernommen werden soll</string>
     <string name="secretsBringReplaces">Schon in Geheimnisse, Version %1$s. Anhaken, um es zu ersetzen.</string>
+    <string name="secretsCheckedOutputJson">Begrenzte JSON-Ausgabe aus der Standardausgabe (bis zu %1$s). Die Fehlerausgabe bleibt privat.</string>
     <string name="secretsDeny">Nicht jetzt</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s braucht Windows Hello, bevor er freigeben kann. Richte auf %1$s eine PIN, einen Fingerabdruck oder die Gesichtserkennung ein: Windows-Einstellungen, Konten, Anmeldeoptionen.</string>
     <string name="secretsEnrollConfirmHere">Das System bittet dich um eine Bestätigung.</string>

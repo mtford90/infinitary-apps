@@ -4266,6 +4266,8 @@
     <string name="secretsApprovalReason">理由</string>
     <string name="secretsApprovalReasonCrewmate">船員的理由</string>
     <string name="secretsApprovalRequest">請求</string>
+    <string name="secretsApprovalReturns">傳回</string>
+    <string name="secretsApprovalReturnsJson">有界 JSON 輸出（最多 %1$s）</string>
     <string name="secretsApprovalRuns">執行</string>
     <string name="secretsApprovalSecret">機密</string>
     <string name="secretsApprovalSecrets">機密</string>
@@ -4340,6 +4342,7 @@
     <string name="secretsBringNote">Infinitary 會自己執行指令或讀取檔案，只保存你勾選的內容。這裡不會顯示任何值。</string>
     <string name="secretsBringPicks">勾選要匯入的每項機密</string>
     <string name="secretsBringReplaces">已在機密中，版本 %1$s。勾選即可取代。</string>
+    <string name="secretsCheckedOutputJson">來自標準輸出的有界 JSON（最多 %1$s）。錯誤輸出保持私密。</string>
     <string name="secretsDeny">暫時不要</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s 需要先設定 Windows Hello 才能核准。請在 %1$s 的 Windows 設定、帳戶、登入選項中設定 PIN、指紋或臉部辨識。</string>
     <string name="secretsEnrollConfirmHere">系統會請你確認。</string>

@@ -3769,6 +3769,8 @@
 "secretsApprovalReason" = "Lý do của nó";
 "secretsApprovalReasonCrewmate" = "Lý do của thủy thủ";
 "secretsApprovalRequest" = "Yêu cầu";
+"secretsApprovalReturns" = "Trả về";
+"secretsApprovalReturnsJson" = "Đầu ra JSON giới hạn (tối đa %1$@)";
 "secretsApprovalRuns" = "Chạy";
 "secretsApprovalSecret" = "Bí mật";
 "secretsApprovalSecrets" = "Các bí mật";
@@ -3837,6 +3839,7 @@
 "secretsBringNote" = "Infinitary tự chạy lệnh hoặc đọc tệp và chỉ lưu giữ những mục bạn đánh dấu. Không có giá trị nào được hiển thị ở đây.";
 "secretsBringPicks" = "Đánh dấu từng bí mật muốn lấy";
 "secretsBringReplaces" = "Đã có trong Bí mật, phiên bản %1$@. Đánh dấu để thay thế.";
+"secretsCheckedOutputJson" = "JSON giới hạn từ đầu ra chuẩn (tối đa %1$@). Đầu ra lỗi vẫn riêng tư.";
 "secretsDeny" = "Để sau";
 "secretsDevicesNeedsWindowsHello" = "%1$@ cần Windows Hello thì mới duyệt được. Trên %1$@, hãy thiết lập mã PIN, vân tay hoặc khuôn mặt trong Cài đặt Windows, Tài khoản, Tùy chọn đăng nhập.";
 "secretsEnrollConfirmHere" = "Hệ thống sẽ yêu cầu bạn xác nhận.";

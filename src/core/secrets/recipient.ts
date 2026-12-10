@@ -20,6 +20,12 @@ import { hostPlatform } from "../platform";
 import { windowsGit } from "../windowsGit";
 import { readRunOutput, type SourceOutput } from "./bringOutput";
 import { canonical, sha256 } from "./custody";
+import {
+  type JsonValue,
+  type ResultError,
+  type ResultSpec,
+  runWithBoundedJsonResult,
+} from "./result";
 
 /**
  * The only names a recipient keeps from the host environment (docs/secrets.md,
@@ -167,6 +173,8 @@ export type RecipientFacts = {
   /** Recipient variable to secret reference. */
   env: Record<string, string>;
   delivery: "environment";
+  /** Optional approved result channel; absent means stdout and stderr stay private. */
+  result?: ResultSpec;
 };
 
 /**
@@ -184,7 +192,11 @@ export type RecipientRefusal = { refused: "folder" | "variable" | "program" | "i
  */
 export type WorkingCopy = { root: string; project: string };
 
-export type LaunchResult = { exitCode: number } | { signal: string } | "changed" | "undeliverable";
+export type LaunchResult =
+  | { exitCode: number; output?: JsonValue; outputError?: ResultError }
+  | { signal: string }
+  | "changed"
+  | "undeliverable";
 
 export type PreparedRecipient = {
   facts: RecipientFacts;
@@ -237,7 +249,13 @@ export type PreparedRecipient = {
  * so every saved decision meets it as it meets that run.
  */
 export async function prepareRecipient(
-  input: { argv: string[]; cwd: string; env: Record<string, string>; place?: WorkingCopy },
+  input: {
+    argv: string[];
+    cwd: string;
+    env: Record<string, string>;
+    place?: WorkingCopy;
+    result?: ResultSpec;
+  },
   runDir: string,
   searchPath: string,
   capture?: { limitMs: number; authorized(): boolean; receive(output: SourceOutput): void },
@@ -354,6 +372,7 @@ export async function prepareRecipient(
     cwd,
     env: { ...input.env },
     delivery: "environment",
+    ...(input.result ? { result: { ...input.result } } : {}),
   };
   const interpreterPath = runs.get("interpreter")?.path;
   const command = interpreterPath
@@ -412,6 +431,26 @@ export async function prepareRecipient(
         return output.failed.exitCode !== undefined
           ? { exitCode: output.failed.exitCode }
           : { signal: output.failed.signal ?? "unknown" };
+      }
+      if (facts.result) {
+        const stderr = await open(join(runDir, "out", "stderr"), "w", 0o600);
+        try {
+          if (!(await check()) || !authorized()) return "changed";
+          return await runWithBoundedJsonResult(
+            command,
+            {
+              cwd,
+              env,
+              stderrFd: stderr.fd,
+              maxBytes: facts.result.maxBytes,
+              secretNames: Object.keys(values),
+              secretValues: Object.values(values),
+            },
+            launched,
+          );
+        } finally {
+          await stderr.close();
+        }
       }
       const stdout = await open(join(runDir, "out", "stdout"), "w", 0o600);
       try {
@@ -503,6 +542,7 @@ function placedOperation(
     cwd: inside(facts.cwd),
     env: facts.env,
     delivery: facts.delivery,
+    ...(facts.result ? { result: facts.result } : {}),
   };
   return placed ? sha256(canonical({ project: place.project, facts: placedFacts })) : undefined;
 }

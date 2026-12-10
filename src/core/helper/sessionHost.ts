@@ -149,6 +149,8 @@ const FORWARDED_TOOLS = new Set<string>(Object.keys(APP_TOOL_REQUESTS));
 const JOINED_CREW_PROMPT = contractChange("joined-crew-prompt");
 /** A home that draws an ask's how-to (`secret-ask-how.md`). */
 const SECRET_ASK_HOW = contractChange("secret-ask-how");
+/** A home that accepts bounded JSON result channels (`secret-bounded-result.md`). */
+const SECRET_BOUNDED_RESULT = contractChange("secret-bounded-result");
 
 type Flush = { seq: number; resolve: () => void; reject: (error: Error) => void };
 
@@ -1364,6 +1366,7 @@ export class SessionHost {
         },
       });
     this.secretUses.set(held.task, uses);
+    uses.offerResult(listsChange(this.options.homeChanges?.() ?? null, SECRET_BOUNDED_RESULT));
     // Its asks to keep a secret, raised on the home's own card, while the home takes them.
     uses.offerAsks(
       spec.secretAsks
