@@ -65398,7 +65398,7 @@
             "type": "object",
             "properties": {
               "sources": {
-                "maxItems": 128,
+                "maxItems": 144,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -65597,7 +65597,7 @@
             "type": "object",
             "properties": {
               "sources": {
-                "maxItems": 128,
+                "maxItems": 144,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -65806,7 +65806,7 @@
             "type": "object",
             "properties": {
               "sources": {
-                "maxItems": 128,
+                "maxItems": 144,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -66083,7 +66083,7 @@
             "type": "object",
             "properties": {
               "sources": {
-                "maxItems": 128,
+                "maxItems": 144,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -127483,7 +127483,7 @@
                         "type": "object",
                         "properties": {
                           "sources": {
-                            "maxItems": 128,
+                            "maxItems": 144,
                             "type": "array",
                             "items": {
                               "type": "object",
