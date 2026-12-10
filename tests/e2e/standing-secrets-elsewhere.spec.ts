@@ -6,6 +6,7 @@ import {
   openSync,
   readFileSync,
   realpathSync,
+  writeFileSync,
   writeSync,
 } from "node:fs";
 import { basename, join } from "node:path";
@@ -42,11 +43,12 @@ type TakeHold = SecretsJourney & {
   takeResult?: unknown;
 };
 
-function releaseRecipient(gate: string): void {
+function releaseRecipient(gate: string, released: string): void {
+  writeFileSync(released, "released\n");
   try {
     const fd = openSync(gate, constants.O_WRONLY | constants.O_NONBLOCK);
     try {
-      writeSync(fd, "continue\n");
+      writeSync(fd, "continue\ncontinue\n");
     } finally {
       closeSync(fd);
     }
@@ -68,8 +70,10 @@ test("a standing approval delivers privately once to a later remote task", async
   const token = "invented-remote-standing-token";
   const ran = join(realpathSync(scratchDir("standing-elsewhere-ran-")), "ran");
   const gate = join(realpathSync(scratchDir("standing-elsewhere-gate-")), "release");
+  const released = `${gate}-released`;
+  const finished = `${gate}-finished`;
   execFileSync("mkfifo", [gate]);
-  const deploy = `[ "$DEPLOY_KEY" = '${token}' ] && exec 3<> '${gate}' && echo "$1" >> '${ran}' && /usr/bin/perl -e 'alarm 90; scalar(<STDIN>); alarm 0' <&3 && printf '%s' "$DEPLOY_KEY"\n`;
+  const deploy = `[ "$DEPLOY_KEY" = '${token}' ] && exec 3<> '${gate}' && echo "$1" >> '${ran}' && trap 'echo done >> "${finished}"' EXIT && { [ -e '${released}' ] || /usr/bin/perl -e 'alarm 90; scalar(<STDIN>); alarm 0' <&3; } && printf '%s' "$DEPLOY_KEY"\n`;
   const {
     app: launched,
     deviceId,
@@ -109,105 +113,120 @@ test("a standing approval delivers privately once to a later remote task", async
         },
       },
     ]);
-  await spawn("First deploy", MONDAY_GOAL, "Deploy Monday's fixes from website.");
-  const title = SECRET_APPROVAL_CARD_WORDS.titleProgram(
-    ["Website deployment"],
-    basename(realpathSync("/bin/sh")),
-  );
-  await expect.poll(() => secretsView(app).then((v) => v.uses.length), { timeout: 90_000 }).toBe(1);
-  const first = (await secretsView(app)).uses[0];
-  if (!first) throw new Error("The first request did not arrive.");
-  await showCard(page, title);
-  const card = shownCard(page, title);
-  const body = cardBody(card, title);
-  await pressKey(body.locator("[data-standing-control] summary"), "Enter");
-  const select = body.locator('select[name="standing-choice"]');
-  await expect(select).toHaveValue("");
-  await select.selectOption(JSON.stringify([first.request, "website-deploy", "project"]));
-  await pressKey(card.getByRole("button", { name: m.secretsStandingSave(), exact: true }), "Enter");
-  await expect
-    .poll(() =>
-      secretsView(app).then((v) => v.history.find((h) => h.request === first.request)?.state),
-    )
-    .toBe("invalidated");
-  expect(existsSync(ran)).toBe(false);
-  await spawn("Second deploy", TUESDAY_GOAL, "Deploy Tuesday's fixes from website.");
-  let taskId: string | undefined;
   try {
-    await expect.poll(() => existsSync(ran), { timeout: 90_000 }).toBe(true);
-    taskId = readSavedData(
-      userDataDir,
-      (db) =>
-        (db.prepare("SELECT id FROM tasks WHERE title = ?").get("Second deploy") as { id: string })
-          .id,
+    await spawn("First deploy", MONDAY_GOAL, "Deploy Monday's fixes from website.");
+    const title = SECRET_APPROVAL_CARD_WORDS.titleProgram(
+      ["Website deployment"],
+      basename(realpathSync("/bin/sh")),
     );
-    const active = (await secretsView(app)).uses.find((entry) => entry.state === "executing");
-    if (!active) throw new Error("The remote delivery was not active.");
-    const again = await app.evaluate(
-      (_electron, input) =>
-        (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(({ services }) =>
-          services.secrets.take(input.context, input.request, "repeat-standing-delivery"),
-        ),
-      {
-        context: { task: taskId, computer: { id: deviceId, label: MINI } },
-        request: active.request,
-      },
+    await expect
+      .poll(() => secretsView(app).then((v) => v.uses.length), { timeout: 90_000 })
+      .toBe(1);
+    const first = (await secretsView(app)).uses[0];
+    if (!first) throw new Error("The first request did not arrive.");
+    await showCard(page, title);
+    const card = shownCard(page, title);
+    const body = cardBody(card, title);
+    await pressKey(body.locator("[data-standing-control] summary"), "Enter");
+    const select = body.locator('select[name="standing-choice"]');
+    await expect(select).toHaveValue("");
+    await select.selectOption(JSON.stringify([first.request, "website-deploy", "project"]));
+    await pressKey(
+      card.getByRole("button", { name: m.secretsStandingSave(), exact: true }),
+      "Enter",
     );
-    expect(again).toEqual({ state: "taken" });
-    expect(readFileSync(ran, "utf8")).toBe("--staging\n");
-  } finally {
-    releaseRecipient(gate);
-    if (existsSync(ran)) {
-      await expect
-        .poll(
-          () =>
-            readSavedData(
-              userDataDir,
-              (db) =>
-                (
-                  db.prepare("SELECT outcome FROM tasks WHERE title = ?").get("Second deploy") as
-                    | { outcome: string | null }
-                    | undefined
-                )?.outcome,
-            ),
-          { timeout: 90_000 },
-        )
-        .not.toBeNull();
+    await expect
+      .poll(() =>
+        secretsView(app).then((v) => v.history.find((h) => h.request === first.request)?.state),
+      )
+      .toBe("invalidated");
+    expect(existsSync(ran)).toBe(false);
+    await spawn("Second deploy", TUESDAY_GOAL, "Deploy Tuesday's fixes from website.");
+    let taskId: string | undefined;
+    try {
+      await expect.poll(() => existsSync(ran), { timeout: 90_000 }).toBe(true);
+      taskId = readSavedData(
+        userDataDir,
+        (db) =>
+          (
+            db.prepare("SELECT id FROM tasks WHERE title = ?").get("Second deploy") as {
+              id: string;
+            }
+          ).id,
+      );
+      const active = (await secretsView(app)).uses.find((entry) => entry.state === "executing");
+      if (!active) throw new Error("The remote delivery was not active.");
+      const again = await app.evaluate(
+        (_electron, input) =>
+          (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(({ services }) =>
+            services.secrets.take(input.context, input.request, "repeat-standing-delivery"),
+          ),
+        {
+          context: { task: taskId, computer: { id: deviceId, label: MINI } },
+          request: active.request,
+        },
+      );
+      expect(again).toEqual({ state: "taken" });
+      expect(readFileSync(ran, "utf8")).toBe("--staging\n");
+    } finally {
+      releaseRecipient(gate, released);
+      if (existsSync(ran)) {
+        await expect
+          .poll(
+            () =>
+              readSavedData(
+                userDataDir,
+                (db) =>
+                  (
+                    db.prepare("SELECT outcome FROM tasks WHERE title = ?").get("Second deploy") as
+                      | { outcome: string | null }
+                      | undefined
+                  )?.outcome,
+              ),
+            { timeout: 90_000 },
+          )
+          .not.toBeNull();
+      }
     }
+    expect(taskId).toBeDefined();
+    await expect
+      .poll(
+        () =>
+          readSavedData(
+            userDataDir,
+            (db) =>
+              (
+                db.prepare("SELECT outcome FROM tasks WHERE title = ?").get("Second deploy") as
+                  | { outcome: string | null }
+                  | undefined
+              )?.outcome,
+          ),
+        { timeout: 90_000 },
+      )
+      .toBe(DEPLOYED);
+    expect(readFileSync(ran, "utf8")).toBe("--staging\n");
+    const view = await secretsView(app);
+    expect(view.history.filter((h) => h.state === "completed")).toMatchObject([
+      { standing: true, computer: MINI },
+    ]);
+    expect(JSON.stringify(view)).not.toContain(token);
+    const traffic = (launched.mockProvider?.requestBodies() ?? []).join("\n");
+    expect(traffic).not.toContain(token);
+    for (const { file, text } of savedText(userDataDir)) expect(text, file).not.toContain(token);
+    const sessionFiles = savedText(
+      placedTaskFolders(join(dataDir, "tasks"), taskId as string).sessions,
+    ).filter(({ file }) => file.endsWith(".jsonl"));
+    expect(sessionFiles.length).toBeGreaterThan(0);
+    for (const { file, text } of sessionFiles) expect(text, file).not.toContain(token);
+    expect(
+      await app.evaluate(() => (globalThis as SecretsJourneyGlobal).secretsJourney.confirmations),
+    ).toBe(1);
+  } finally {
+    releaseRecipient(gate, released);
+    const lines = (path: string) =>
+      existsSync(path) ? readFileSync(path, "utf8").trim().split("\n").filter(Boolean).length : 0;
+    await expect.poll(() => lines(ran) - lines(finished), { timeout: 90_000 }).toBe(0);
   }
-  expect(taskId).toBeDefined();
-  await expect
-    .poll(
-      () =>
-        readSavedData(
-          userDataDir,
-          (db) =>
-            (
-              db.prepare("SELECT outcome FROM tasks WHERE title = ?").get("Second deploy") as
-                | { outcome: string | null }
-                | undefined
-            )?.outcome,
-        ),
-      { timeout: 90_000 },
-    )
-    .toBe(DEPLOYED);
-  expect(readFileSync(ran, "utf8")).toBe("--staging\n");
-  const view = await secretsView(app);
-  expect(view.history.filter((h) => h.state === "completed")).toMatchObject([
-    { standing: true, computer: MINI },
-  ]);
-  expect(JSON.stringify(view)).not.toContain(token);
-  const traffic = (launched.mockProvider?.requestBodies() ?? []).join("\n");
-  expect(traffic).not.toContain(token);
-  for (const { file, text } of savedText(userDataDir)) expect(text, file).not.toContain(token);
-  const sessionFiles = savedText(
-    placedTaskFolders(join(dataDir, "tasks"), taskId as string).sessions,
-  ).filter(({ file }) => file.endsWith(".jsonl"));
-  expect(sessionFiles.length).toBeGreaterThan(0);
-  for (const { file, text } of sessionFiles) expect(text, file).not.toContain(token);
-  expect(
-    await app.evaluate(() => (globalThis as SecretsJourneyGlobal).secretsJourney.confirmations),
-  ).toBe(1);
 });
 
 // INFI-7: a standing decision removed before a remote take cannot deliver its secret.
