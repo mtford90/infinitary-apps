@@ -23,7 +23,8 @@ concurrency:
 jobs:
   prepare:
     if: github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    name: ${{ github.event_name == 'schedule' && 'Daily' || 'Manual request' }} · Prepare upstream stable candidate
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     permissions:
       contents: write
       pull-requests: write
@@ -55,10 +56,10 @@ jobs:
           fi
 
   checks:
-    name: Start fork checks for the exact candidate
+    name: ${{ github.event_name == 'schedule' && 'Daily' || 'Manual request' }} · Start checks for the exact candidate
     needs: prepare
     if: needs.prepare.outputs.published == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     permissions:
       actions: write
       contents: read
