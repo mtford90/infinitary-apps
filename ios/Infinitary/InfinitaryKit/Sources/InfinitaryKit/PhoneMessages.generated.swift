@@ -3939,6 +3939,8 @@ public enum PhoneMessages {
     public static func `secretsApprovalReason`() -> String { PhoneWords.format("secretsApprovalReason", []) }
     public static func `secretsApprovalReasonCrewmate`() -> String { PhoneWords.format("secretsApprovalReasonCrewmate", []) }
     public static func `secretsApprovalRequest`() -> String { PhoneWords.format("secretsApprovalRequest", []) }
+    public static func `secretsApprovalReturns`() -> String { PhoneWords.format("secretsApprovalReturns", []) }
+    public static func `secretsApprovalReturnsJson`(`limit`: String) -> String { PhoneWords.format("secretsApprovalReturnsJson", [`limit`]) }
     public static func `secretsApprovalRuns`() -> String { PhoneWords.format("secretsApprovalRuns", []) }
     public static func `secretsApprovalSecret`() -> String { PhoneWords.format("secretsApprovalSecret", []) }
     public static func `secretsApprovalSecrets`() -> String { PhoneWords.format("secretsApprovalSecrets", []) }
@@ -4009,6 +4011,7 @@ public enum PhoneMessages {
     public static func `secretsBringNote`() -> String { PhoneWords.format("secretsBringNote", []) }
     public static func `secretsBringPicks`() -> String { PhoneWords.format("secretsBringPicks", []) }
     public static func `secretsBringReplaces`(`version`: String) -> String { PhoneWords.format("secretsBringReplaces", [`version`]) }
+    public static func `secretsCheckedOutputJson`(`limit`: String) -> String { PhoneWords.format("secretsCheckedOutputJson", [`limit`]) }
     public static func `secretsDeny`() -> String { PhoneWords.format("secretsDeny", []) }
     public static func `secretsDevicesNeedsWindowsHello`(`name`: String) -> String { PhoneWords.format("secretsDevicesNeedsWindowsHello", [`name`]) }
     public static func `secretsEnrollConfirmHere`() -> String { PhoneWords.format("secretsEnrollConfirmHere", []) }
@@ -10773,6 +10776,8 @@ extension PhoneWords {
         "secretsApprovalReason": [],
         "secretsApprovalReasonCrewmate": [],
         "secretsApprovalRequest": [],
+        "secretsApprovalReturns": [],
+        "secretsApprovalReturnsJson": ["limit"],
         "secretsApprovalRuns": [],
         "secretsApprovalSecret": [],
         "secretsApprovalSecrets": [],
@@ -10843,6 +10848,7 @@ extension PhoneWords {
         "secretsBringNote": [],
         "secretsBringPicks": [],
         "secretsBringReplaces": ["version"],
+        "secretsCheckedOutputJson": ["limit"],
         "secretsDeny": [],
         "secretsDevicesNeedsWindowsHello": ["name"],
         "secretsEnrollConfirmHere": [],

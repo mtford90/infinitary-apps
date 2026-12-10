@@ -4266,6 +4266,8 @@
     <string name="secretsApprovalReason">이유</string>
     <string name="secretsApprovalReasonCrewmate">선원의 이유</string>
     <string name="secretsApprovalRequest">요청</string>
+    <string name="secretsApprovalReturns">반환 결과</string>
+    <string name="secretsApprovalReturnsJson">제한된 JSON 출력(최대 %1$s)</string>
     <string name="secretsApprovalRuns">실행</string>
     <string name="secretsApprovalSecret">비밀 정보</string>
     <string name="secretsApprovalSecrets">비밀 정보</string>
@@ -4340,6 +4342,7 @@
     <string name="secretsBringNote">Infinitary가 직접 명령을 실행하거나 파일을 읽고, 체크한 것만 보관합니다. 여기에는 값이 표시되지 않습니다.</string>
     <string name="secretsBringPicks">가져올 비밀 정보마다 체크하세요</string>
     <string name="secretsBringReplaces">이미 비밀 정보에 있어요(버전 %1$s). 바꾸려면 체크하세요.</string>
+    <string name="secretsCheckedOutputJson">표준 출력의 제한된 JSON(최대 %1$s). 오류 출력은 비공개로 유지됩니다.</string>
     <string name="secretsDeny">나중에</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s에서 승인하려면 Windows Hello가 필요해요. %1$s의 Windows 설정, 계정, 로그인 옵션에서 PIN, 지문 또는 얼굴 인식을 설정하세요.</string>
     <string name="secretsEnrollConfirmHere">시스템이 확인을 요청해요.</string>

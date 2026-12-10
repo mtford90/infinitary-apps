@@ -4596,6 +4596,8 @@
     <string name="secretsApprovalReason">Su motivo</string>
     <string name="secretsApprovalReasonCrewmate">Motivo del tripulante</string>
     <string name="secretsApprovalRequest">Solicitud</string>
+    <string name="secretsApprovalReturns">Devuelve</string>
+    <string name="secretsApprovalReturnsJson">Salida JSON acotada (hasta %1$s)</string>
     <string name="secretsApprovalRuns">Ejecuta</string>
     <string name="secretsApprovalSecret">Secreto</string>
     <string name="secretsApprovalSecrets">Secretos</string>
@@ -4674,6 +4676,7 @@
     <string name="secretsBringNote">Infinitary ejecuta el comando o lee el archivo por sí mismo y solo guarda lo que marques. Aquí no se muestra ningún valor.</string>
     <string name="secretsBringPicks">Marca cada secreto que quieras traer</string>
     <string name="secretsBringReplaces">Ya está en Secretos, versión %1$s. Márcalo para reemplazarlo.</string>
+    <string name="secretsCheckedOutputJson">JSON acotado de la salida estándar (hasta %1$s). La salida de error permanece privada.</string>
     <string name="secretsDeny">Ahora no</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s necesita Windows Hello para poder aprobar. En %1$s, configura un PIN, una huella o el reconocimiento facial en Configuración de Windows, Cuentas, Opciones de inicio de sesión.</string>
     <string name="secretsEnrollConfirmHere">El sistema te pedirá que confirmes.</string>

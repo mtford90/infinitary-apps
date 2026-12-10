@@ -4266,6 +4266,8 @@
     <string name="secretsApprovalReason">理由</string>
     <string name="secretsApprovalReasonCrewmate">乗組員の理由</string>
     <string name="secretsApprovalRequest">リクエスト</string>
+    <string name="secretsApprovalReturns">返す結果</string>
+    <string name="secretsApprovalReturnsJson">上限付き JSON 出力（最大 %1$s）</string>
     <string name="secretsApprovalRuns">実行</string>
     <string name="secretsApprovalSecret">シークレット</string>
     <string name="secretsApprovalSecrets">シークレット</string>
@@ -4340,6 +4342,7 @@
     <string name="secretsBringNote">Infinitary が自分でコマンドを実行するかファイルを読み、チェックしたものだけを保管します。ここに値は表示されません。</string>
     <string name="secretsBringPicks">取り込むシークレットにチェックを入れてください</string>
     <string name="secretsBringReplaces">すでにシークレットにあります（バージョン %1$s）。置き換えるにはチェックを入れてください。</string>
+    <string name="secretsCheckedOutputJson">標準出力からの上限付き JSON（最大 %1$s）。エラー出力は非公開のままです。</string>
     <string name="secretsDeny">今はしない</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$sで承認するには Windows Hello が必要です。%1$sの Windows の設定、アカウント、サインイン オプションで、PIN、指紋、または顔認証を設定してください。</string>
     <string name="secretsEnrollConfirmHere">システムが確認を求めます。</string>

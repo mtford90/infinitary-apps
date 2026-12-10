@@ -41,8 +41,9 @@ A task on another computer lists and shows the same catalog: its command there a
 On a computer whose app lists the contract change `secret-uses-elsewhere`, the same command also checks and asks for uses ("On a computer that runs work").
 One that also lists `secret-asks-elsewhere` asks the home to keep a secret too, and its crewmate reads the same line as one here; one without it reads `CREWMATE_SECRETS_THERE_LINE`: the same words without the ask to keep a secret, which that command does not offer.
 On an older one, `inject`, `status` and `cancel` answer `unavailable` with a fixed explanation, no value, receipt, approval or custody reaches it, and its crewmate reads `CREWMATE_SECRETS_CATALOG_LINE`.
-`inject --env '{"SERVICE_TOKEN":"s1"}' --reason 'Check staging' --id staging-check -- /bin/sh ./scripts/check-staging.sh` submits references and an explicit argument vector.
+`inject --env '{"SERVICE_TOKEN":"s1"}' [--result json] [--max-bytes <bytes>] --reason 'Check staging' --id staging-check -- /bin/sh ./scripts/check-staging.sh` submits references, an optional bounded JSON result channel and an explicit argument vector.
 The example neither approves that script nor reads a secret.
+When `--result json` is requested (default 64 KB, hard cap 256 KB), the result channel is bound into the recipient facts, saved decisions, task allowances and approval card; after exit 0, valid UTF-8 JSON within the byte and depth limits (32) returns on the receipt and in the completion wake unless defense-in-depth containment detects an injected secret value (raw or base64, length >= 8), while stderr and non-zero output stay private.
 The channel adds the calling shell's working folder as the request's working directory, which the recipient binds like any other fact and which never grants authority.
 A request may name a slash-rooted folder or a fully qualified Windows drive path; the recipient checks the folder on the computer where the program would run.
 `status <request>` reads a receipt and never executes again; `cancel <request>` withdraws unused authority.
@@ -609,6 +610,7 @@ A `#!` line needs an absolute interpreter and at most one argument; `#!/usr/bin/
 The working directory is bound by its real path.
 The recipient's environment is a short list of base variables from the host environment plus the approved values; a mapping onto a base variable is refused.
 Its output stays private and is removed with its folder when the use ends; removal is not secure erasure.
+When a run requests an approved bounded JSON result (`result: { format: "json", maxBytes }`), standard output is buffered in memory up to `maxBytes` (default 64 KB, max 256 KB), validated as UTF-8 JSON within depth 32 and checked against injected secret values (defense-in-depth, never a substitute for approval) only on exit 0, while standard error stays in the private run folder and is deleted on dispose; all intermediate buffers are zero-filled.
 Opening private output files and rechecking the bound recipient finish before the owner's final synchronous authorization check, with no await between that check and process spawn.
 The operation key a rule names is the digest of these facts, except inside a task's working copy ("A decision that follows the project").
 Sibling files a script reads while it runs and programs the recipient starts are not bound, a recipient's own children may outlive it, and a program that cannot run from a copy cannot be served this way.

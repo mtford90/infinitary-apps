@@ -3769,6 +3769,8 @@
 "secretsApprovalReason" = "سببه";
 "secretsApprovalReasonCrewmate" = "سبب فرد الطاقم";
 "secretsApprovalRequest" = "الطلب";
+"secretsApprovalReturns" = "يُرجع";
+"secretsApprovalReturnsJson" = "مخرجات JSON محدودة (حتى %1$@)";
 "secretsApprovalRuns" = "يشغّل";
 "secretsApprovalSecret" = "السر";
 "secretsApprovalSecrets" = "الأسرار";
@@ -3837,6 +3839,7 @@
 "secretsBringNote" = "يشغّل Infinitary الأمر أو يقرأ الملف بنفسه ويحتفظ فقط بما تحدده. لا تظهر أي قيمة هنا.";
 "secretsBringPicks" = "حدِّد كل سر تريد جلبه";
 "secretsBringReplaces" = "موجود بالفعل في الأسرار، النسخة %1$@. حدِّده لاستبداله.";
+"secretsCheckedOutputJson" = "مخرجات JSON محدودة من المخرج القياسي (حتى %1$@). تبقى مخرجات الأخطاء خاصة.";
 "secretsDeny" = "ليس الآن";
 "secretsDevicesNeedsWindowsHello" = "يحتاج %1$@ إلى Windows Hello قبل أن يستطيع الموافقة. على %1$@، اضبط رقم PIN أو بصمة أو الوجه من إعدادات Windows، الحسابات، خيارات تسجيل الدخول.";
 "secretsEnrollConfirmHere" = "سيطلب منك النظام التأكيد.";

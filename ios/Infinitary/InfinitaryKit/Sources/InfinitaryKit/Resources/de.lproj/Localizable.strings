@@ -3769,6 +3769,8 @@
 "secretsApprovalReason" = "Die Begründung";
 "secretsApprovalReasonCrewmate" = "Grund des Crewmitglieds";
 "secretsApprovalRequest" = "Anfrage";
+"secretsApprovalReturns" = "Gibt zurück";
+"secretsApprovalReturnsJson" = "Begrenzte JSON-Ausgabe (bis zu %1$@)";
 "secretsApprovalRuns" = "Führt aus";
 "secretsApprovalSecret" = "Geheimnis";
 "secretsApprovalSecrets" = "Geheimnisse";
@@ -3837,6 +3839,7 @@
 "secretsBringNote" = "Infinitary führt den Befehl selbst aus oder liest die Datei selbst und behält nur, was du anhakst. Hier wird kein Wert angezeigt.";
 "secretsBringPicks" = "Hake jedes Geheimnis an, das übernommen werden soll";
 "secretsBringReplaces" = "Schon in Geheimnisse, Version %1$@. Anhaken, um es zu ersetzen.";
+"secretsCheckedOutputJson" = "Begrenzte JSON-Ausgabe aus der Standardausgabe (bis zu %1$@). Die Fehlerausgabe bleibt privat.";
 "secretsDeny" = "Nicht jetzt";
 "secretsDevicesNeedsWindowsHello" = "%1$@ braucht Windows Hello, bevor er freigeben kann. Richte auf %1$@ eine PIN, einen Fingerabdruck oder die Gesichtserkennung ein: Windows-Einstellungen, Konten, Anmeldeoptionen.";
 "secretsEnrollConfirmHere" = "Das System bittet dich um eine Bestätigung.";

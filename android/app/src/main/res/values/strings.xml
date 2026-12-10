@@ -4431,6 +4431,8 @@
     <string name="secretsApprovalReason">Its reason</string>
     <string name="secretsApprovalReasonCrewmate">Crewmate\'s reason</string>
     <string name="secretsApprovalRequest">Request</string>
+    <string name="secretsApprovalReturns">Returns</string>
+    <string name="secretsApprovalReturnsJson">Bounded JSON output (up to %1$s)</string>
     <string name="secretsApprovalRuns">Runs</string>
     <string name="secretsApprovalSecret">Secret</string>
     <string name="secretsApprovalSecrets">Secrets</string>
@@ -4507,6 +4509,7 @@
     <string name="secretsBringNote">Infinitary runs the command or reads the file itself and keeps only what you tick. No value is shown here.</string>
     <string name="secretsBringPicks">Tick each secret to bring</string>
     <string name="secretsBringReplaces">Already in Secrets, version %1$s. Tick to replace it.</string>
+    <string name="secretsCheckedOutputJson">Bounded JSON from standard output (up to %1$s). Error output stays private.</string>
     <string name="secretsDeny">Not now</string>
     <string name="secretsDevicesNeedsWindowsHello">%1$s needs Windows Hello before it can approve. On %1$s, set up a PIN, fingerprint or face in Windows Settings, Accounts, Sign-in options.</string>
     <string name="secretsEnrollConfirmHere">The system will ask you to confirm.</string>

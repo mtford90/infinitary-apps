@@ -3769,6 +3769,8 @@
 "secretsApprovalReason" = "理由";
 "secretsApprovalReasonCrewmate" = "船員的理由";
 "secretsApprovalRequest" = "請求";
+"secretsApprovalReturns" = "傳回";
+"secretsApprovalReturnsJson" = "有界 JSON 輸出（最多 %1$@）";
 "secretsApprovalRuns" = "執行";
 "secretsApprovalSecret" = "機密";
 "secretsApprovalSecrets" = "機密";
@@ -3837,6 +3839,7 @@
 "secretsBringNote" = "Infinitary 會自己執行指令或讀取檔案，只保存你勾選的內容。這裡不會顯示任何值。";
 "secretsBringPicks" = "勾選要匯入的每項機密";
 "secretsBringReplaces" = "已在機密中，版本 %1$@。勾選即可取代。";
+"secretsCheckedOutputJson" = "來自標準輸出的有界 JSON（最多 %1$@）。錯誤輸出保持私密。";
 "secretsDeny" = "暫時不要";
 "secretsDevicesNeedsWindowsHello" = "%1$@ 需要先設定 Windows Hello 才能核准。請在 %1$@ 的 Windows 設定、帳戶、登入選項中設定 PIN、指紋或臉部辨識。";
 "secretsEnrollConfirmHere" = "系統會請你確認。";

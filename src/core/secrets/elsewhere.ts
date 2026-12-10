@@ -76,6 +76,8 @@ export class SecretUsesElsewhere {
             request: found.request,
             state: found.state,
             ...exitOf(found),
+            ...(found.result !== undefined ? { result: found.result } : {}),
+            ...(found.resultError ? { resultError: found.resultError } : {}),
             ...(found.reason ? { reason: found.reason } : {}),
           }
         : null;

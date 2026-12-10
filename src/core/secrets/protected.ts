@@ -338,7 +338,13 @@ export class ProtectedSecrets implements SecretsBackend {
     const place = asker ? this.options.workingCopy?.(asker.task) : undefined;
     const recipientFor = (inPlace: boolean) =>
       prepareRecipient(
-        { argv: input.argv, cwd: input.cwd as string, env: input.env, ...(place ? { place } : {}) },
+        {
+          argv: input.argv,
+          cwd: input.cwd as string,
+          env: input.env,
+          ...(place ? { place } : {}),
+          ...(input.result ? { result: input.result } : {}),
+        },
         runDir,
         base.PATH ?? "",
         capture,
@@ -406,6 +412,7 @@ export class ProtectedSecrets implements SecretsBackend {
       computer,
       { path: program.path, sha256: program.sha256 },
       entries.map(({ ref, version, revision }) => ({ ref, version, revision })),
+      recipient.facts.result,
     );
   }
 
@@ -656,7 +663,11 @@ export class ProtectedSecrets implements SecretsBackend {
             .catch(() => {
               // The effect happened; the next open reads this use as unknown, which is honest.
             });
-          return { exitCode: launched.exitCode };
+          return {
+            exitCode: launched.exitCode,
+            ...(launched.output !== undefined ? { result: launched.output } : {}),
+            ...(launched.outputError ? { resultError: launched.outputError } : {}),
+          };
         } finally {
           for (const value of Object.values(values)) value.fill(0);
         }
@@ -746,6 +757,7 @@ export class ProtectedSecrets implements SecretsBackend {
         ...(script.computer ? { computer: { ...script.computer } } : {}),
         program: { path: program.path, sha256: program.sha256 },
         secrets: records,
+        ...(script.facts.result ? { result: { ...script.facts.result } } : {}),
       });
     }
     return true;
@@ -1087,7 +1099,13 @@ export class ProtectedSecrets implements SecretsBackend {
     const place = asker ? this.options.workingCopy?.(asker.task) : undefined;
     try {
       const recipient = await prepareRecipient(
-        { argv: input.argv, cwd: input.cwd, env: input.env, ...(place ? { place } : {}) },
+        {
+          argv: input.argv,
+          cwd: input.cwd,
+          env: input.env,
+          ...(place ? { place } : {}),
+          ...(input.result ? { result: input.result } : {}),
+        },
         runDir,
         this.options.environment().PATH ?? "",
       ).catch(() => undefined);

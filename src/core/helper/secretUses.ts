@@ -266,7 +266,12 @@ export class SecretUsesThere implements SecretsCommand {
   private async bindInPlace(input: Injection, sent: RecipientFacts): Promise<PreparedRecipient> {
     const runDir = join(this.options.runsDir, randomUUID());
     const placed = await prepareRecipient(
-      { argv: input.argv, cwd: input.cwd ?? "", env: input.env },
+      {
+        argv: input.argv,
+        cwd: input.cwd ?? "",
+        env: input.env,
+        ...(input.result ? { result: input.result } : {}),
+      },
       runDir,
       this.options.environment().PATH ?? "",
       undefined,
@@ -335,7 +340,12 @@ export class SecretUsesThere implements SecretsCommand {
 
   private bind(input: UseCheckInput, runDir: string) {
     return prepareRecipient(
-      { argv: input.argv, cwd: input.cwd ?? "", env: input.env },
+      {
+        argv: input.argv,
+        cwd: input.cwd ?? "",
+        env: input.env,
+        ...(input.result ? { result: input.result } : {}),
+      },
       runDir,
       this.options.environment().PATH ?? "",
     );
@@ -343,8 +353,8 @@ export class SecretUsesThere implements SecretsCommand {
 
   private seen(receipt: UseReceipt | null): UseReceipt | undefined {
     if (!receipt) return undefined;
-    const kept = { ...receipt };
+    const kept = structuredClone(receipt);
     this.receiptsSeen.set(kept.request, kept);
-    return { ...kept };
+    return structuredClone(kept);
   }
 }

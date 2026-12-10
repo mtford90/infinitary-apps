@@ -1071,6 +1071,10 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   get runs() {
     return m.secretsApprovalRuns();
   },
+  get returns() {
+    return m.secretsApprovalReturns();
+  },
+  returnsJson: (limit: string) => m.secretsApprovalReturnsJson({ limit }),
   /** The computer that runs work a program runs on, when it is not the home (docs/secrets.md, "On a computer that runs work"). */
   get on() {
     return m.secretsApprovalComputer();
@@ -1327,6 +1331,7 @@ export const SECRET_CHECKED_WORDS = {
   gets: "gets",
   output: "Output",
   outputValue: "Stays private. The crew hears only whether it finished and its exit code.",
+  outputJsonValue: (limit: string) => m.secretsCheckedOutputJson({ limit }),
   limit: "Not checked",
   limitValue: "Other files the program reads while it runs, and what it does with the secrets.",
   /** A file this user could change runs from a copy taken when it was checked. */

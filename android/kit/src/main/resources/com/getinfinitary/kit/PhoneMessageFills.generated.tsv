@@ -3933,6 +3933,8 @@ secretsApprovalRead	uses	uses
 secretsApprovalReason		
 secretsApprovalReasonCrewmate		
 secretsApprovalRequest		
+secretsApprovalReturns		
+secretsApprovalReturnsJson	limit	
 secretsApprovalRuns		
 secretsApprovalSecret		
 secretsApprovalSecrets		
@@ -4003,6 +4005,7 @@ secretsBringCannotTooLarge
 secretsBringNote		
 secretsBringPicks		
 secretsBringReplaces	version	
+secretsCheckedOutputJson	limit	
 secretsDeny		
 secretsDevicesNeedsWindowsHello	name	
 secretsEnrollConfirmHere		

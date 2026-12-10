@@ -235,6 +235,20 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "the source is stopped and nothing is kept; the crewmate asks again for fewer secrets at a time",
     ),
   },
+  "src/core/secrets/result.ts": {
+    DEFAULT_RESULT_MAX_BYTES: physical(
+      "default byte bound when --max-bytes is omitted; pass --max-bytes up to MAX_RESULT_MAX_BYTES to raise it",
+    ),
+    MAX_RESULT_MAX_BYTES: physical(
+      "matches the 256 KiB host response cap; larger stdout is withheld as too-large and the crewmate narrows the query",
+    ),
+    MAX_RESULT_JSON_DEPTH: physical(
+      "bounds recursive JSON validation; deeper output is withheld as invalid-json",
+    ),
+    MIN_SECRET_CHECK_BYTES: physical(
+      "minimum secret length for defense-in-depth containment checks so short tokens do not reject normal JSON primitives",
+    ),
+  },
   "src/core/browser/crewmateCommands.ts": {
     DID_NAME_MAX: physical("clipped with an ellipsis on the line; the action itself is unchanged"),
   },

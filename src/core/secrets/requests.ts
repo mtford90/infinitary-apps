@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { SecretAskAnswer, SecretAskInput } from "./asks";
 import { type BrokeredUse, brokerInputDigest, validBrokeredUse } from "./brokers";
 import { keepsHostVariable, type LaunchResult, type RecipientFacts } from "./recipient";
+import { type JsonValue, type ResultError, type ResultSpec, validResultSpec } from "./result";
 
 /** Metadata only. Values never cross this contract. Task labels are not authority (INF-1093). */
 /** One listed secret: metadata only, with the captain's environment label when it has one. */
@@ -13,6 +14,8 @@ export type Injection = {
   argv: string[];
   /** The folder relative arguments resolve from: context the backend binds, never authority. */
   cwd?: string;
+  /** Optional approved result channel; absent means stdout and stderr stay private. */
+  result?: ResultSpec;
 };
 export type UseState =
   | "waiting"
@@ -33,11 +36,15 @@ export type UseReceipt = {
   request: string;
   state: UseState;
   exitCode?: number;
+  /** Parsed JSON output returned through an approved result channel after exit 0. */
+  result?: JsonValue;
+  /** Why an approved result channel withheld output after exit 0. */
+  resultError?: ResultError;
   reason?: UseRefused["refused"];
 };
 
 /** What the crew's pre-check reads: an injection's run, before it is asked with a reason. */
-export type UseCheckInput = Pick<Injection, "argv" | "env" | "cwd">;
+export type UseCheckInput = Pick<Injection, "argv" | "env" | "cwd" | "result">;
 /**
  * Which check a run failed, as a typed fact (docs/secrets.md, "The crew's
  * pre-check"): a named secret the crew cannot use, the working folder, a
@@ -134,7 +141,7 @@ export type PreparedUse = {
   execute: (
     launched?: () => void,
   ) => Promise<
-    | { exitCode: number }
+    | { exitCode: number; result?: JsonValue; resultError?: ResultError }
     | { completed: true }
     | { state: "invalidated" | "unavailable" | "unknown" }
   >;
@@ -348,6 +355,7 @@ export class SecretRequests {
         env: copied.facts.env,
         argv: copied.facts.argv,
         cwd: copied.facts.cwd,
+        ...(copied.facts.result ? { result: copied.facts.result } : {}),
       })
     )
       throw new Error("Invalid injection request.");
@@ -476,7 +484,7 @@ export class SecretRequests {
   settled(request: string): EndedUseReceipt | undefined {
     const receipt = this.requests.get(request)?.notified;
     return receipt && receipt.state !== "waiting" && receipt.state !== "executing"
-      ? { ...receipt, state: receipt.state }
+      ? { ...structuredClone(receipt), state: receipt.state }
       : undefined;
   }
 
@@ -490,7 +498,7 @@ export class SecretRequests {
       kept.receipt.state = "expired";
       void this.dispose(kept).then(() => this.notify(kept));
     }
-    return { ...kept.receipt };
+    return structuredClone(kept.receipt);
   }
 
   cancel(request: string): Promise<UseReceipt | undefined> {
@@ -641,6 +649,8 @@ export class SecretRequests {
             request: kept.receipt.request,
             state: "completed",
             exitCode: result.exitCode,
+            ...(result.result !== undefined ? { result: result.result } : {}),
+            ...(result.resultError ? { resultError: result.resultError } : {}),
           };
       }
     } catch {
@@ -670,9 +680,9 @@ export class SecretRequests {
 
   private notify(kept: Kept): void {
     if (kept.disposing) return;
-    kept.notified = { ...kept.receipt };
+    kept.notified = structuredClone(kept.receipt);
     try {
-      this.changed({ ...kept.receipt });
+      this.changed(structuredClone(kept.receipt));
     } catch {
       /* Observers cannot alter the effect's outcome. */
     }
@@ -696,6 +706,7 @@ export function inputDigest(input: Injection): string {
         argv: input.argv,
         env: Object.entries(input.env).sort(([a], [b]) => a.localeCompare(b)),
         cwd: input.cwd ?? null,
+        ...(input.result ? { result: input.result } : {}),
       }),
     )
     .digest("hex");
@@ -713,6 +724,7 @@ export function elsewhereInjection(use: ElsewhereUse): Injection | undefined {
     env: { ...use.facts.env },
     argv: [...use.facts.argv],
     cwd: use.facts.cwd,
+    ...(use.facts.result ? { result: { ...use.facts.result } } : {}),
   };
   if (!validInjection(input)) return undefined;
   if (Object.keys(input.env).some((name) => keepsHostVariable(name))) return undefined;
@@ -724,7 +736,10 @@ export function elsewhereInjection(use: ElsewhereUse): Injection | undefined {
 export function validInjection(input: Injection): boolean {
   return (
     typeof input?.id === "string" &&
-    Object.keys(input).every((key) => ["id", "reason", "env", "argv", "cwd"].includes(key)) &&
+    Object.keys(input).every((key) =>
+      ["id", "reason", "env", "argv", "cwd", "result"].includes(key),
+    ) &&
+    (input.result === undefined || validResultSpec(input.result)) &&
     (input.cwd === undefined ||
       (typeof input.cwd === "string" &&
         /^(?:\/|[A-Za-z]:[\\/])/.test(input.cwd) &&

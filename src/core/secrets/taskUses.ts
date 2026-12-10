@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { type ResultSpec, sameResultSpec } from "./result";
 
 /** One secret an allowance covers, at the exact record the captain allowed. */
 export type TaskUseSecret = { ref: string; version: number; revision: string };
@@ -16,6 +17,8 @@ export type TaskUse = {
   computer?: { id: string; label: string };
   program: { path: string; sha256: string };
   secrets: TaskUseSecret[];
+  /** Approved result channel bound into this task allowance, when any. */
+  result?: ResultSpec;
   since: number;
 };
 
@@ -39,7 +42,8 @@ export class TaskUses {
         kept.task === facts.task &&
         kept.computer?.id === facts.computer?.id &&
         kept.program.path === facts.program.path &&
-        sameSecretSet(kept.secrets, facts.secrets)
+        sameSecretSet(kept.secrets, facts.secrets) &&
+        sameResultSpec(kept.result, facts.result)
       )
         this.allowances.delete(kept.id);
     const id = randomUUID();
@@ -74,6 +78,7 @@ export class TaskUses {
     computer: string | undefined,
     program: { path: string; sha256: string },
     secrets: readonly TaskUseSecret[],
+    result?: ResultSpec,
   ): TaskUse | undefined {
     const found = [...this.allowances.values()].find(
       (kept) =>
@@ -81,6 +86,7 @@ export class TaskUses {
         kept.computer?.id === computer &&
         kept.program.path === program.path &&
         kept.program.sha256 === program.sha256 &&
+        sameResultSpec(kept.result, result) &&
         kept.secrets.length === secrets.length &&
         kept.secrets.every((one) =>
           secrets.some(

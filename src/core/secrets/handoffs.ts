@@ -1,5 +1,6 @@
 import type { LaunchResult } from "./recipient";
 import { SECRET_REQUEST_LIFETIME_MS } from "./requests";
+import type { JsonValue, ResultError } from "./result";
 
 /**
  * How a program on a computer that runs work ended, as that computer tells
@@ -8,7 +9,7 @@ import { SECRET_REQUEST_LIFETIME_MS } from "./requests";
  * start that failed, or values it lost before starting.
  */
 export type ElsewhereEnd =
-  | { exitCode: number }
+  | { exitCode: number; output?: JsonValue; outputError?: ResultError }
   | { signal: string }
   | { outcome: "changed" | "undeliverable" | "failed" | "lost" };
 

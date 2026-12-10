@@ -97724,6 +97724,69 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Request`;
   }
+  function secretsApprovalReturns() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يُرجع`;
+      case "de":
+        return `Gibt zurück`;
+      case "es":
+        return `Devuelve`;
+      case "fr":
+        return `Renvoie`;
+      case "ja":
+        return `返す結果`;
+      case "ko":
+        return `반환 결과`;
+      case "pt-BR":
+        return `Retorna`;
+      case "ru":
+        return `Возвращает`;
+      case "vi":
+        return `Trả về`;
+      case "zh-Hans":
+        return `返回`;
+      case "zh-Hant":
+        return `傳回`;
+      case "en-XA":
+        return `[Ŕéţûŕñš ~~~]`;
+      case "ar-XB":
+        return `‮Returns‬`;
+    }
+    return `Returns`;
+  }
+  function secretsApprovalReturnsJson(input2) {
+    const limit = input2.limit;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مخرجات JSON محدودة (حتى ${limit})`;
+      case "de":
+        return `Begrenzte JSON-Ausgabe (bis zu ${limit})`;
+      case "es":
+        return `Salida JSON acotada (hasta ${limit})`;
+      case "fr":
+        return `Sortie JSON bornée (jusqu’à ${limit})`;
+      case "ja":
+        return `上限付き JSON 出力（最大 ${limit}）`;
+      case "ko":
+        return `제한된 JSON 출력(최대 ${limit})`;
+      case "pt-BR":
+        return `Saída JSON limitada (até ${limit})`;
+      case "ru":
+        return `Ограниченный вывод JSON (до ${limit})`;
+      case "vi":
+        return `Đầu ra JSON giới hạn (tối đa ${limit})`;
+      case "zh-Hans":
+        return `有界 JSON 输出（最多 ${limit}）`;
+      case "zh-Hant":
+        return `有界 JSON 輸出（最多 ${limit}）`;
+      case "en-XA":
+        return `[Ɓöûñðéð ĴŠÖÑ öûţþûţ (ûþ ţö ${limit}) ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Bounded JSON output (up to ‬${limit}‮)‬`;
+    }
+    return `Bounded JSON output (up to ${limit})`;
+  }
   function secretsApprovalRuns() {
     switch (currentLanguage()) {
       case "ar":
@@ -100075,6 +100138,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Already in Secrets, version ‬${version2}‮. Tick to replace it.‬`;
     }
     return `Already in Secrets, version ${version2}. Tick to replace it.`;
+  }
+  function secretsCheckedOutputJson(input2) {
+    const limit = input2.limit;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مخرجات JSON محدودة من المخرج القياسي (حتى ${limit}). تبقى مخرجات الأخطاء خاصة.`;
+      case "de":
+        return `Begrenzte JSON-Ausgabe aus der Standardausgabe (bis zu ${limit}). Die Fehlerausgabe bleibt privat.`;
+      case "es":
+        return `JSON acotado de la salida estándar (hasta ${limit}). La salida de error permanece privada.`;
+      case "fr":
+        return `JSON borné issu de la sortie standard (jusqu’à ${limit}). La sortie d’erreur reste privée.`;
+      case "ja":
+        return `標準出力からの上限付き JSON（最大 ${limit}）。エラー出力は非公開のままです。`;
+      case "ko":
+        return `표준 출력의 제한된 JSON(최대 ${limit}). 오류 출력은 비공개로 유지됩니다.`;
+      case "pt-BR":
+        return `JSON limitado da saída padrão (até ${limit}). A saída de erro permanece privada.`;
+      case "ru":
+        return `Ограниченный JSON из стандартного вывода (до ${limit}). Вывод ошибок остаётся приватным.`;
+      case "vi":
+        return `JSON giới hạn từ đầu ra chuẩn (tối đa ${limit}). Đầu ra lỗi vẫn riêng tư.`;
+      case "zh-Hans":
+        return `来自标准输出的有界 JSON（最多 ${limit}）。错误输出保持私密。`;
+      case "zh-Hant":
+        return `來自標準輸出的有界 JSON（最多 ${limit}）。錯誤輸出保持私密。`;
+      case "en-XA":
+        return `[Ɓöûñðéð ĴŠÖÑ ƒŕöɱ šţáñðáŕð öûţþûţ (ûþ ţö ${limit}). Éŕŕöŕ öûţþûţ šţáýš þŕîṽáţé. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Bounded JSON from standard output (up to ‬${limit}‮). Error output stays private.‬`;
+    }
+    return `Bounded JSON from standard output (up to ${limit}). Error output stays private.`;
   }
   function secretsDeny() {
     switch (currentLanguage()) {
@@ -196517,6 +196612,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsApprovalReason,
     secretsApprovalReasonCrewmate,
     secretsApprovalRequest,
+    secretsApprovalReturns,
+    secretsApprovalReturnsJson,
     secretsApprovalRuns,
     secretsApprovalSecret,
     secretsApprovalSecrets,
@@ -196587,6 +196684,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsBringNote,
     secretsBringPicks,
     secretsBringReplaces,
+    secretsCheckedOutputJson,
     secretsDeny,
     secretsDevicesNeedsWindowsHello,
     secretsEnrollConfirmHere,
@@ -202072,6 +202170,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsApprovalReason": [],
     "secretsApprovalReasonCrewmate": [],
     "secretsApprovalRequest": [],
+    "secretsApprovalReturns": [],
+    "secretsApprovalReturnsJson": ["limit"],
     "secretsApprovalRuns": [],
     "secretsApprovalSecret": [],
     "secretsApprovalSecrets": [],
@@ -202142,6 +202242,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsBringNote": [],
     "secretsBringPicks": [],
     "secretsBringReplaces": ["version"],
+    "secretsCheckedOutputJson": ["limit"],
     "secretsDeny": [],
     "secretsDevicesNeedsWindowsHello": ["name"],
     "secretsEnrollConfirmHere": [],

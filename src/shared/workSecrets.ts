@@ -38,6 +38,12 @@ const boundSecretFileSchema = z.strictObject({
  * them and to the computer; the computer checks them again right before the
  * program starts.
  */
+const secretResultSpecSchema = z.strictObject({
+  format: z.literal("json"),
+  maxBytes: z.number().int().min(1).max(262_144),
+});
+const secretResultErrorSchema = z.enum(["too-large", "invalid-json", "secret-detected"]);
+
 export const secretRecipientFactsSchema = z.strictObject({
   executable: boundSecretFileSchema.extend({ copied: z.boolean() }),
   interpreter: boundSecretFileSchema
@@ -48,6 +54,8 @@ export const secretRecipientFactsSchema = z.strictObject({
   cwd: z.string().min(1),
   env: z.record(z.string(), z.string()),
   delivery: z.literal("environment"),
+  /** Optional approved result channel; absent means stdout and stderr stay private. */
+  result: secretResultSpecSchema.optional(),
 });
 
 /** A use's receipt as the home answers it there: its request and state, never a value. */
@@ -55,6 +63,10 @@ const placedSecretReceiptSchema = z.strictObject({
   request: z.string().min(1),
   state: secretStateSchema,
   exitCode: z.number().int().optional(),
+  /** Parsed JSON output returned through an approved result channel after exit 0. */
+  result: z.json().optional(),
+  /** Why an approved result channel withheld output after exit 0. */
+  resultError: secretResultErrorSchema.optional(),
   /** Why an unavailable use asked nothing, to a computer listing `secret-use-confirmation`. */
   reason: z.literal("confirmation").optional(),
 });
@@ -80,7 +92,11 @@ export const placedSecretUseInputSchema = z.discriminatedUnion("op", [
     op: z.literal("ended"),
     request: z.string().min(1),
     result: z.union([
-      z.strictObject({ exitCode: z.number().int() }),
+      z.strictObject({
+        exitCode: z.number().int(),
+        output: z.json().optional(),
+        outputError: secretResultErrorSchema.optional(),
+      }),
       z.strictObject({ signal: z.string() }),
       z.strictObject({ outcome: z.enum(["changed", "undeliverable", "failed", "lost"]) }),
     ]),
