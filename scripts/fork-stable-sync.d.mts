@@ -10,7 +10,7 @@ export declare function compareStableVersions(left: string, right: string): numb
 export declare function selectStableReleases(releases: readonly StableRelease[]): StableRelease[];
 export declare function selectStableRelease(releases: readonly StableRelease[]): StableRelease | null;
 export declare function findStableBaseline(
-  releases: readonly StableRelease[],
+  tags: readonly string[],
   stableSha: string,
   resolveTagSha: (tag: string) => string | Promise<string>,
   isAncestor: (ancestor: string, descendant: string) => boolean | Promise<boolean>,

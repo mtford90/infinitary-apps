@@ -1,10 +1,25 @@
 name: fork stable-tag sync
 
-# GitHub has no candidate-only base guard, so both triggers rehearse without writes.
 on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview, publish a draft candidate, or complete one guarded candidate
+        required: true
+        type: choice
+        options: [preview, publish, merge]
+        default: preview
+      pull_number:
+        description: Candidate pull request number for a guarded merge
+        type: number
+      expected_head_sha:
+        description: Exact candidate commit shown on the draft pull request
+        type: string
+      expected_base_sha:
+        description: Exact stable base shown on the draft pull request
+        type: string
 
 permissions:
   contents: read
@@ -14,9 +29,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare:
-    if: github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main'
-    name: ${{ github.event_name == 'schedule' && 'Daily' || 'Manual request' }} · Rehearse upstream stable candidate
+  preview:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.mode == 'preview' &&
+      github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main'
+    name: Manual request · Preview upstream stable-tag candidate
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     permissions:
       contents: read
@@ -24,12 +41,130 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-      - name: Rehearse without publishing
+      - name: Preview without publishing
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/fork-stable-sync.mjs --dry-run
+
+  publish:
+    if: >-
+      (github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish')) &&
+      github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main' &&
+      vars.FORK_STABLE_SYNC_PUBLISH == 'true'
+    name: ${{ github.event_name == 'schedule' && 'Daily' || 'Manual request' }} · Publish draft stable-tag candidate
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    outputs:
+      outcome: ${{ steps.publish.outputs.outcome }}
+      pull_number: ${{ steps.publish.outputs.pull_number }}
+      candidate_sha: ${{ steps.publish.outputs.candidate_sha }}
+      base_sha: ${{ steps.publish.outputs.base_sha }}
+      branch: ${{ steps.publish.outputs.branch }}
+      ci_baseline: ${{ steps.dispatch.outputs.ci_baseline }}
+      journeys_baseline: ${{ steps.dispatch.outputs.journeys_baseline }}
+      ci_run_key: ${{ steps.dispatch.outputs.ci_run_key }}
+      journeys_run_key: ${{ steps.dispatch.outputs.journeys_run_key }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - id: publish
+        name: Create or reuse a draft candidate pull request
+        env:
+          FORK_STABLE_SYNC_PUBLISH: ${{ vars.FORK_STABLE_SYNC_PUBLISH }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          result="$(node scripts/fork-stable-sync.mjs --publish)"
+          printf '%s\n' "$result"
+          RESULT="$result" node -e 'const result = JSON.parse(process.env.RESULT); for (const key of ["outcome", "pull_number", "candidate_sha", "base_sha", "branch"]) console.log(`${key}=${result[key] ?? ""}`);' >> "$GITHUB_OUTPUT"
+      - id: dispatch
+        if: steps.publish.outputs.outcome == 'candidate-pull-request'
+        name: Dispatch only candidate CI and selected journeys on its exact head
+        env:
+          FORK_STABLE_SYNC_PUBLISH: ${{ vars.FORK_STABLE_SYNC_PUBLISH }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PULL_NUMBER: ${{ steps.publish.outputs.pull_number }}
+          CANDIDATE_SHA: ${{ steps.publish.outputs.candidate_sha }}
+          BASE_SHA: ${{ steps.publish.outputs.base_sha }}
+          BRANCH: ${{ steps.publish.outputs.branch }}
+        run: |
+          result="$(node scripts/fork-stable-sync.mjs --dispatch-candidate-checks "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH")"
+          printf '%s\n' "$result"
+          RESULT="$result" node -e 'const result = JSON.parse(process.env.RESULT); for (const key of ["ci_baseline", "journeys_baseline", "ci_run_key", "journeys_run_key"]) console.log(`${key}=${result[key]}`);' >> "$GITHUB_OUTPUT"
+
+  candidate-result:
+    needs: [publish]
+    if: >-
+      needs.publish.result == 'success' && needs.publish.outputs.outcome == 'candidate-pull-request' &&
+      github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main' &&
+      vars.FORK_STABLE_SYNC_PUBLISH == 'true'
+    name: ${{ github.event_name == 'schedule' && 'Daily' || 'Manual request' }} · Record candidate validation
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      checks: write
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Wait for exact candidate CI and journey results and record them on the PR
+        env:
+          FORK_STABLE_SYNC_PUBLISH: ${{ vars.FORK_STABLE_SYNC_PUBLISH }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PULL_NUMBER: ${{ needs.publish.outputs.pull_number }}
+          CANDIDATE_SHA: ${{ needs.publish.outputs.candidate_sha }}
+          BASE_SHA: ${{ needs.publish.outputs.base_sha }}
+          BRANCH: ${{ needs.publish.outputs.branch }}
+          CI_BASELINE: ${{ needs.publish.outputs.ci_baseline }}
+          JOURNEYS_BASELINE: ${{ needs.publish.outputs.journeys_baseline }}
+          CI_RUN_KEY: ${{ needs.publish.outputs.ci_run_key }}
+          JOURNEYS_RUN_KEY: ${{ needs.publish.outputs.journeys_run_key }}
+        run: node scripts/fork-stable-sync.mjs --record-candidate-check "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH" "$CI_BASELINE" "$JOURNEYS_BASELINE" "$CI_RUN_KEY" "$JOURNEYS_RUN_KEY"
+
+  merge:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.mode == 'merge' &&
+      github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main' &&
+      vars.FORK_STABLE_SYNC_PUBLISH == 'true'
+    name: Manual request · Guarded stable-tag candidate merge
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      checks: read
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Recheck the candidate and update stable only at the tested base
+        env:
+          FORK_STABLE_SYNC_PUBLISH: ${{ vars.FORK_STABLE_SYNC_PUBLISH }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PULL_NUMBER: ${{ inputs.pull_number }}
+          EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+          EXPECTED_BASE_SHA: ${{ inputs.expected_base_sha }}
+        run: node scripts/fork-stable-sync.mjs --merge-candidate "$PULL_NUMBER" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA"

@@ -47,7 +47,8 @@ const docsPublisher = {
   ref: "refs/heads/main",
   actor: "kunchenguid",
 };
-const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
+type JobScenario = { file: string; trigger: string; scenario: Scenario };
+const SCENARIOS: JobScenario[] = [
   { file: "ci.yml", trigger: "Pull request", scenario: { github: { event_name: "pull_request" } } },
   {
     file: "ci.yml",
@@ -708,21 +709,26 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
         repository: "mtford90/infinitary-apps",
         ref: "refs/heads/main",
       },
-      needs: { prepare: { result: "success" } },
+      vars: { FORK_STABLE_SYNC_PUBLISH: "true" },
+      needs: { publish: { result: "success", outputs: { outcome: "candidate-pull-request" } } },
     },
   },
-  {
-    file: "fork-stable-sync.yml",
-    trigger: "Manual request",
-    scenario: {
+  ...["preview", "publish", "merge"].map((mode): JobScenario => {
+    const scenario: Scenario = {
       github: {
         event_name: "workflow_dispatch",
         repository: "mtford90/infinitary-apps",
         ref: "refs/heads/main",
       },
-      needs: { prepare: { result: "success" } },
-    },
-  },
+      inputs: { mode },
+      vars: { FORK_STABLE_SYNC_PUBLISH: "true" },
+      needs:
+        mode === "publish"
+          ? { publish: { result: "success", outputs: { outcome: "candidate-pull-request" } } }
+          : {},
+    };
+    return { file: "fork-stable-sync.yml", trigger: "Manual request", scenario };
+  }),
 ];
 
 describe("CI job names (INF-2410 scheme A, trigger first)", () => {

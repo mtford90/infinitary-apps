@@ -9,7 +9,16 @@ const UPSTREAM = "infinitary-labs/infinitary-apps";
 const FORK = "mtford90/infinitary-apps";
 const UPSTREAM_URL = `https://github.com/${UPSTREAM}.git`;
 const TARGET = "stable";
+const DEFAULT_BRANCH = "main";
 const API = process.env.GITHUB_API_URL ?? "https://api.github.com";
+const CANDIDATE_CHECK = "Fork stable sync · Candidate validation";
+const CHECK_WORKFLOWS = {
+  ci: { path: ".github/workflows/ci.yml", dispatch: "ci.yml" },
+  journeys: { path: ".github/workflows/journeys.yml", dispatch: "journeys.yml" },
+};
+const CANDIDATE_JOURNEYS = "tests/e2e/secret-ask.spec.ts tests/e2e/secret-project.spec.ts tests/e2e/secrets-signed-removals.spec.ts";
+const MAX_CHECK_WAIT_MS = 90 * 60 * 1000;
+const CHECK_POLL_MS = 10_000;
 
 export function parseStableVersion(tag) {
   if (typeof tag !== "string") return null;
@@ -39,13 +48,16 @@ export function selectStableRelease(releases) {
   return selectStableReleases(releases)[0] ?? null;
 }
 
-export async function findStableBaseline(releases, stableSha, resolveTagSha, isAncestor) {
-  for (const release of selectStableReleases(releases)) {
-    const tagSha = await resolveTagSha(release.tag_name);
-    if (!/^[0-9a-f]{40}$/.test(tagSha)) throw new Error(`Upstream ${release.tag_name} did not resolve to a full commit SHA.`);
-    if (await isAncestor(tagSha, stableSha)) return { tag: release.tag_name, tagSha };
+export async function findStableBaseline(tags, stableSha, resolveTagSha, isAncestor) {
+  const candidates = [...new Set(tags)]
+    .filter(parseStableVersion)
+    .sort((left, right) => compareStableVersions(right, left));
+  for (const tag of candidates) {
+    const tagSha = await resolveTagSha(tag);
+    if (!/^[0-9a-f]{40}$/.test(tagSha)) throw new Error(`Upstream ${tag} did not resolve to a full commit SHA.`);
+    if (await isAncestor(tagSha, stableSha)) return { tag, tagSha };
   }
-  throw new Error("Fork stable is not descended from a published upstream stable tag.");
+  throw new Error("Fork stable is not descended from an upstream bare stable tag.");
 }
 
 export function assertTagPinUnchanged(tag, observedSha, priorPins) {
@@ -67,30 +79,49 @@ export function assertStableBaseUnmoved(expectedSha, observedSha) {
   }
 }
 
+function assertCandidateHeadUnmoved(expectedSha, observedSha) {
+  if (!/^[0-9a-f]{40}$/.test(expectedSha) || observedSha !== expectedSha) {
+    throw new Error("Candidate branch changed after the manual merge request.");
+  }
+}
+
 export function validateSyncAncestry({ baseTag, selectedTag, baseInStable, baseInSelected, selectedInStable }) {
-  if (!parseStableVersion(baseTag) || !parseStableVersion(selectedTag) || !baseInStable || !baseInSelected) {
-    throw new Error("Published tag ancestry does not prove a common upstream stable baseline.");
+  if (!parseStableVersion(baseTag) || !parseStableVersion(selectedTag) || !baseInStable) {
+    throw new Error("Upstream bare-tag ancestry does not prove a common stable baseline.");
   }
   if (compareStableVersions(selectedTag, baseTag) < 0) {
     throw new Error(`Selected ${selectedTag} regresses behind fork stable ${baseTag}.`);
   }
+  if (!baseInSelected) throw new Error("Upstream bare-tag ancestry does not prove a common stable baseline.");
   return selectedInStable ? "already-integrated" : "candidate";
 }
 
 function git(args, cwd = process.cwd(), allowFailure = false) {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const env = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_TERMINAL_PROMPT: "0",
+  };
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] });
   if (result.status !== 0 && !allowFailure) {
     throw new Error(`git ${args[0]} failed: ${result.stderr.trim() || result.stdout.trim()}`);
   }
   return { status: result.status, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
 }
 
-async function api(path) {
+async function api(path, { method = "GET", body } = {}) {
   const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const response = await fetch(`${API}${path}`, { headers });
-  if (!response.ok) throw new Error(`GitHub GET ${path} returned HTTP ${response.status}.`);
-  return response.status === 204 ? null : response.json();
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch(`${API}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`GitHub ${method} ${path} returned HTTP ${response.status}${text ? `: ${text}` : ""}.`);
+  return text ? JSON.parse(text) : null;
 }
 
 async function releases() {
@@ -104,14 +135,52 @@ async function releases() {
   throw new Error("Upstream release list exceeded 2,000 entries; refusing a partial selection.");
 }
 
+function upstreamStableTags() {
+  const refs = git(["ls-remote", "--tags", "--refs", UPSTREAM_URL]).stdout;
+  const tags = refs.split(/\r?\n/).flatMap((line) => {
+    const ref = line.trim().split(/\s+/)[1] ?? "";
+    const tag = ref.startsWith("refs/tags/") ? ref.slice("refs/tags/".length) : "";
+    return parseStableVersion(tag) ? [tag] : [];
+  });
+  return [...new Set(tags)].sort((left, right) => compareStableVersions(right, left));
+}
+
+function fullSha(value, name) {
+  if (typeof value !== "string" || !/^[0-9a-f]{40}$/.test(value)) throw new Error(`${name} must be a full lowercase Git commit SHA.`);
+  return value;
+}
+
 function parseCandidateMarker(body) {
-  const match = /<!-- fork-stable-sync tag=(v\d+\.\d+\.\d+) tag-sha=([0-9a-f]{40}) base-sha=([0-9a-f]{40}) candidate-sha=([0-9a-f]{40}) -->/.exec(body ?? "");
-  return match && { tag: match[1], tagSha: match[2], baseSha: match[3], candidateSha: match[4] };
+  const matches = [...String(body ?? "").matchAll(/<!-- fork-stable-sync tag=(v\d+\.\d+\.\d+) tag-sha=([0-9a-f]{40}) base-sha=([0-9a-f]{40}) candidate-sha=([0-9a-f]{40}) -->/g)];
+  if (matches.length !== 1 || !parseStableVersion(matches[0][1])) return null;
+  const match = matches[0];
+  return { tag: match[1], tagSha: match[2], baseSha: match[3], candidateSha: match[4] };
 }
 
 function parseCandidateCommitMessage(message) {
-  const match = /(?:^|\n)Upstream stable tag: (v\d+\.\d+\.\d+)\r?\nUpstream tag commit: ([0-9a-f]{40})\r?\nFork stable base: ([0-9a-f]{40})(?:\r?\n|$)/.exec(message ?? "");
-  return match && { tag: match[1], tagSha: match[2], baseSha: match[3] };
+  const matches = [...String(message ?? "").matchAll(/(?:^|\n)Upstream stable tag: (v\d+\.\d+\.\d+)\r?\nUpstream tag commit: ([0-9a-f]{40})\r?\nFork stable base: ([0-9a-f]{40})(?:\r?\n|$)/g)];
+  if (matches.length !== 1 || !parseStableVersion(matches[0][1])) return null;
+  const match = matches[0];
+  return { tag: match[1], tagSha: match[2], baseSha: match[3] };
+}
+
+function parseCandidateProvenance(body, message, candidateSha) {
+  const marker = body === undefined ? null : parseCandidateMarker(body);
+  const commit = message === undefined ? null : parseCandidateCommitMessage(message);
+  if ((body !== undefined && !marker) || (message !== undefined && !commit)) return null;
+  const provenance = marker ?? commit;
+  if (!provenance || (marker && commit &&
+      (marker.tag !== commit.tag || marker.tagSha !== commit.tagSha || marker.baseSha !== commit.baseSha)) ||
+      (candidateSha !== undefined && !/^[0-9a-f]{40}$/.test(candidateSha)) ||
+      (marker && candidateSha !== undefined && marker.candidateSha !== candidateSha)) return null;
+  return { ...provenance, candidateSha: marker?.candidateSha ?? candidateSha };
+}
+
+function assertCandidateParents(provenance, parents, source) {
+  const actual = Array.isArray(parents) ? parents.join(" ") : parents;
+  if (actual !== `${provenance.baseSha} ${provenance.tagSha}`) {
+    throw new Error(`${source} does not preserve the exact stable and upstream tag parents.`);
+  }
 }
 
 function isOwnedCandidatePull(pull) {
@@ -121,9 +190,14 @@ function isOwnedCandidatePull(pull) {
 }
 
 function integratedTagPins(stableSha) {
-  const messages = git(["log", "--format=%B", "--grep=Upstream stable tag:", stableSha]).stdout;
-  return [...messages.matchAll(/Upstream stable tag: (v\d+\.\d+\.\d+)\r?\nUpstream tag commit: ([0-9a-f]{40})\r?\nFork stable base: ([0-9a-f]{40})/g)]
-    .map((match) => ({ tag: match[1], tagSha: match[2], baseSha: match[3], source: "integrated" }));
+  const commits = git(["log", "--format=%H", "--grep=Upstream stable tag:", stableSha]).stdout.split("\n").filter(Boolean);
+  return commits.map((commitSha) => {
+    const message = git(["show", "-s", "--format=%B", commitSha]).stdout;
+    const provenance = parseCandidateProvenance(undefined, message, commitSha);
+    if (!provenance) throw new Error(`Integrated sync commit ${commitSha} has incomplete provenance.`);
+    assertCandidateParents(provenance, git(["show", "-s", "--format=%P", commitSha]).stdout, `Integrated sync commit ${commitSha}`);
+    return { ...provenance, source: "integrated" };
+  });
 }
 
 async function listStablePulls(state) {
@@ -141,17 +215,15 @@ async function previousCandidatePins() {
   const pulls = await listStablePulls("all");
   const pins = [];
   for (const pull of pulls.filter(isOwnedCandidatePull)) {
-    const marker = parseCandidateMarker(pull.body);
-    const expectedBranch = marker && `fork-stable-sync/${marker.tag}-${marker.baseSha.slice(0, 12)}`;
-    if (!marker || pull.head.ref !== expectedBranch || pull.head.sha !== marker.candidateSha) {
+    const commit = await api(`/repos/${FORK}/commits/${pull.head.sha}`);
+    const provenance = parseCandidateProvenance(pull.body, commit?.commit?.message, pull.head.sha);
+    const expectedBranch = provenance && `fork-stable-sync/${provenance.tag}-${provenance.baseSha.slice(0, 12)}`;
+    if (!provenance || pull.head.ref !== expectedBranch) {
       throw new Error(`Bot-owned candidate PR #${pull.number} has incomplete or inconsistent provenance.`);
     }
-    const commit = await api(`/repos/${FORK}/commits/${pull.head.sha}`);
-    const recorded = parseCandidateCommitMessage(commit?.commit?.message);
-    if (!recorded || recorded.tag !== marker.tag || recorded.tagSha !== marker.tagSha || recorded.baseSha !== marker.baseSha) {
-      throw new Error(`Bot-owned candidate PR #${pull.number} does not match its immutable commit provenance.`);
-    }
-    pins.push({ tag: marker.tag, tagSha: marker.tagSha, baseSha: marker.baseSha, source: `PR #${pull.number}` });
+    const parents = Array.isArray(commit?.parents) ? commit.parents.map((parent) => parent?.sha) : [];
+    assertCandidateParents(provenance, parents, `Bot-owned candidate PR #${pull.number}`);
+    pins.push({ tag: provenance.tag, tagSha: provenance.tagSha, baseSha: provenance.baseSha, source: `PR #${pull.number}` });
   }
   return pins;
 }
@@ -168,7 +240,8 @@ function peeledCommit(tag) {
 function fetchAndVerifyTag(tag) {
   const expectedSha = peeledCommit(tag);
   git(["fetch", "--no-tags", "--force", UPSTREAM_URL, `+refs/tags/${tag}:refs/tags/infinitary-upstream/${tag}`]);
-  assertTagUnmoved(expectedSha, git(["rev-parse", `refs/tags/infinitary-upstream/${tag}^{commit}`]).stdout);
+  const fetchedSha = git(["rev-parse", `refs/tags/infinitary-upstream/${tag}^{commit}`]).stdout;
+  assertTagUnmoved(expectedSha, fetchedSha);
   assertTagUnmoved(expectedSha, peeledCommit(tag));
   return expectedSha;
 }
@@ -177,28 +250,174 @@ function isAncestor(ancestor, descendant) {
   return git(["merge-base", "--is-ancestor", ancestor, descendant], process.cwd(), true).status === 0;
 }
 
-async function prepare() {
-  if (process.env.GITHUB_REPOSITORY && process.env.GITHUB_REPOSITORY.toLowerCase() !== FORK) {
-    throw new Error(`This workflow is scoped to ${FORK}.`);
+async function assertFinalRefs({ tagSha, tag, baseTag, baseTagSha, stableSha, priorPins = [] }) {
+  const expected = new Map([[tag, tagSha], [baseTag, baseTagSha]]);
+  for (const pin of priorPins) {
+    const recorded = expected.get(pin.tag);
+    if (recorded && recorded !== pin.tagSha) throw new Error(`Upstream tag ${pin.tag} has conflicting recorded pins.`);
+    expected.set(pin.tag, pin.tagSha);
+  }
+  for (const [name, sha] of expected) assertTagUnmoved(sha, fetchAndVerifyTag(name));
+  const branch = await api(`/repos/${FORK}/branches/${TARGET}`);
+  assertStableBaseUnmoved(stableSha, branch?.commit?.sha);
+}
+
+function assertDefaultBranchContext() {
+  if (process.env.GITHUB_REPOSITORY?.toLowerCase() !== FORK || process.env.GITHUB_REF !== `refs/heads/${DEFAULT_BRANCH}`) {
+    throw new Error(`This workflow is limited to ${FORK} on its ${DEFAULT_BRANCH} branch.`);
+  }
+  if (process.env.GITHUB_SHA && git(["rev-parse", "HEAD"]).stdout !== process.env.GITHUB_SHA) {
+    throw new Error("The checked-out commit does not match this workflow run's event SHA.");
+  }
+}
+
+function assertCandidateWorkflowContext() {
+  assertDefaultBranchContext();
+  if (!new Set(["schedule", "workflow_dispatch"]).has(process.env.GITHUB_EVENT_NAME ?? "") ||
+      process.env.FORK_STABLE_SYNC_PUBLISH !== "true") {
+    throw new Error("Candidate validation is limited to an enabled scheduled or manual run on the fork default branch.");
+  }
+}
+
+async function readCandidatePull(number) {
+  if (!Number.isSafeInteger(number) || number < 1) throw new Error("Candidate pull request number must be a positive integer.");
+  const pull = await api(`/repos/${FORK}/pulls/${number}`);
+  if (!isOwnedCandidatePull(pull) || pull.state !== "open" || pull.draft !== true) {
+    throw new Error(`Pull request #${number} is not an open draft owned by the stable-tag sync bot.`);
+  }
+  const commit = await api(`/repos/${FORK}/commits/${pull.head.sha}`);
+  const marker = parseCandidateProvenance(pull.body, commit?.commit?.message, pull.head.sha);
+  const expectedBranch = marker && `fork-stable-sync/${marker.tag}-${marker.baseSha.slice(0, 12)}`;
+  if (!marker || pull.head.ref !== expectedBranch) {
+    throw new Error(`Pull request #${number} has incomplete or inconsistent candidate provenance.`);
+  }
+  const parents = Array.isArray(commit?.parents) ? commit.parents.map((parent) => parent?.sha) : [];
+  assertCandidateParents(marker, parents, `Pull request #${number}`);
+  return { pull, marker };
+}
+
+async function validateCandidate(number, expectedHeadSha, { checkMergeTree = true } = {}) {
+  const expectedHead = fullSha(expectedHeadSha, "Candidate head SHA");
+  const { pull, marker } = await readCandidatePull(number);
+  if (pull.head.sha !== expectedHead) throw new Error("Candidate pull request head changed after the requested run.");
+  if (pull.base.sha !== marker.baseSha) throw new Error("Candidate pull request base changed after preparation.");
+  const localHead = git(["rev-parse", "HEAD"]).stdout;
+  if (localHead !== expectedHead) {
+    git(["fetch", "--no-tags", "origin", `+refs/heads/${pull.head.ref}:refs/remotes/fork/${pull.head.ref}`]);
+    if (git(["rev-parse", `refs/remotes/fork/${pull.head.ref}`]).stdout !== expectedHead) {
+      throw new Error("Candidate branch changed while validation was running.");
+    }
+  }
+  const parents = git(["show", "-s", "--format=%P", expectedHead]).stdout;
+  if (parents !== `${marker.baseSha} ${marker.tagSha}`) throw new Error("Candidate commit does not preserve its exact stable and tag parents.");
+  if (!isAncestor(marker.baseSha, expectedHead) || !isAncestor(marker.tagSha, expectedHead)) {
+    throw new Error("Candidate lost its stable or upstream tag ancestry.");
+  }
+  assertTagUnmoved(marker.tagSha, fetchAndVerifyTag(marker.tag));
+  const branch = await api(`/repos/${FORK}/branches/${TARGET}`);
+  assertStableBaseUnmoved(marker.baseSha, branch?.commit?.sha);
+  if (checkMergeTree) assertPullMergeTree(pull, marker);
+  return { pull, marker };
+}
+
+function candidateBody({ tag, tagSha, baseSha, candidateSha }) {
+  const marker = `<!-- fork-stable-sync tag=${tag} tag-sha=${tagSha} base-sha=${baseSha} candidate-sha=${candidateSha} -->`;
+  return [
+    `## Upstream stable-tag candidate`,
+    "",
+    `Upstream release: ${tag} (\`${tagSha}\`)`,
+    `Fork stable base: \`${baseSha}\``,
+    `Candidate commit: \`${candidateSha}\``,
+    "",
+    "This draft is tested against the exact candidate commit. Use only the guarded manual workflow to complete it; do not mark it ready or use the ordinary merge button.",
+    "",
+    marker,
+  ].join("\n");
+}
+
+async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha }) {
+  const remote = git(["ls-remote", "origin", `refs/heads/${branchName}`]).stdout;
+  const existingSha = remote ? remote.split("\t")[0] : null;
+  if (existingSha) {
+    git(["fetch", "--no-tags", "origin", `+refs/heads/${branchName}:refs/remotes/fork/${branchName}`]);
+    const parents = git(["show", "-s", "--format=%P", existingSha]).stdout;
+    const candidateTree = git(["rev-parse", `${candidateSha}^{tree}`]).stdout;
+    const existingTree = git(["rev-parse", `${existingSha}^{tree}`]).stdout;
+    const existingMessage = git(["show", "-s", "--format=%B", existingSha]).stdout;
+    const provenance = parseCandidateProvenance(undefined, existingMessage, existingSha);
+    if (!provenance || provenance.tag !== tag || provenance.tagSha !== tagSha ||
+        provenance.baseSha !== stableSha || existingTree !== candidateTree) {
+      throw new Error(`Existing ${branchName} does not match the exact stable/tag merge; refusing to replace it.`);
+    }
+    assertCandidateParents(provenance, parents, `Existing ${branchName}`);
+    candidateSha = existingSha;
+  } else {
+    git(["push", "origin", `${candidateSha}:refs/heads/${branchName}`]);
+  }
+
+  await assertFinalRefs({ tag, tagSha, baseTag, baseTagSha, stableSha, priorPins });
+  const pulls = await listStablePulls("all");
+  const sameBranch = pulls.filter((pull) => pull.head?.ref === branchName && pull.base?.ref === TARGET);
+  if (sameBranch.some((pull) => !isOwnedCandidatePull(pull))) {
+    throw new Error(`A pull request for ${branchName} is not owned by this sync; refusing to edit it.`);
+  }
+  const open = sameBranch.find((pull) => pull.state === "open");
+  if (open) {
+    const message = git(["show", "-s", "--format=%B", candidateSha]).stdout;
+    const provenance = parseCandidateProvenance(open.body, message, open.head.sha);
+    if (!provenance || open.head.sha !== candidateSha || provenance.baseSha !== stableSha ||
+        provenance.tagSha !== tagSha || provenance.tag !== tag) {
+      throw new Error(`Existing pull request #${open.number} does not match the candidate; refusing to update it.`);
+    }
+    assertCandidateParents(provenance, git(["show", "-s", "--format=%P", candidateSha]).stdout, `Existing pull request #${open.number}`);
+    return { pull: open, candidateSha, created: false };
+  }
+  if (sameBranch.some((pull) => pull.state !== "open" && !pull.merged)) {
+    throw new Error(`A closed candidate pull request already uses ${branchName}; refusing to reopen it automatically.`);
+  }
+
+  const title = `chore(fork-sync): merge upstream ${tag}`;
+  const pull = await api(`/repos/${FORK}/pulls`, {
+    method: "POST",
+    body: { title, head: branchName, base: TARGET, body: candidateBody({ tag, tagSha, baseSha: stableSha, candidateSha }), draft: true },
+  });
+  if (!pull || pull.head?.sha !== candidateSha || pull.base?.ref !== TARGET || pull.draft !== true || !isOwnedCandidatePull(pull)) {
+    throw new Error("GitHub did not return the exact bot-owned draft candidate pull request.");
+  }
+  return { pull, candidateSha, created: true };
+}
+
+async function prepare({ publish = false } = {}) {
+  assertDefaultBranchContext();
+  if (publish && process.env.FORK_STABLE_SYNC_PUBLISH !== "true") {
+    throw new Error("Candidate publication is disabled until FORK_STABLE_SYNC_PUBLISH is true.");
   }
   const [allReleases, branch] = await Promise.all([
     releases(), api(`/repos/${FORK}/branches/${TARGET}`),
   ]);
   const release = selectStableRelease(allReleases);
   if (!release) throw new Error("No published bare vX.Y.Z upstream stable release was found.");
+  const stableTags = upstreamStableTags();
   const tag = release.tag_name;
   const tagSha = fetchAndVerifyTag(tag);
-
-  const stableSha = branch.commit.sha;
+  const stableSha = fullSha(branch?.commit?.sha, "Fork stable SHA");
   git(["fetch", "--no-tags", "origin", `+refs/heads/${TARGET}:refs/remotes/fork/${TARGET}`]);
   assertStableBaseUnmoved(stableSha, git(["rev-parse", `refs/remotes/fork/${TARGET}`]).stdout);
+
   const priorPins = [...integratedTagPins(stableSha), ...await previousCandidatePins()];
-  for (const priorTag of new Set(priorPins.map((pin) => pin.tag))) {
-    const priorSha = priorTag === tag ? tagSha : fetchAndVerifyTag(priorTag);
-    assertTagPinUnchanged(priorTag, priorSha, priorPins);
+  const pinsByTag = new Map();
+  for (const pin of priorPins) {
+    const current = pinsByTag.get(pin.tag) ?? [];
+    current.push(pin);
+    pinsByTag.set(pin.tag, current);
+  }
+  for (const [priorTag, pins] of pinsByTag) {
+    const observed = priorTag === tag ? tagSha : fetchAndVerifyTag(priorTag);
+    assertTagPinUnchanged(priorTag, observed, pins);
   }
   assertTagPinUnchanged(tag, tagSha, priorPins);
-  const baseline = await findStableBaseline(allReleases, stableSha, fetchAndVerifyTag, isAncestor);
+
+  const baseline = await findStableBaseline(stableTags, stableSha, fetchAndVerifyTag, isAncestor);
   const baseTag = baseline.tag;
   const baseTagSha = baseline.tagSha;
   const disposition = validateSyncAncestry({
@@ -209,69 +428,409 @@ async function prepare() {
     selectedInStable: isAncestor(tagSha, stableSha),
   });
   if (disposition === "already-integrated") {
-    console.log(JSON.stringify({ outcome: "already-integrated", tag, tagSha, stableSha, dryRun: true }));
+    await assertFinalRefs({ tag, tagSha, baseTag, baseTagSha, stableSha, priorPins });
+    console.log(JSON.stringify({ outcome: "already-integrated", tag, tag_sha: tagSha, stable_sha: stableSha, published: false }));
     return;
   }
 
   const branchName = `fork-stable-sync/${tag}-${stableSha.slice(0, 12)}`;
-  const remoteCandidate = git(["ls-remote", "origin", `refs/heads/${branchName}`]).stdout;
   const worktree = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "fork-stable-sync-"));
   let worktreeAdded = false;
   try {
-    const existingSha = remoteCandidate ? remoteCandidate.split("\t")[0] : null;
-    if (existingSha) git(["fetch", "--no-tags", "origin", `+refs/heads/${branchName}:refs/remotes/fork/${branchName}`]);
     git(["worktree", "add", "--detach", worktree, stableSha]);
     worktreeAdded = true;
     const merge = git(["merge", "--no-ff", "--no-commit", tagSha], worktree, true);
     if (merge.status !== 0) {
       git(["merge", "--abort"], worktree, true);
-      throw new Error(`Merge conflict while combining ${tag} with fork stable ${stableSha}; no candidate branch was published.`);
+      throw new Error(`Merge conflict while combining ${tag} with fork stable ${stableSha}; no candidate pull request was published.`);
     }
     git(["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
       "commit", "-m", `chore(fork-sync): merge upstream ${tag}`, "-m", `Upstream stable tag: ${tag}\nUpstream tag commit: ${tagSha}\nFork stable base: ${stableSha}`], worktree);
     let candidateSha = git(["rev-parse", "HEAD"], worktree).stdout;
-    if (existingSha) {
-      const existingParents = git(["show", "-s", "--format=%P", existingSha]).stdout;
-      const expectedTree = git(["rev-parse", `${candidateSha}^{tree}`], worktree).stdout;
-      const existingTree = git(["rev-parse", `${existingSha}^{tree}`]).stdout;
-      const existingMessage = git(["log", "-1", "--format=%B", existingSha]).stdout;
-      if (existingParents !== `${stableSha} ${tagSha}` || existingTree !== expectedTree ||
-          !existingMessage.includes(`Upstream tag commit: ${tagSha}`)) {
-        throw new Error(`Existing ${branchName} does not match the exact stable/tag merge; refusing to replace it.`);
-      }
-      candidateSha = existingSha;
-    }
     if (!isAncestor(baseTagSha, candidateSha) || !isAncestor(tagSha, candidateSha) ||
         !isAncestor(stableSha, candidateSha)) throw new Error("Candidate lost its stable or upstream tag ancestry.");
-    assertTagUnmoved(tagSha, peeledCommit(tag));
-    const currentStable = (await api(`/repos/${FORK}/branches/${TARGET}`)).commit.sha;
-    assertStableBaseUnmoved(stableSha, currentStable);
-    const output = {
-      outcome: "dry-run",
-      published: "false",
+    await assertFinalRefs({ tag, tagSha, baseTag, baseTagSha, stableSha, priorPins });
+
+    if (!publish) {
+      console.log(JSON.stringify({
+        outcome: "dry-run",
+        published: false,
+        branch: branchName,
+        candidate_sha: candidateSha,
+        base_sha: stableSha,
+        base_tag: baseTag,
+        tag,
+        tag_sha: tagSha,
+      }));
+      return;
+    }
+
+    const result = await publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha });
+    await assertFinalRefs({ tag, tagSha, baseTag, baseTagSha, stableSha, priorPins });
+    console.log(JSON.stringify({
+      outcome: "candidate-pull-request",
+      published: true,
+      created: result.created,
       branch: branchName,
-      candidate_sha: candidateSha,
+      pull_number: result.pull.number,
+      pull_url: result.pull.html_url,
+      candidate_sha: result.candidateSha,
       base_sha: stableSha,
-      base_tag: baseTag,
       tag,
       tag_sha: tagSha,
-    };
-    console.log(JSON.stringify(output));
+    }));
   } finally {
     if (worktreeAdded) git(["worktree", "remove", "--force", worktree], process.cwd(), true);
     rmSync(worktree, { recursive: true, force: true });
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const unknownArgs = process.argv.slice(2).filter((argument) => argument !== "--dry-run");
-  if (unknownArgs.length) {
-    console.error(`Unsupported argument: ${unknownArgs[0]}. This workflow supports read-only dry-runs only.`);
-    process.exitCode = 2;
-  } else {
-    prepare().catch((error) => {
-      console.error(error instanceof Error ? error.message : String(error));
-      process.exitCode = 1;
-    });
+async function validatePullRequest(number, expectedHeadSha) {
+  assertCandidateWorkflowContext();
+  const validated = await validateCandidate(number, expectedHeadSha);
+  console.log(JSON.stringify({
+    outcome: "candidate-valid",
+    pull_number: number,
+    candidate_sha: validated.marker.candidateSha,
+    base_sha: validated.marker.baseSha,
+    tag: validated.marker.tag,
+    tag_sha: validated.marker.tagSha,
+  }));
+}
+
+function latestByDate(rows, field) {
+  return rows.toSorted((left, right) => String(right[field] ?? "").localeCompare(String(left[field] ?? "")))[0];
+}
+
+function workflowRunKey(run) {
+  const id = Number(run.id);
+  const attempt = Number(run.run_attempt ?? 1);
+  if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(attempt) || attempt < 1) {
+    throw new Error("GitHub returned an invalid workflow run identity.");
   }
+  return `${id}:${attempt}`;
+}
+
+function workflowRunIds(rows) {
+  if (!Array.isArray(rows)) throw new Error("GitHub did not return workflow runs.");
+  return rows.map(workflowRunKey).join(",");
+}
+
+function parseWorkflowRunIds(value) {
+  if (!value) return new Set();
+  const ids = value.split(",");
+  if (ids.some((id) => !/^\d+:\d+$/.test(id))) throw new Error("The candidate check baseline contains an invalid run identity.");
+  return new Set(ids);
+}
+
+function workflowRunsPath(headSha) {
+  return `/repos/${FORK}/actions/runs?head_sha=${headSha}&event=workflow_dispatch&per_page=100`;
+}
+
+async function workflowRunsFor(path, headSha, branch) {
+  const response = await api(workflowRunsPath(headSha));
+  const runs = response?.workflow_runs;
+  if (!Array.isArray(runs)) throw new Error("GitHub did not return workflow runs for the candidate head.");
+  return runs.filter((run) => run.path?.replace(/^\/+/, "") === path && run.event === "workflow_dispatch" &&
+    run.head_sha === headSha && run.head_branch === branch);
+}
+
+function candidateRunName(runKey) {
+  return `Fork stable candidate · ${runKey}`;
+}
+
+function candidateRunKey(number, headSha, kind) {
+  const runId = process.env.GITHUB_RUN_ID;
+  const attempt = process.env.GITHUB_RUN_ATTEMPT;
+  if (!/^\d+$/.test(runId ?? "") || !/^\d+$/.test(attempt ?? "")) throw new Error("Candidate dispatch run identity is missing.");
+  return `fork-stable-sync-${number}-${headSha.slice(0, 12)}-${runId}-${attempt}-${kind}`;
+}
+
+async function dispatchCandidateChecks(number, headSha, baseSha, branchName) {
+  assertCandidateWorkflowContext();
+  const head = fullSha(headSha, "Candidate head SHA");
+  const base = fullSha(baseSha, "Stable base SHA");
+  const branch = String(branchName ?? "");
+  const { pull, marker } = await validateCandidate(number, head, { checkMergeTree: false });
+  if (pull.head.ref !== branch || pull.base.sha !== base || marker.baseSha !== base) {
+    throw new Error("The candidate PR changed before its exact ref was dispatched for validation.");
+  }
+  const ciRunKey = candidateRunKey(number, head, "ci");
+  const journeysRunKey = candidateRunKey(number, head, "journeys");
+  const [ciRuns, journeyRuns] = await Promise.all([
+    workflowRunsFor(CHECK_WORKFLOWS.ci.path, head, branch),
+    workflowRunsFor(CHECK_WORKFLOWS.journeys.path, head, branch),
+  ]);
+  await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.ci.dispatch}/dispatches`, {
+    method: "POST",
+    body: { ref: branch, inputs: { candidate_run: ciRunKey } },
+  });
+  await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.journeys.dispatch}/dispatches`, {
+    method: "POST",
+    body: { ref: branch, inputs: { candidate_run: journeysRunKey, files: CANDIDATE_JOURNEYS, platforms: "both", base } },
+  });
+  console.log(JSON.stringify({
+    outcome: "candidate-checks-dispatched",
+    candidate_sha: head,
+    pull_number: number,
+    branch,
+    ci_baseline: workflowRunIds(ciRuns),
+    journeys_baseline: workflowRunIds(journeyRuns),
+    ci_run_key: ciRunKey,
+    journeys_run_key: journeysRunKey,
+  }));
+}
+
+function checkWaitMs() {
+  const configured = Number(process.env.FORK_STABLE_SYNC_WAIT_TIMEOUT_MS);
+  return Number.isSafeInteger(configured) && configured >= 0
+    ? Math.min(configured, MAX_CHECK_WAIT_MS)
+    : MAX_CHECK_WAIT_MS;
+}
+
+async function waitForWorkflowRun(path, headSha, branch, runKey, baseline, deadline) {
+  let observed = "not started";
+  while (true) {
+    const runs = await workflowRunsFor(path, headSha, branch);
+    const run = latestByDate(runs.filter((candidate) => !baseline.has(workflowRunKey(candidate)) &&
+      candidate.display_title === candidateRunName(runKey)), "created_at");
+    const state = run ? `${run.id}:${run.run_attempt ?? 1} ${run.status} ${run.conclusion ?? ""}` : "not started";
+    if (state !== observed) {
+      console.log(`${path}: ${state}`);
+      observed = state;
+    }
+    if (run?.status === "completed") return run;
+    if (Date.now() >= deadline) throw new Error(`Timed out waiting for a new ${path} workflow run on the exact candidate SHA.`);
+    await new Promise((resolve) => setTimeout(resolve, CHECK_POLL_MS));
+  }
+}
+
+function assertPullMergeTree(pull, marker) {
+  const mergeRef = `refs/pull/${pull.number}/merge`;
+  const remoteMerge = git(["ls-remote", "origin", mergeRef]).stdout.split("\t")[0];
+  if (!remoteMerge || !/^[0-9a-f]{40}$/.test(remoteMerge)) throw new Error("GitHub has no current pull-request merge ref.");
+  const localMergeRef = `refs/remotes/fork/pull/${pull.number}/merge`;
+  git(["fetch", "--no-tags", "origin", `+${mergeRef}:${localMergeRef}`]);
+  const mergeSha = git(["rev-parse", localMergeRef]).stdout;
+  if (mergeSha !== remoteMerge) throw new Error("The pull-request merge ref changed while it was being verified.");
+  if (git(["show", "-s", "--format=%P", mergeSha]).stdout !== `${marker.baseSha} ${marker.candidateSha}` ||
+      git(["rev-parse", `${mergeSha}^{tree}`]).stdout !== git(["rev-parse", `${marker.candidateSha}^{tree}`]).stdout) {
+    throw new Error("The pull-request merge ref does not contain the exact tested stable/tag tree.");
+  }
+  return mergeSha;
+}
+
+function parseCandidateRunPins(value, number, headSha) {
+  let pins;
+  try {
+    pins = JSON.parse(value ?? "");
+  } catch {
+    throw new Error("The candidate result does not record its dispatched workflow runs.");
+  }
+  const identities = [];
+  for (const kind of ["ci", "journeys"]) {
+    const pin = pins?.[kind];
+    if (!Number.isSafeInteger(pin?.id) || pin.id < 1 || !Number.isSafeInteger(pin?.attempt) || pin.attempt < 1 || typeof pin?.key !== "string") {
+      throw new Error("The candidate result is missing an exact CI or journeys run identity.");
+    }
+    const match = /^fork-stable-sync-(\d+)-([0-9a-f]{12})-(\d+)-(\d+)-(ci|journeys)$/.exec(pin.key);
+    if (!match || Number(match[1]) !== number || match[2] !== headSha.slice(0, 12) || match[5] !== kind) {
+      throw new Error("The candidate result run key does not identify this pull request and candidate head.");
+    }
+    identities.push(match.slice(1, 5).join(":"));
+  }
+  if (identities[0] !== identities[1]) throw new Error("The CI and journeys runs were not dispatched by the same candidate attempt.");
+  return pins;
+}
+
+async function assertWorkflowRunPassed(pin, expectedPath, headSha, branch) {
+  const run = await api(`/repos/${FORK}/actions/runs/${pin.id}`);
+  if (!run || workflowRunKey(run) !== `${pin.id}:${pin.attempt}` || run.path?.replace(/^\/+/, "") !== expectedPath ||
+      run.event !== "workflow_dispatch" || run.head_sha !== headSha || run.head_branch !== branch ||
+      run.display_title !== candidateRunName(pin.key) || run.status !== "completed" || run.conclusion !== "success") {
+    throw new Error(`The pinned ${expectedPath} workflow run did not pass on the exact candidate head and branch.`);
+  }
+  return run;
+}
+
+async function assertCandidateBuildPassed(runId) {
+  const response = await api(`/repos/${FORK}/actions/runs/${runId}/jobs?per_page=100`);
+  const jobs = response?.jobs;
+  const buildJob = Array.isArray(jobs) ? jobs.find((job) => job.name === "Manual request · Build (Linux)") : null;
+  const buildStep = buildJob?.steps?.find((step) => step.name === "Build the app");
+  if (!buildJob || buildJob.status !== "completed" || buildJob.conclusion !== "success" ||
+      !buildStep || buildStep.status !== "completed" || buildStep.conclusion !== "success") {
+    throw new Error("The pinned candidate CI run did not complete its Linux build job and Build the app step.");
+  }
+}
+
+async function assertCandidateChecksPassed(pull, marker) {
+  const candidateResponse = await api(`/repos/${FORK}/commits/${marker.candidateSha}/check-runs?per_page=100`);
+  const candidateChecks = candidateResponse?.check_runs;
+  if (!Array.isArray(candidateChecks)) throw new Error("GitHub did not return candidate check runs.");
+  const candidateCheck = latestByDate(candidateChecks.filter((check) => check.name === CANDIDATE_CHECK &&
+    check.head_sha === marker.candidateSha && check.app?.slug === "github-actions"), "started_at");
+  if (!candidateCheck || candidateCheck.status !== "completed" || candidateCheck.conclusion !== "success") {
+    throw new Error("The exact candidate head does not have a completed passing candidate-validation check.");
+  }
+  const pins = parseCandidateRunPins(candidateCheck.external_id, pull.number, marker.candidateSha);
+  const mergeSha = assertPullMergeTree(pull, marker);
+  if (git(["rev-parse", `${mergeSha}^{tree}`]).stdout !== git(["rev-parse", `${marker.candidateSha}^{tree}`]).stdout) {
+    throw new Error("The current pull-request merge tree differs from the candidate that was validated.");
+  }
+  await Promise.all([
+    assertWorkflowRunPassed(pins.ci, CHECK_WORKFLOWS.ci.path, marker.candidateSha, pull.head.ref),
+    assertWorkflowRunPassed(pins.journeys, CHECK_WORKFLOWS.journeys.path, marker.candidateSha, pull.head.ref),
+  ]);
+  await assertCandidateBuildPassed(pins.ci.id);
+}
+
+async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
+  assertDefaultBranchContext();
+  if (process.env.FORK_STABLE_SYNC_PUBLISH !== "true") {
+    throw new Error("The guarded candidate merge route is disabled until FORK_STABLE_SYNC_PUBLISH is true.");
+  }
+  const expectedHead = fullSha(expectedHeadSha, "Expected candidate head SHA");
+  const expectedBase = fullSha(expectedBaseSha, "Expected stable base SHA");
+  const { pull, marker } = await readCandidatePull(number);
+  if (pull.head.sha !== expectedHead || marker.candidateSha !== expectedHead) throw new Error("Candidate pull request head differs from the manually approved SHA.");
+  if (pull.base.sha !== expectedBase || marker.baseSha !== expectedBase) throw new Error("Candidate pull request base differs from the manually approved stable SHA.");
+  if (git(["rev-parse", "HEAD"]).stdout !== process.env.GITHUB_SHA) throw new Error("The merge workflow did not check out its event commit.");
+
+  git(["fetch", "--no-tags", "origin", `+refs/heads/${pull.head.ref}:refs/remotes/fork/${pull.head.ref}`]);
+  const fetchedHead = git(["rev-parse", `refs/remotes/fork/${pull.head.ref}`]).stdout;
+  assertCandidateHeadUnmoved(expectedHead, fetchedHead);
+  git(["fetch", "--no-tags", "origin", `+refs/heads/${TARGET}:refs/remotes/fork/${TARGET}`]);
+  assertStableBaseUnmoved(expectedBase, git(["rev-parse", `refs/remotes/fork/${TARGET}`]).stdout);
+  const parents = git(["show", "-s", "--format=%P", expectedHead]).stdout;
+  if (parents !== `${expectedBase} ${marker.tagSha}`) throw new Error("Candidate commit does not preserve the tested stable and upstream-tag parents.");
+  if (!isAncestor(expectedBase, expectedHead) || !isAncestor(marker.tagSha, expectedHead)) throw new Error("Candidate lost its stable or upstream-tag ancestry.");
+  assertTagUnmoved(marker.tagSha, fetchAndVerifyTag(marker.tag));
+  await assertCandidateChecksPassed(pull, marker);
+
+  const currentStable = await api(`/repos/${FORK}/branches/${TARGET}`);
+  assertStableBaseUnmoved(expectedBase, currentStable?.commit?.sha);
+  assertTagUnmoved(marker.tagSha, fetchAndVerifyTag(marker.tag));
+  git(["push", `--force-with-lease=refs/heads/${TARGET}:${expectedBase}`, "origin", `${expectedHead}:refs/heads/${TARGET}`]);
+  console.log(JSON.stringify({
+    outcome: "merged",
+    pull_number: number,
+    landed_stable_sha: expectedHead,
+    base_sha: expectedBase,
+    tag: marker.tag,
+    tag_sha: marker.tagSha,
+  }));
+}
+
+function assertCandidateRunKey(key, number, headSha, kind) {
+  const match = new RegExp(`^fork-stable-sync-${number}-${headSha.slice(0, 12)}-\\d+-\\d+-${kind}$`).exec(key ?? "");
+  if (!match) throw new Error(`The ${kind} workflow run key does not match this candidate attempt.`);
+  return key;
+}
+
+async function recordCandidateCheck(number, headSha, baseSha, branchName, ciBaselineValue, journeysBaselineValue, ciKeyValue, journeysKeyValue) {
+  assertCandidateWorkflowContext();
+  const head = fullSha(headSha, "Candidate head SHA");
+  const base = fullSha(baseSha, "Stable base SHA");
+  const branch = String(branchName ?? "");
+  const ciRunKey = assertCandidateRunKey(ciKeyValue, number, head, "ci");
+  const journeysRunKey = assertCandidateRunKey(journeysKeyValue, number, head, "journeys");
+  const { pull, marker } = await readCandidatePull(number);
+  if (pull.head.sha !== head || marker.candidateSha !== head || pull.base.sha !== base || marker.baseSha !== base || pull.head.ref !== branch) {
+    throw new Error("The pull request head or stable base changed while its candidate checks ran.");
+  }
+  const ciBaseline = parseWorkflowRunIds(ciBaselineValue);
+  const journeysBaseline = parseWorkflowRunIds(journeysBaselineValue);
+  const deadline = Date.now() + checkWaitMs();
+  const [ciResult, journeysResult] = await Promise.allSettled([
+    waitForWorkflowRun(CHECK_WORKFLOWS.ci.path, head, branch, ciRunKey, ciBaseline, deadline),
+    waitForWorkflowRun(CHECK_WORKFLOWS.journeys.path, head, branch, journeysRunKey, journeysBaseline, deadline),
+  ]);
+  const ciRun = ciResult.status === "fulfilled" ? ciResult.value : undefined;
+  const journeysRun = journeysResult.status === "fulfilled" ? journeysResult.value : undefined;
+  const errors = [ciResult, journeysResult]
+    .filter((result) => result.status === "rejected")
+    .map((result) => result.reason instanceof Error ? result.reason.message : String(result.reason));
+  let validationError;
+  try {
+    await validateCandidate(number, head);
+  } catch (error) {
+    validationError = error instanceof Error ? error.message : String(error);
+    errors.push(validationError);
+  }
+  let buildPassed = false;
+  if (ciRun?.status === "completed" && ciRun.conclusion === "success") {
+    try {
+      await assertCandidateBuildPassed(Number(ciRun.id));
+      buildPassed = true;
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+  const checksPassed = ciRun?.status === "completed" && ciRun.conclusion === "success" &&
+    journeysRun?.status === "completed" && journeysRun.conclusion === "success" && buildPassed && !validationError;
+  const conclusion = checksPassed ? "success" : "failure";
+  const runPins = {
+    ci: ciRun ? { id: Number(ciRun.id), attempt: Number(ciRun.run_attempt ?? 1), key: ciRunKey } : null,
+    journeys: journeysRun ? { id: Number(journeysRun.id), attempt: Number(journeysRun.run_attempt ?? 1), key: journeysRunKey } : null,
+  };
+  const runLink = (run) => run?.html_url ? `[run ${run.id}](${run.html_url})` : "no completed run found";
+  const summary = [
+    `Candidate CI: ${runLink(ciRun)}${ciRun ? ` (${ciRun.status}, ${ciRun.conclusion ?? "no conclusion"})` : ""}.`,
+    `Selected journeys: ${runLink(journeysRun)}${journeysRun ? ` (${journeysRun.status}, ${journeysRun.conclusion ?? "no conclusion"})` : ""}.`,
+    checksPassed ? "Both workflows and the Linux build completed successfully on the exact candidate SHA and branch; the current stable base, tag pin, ancestry, and PR merge tree were rechecked." : `This candidate cannot be merged. ${errors.join(" ")}`,
+  ].join("\n\n");
+  const runId = process.env.GITHUB_RUN_ID;
+  const runAttempt = process.env.GITHUB_RUN_ATTEMPT;
+  if (!/^\d+$/.test(runId ?? "") || !/^\d+$/.test(runAttempt ?? "")) throw new Error("Candidate check run identity is missing.");
+  const server = process.env.GITHUB_SERVER_URL ?? "https://github.com";
+  const startedAt = new Date().toISOString();
+  await api(`/repos/${FORK}/check-runs`, {
+    method: "POST",
+    body: {
+      name: CANDIDATE_CHECK,
+      head_sha: head,
+      external_id: JSON.stringify(runPins),
+      status: "completed",
+      conclusion,
+      started_at: startedAt,
+      completed_at: new Date().toISOString(),
+      details_url: `${server}/${FORK}/actions/runs/${runId}`,
+      output: {
+        title: conclusion === "success" ? "Candidate validation passed" : "Candidate validation did not pass",
+        summary,
+      },
+    },
+  });
+  console.log(JSON.stringify({ outcome: "candidate-check-recorded", conclusion, candidate_sha: head, pull_number: number }));
+}
+
+function usage() {
+  console.error("Usage: fork-stable-sync.mjs --dry-run | --publish | --validate-candidate PULL HEAD_SHA | --dispatch-candidate-checks PULL HEAD_SHA BASE_SHA BRANCH | --record-candidate-check PULL HEAD_SHA BASE_SHA BRANCH CI_BASELINE JOURNEYS_BASELINE CI_RUN_KEY JOURNEYS_RUN_KEY | --merge-candidate PULL HEAD_SHA BASE_SHA");
+  process.exitCode = 2;
+}
+
+async function main(args) {
+  if (args.length === 1 && args[0] === "--dry-run") return prepare();
+  if (args.length === 1 && args[0] === "--publish") return prepare({ publish: true });
+  if (args.length === 3 && args[0] === "--validate-candidate") {
+    return validatePullRequest(Number(args[1]), args[2]);
+  }
+  if (args.length === 5 && args[0] === "--dispatch-candidate-checks") {
+    return dispatchCandidateChecks(Number(args[1]), args[2], args[3], args[4]);
+  }
+  if (args.length === 9 && args[0] === "--record-candidate-check") {
+    return recordCandidateCheck(Number(args[1]), args[2], args[3], args[4], args[5], args[6], args[7], args[8]);
+  }
+  if (args.length === 4 && args[0] === "--merge-candidate") {
+    return mergeCandidate(Number(args[1]), args[2], args[3]);
+  }
+  usage();
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main(process.argv.slice(2)).catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
 }

@@ -1,4 +1,5 @@
 name: ci
+run-name: ${{ inputs.candidate_run && format('Fork stable candidate · {0}', inputs.candidate_run) || github.workflow }}
 
 # A pushed task branch and a pull request run the branch check as three
 # Linux jobs side by side (INF-5577's review, the captain's pick "Split the
@@ -80,6 +81,10 @@ on:
         required: false
         type: boolean
         default: false
+      candidate_run:
+        description: Candidate validation run key used to bind a fork stable sync to this exact workflow run
+        required: false
+        type: string
   # Each push of a task's branch; the app's own batch branches
   # (infinitary-batch/*), check-only branches (tmp/**) and main start nothing
   # here (docs/testing.md, "A diagnostic branch").
@@ -630,7 +635,8 @@ jobs:
         # Scope Node headers to this install, never to Electron rebuilds.
         env:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
-      - run: pnpm build
+      - name: Build the app
+        run: pnpm build
         if: ${{ (github.event_name == 'workflow_dispatch' && !inputs.branch_check) || steps.paths.outputs.build == 'true' }}
       # The critical path (INF-2480's plan, captain: "path six-steps (launch,
       # sign in, project, first mate, crewmate card, merge)"; INF-2507): the
