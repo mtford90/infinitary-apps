@@ -1,11 +1,12 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { type ElectronApplication, expect, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { SECRET_APPROVAL_CARD_WORDS } from "../../src/shared/secrets";
 import { scratchDir } from "../helpers/scratchDirs";
 import { cardBody } from "./frames";
 import { readSavedData } from "./savedData";
+import { savedText } from "./savedText";
 import {
   alwaysFollowsElsewhere,
   DEPLOYED,
@@ -18,12 +19,19 @@ import { pressKey } from "./windowKeys";
 import {
   ask,
   homeAndComputer,
+  MINI,
   projectWithOrigin,
-  secretsView,
   stopHomesAndComputers,
 } from "./workComputerSecrets";
 
 test.afterEach(stopHomesAndComputers);
+
+const secretsView = (app: ElectronApplication) =>
+  app.evaluate(() =>
+    (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(({ services }) =>
+      services.secrets.view(),
+    ),
+  );
 
 // INFI-7: standing approval reaches a compatible work computer without replay or public output.
 test("a standing approval delivers privately once to a later remote task", async () => {
@@ -36,13 +44,15 @@ test("a standing approval delivers privately once to a later remote task", async
   ]);
   const { app, page, userDataDir } = launched;
   await app.evaluate(async () => {
-    await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.put({
-      ref: "website-deploy",
-      label: "Website deployment",
-      environment: "Staging",
-      value: "invented-remote-standing-token",
-      expectedVersion: 0,
-      expectedRevision: null,
+    return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+      await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.put({
+        ref: "website-deploy",
+        label: "Website deployment",
+        environment: "Staging",
+        value: "invented-remote-standing-token",
+        expectedVersion: 0,
+        expectedRevision: null,
+      });
     });
   });
   const { repo } = await page.evaluate(
@@ -106,8 +116,13 @@ test("a standing approval delivers privately once to a later remote task", async
     .toBe(DEPLOYED);
   expect(readFileSync(ran, "utf8")).toBe("--staging\n");
   const view = await secretsView(app);
-  expect(view.history.filter((h) => h.state === "completed")).toHaveLength(1);
+  expect(view.history.filter((h) => h.state === "completed")).toMatchObject([
+    { standing: true, computer: MINI },
+  ]);
   expect(JSON.stringify(view)).not.toContain(token);
+  const traffic = (launched.mockProvider?.requestBodies() ?? []).join("\n");
+  expect(traffic).not.toContain(token);
+  for (const { file, text } of savedText(userDataDir)) expect(text, file).not.toContain(token);
   expect(
     await app.evaluate(() => (globalThis as SecretsJourneyGlobal).secretsJourney.confirmations),
   ).toBe(1);

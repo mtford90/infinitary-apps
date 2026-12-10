@@ -98,10 +98,13 @@ test("standing approval follows one explicitly selected secret and project", asy
   );
   const run = (task: string, id: string, args: string[]) =>
     app.evaluate(
-      async (_electron, input) =>
-        (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
-          .commandFor({ task: input.task })
-          .inject(input.use),
+      async (_electron, input) => {
+        return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+          return (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
+            .commandFor({ task: input.task })
+            .inject(input.use);
+        });
+      },
       {
         task,
         use: {
@@ -115,22 +118,26 @@ test("standing approval follows one explicitly selected secret and project", asy
     );
   const state = (request: string) =>
     app.evaluate(async (_electron, request) => {
-      const f = (globalThis as SecretsJourneyGlobal).secretsJourney;
-      const view = await f.core.services.secrets.view();
-      return {
-        state:
-          view.uses.find((use) => use.request === request)?.state ??
-          view.history.find((item) => item.request === request)?.state,
-        confirmations: f.confirmations,
-      };
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        const f = (globalThis as SecretsJourneyGlobal).secretsJourney;
+        const view = await f.core.services.secrets.view();
+        return {
+          state:
+            view.uses.find((use) => use.request === request)?.state ??
+            view.history.find((item) => item.request === request)?.state,
+          confirmations: f.confirmations,
+        };
+      });
     }, request);
   try {
     await app.evaluate(async (_electron, entry) => {
-      await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.put({
-        ...entry,
-        value: "invented-website-deploy-token",
-        expectedVersion: 0,
-        expectedRevision: null,
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.put({
+          ...entry,
+          value: "invented-website-deploy-token",
+          expectedVersion: 0,
+          expectedRevision: null,
+        });
       });
     }, entry);
     await runFromSearch(app, page, "settings.secrets");
@@ -184,11 +191,13 @@ test("standing approval follows one explicitly selected secret and project", asy
       "Enter",
     );
     await expect.poll(() => state(first.request)).toEqual({ state: "waiting", confirmations: 1 });
-    const refusedRules = await app.evaluate(async () =>
-      (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
-        .view()
-        .then((view) => view.rules),
-    );
+    const refusedRules = await app.evaluate(async () => {
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        return (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
+          .view()
+          .then((view) => view.rules);
+      });
+    });
     expect(refusedRules).toEqual([]);
     await app.evaluate(() => {
       (globalThis as SecretsJourneyGlobal).secretsJourney.confirmation = true;
@@ -319,27 +328,29 @@ test("standing choice saves through the shared footer with no execution rows sel
   const { app, page, close } = await launchSecrets({ userDataDir });
   try {
     const requests = await app.evaluate(async (_electron, cwd) => {
-      const services = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services;
-      await services.secrets.put({
-        ref: "website-deploy",
-        label: "Website deployment",
-        environment: "Staging",
-        value: "invented-website-deploy-token",
-        expectedVersion: 0,
-        expectedRevision: null,
-      });
-      const result: string[] = [];
-      for (const [index, task] of ["deploy-one", "deploy-two"].entries()) {
-        const receipt = await services.secrets.commandFor({ task }).inject({
-          id: `shared-${index}`,
-          reason: "Deploy staging",
-          env: { DEPLOY_TOKEN: "website-deploy" },
-          argv: ["/usr/bin/true"],
-          cwd,
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        const services = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services;
+        await services.secrets.put({
+          ref: "website-deploy",
+          label: "Website deployment",
+          environment: "Staging",
+          value: "invented-website-deploy-token",
+          expectedVersion: 0,
+          expectedRevision: null,
         });
-        result.push(receipt.request);
-      }
-      return result;
+        const result: string[] = [];
+        for (const [index, task] of ["deploy-one", "deploy-two"].entries()) {
+          const receipt = await services.secrets.commandFor({ task }).inject({
+            id: `shared-${index}`,
+            reason: "Deploy staging",
+            env: { DEPLOY_TOKEN: "website-deploy" },
+            argv: ["/usr/bin/true"],
+            cwd,
+          });
+          result.push(receipt.request);
+        }
+        return result;
+      });
     }, cwd);
     const title = SECRET_ROWS_WORDS.title(2);
     const card = shownCard(page, title);
@@ -362,14 +373,16 @@ test("standing choice saves through the shared footer with no execution rows sel
     await expect
       .poll(async () =>
         app.evaluate(async (_electron, ids) => {
-          const view = await (
-            globalThis as SecretsJourneyGlobal
-          ).secretsJourney.core.services.secrets.view();
-          return ids.map(
-            (id) =>
-              view.uses.find((one) => one.request === id)?.state ??
-              view.history.find((one) => one.request === id)?.state,
-          );
+          return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+            const view = await (
+              globalThis as SecretsJourneyGlobal
+            ).secretsJourney.core.services.secrets.view();
+            return ids.map(
+              (id) =>
+                view.uses.find((one) => one.request === id)?.state ??
+                view.history.find((one) => one.request === id)?.state,
+            );
+          });
         }, requests),
       )
       .toEqual(["invalidated", "waiting"]);
@@ -397,21 +410,23 @@ test("an unmarked name, replacement, restore, mixed secrets and Forget preserve 
   const { app, page, close } = await launchSecrets({ userDataDir });
   try {
     const receipt = await app.evaluate(async (_electron, cwd) => {
-      const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
-      await secrets.put({
-        ref: "test-token",
-        label: "Test token",
-        environment: "Test",
-        value: "invented-test-token",
-        expectedVersion: 0,
-        expectedRevision: null,
-      });
-      return secrets.commandFor({ task: "test-deploy" }).inject({
-        id: "unmarked-test",
-        reason: "Test the deployment",
-        env: { TOKEN: "test-token" },
-        argv: ["/usr/bin/true"],
-        cwd,
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
+        await secrets.put({
+          ref: "test-token",
+          label: "Test token",
+          environment: "Test",
+          value: "invented-test-token",
+          expectedVersion: 0,
+          expectedRevision: null,
+        });
+        return secrets.commandFor({ task: "test-deploy" }).inject({
+          id: "unmarked-test",
+          reason: "Test the deployment",
+          env: { TOKEN: "test-token" },
+          argv: ["/usr/bin/true"],
+          cwd,
+        });
       });
     }, cwd);
     expect(receipt.state).toBe("waiting");
@@ -444,20 +459,24 @@ test("an unmarked name, replacement, restore, mixed secrets and Forget preserve 
     );
     await expect
       .poll(async () =>
-        app.evaluate(async () =>
-          (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
-            .view()
-            .then((view) => view.rules.length),
-        ),
+        app.evaluate(async () => {
+          return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+            return (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
+              .view()
+              .then((view) => view.rules.length);
+          });
+        }),
       )
       .toBe(1);
     await expect
       .poll(async () =>
         app.evaluate(async (_electron, request) => {
-          const view = await (
-            globalThis as SecretsJourneyGlobal
-          ).secretsJourney.core.services.secrets.view();
-          return view.history.find((entry) => entry.request === request)?.state;
+          return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+            const view = await (
+              globalThis as SecretsJourneyGlobal
+            ).secretsJourney.core.services.secrets.view();
+            return view.history.find((entry) => entry.request === request)?.state;
+          });
         }, receipt.request),
       )
       .toBe("invalidated");
@@ -473,16 +492,18 @@ test("an unmarked name, replacement, restore, mixed secrets and Forget preserve 
       await pressKey(row.locator("summary"), "Enter");
     await expect(toggle).toHaveAttribute("aria-checked", "false");
     const afterReplace = await app.evaluate(async (_electron, cwd) => {
-      const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
-      const view = await secrets.view();
-      const next = await secrets.commandFor({ task: "test-deploy" }).inject({
-        id: "replaced-test",
-        reason: "Test the replacement",
-        env: { TOKEN: "test-token" },
-        argv: ["/usr/bin/true"],
-        cwd,
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
+        const view = await secrets.view();
+        const next = await secrets.commandFor({ task: "test-deploy" }).inject({
+          id: "replaced-test",
+          reason: "Test the replacement",
+          env: { TOKEN: "test-token" },
+          argv: ["/usr/bin/true"],
+          cwd,
+        });
+        return { rules: view.rules.length, state: next.state, request: next.request };
       });
-      return { rules: view.rules.length, state: next.state, request: next.request };
     }, cwd);
     expect(afterReplace).toMatchObject({ rules: 0, state: "waiting" });
     await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -498,11 +519,13 @@ test("an unmarked name, replacement, restore, mixed secrets and Forget preserve 
     );
     await expect
       .poll(async () =>
-        app.evaluate(async () =>
-          (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
-            .view()
-            .then((view) => view.rules.length),
-        ),
+        app.evaluate(async () => {
+          return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+            return (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
+              .view()
+              .then((view) => view.rules.length);
+          });
+        }),
       )
       .toBe(1);
     await runFromSearch(app, page, "settings.secrets");
@@ -522,16 +545,18 @@ test("an unmarked name, replacement, restore, mixed secrets and Forget preserve 
     );
     await expect(section.getByRole("status")).toHaveText(SECRETS_RECOVERY_WORDS.restore.restored);
     const restored = await app.evaluate(async (_electron, cwd) => {
-      const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
-      const view = await secrets.view();
-      const next = await secrets.commandFor({ task: "test-deploy" }).inject({
-        id: "restored-test",
-        reason: "Test after restore",
-        env: { TOKEN: "test-token" },
-        argv: ["/usr/bin/true"],
-        cwd,
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
+        const view = await secrets.view();
+        const next = await secrets.commandFor({ task: "test-deploy" }).inject({
+          id: "restored-test",
+          reason: "Test after restore",
+          env: { TOKEN: "test-token" },
+          argv: ["/usr/bin/true"],
+          cwd,
+        });
+        return { rules: view.rules.length, state: next.state, request: next.request };
       });
-      return { rules: view.rules.length, state: next.state, request: next.request };
     }, cwd);
     expect(restored).toMatchObject({ rules: 0, state: "waiting" });
     await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -547,29 +572,33 @@ test("an unmarked name, replacement, restore, mixed secrets and Forget preserve 
     );
     await expect
       .poll(async () =>
-        app.evaluate(async () =>
-          (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
-            .view()
-            .then((view) => view.rules.length),
-        ),
+        app.evaluate(async () => {
+          return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+            return (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets
+              .view()
+              .then((view) => view.rules.length);
+          });
+        }),
       )
       .toBe(1);
     const mixed = await app.evaluate(async (_electron, cwd) => {
-      const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
-      await secrets.put({
-        ref: "other-token",
-        label: "Other token",
-        environment: "Test",
-        value: "invented-other-token",
-        expectedVersion: 0,
-        expectedRevision: null,
-      });
-      return secrets.commandFor({ task: "test-deploy" }).inject({
-        id: "mixed-test",
-        reason: "Test independently covered credentials",
-        env: { FIRST: "test-token", SECOND: "other-token" },
-        argv: ["/bin/sh", "-c", "echo ran > mixed-ran"],
-        cwd,
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
+        await secrets.put({
+          ref: "other-token",
+          label: "Other token",
+          environment: "Test",
+          value: "invented-other-token",
+          expectedVersion: 0,
+          expectedRevision: null,
+        });
+        return secrets.commandFor({ task: "test-deploy" }).inject({
+          id: "mixed-test",
+          reason: "Test independently covered credentials",
+          env: { FIRST: "test-token", SECOND: "other-token" },
+          argv: ["/bin/sh", "-c", "echo ran > mixed-ran"],
+          cwd,
+        });
       });
     }, cwd);
     expect(mixed.state).toBe("waiting");
@@ -584,24 +613,26 @@ test("an unmarked name, replacement, restore, mixed secrets and Forget preserve 
     );
     await expect(section.getByRole("status")).toHaveText(SECRET_QUESTION_WORDS.forgotten);
     const afterForget = await app.evaluate(async (_electron, cwd) => {
-      const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
-      await secrets.put({
-        ref: "test-token",
-        label: "Test token",
-        environment: "Test",
-        value: "invented-readded-test-token",
-        expectedVersion: 0,
-        expectedRevision: null,
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        const secrets = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets;
+        await secrets.put({
+          ref: "test-token",
+          label: "Test token",
+          environment: "Test",
+          value: "invented-readded-test-token",
+          expectedVersion: 0,
+          expectedRevision: null,
+        });
+        const view = await secrets.view();
+        const next = await secrets.commandFor({ task: "test-deploy" }).inject({
+          id: "forgotten-test",
+          reason: "Test after forgetting",
+          env: { TOKEN: "test-token" },
+          argv: ["/usr/bin/true"],
+          cwd,
+        });
+        return { rules: view.rules.length, state: next.state };
       });
-      const view = await secrets.view();
-      const next = await secrets.commandFor({ task: "test-deploy" }).inject({
-        id: "forgotten-test",
-        reason: "Test after forgetting",
-        env: { TOKEN: "test-token" },
-        argv: ["/usr/bin/true"],
-        cwd,
-      });
-      return { rules: view.rules.length, state: next.state };
     }, cwd);
     expect(afterForget).toEqual({ rules: 0, state: "waiting" });
   } finally {
@@ -662,9 +693,11 @@ test("starting over with orphaned custody leaves no standing authority", async (
       "Enter",
     );
     await expect(section.getByRole("status")).toHaveText(SECRETS_RECOVERY_WORDS.startOver.started);
-    const view = await app.evaluate(async () =>
-      (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view(),
-    );
+    const view = await app.evaluate(async () => {
+      return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
+        return (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view();
+      });
+    });
     expect(view).toMatchObject({ availability: "available", entries: [], rules: [], devices: [] });
   } finally {
     await launched.close();
