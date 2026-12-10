@@ -219,10 +219,13 @@ describe("a Secrets ask that waits for the captain", () => {
     await f.put("other-key");
     const owner = await f.settings.ready();
     if (!owner) throw new Error("Secrets did not open.");
-    const proposal = owner.protected.proposeAuthority({
-      rules: [{ id: "never-other", effect: "never", secret: "other-key" }],
-      devices: owner.protected.authority()?.devices ?? [],
-    });
+    const proposal = owner.protected.proposeAuthority(
+      {
+        rules: [{ id: "never-other", effect: "never", secret: "other-key" }],
+        devices: owner.protected.authority()?.devices ?? [],
+      },
+      owner.protected.authority(),
+    );
     if (!proposal) throw new Error("No proposal.");
     const proof = await owner.protected.confirmAuthority(
       proposal.digest,
@@ -465,10 +468,13 @@ describe("Allow for this task", () => {
     const owner = await f.settings.ready();
     if (!owner) throw new Error("Secrets did not open.");
     const authority = owner.protected.authority();
-    const proposal = owner.protected.proposeAuthority({
-      rules: [{ id: "ask-release", effect: "ask", secret: "release-key" }],
-      devices: authority?.devices ?? [],
-    });
+    const proposal = owner.protected.proposeAuthority(
+      {
+        rules: [{ id: "ask-release", effect: "ask", secret: "release-key" }],
+        devices: authority?.devices ?? [],
+      },
+      owner.protected.authority(),
+    );
     if (!proposal) throw new Error("No proposal.");
     const proof = await owner.protected.confirmAuthority(
       proposal.digest,

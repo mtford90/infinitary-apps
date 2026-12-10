@@ -326,10 +326,13 @@ describe("crew secret uses that wait together share one card", () => {
     await f.put("other-key");
     const owner = await f.settings.ready();
     if (!owner) throw new Error("Secrets did not open.");
-    const proposal = owner.protected.proposeAuthority({
-      rules: [{ id: "ask-other", effect: "ask", secret: "other-key" }],
-      devices: owner.protected.authority()?.devices ?? [],
-    });
+    const proposal = owner.protected.proposeAuthority(
+      {
+        rules: [{ id: "ask-other", effect: "ask", secret: "other-key" }],
+        devices: owner.protected.authority()?.devices ?? [],
+      },
+      owner.protected.authority(),
+    );
     if (!proposal) throw new Error("No proposal.");
     const proof = await owner.protected.confirmAuthority(
       proposal.digest,

@@ -34,7 +34,7 @@ async function setup() {
     now: () => now,
   });
   async function localSave(rules: Rule[], devices: ApprovalDevice[]) {
-    const proposal = backend.proposeAuthority({ rules, devices });
+    const proposal = backend.proposeAuthority({ rules, devices }, backend.authority());
     if (!proposal) throw new Error("No local authority");
     const proof = await backend.confirmAuthority(proposal.digest, now + 1_000, "Save authority");
     expect(await backend.saveAuthority(proposal.authority, proof)).toBe("stored");

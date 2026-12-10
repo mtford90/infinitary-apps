@@ -1085,7 +1085,11 @@ export class ProtectedSecrets implements SecretsBackend {
   /** The next revision and the digest the captain approves before it is saved. */
   proposeAuthority(
     next: Pick<Authority, "rules" | "devices">,
+    origin: Pick<Authority, "home" | "revision"> | undefined,
   ): { authority: Authority; digest: string } | undefined {
+    const current = this.ready?.authority.authority;
+    if (!origin || !current || origin.home !== current.home || origin.revision !== current.revision)
+      return undefined;
     return this.ready?.authority.proposal(next);
   }
 
@@ -1152,7 +1156,11 @@ export class ProtectedSecrets implements SecretsBackend {
       try {
         const saved = await ready.authority.save(authority, async (commit) => {
           if (guard && !(await guard())) return "invalid";
-          if (authority.rules.some((rule) => rule.scope !== undefined)) {
+          if (
+            authority.rules.some(
+              (rule) => rule.scope !== undefined || (rule.answeredAsks?.length ?? 0) > 0,
+            )
+          ) {
             if (!this.options.beforeStandingRules) return "invalid";
             this.options.beforeStandingRules();
           }

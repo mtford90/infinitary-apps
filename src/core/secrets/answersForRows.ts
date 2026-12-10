@@ -109,28 +109,33 @@ export function answersForRows(context: {
         const allows = new Map<string, Rule>();
         for (const { ask, refs } of asks)
           for (const secret of refs)
-            if (!allows.has(JSON.stringify([secret, ask.operation])))
+            if (!allows.has(JSON.stringify([secret, ask.operation]))) {
+              const answeredAsks = authority.rules
+                .filter(
+                  (rule) =>
+                    rule.effect === "ask" &&
+                    rule.secret === secret &&
+                    (rule.operation === undefined ||
+                      (ask.operations ?? [ask.operation]).includes(rule.operation)),
+                )
+                .map((rule) => rule.id);
               allows.set(JSON.stringify([secret, ask.operation]), {
                 id: randomUUID(),
                 effect: "allow",
                 secret,
                 operation: ask.operation,
-                answeredAsks: authority.rules
-                  .filter(
-                    (rule) =>
-                      rule.effect === "ask" &&
-                      rule.secret === secret &&
-                      (rule.operation === undefined ||
-                        (ask.operations ?? [ask.operation]).includes(rule.operation)),
-                  )
-                  .map((rule) => rule.id),
+                ...(answeredAsks.length ? { answeredAsks } : {}),
                 note: runWords(ask.run),
               });
+            }
         const rules: Rule[] = [...authority.rules, ...allows.values()];
-        proposal = owner.protected.proposeAuthority({
-          rules: withoutKept(rules, await owner.protected.metadata()),
-          devices: authority.devices,
-        });
+        proposal = owner.protected.proposeAuthority(
+          {
+            rules: withoutKept(rules, await owner.protected.metadata()),
+            devices: authority.devices,
+          },
+          authority,
+        );
         if (!proposal) return;
       }
       const count = ticked.length;

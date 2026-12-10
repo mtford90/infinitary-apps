@@ -49,10 +49,13 @@ export async function saveStandingApproval(options: {
     )
   )
     return "changed";
-  const proposal = owner.protected.proposeAuthority({
-    rules: [...authority.rules, rule],
-    devices: authority.devices,
-  });
+  const proposal = owner.protected.proposeAuthority(
+    {
+      rules: [...authority.rules, rule],
+      devices: authority.devices,
+    },
+    authority,
+  );
   if (!proposal) return "unavailable";
   const proof = await owner.protected.confirmAuthority(
     proposal.digest,

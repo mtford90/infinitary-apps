@@ -92,10 +92,13 @@ export function answersForUse(context: {
         };
       }),
     ];
-    const proposal = owner.protected.proposeAuthority({
-      rules: withoutKept(rules, await owner.protected.metadata()),
-      devices: authority.devices,
-    });
+    const proposal = owner.protected.proposeAuthority(
+      {
+        rules: withoutKept(rules, await owner.protected.metadata()),
+        devices: authority.devices,
+      },
+      authority,
+    );
     if (!proposal) return;
     const proofs = await owner.protected.confirmUseAndAuthority(
       { request, digest, expires: expires() },

@@ -104,10 +104,13 @@ export class SecretAuthorityChanges {
   ): Promise<boolean> {
     const current = owner.protected.authority();
     if (!current || (revision !== undefined && current.revision !== revision)) return false;
-    const proposal = owner.protected.proposeAuthority({
-      rules: withoutKept(rules, await owner.protected.metadata()),
-      devices,
-    });
+    const proposal = owner.protected.proposeAuthority(
+      {
+        rules: withoutKept(rules, await owner.protected.metadata()),
+        devices,
+      },
+      current,
+    );
     if (!proposal) return false;
     const proof = await owner.protected.confirmAuthority(
       proposal.digest,

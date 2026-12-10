@@ -53,7 +53,7 @@ A run from source reports the package.json version, which names no release, so i
 
 The closed marker schema has `schemaVersion` 1 and a numeric `revision`; revisions 1 and 2 are supported.
 Missing means supported legacy state.
-Revision 2 is recorded before a standing Secrets authority is committed, so a revision-1 reader refuses that profile.
+Revision 2 is recorded before a standing Secrets authority or an exact approval answering an Ask is committed, so a revision-1 reader refuses that profile.
 Invalid, unreadable, extra-key or unknown revision metadata refuses startup rather than guessing.
 After a successful first database initialization, the app records the current boundary atomically.
 The marker is never rewritten on a refusal.

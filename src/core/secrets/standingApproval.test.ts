@@ -85,6 +85,44 @@ describe("confirmed standing approval", () => {
     await f.requests.cancel(f.receipt.request);
   });
 
+  it("rejects a proposal built from a snapshot before a standing rule was removed", async () => {
+    const f = await fixture(async () => true);
+    expect(
+      await saveStandingApproval({
+        owner: { protected: f.backend, requests: f.requests },
+        request: f.receipt.request,
+        ref: "staging-deploy",
+        scope: "project",
+        now: Date.now,
+        reason: "Approve this credential",
+      }),
+    ).toBe("saved");
+    const snapshot = f.backend.authority();
+    if (!snapshot) throw new Error("No authority");
+    let resume!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    const staleProposal = (async () => {
+      await waiting;
+      return f.backend.proposeAuthority(
+        { rules: snapshot.rules, devices: snapshot.devices },
+        snapshot,
+      );
+    })();
+    const removal = f.backend.proposeAuthority({ rules: [], devices: snapshot.devices }, snapshot);
+    if (!removal) throw new Error("No removal proposal");
+    const proof = await f.backend.confirmAuthority(
+      removal.digest,
+      Date.now() + 60000,
+      "Remove the approval",
+    );
+    expect(await f.backend.saveAuthority(removal.authority, proof)).toBe("stored");
+    resume();
+    expect(await staleProposal).toBeUndefined();
+    expect(f.backend.authority()?.rules).toEqual([]);
+  });
+
   it("does not upgrade the format when a confirmed proposal is stale", async () => {
     let markers = 0;
     const f = await fixture(
@@ -95,31 +133,37 @@ describe("confirmed standing approval", () => {
     );
     const candidate = await f.backend.standingCandidate(f.receipt.request, "staging-deploy");
     if (!candidate) throw new Error("No standing candidate");
-    const standing = f.backend.proposeAuthority({
-      rules: [
-        {
-          id: "standing",
-          effect: "allow",
-          secret: "staging-deploy",
-          scope: {
-            kind: "project",
-            project: candidate.project.id,
-            revision: candidate.record.revision,
+    const standing = f.backend.proposeAuthority(
+      {
+        rules: [
+          {
+            id: "standing",
+            effect: "allow",
+            secret: "staging-deploy",
+            scope: {
+              kind: "project",
+              project: candidate.project.id,
+              revision: candidate.record.revision,
+            },
           },
-        },
-      ],
-      devices: [],
-    });
+        ],
+        devices: [],
+      },
+      f.backend.authority(),
+    );
     if (!standing) throw new Error("No standing proposal");
     const proof = await f.backend.confirmAuthority(
       standing.digest,
       Date.now() + 60000,
       "Approve standing access",
     );
-    const changed = f.backend.proposeAuthority({
-      rules: [{ id: "ask-all", effect: "ask", secret: "staging-deploy" }],
-      devices: [],
-    });
+    const changed = f.backend.proposeAuthority(
+      {
+        rules: [{ id: "ask-all", effect: "ask", secret: "staging-deploy" }],
+        devices: [],
+      },
+      f.backend.authority(),
+    );
     if (!changed) throw new Error("No authority proposal");
     const other = await f.backend.confirmAuthority(
       changed.digest,
@@ -143,13 +187,16 @@ describe("confirmed standing approval", () => {
       reason: "Approve this credential for the project",
     };
     expect(await saveStandingApproval(first)).toBe("saved");
-    const proposal = f.backend.proposeAuthority({
-      rules: [
-        ...(f.backend.authority()?.rules ?? []),
-        { id: "ask-all", effect: "ask", secret: "staging-deploy" },
-      ],
-      devices: [],
-    });
+    const proposal = f.backend.proposeAuthority(
+      {
+        rules: [
+          ...(f.backend.authority()?.rules ?? []),
+          { id: "ask-all", effect: "ask", secret: "staging-deploy" },
+        ],
+        devices: [],
+      },
+      f.backend.authority(),
+    );
     if (!proposal) throw new Error("No authority proposal");
     const proof = await f.backend.confirmAuthority(
       proposal.digest,

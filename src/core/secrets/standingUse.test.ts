@@ -77,17 +77,20 @@ describe("standing approval at the protected command boundary", () => {
       { discoverable: true },
     );
     if (!entry) throw new Error("Credential was not saved");
-    const proposal = backend.proposeAuthority({
-      rules: [
-        {
-          id: "staging-project",
-          effect: "allow",
-          secret: entry.ref,
-          scope: { kind: "project", project, revision: entry.revision },
-        },
-      ],
-      devices: [],
-    });
+    const proposal = backend.proposeAuthority(
+      {
+        rules: [
+          {
+            id: "staging-project",
+            effect: "allow",
+            secret: entry.ref,
+            scope: { kind: "project", project, revision: entry.revision },
+          },
+        ],
+        devices: [],
+      },
+      backend.authority(),
+    );
     if (!proposal) throw new Error("Authority unavailable");
     const proof = await backend.confirmAuthority(
       proposal.digest,
