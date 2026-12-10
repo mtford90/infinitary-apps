@@ -57,6 +57,7 @@ import type { OutgoingHomeMove } from "./homeMove/outgoing";
 import type { HostCapabilities } from "./host";
 import { isAllowedOpenExternalUrl } from "./openExternal";
 import { CardChoiceUnavailableError } from "./orchestrator/cardActions";
+import { resolveDirectionUntil } from "./orchestrator/directionsUntilMerge";
 import { projectFilterOf } from "./orchestrator/projectFilter";
 import type { OwnWindow } from "./ownWindow";
 import {
@@ -1028,7 +1029,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:knowledge:directions": (args = { scope: "all" }) =>
       knowledgeOf(services).directions.page(args),
     "inf:knowledge:direction": (args) => knowledgeOf(services).directions.read(args),
-    "inf:knowledge:direction:set": (change) => knowledgeOf(services).directions.change(change),
+    "inf:knowledge:direction:set": (change) =>
+      knowledgeOf(services).directions.change(resolveDirectionUntil(services.tasks, change)),
     "inf:knowledge:refs": (args) => knowledgeOf(services).window.refs(args),
     "inf:knowledge:uses": (args) => knowledgeOf(services).window.uses(args),
 
