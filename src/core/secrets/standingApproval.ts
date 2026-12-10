@@ -38,8 +38,17 @@ export async function saveStandingApproval(options: {
             revision: candidate.record.revision,
           }
         : { kind: "all-projects" as const, revision: candidate.record.revision },
-    ...(scope === "project" ? { note: candidate.project.name } : {}),
+    ...(scope === "project"
+      ? { note: `${candidate.project.name} (${candidate.project.key ?? candidate.project.id})` }
+      : {}),
   };
+  if (
+    authority.rules.some(
+      (existing) =>
+        existing.secret === ref && canonical(existing.scope ?? null) === canonical(rule.scope),
+    )
+  )
+    return "changed";
   const proposal = owner.protected.proposeAuthority({
     rules: [...authority.rules, rule],
     devices: authority.devices,

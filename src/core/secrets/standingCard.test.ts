@@ -69,6 +69,11 @@ describe("standing approval on trusted Secrets cards", () => {
       revision: first.revision,
       enabled: true,
     });
+    expect(cards.at(-1)?.body).toContain(m.secretsStandingRecommended());
+    await settings.standingSuggestion({ ref: first.ref, revision: first.revision, enabled: false });
+    expect(cards.at(-1)?.body).not.toContain(m.secretsStandingRecommended());
+    expect(cards.at(-1)?.body).toContain('<option value="">');
+    await settings.standingSuggestion({ ref: first.ref, revision: first.revision, enabled: true });
     const two = await inject("task-b", "deploy-key", "second-use");
     card = cards.at(-1);
     expect(card?.body).toContain(m.secretsStandingRecommended());

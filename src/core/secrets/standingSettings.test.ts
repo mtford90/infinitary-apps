@@ -40,6 +40,14 @@ describe("standing suggestion in Secrets settings", () => {
       enabled: true,
     });
     expect(marked.entries.find((one) => one.ref === entry.ref)?.standingSuggestion).toBe(true);
+    const reopened = await ProtectedSecrets.open({
+      dir,
+      custody,
+      initialize: false,
+      environment: () => ({}),
+      authentication: { available: async () => true, confirm: async () => true },
+    });
+    expect(reopened.standingSuggested(entry.ref, entry.revision)).toBe(true);
     const replaced = await settings.put({
       ref: entry.ref,
       label: entry.label,

@@ -17,7 +17,10 @@ type Question = NonNullable<SecretsView["question"]>;
 
 /** An older window can display and remove a standing decision without treating it as an exact grant. */
 export function legacyStandingRule(rule: Rule): Rule {
-  if (!rule.scope) return rule;
+  if (!rule.scope) {
+    const { answeredAsks: _answeredAsks, ...legacy } = rule;
+    return legacy;
+  }
   const scope =
     rule.scope.kind === "project"
       ? m.secretsStandingProjectName({ project: rule.note ?? rule.scope.project })
@@ -128,6 +131,7 @@ export class SecretAuthorityChanges {
       a.secret === b.secret &&
       a.operation === b.operation &&
       a.note === b.note &&
+      canonical(a.answeredAsks ?? null) === canonical(b.answeredAsks ?? null) &&
       canonical(a.scope ?? null) === canonical(b.scope ?? null);
     const removed = current.filter((rule) => !next.some((one) => same(one, rule)));
     const kept = next.every((rule) => current.some((one) => same(one, rule)));

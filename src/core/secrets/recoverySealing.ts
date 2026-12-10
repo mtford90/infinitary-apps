@@ -109,7 +109,7 @@ export class RecoverySealing {
       // archive strictly, so the computer a use ran on, the tool a bring read
       // and the mark of a copy stay with this home's own history.
       history: structuredClone(ready.journal.history()).map(
-        ({ computer: _, brought: __, copied: ___, ...item }) => item,
+        ({ computer: _, brought: __, copied: ___, standing: ____, ...item }) => item,
       ),
     };
     try {

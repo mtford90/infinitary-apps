@@ -12,6 +12,7 @@ export const secretRuleSchema = z.strictObject({
     .regex(/^[0-9a-f]{64}$/)
     .optional(),
   note: z.string().optional(),
+  answeredAsks: z.array(z.string().min(1)).optional(),
   scope: z
     .discriminatedUnion("kind", [
       z.strictObject({
@@ -1285,7 +1286,8 @@ export function secretRowsProblem(
   if (
     rows.length > 0 &&
     rows.every((answer) => answer.values.length === 0) &&
-    arg?.startsWith("allow-")
+    arg?.startsWith("allow-") &&
+    !arg.startsWith("allow-standing")
   )
     return "nothing-ticked";
   return undefined;

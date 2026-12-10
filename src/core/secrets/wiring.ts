@@ -167,7 +167,7 @@ export function startSecrets(options: {
                     .some((repo) => repo.id === task.repoId)
                 )
                   return undefined;
-                return { id: project.id, name: project.name };
+                return { id: project.id, name: project.name, key: project.key };
               },
               ...(options.approves ? { approves: options.approves } : {}),
               placedCopy: (task, computer) =>

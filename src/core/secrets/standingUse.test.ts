@@ -1,9 +1,11 @@
 import { realpathSync } from "node:fs";
+import { secretHistorySchema } from "@shared/secrets";
 import { describe, expect, it } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { hostEnv } from "../hostEnv";
 import { ProtectedSecrets } from "./protected";
+import { clearRecovery, openRecovery, type RecoveryFiles } from "./recoveryArchive";
 import { SecretRequests } from "./requests";
 
 // INFI-7: the protected command checks the home's live project, not the
@@ -124,6 +126,22 @@ describe("standing approval at the protected command boundary", () => {
       approval: "rule",
       standing: true,
     });
+    let backup: RecoveryFiles | undefined;
+    expect(
+      await backend.backupRecovery(async (files) => {
+        backup = { archive: Buffer.from(files.archive), key: Buffer.from(files.key) };
+        return "saved";
+      }),
+    ).toBe("saved");
+    if (!backup) throw new Error("No backup");
+    const contents = openRecovery(backup.archive, backup.key);
+    if (!contents) throw new Error("Backup could not be opened");
+    const legacyHistory = secretHistorySchema.omit({ standing: true });
+    expect(contents.history.some((item) => item.request === receipt.request)).toBe(true);
+    expect(contents.history.every((item) => legacyHistory.safeParse(item).success)).toBe(true);
+    clearRecovery(contents);
+    backup.archive.fill(0);
+    backup.key.fill(0);
     project = "project-other";
     expect(await backend.check(input, asker)).toMatchObject({ decision: "ask" });
     project = "project-website";

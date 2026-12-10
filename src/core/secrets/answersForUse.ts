@@ -76,16 +76,21 @@ export function answersForUse(context: {
     const keys = ask.operations ?? [ask.operation];
     const covers = (rule: Rule) =>
       refs.includes(rule.secret) && (rule.operation === undefined || keys.includes(rule.operation));
-    // An Ask that covers this run would outrank the new Allow; the person just answered it.
     const rules: Rule[] = [
-      ...authority.rules.filter((rule) => !(rule.effect === "ask" && covers(rule))),
-      ...refs.map((secret) => ({
-        id: randomUUID(),
-        effect: "allow" as const,
-        secret,
-        operation: ask.operation,
-        note: runWords(ask.run),
-      })),
+      ...authority.rules,
+      ...refs.map((secret) => {
+        const answeredAsks = authority.rules
+          .filter((rule) => rule.secret === secret && rule.effect === "ask" && covers(rule))
+          .map((rule) => rule.id);
+        return {
+          id: randomUUID(),
+          effect: "allow" as const,
+          secret,
+          operation: ask.operation,
+          ...(answeredAsks.length ? { answeredAsks } : {}),
+          note: runWords(ask.run),
+        };
+      }),
     ];
     const proposal = owner.protected.proposeAuthority({
       rules: withoutKept(rules, await owner.protected.metadata()),

@@ -89,7 +89,10 @@ export type ProtectedSecretsOptions = {
    * a saved decision follows the project (docs/secrets.md, "A decision that follows the project"). */
   workingCopy?: (task: string) => WorkingCopy | undefined;
   placedCopy?: (task: string, computer: string) => WorkingCopy | undefined;
-  projectForUse?: (task: string, computer?: string) => { id: string; name: string } | undefined;
+  projectForUse?: (
+    task: string,
+    computer?: string,
+  ) => { id: string; name: string; key?: string } | undefined;
   beforeStandingRules?: () => void;
   /**
    * Whether the paired device an enrolled key came from may still approve
@@ -117,7 +120,7 @@ export type UseDescription = {
   computer?: UseComputer;
   secrets: PreparedSecret[];
   standing?: {
-    project: { id: string; name: string };
+    project: { id: string; name: string; key?: string };
     records: { ref: string; revision: string }[];
   };
   reason: string;
@@ -1046,24 +1049,13 @@ export class ProtectedSecrets implements SecretsBackend {
       if (!ready || !(await this.custodyCurrent())) return false;
       const entry = await ready.vault.entry(ref);
       if (!entry?.discoverable || entry.revision !== revision || this.ready !== ready) return false;
-      const next = ready.authority.suggestion(ref, revision, enabled);
-      try {
-        return (await ready.authority.save(next)) === "stored";
-      } catch (error) {
-        this.retired = true;
-        this.endReadAccess();
-        this.taskUses.end();
-        throw error;
-      }
+      await ready.authority.suggestion(ref, revision, enabled);
+      return true;
     });
   }
 
   standingSuggested(ref: string, revision: string): boolean {
-    return (
-      this.ready?.authority.authority.suggestions?.some(
-        (one) => one.secret === ref && one.revision === revision,
-      ) === true
-    );
+    return this.ready?.authority.suggested(ref, revision) === true;
   }
 
   /** Recheck the named credential and the task's home-side project before offering or saving a grant. */
@@ -1158,11 +1150,14 @@ export class ProtectedSecrets implements SecretsBackend {
       if (guard && !(await guard())) return "refused";
       if (!authorize(ready)) return "refused";
       try {
-        if (authority.rules.some((rule) => rule.scope !== undefined)) {
-          if (!this.options.beforeStandingRules) return "refused";
-          this.options.beforeStandingRules();
-        }
-        const saved = await ready.authority.save(authority);
+        const saved = await ready.authority.save(authority, async (commit) => {
+          if (guard && !(await guard())) return "invalid";
+          if (authority.rules.some((rule) => rule.scope !== undefined)) {
+            if (!this.options.beforeStandingRules) return "invalid";
+            this.options.beforeStandingRules();
+          }
+          return commit();
+        });
         if (saved === "stored") this.endReadAccess();
         return saved;
       } catch (error) {

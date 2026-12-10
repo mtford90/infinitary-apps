@@ -13,6 +13,7 @@ export type StandingChoice = {
   secret: string;
   scopeName: string;
   taskName: string;
+  row: number;
   recommended: boolean;
 };
 
@@ -38,13 +39,16 @@ export async function standingChoices(
           secret,
           scopeName,
           taskName: taskName(request),
+          row: requests.indexOf(request) + 1,
           recommended,
         });
       };
       if (candidate.project.id !== SCRATCH_PROJECT_ID)
         make(
           "project",
-          m.secretsStandingProjectName({ project: candidate.project.name }),
+          m.secretsStandingProjectName({
+            project: `${candidate.project.name} (${candidate.project.key ?? candidate.project.id})`,
+          }),
           owner.standingSuggested(record.ref, record.revision),
         );
       make("all-projects", m.secretsStandingAll(), false);
@@ -62,5 +66,5 @@ export function standingControls(choices: readonly StandingChoice[]): string {
     .secret-request:has([data-standing-control]) > details { margin-top:6px; }
     .secret-request:has([data-standing-control]) > dl.inf-asks-buttons { margin-top:8px; }
     [data-standing-control] dl.inf-asks-buttons { margin-top:8px; }
-  </style><div class="secret-request" data-standing-control><dl class="inf-asks-buttons" aria-label="${text(m.secretsStandingTitle())}"><div data-secret-allow="lasting"><dt></dt><dd><details><summary>${text(m.secretsStandingTitle())}${suggested ? ` · ${text(m.secretsStandingRecommended())}` : ""}</summary><label for="standing-secret-choice">${text(m.secretsStandingSecret())} · ${text(m.secretsStandingRisk())}</label><select id="standing-secret-choice" name="standing-choice" data-inf-options-only><option value="">${text(m.secretsStandingChoose())}</option>${choices.map((choice) => `<option value="${text(choice.value)}">${text(`${choice.secret} — ${choice.scopeName} — ${choice.taskName}${choice.recommended ? ` · ${m.secretsStandingRecommended()}` : ""}`)}</option>`).join("")}</select></details></dd></div></dl></div>`;
+  </style><div class="secret-request" data-standing-control><dl class="inf-asks-buttons" aria-label="${text(m.secretsStandingTitle())}"><div data-secret-allow="lasting"><dt></dt><dd><details><summary>${text(m.secretsStandingTitle())}${suggested ? ` · ${text(m.secretsStandingRecommended())}` : ""}</summary><label for="standing-secret-choice">${text(m.secretsStandingSecret())} · ${text(m.secretsStandingRisk())}</label><select id="standing-secret-choice" name="standing-choice" data-inf-options-only><option value="">${text(m.secretsStandingChoose())}</option>${choices.map((choice) => `<option value="${text(choice.value)}">${text(`${choice.row}. ${choice.secret} — ${choice.scopeName} — ${choice.taskName}${choice.recommended ? ` · ${m.secretsStandingRecommended()}` : ""}`)}</option>`).join("")}</select></details></dd></div></dl></div>`;
 }

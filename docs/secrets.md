@@ -191,7 +191,7 @@ Metadata includes an environment label, which grants no authority.
 A record an earlier version sealed with project/computer discovery links keeps them inside its authenticated bytes: it still opens, its revision is unchanged, and the links are never read as metadata or written again.
 Replacing such a value writes the record without them.
 Removing or replacing a value invalidates the prepared program uses of that secret, including a reference removed and added again under the same displayed version (`secretWrites`, each secret's own count of writes); another secret's write leaves them.
-A prepared service use still ends on any secret's write or any saved change (`authorizationCurrent`), within its own 300-second end.
+A prepared service use still ends on any secret's write or any protected authority change (`authorizationCurrent`), within its own 300-second end; an advisory suggestion change does not change authority.
 Prepared uses compare the sealed-record revision before consumption and after opening each value; an authentic record substituted at the same version cannot change an already reviewed use.
 A prepared use keeps each secret's name, environment label, reference and version from the record it read, so a later replacement never renames what its approval shows.
 This binds an edit or use to its record; it does not turn the value files into a rollback-proof store.
@@ -208,7 +208,8 @@ A fresh process first reads custody: a matching pending head finishes the save, 
 Locked or unreadable custody discards nothing.
 Restart recovery never retries the discarded proposal, needs no backup and permits a new freshly authenticated save.
 Rules apply to every required secret together: Never precedes Ask, then Allow, and no match asks.
-An Allow rule always names one operation key; there is no wildcard Allow.
+An exact Allow names one operation key; a standing Allow instead names one visible secret revision and an explicit project or all-projects scope.
+An exact Allow can answer an existing Ask only for that operation and the Ask decisions named when it was confirmed; it does not remove a broader Ask or activate a standing Allow for unrelated operations.
 The crew's `check` evaluates a run against the rules without journaling, approving or running anything (see "The crew's pre-check").
 A person calls a rule a saved decision, and makes one only on a use's approval card (see "Saved decisions").
 
@@ -228,6 +229,7 @@ The view's `lastTask` carries that task's title: the controller reads it from th
 A reference appears only when another secret has the same name and place.
 Opening a row offers Copy value, Replace, Forget and that secret's saved decisions; a temporary read shows on the row as Reading until a time, beside End access.
 On the home computer, the row also offers an off-by-default suggestion preference for that credential; it does not grant access.
+The home keeps revision-keyed advisory preferences in a separately authenticated private record, without advancing the authority revision.
 A hidden entry's row (the view's `kept`, "App sign-ins") instead says Infinitary keeps it for a sign-in made in Integrations and offers Manage in Integrations; the controller refuses Replace and Forget on it.
 A server's key (the view's `kept` with `forProgram`, "Programs that keep running") says Infinitary keeps it for a server added in Integrations and gives it to the server each time it starts, without asking, and offers Copy value and Manage in Integrations with no saved decisions; the controller refuses Replace and Forget on it too.
 Secure entry asks for a name, the masked value and an optional place, never a reference: the controller makes one from the name when saving.

@@ -109954,6 +109954,13 @@
                 "note": {
                   "type": "string"
                 },
+                "answeredAsks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
                 "scope": {
                   "oneOf": [
                     {
@@ -110817,6 +110824,13 @@
                 "note": {
                   "type": "string"
                 },
+                "answeredAsks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
                 "scope": {
                   "oneOf": [
                     {
@@ -111507,6 +111521,13 @@
                         },
                         "note": {
                           "type": "string"
+                        },
+                        "answeredAsks": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
                         },
                         "scope": {
                           "oneOf": [
@@ -112206,6 +112227,13 @@
                 },
                 "note": {
                   "type": "string"
+                },
+                "answeredAsks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
                 },
                 "scope": {
                   "oneOf": [
@@ -113047,6 +113075,13 @@
                 },
                 "note": {
                   "type": "string"
+                },
+                "answeredAsks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
                 },
                 "scope": {
                   "oneOf": [

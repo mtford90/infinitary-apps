@@ -1,5 +1,5 @@
 import { realpathSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { hostEnv } from "../hostEnv";
@@ -9,7 +9,7 @@ import { saveStandingApproval } from "./standingApproval";
 
 // INFI-7: a standing grant requires a fresh confirmation of one selected
 // credential and scope, and saving it never launches the waiting command.
-async function fixture(confirm: () => Promise<boolean>) {
+async function fixture(confirm: () => Promise<boolean>, beforeStandingRules = () => {}) {
   let project = "project-website";
   const backend = await ProtectedSecrets.open({
     dir: scratchDir("standing-approval-"),
@@ -17,7 +17,7 @@ async function fixture(confirm: () => Promise<boolean>) {
     initialize: true,
     environment: hostEnv,
     authentication: { available: async () => true, confirm },
-    beforeStandingRules: () => {},
+    beforeStandingRules,
     projectForUse: (task) =>
       task === "deploy-task" ? { id: project, name: "Website" } : undefined,
   });
@@ -83,6 +83,117 @@ describe("confirmed standing approval", () => {
     expect(f.backend.authority()?.rules).toEqual([]);
     expect(f.requests.status(f.receipt.request)?.state).toBe("waiting");
     await f.requests.cancel(f.receipt.request);
+  });
+
+  it("does not upgrade the format when a confirmed proposal is stale", async () => {
+    let markers = 0;
+    const f = await fixture(
+      async () => true,
+      () => {
+        markers++;
+      },
+    );
+    const candidate = await f.backend.standingCandidate(f.receipt.request, "staging-deploy");
+    if (!candidate) throw new Error("No standing candidate");
+    const standing = f.backend.proposeAuthority({
+      rules: [
+        {
+          id: "standing",
+          effect: "allow",
+          secret: "staging-deploy",
+          scope: {
+            kind: "project",
+            project: candidate.project.id,
+            revision: candidate.record.revision,
+          },
+        },
+      ],
+      devices: [],
+    });
+    if (!standing) throw new Error("No standing proposal");
+    const proof = await f.backend.confirmAuthority(
+      standing.digest,
+      Date.now() + 60000,
+      "Approve standing access",
+    );
+    const changed = f.backend.proposeAuthority({
+      rules: [{ id: "ask-all", effect: "ask", secret: "staging-deploy" }],
+      devices: [],
+    });
+    if (!changed) throw new Error("No authority proposal");
+    const other = await f.backend.confirmAuthority(
+      changed.digest,
+      Date.now() + 60000,
+      "Keep asking",
+    );
+    expect(await f.backend.saveAuthority(changed.authority, other)).toBe("stored");
+    expect(await f.backend.saveAuthority(standing.authority, proof)).toBe("invalid");
+    expect(markers).toBe(0);
+    await f.requests.cancel(f.receipt.request);
+  });
+
+  it("refuses a duplicate revision and scope without adding another rule", async () => {
+    const f = await fixture(async () => true);
+    const first = {
+      owner: { protected: f.backend, requests: f.requests },
+      request: f.receipt.request,
+      ref: "staging-deploy",
+      scope: "project" as const,
+      now: Date.now,
+      reason: "Approve this credential for the project",
+    };
+    expect(await saveStandingApproval(first)).toBe("saved");
+    const proposal = f.backend.proposeAuthority({
+      rules: [
+        ...(f.backend.authority()?.rules ?? []),
+        { id: "ask-all", effect: "ask", secret: "staging-deploy" },
+      ],
+      devices: [],
+    });
+    if (!proposal) throw new Error("No authority proposal");
+    const proof = await f.backend.confirmAuthority(
+      proposal.digest,
+      Date.now() + 60000,
+      "Keep asking",
+    );
+    expect(await f.backend.saveAuthority(proposal.authority, proof)).toBe("stored");
+    const second = await f.requests.inject(
+      {
+        id: "second",
+        reason: "Check staging again",
+        env: { STAGING_DEPLOY_TOKEN: "staging-deploy" },
+        argv: ["/usr/bin/true"],
+        cwd: realpathSync(scratchDir("standing-duplicate-project-")),
+      },
+      { task: "deploy-task" },
+    );
+    expect(second.state).toBe("waiting");
+    expect(await saveStandingApproval({ ...first, request: second.request })).toBe("changed");
+    expect(f.backend.authority()?.rules.filter((rule) => rule.scope)).toHaveLength(1);
+    await f.requests.cancel(second.request);
+  });
+
+  it("refuses a request withdrawn at the staged authority commit boundary", async () => {
+    const f = await fixture(async () => true);
+    const candidate = f.backend.standingCandidate.bind(f.backend);
+    let reads = 0;
+    vi.spyOn(f.backend, "standingCandidate").mockImplementation(async (request, ref) => {
+      reads++;
+      if (reads === 4) await f.requests.cancel(request);
+      return candidate(request, ref);
+    });
+    expect(
+      await saveStandingApproval({
+        owner: { protected: f.backend, requests: f.requests },
+        request: f.receipt.request,
+        ref: "staging-deploy",
+        scope: "project",
+        now: Date.now,
+        reason: "Approve this credential for the project",
+      }),
+    ).toBe("unavailable");
+    expect(reads).toBe(4);
+    expect(f.backend.authority()?.rules).toEqual([]);
   });
 
   it("saves nothing if the project changes during confirmation", async () => {

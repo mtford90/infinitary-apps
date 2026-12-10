@@ -76,6 +76,34 @@ describe("standing credential authority", () => {
     );
   });
 
+  it("answers a broad Ask only for the exact separately confirmed operation", () => {
+    const context = { project: "project-website", revisions: { "staging-deploy": revision } };
+    const ask: Rule = { id: "ask", effect: "ask", secret: "staging-deploy" };
+    const exact: Rule = {
+      id: "exact",
+      effect: "allow",
+      secret: "staging-deploy",
+      operation,
+      answeredAsks: [ask.id],
+    };
+    expect(
+      evaluateRules([projectRule, ask, exact], ["staging-deploy"], operation, context).effect,
+    ).toBe("allow");
+    expect(
+      evaluateRules(
+        [projectRule, ask, exact],
+        ["staging-deploy"],
+        sha256("/bin/sh scripts/other.sh"),
+        context,
+      ).effect,
+    ).toBe("ask");
+    const laterAsk: Rule = { id: "new-ask", effect: "ask", secret: "staging-deploy" };
+    expect(
+      evaluateRules([projectRule, ask, exact, laterAsk], ["staging-deploy"], operation, context)
+        .effect,
+    ).toBe("ask");
+  });
+
   it("keeps existing Ask and Never ahead of the standing allowance", () => {
     const context = { project: "project-website", revisions: { "staging-deploy": revision } };
     const ask: Rule = { id: "ask", effect: "ask", secret: "staging-deploy" };

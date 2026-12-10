@@ -105,14 +105,6 @@ export function answersForRows(context: {
           return { ask, refs, keys: ask.operations ?? [ask.operation] };
         });
         if (asks.some(({ ask }) => !ask.operation)) return;
-        // An Ask that covers one of these runs would outrank its new Allow; the person just answered it.
-        const covered = (rule: Rule) =>
-          rule.effect === "ask" &&
-          asks.some(
-            ({ refs, keys }) =>
-              refs.includes(rule.secret) &&
-              (rule.operation === undefined || keys.includes(rule.operation)),
-          );
         // Two rows of the same run on the same secret save one Allow, not two.
         const allows = new Map<string, Rule>();
         for (const { ask, refs } of asks)
@@ -123,12 +115,18 @@ export function answersForRows(context: {
                 effect: "allow",
                 secret,
                 operation: ask.operation,
+                answeredAsks: authority.rules
+                  .filter(
+                    (rule) =>
+                      rule.effect === "ask" &&
+                      rule.secret === secret &&
+                      (rule.operation === undefined ||
+                        (ask.operations ?? [ask.operation]).includes(rule.operation)),
+                  )
+                  .map((rule) => rule.id),
                 note: runWords(ask.run),
               });
-        const rules: Rule[] = [
-          ...authority.rules.filter((rule) => !covered(rule)),
-          ...allows.values(),
-        ];
+        const rules: Rule[] = [...authority.rules, ...allows.values()];
         proposal = owner.protected.proposeAuthority({
           rules: withoutKept(rules, await owner.protected.metadata()),
           devices: authority.devices,

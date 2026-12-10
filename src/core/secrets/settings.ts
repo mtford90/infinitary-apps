@@ -1008,8 +1008,26 @@ export class SecretsSettings {
   }): Promise<SecretsView> {
     if (fromAnotherWindow()) return this.view();
     const owner = await this.ready();
-    if (owner)
-      await owner.protected.setStandingSuggestion(input.ref, input.revision, input.enabled);
+    if (
+      owner &&
+      (await owner.protected.setStandingSuggestion(input.ref, input.revision, input.enabled))
+    ) {
+      const cards = new Set(
+        owner.requests
+          .receipts()
+          .filter(
+            (receipt) =>
+              owner.requests.pending(receipt.request) &&
+              owner.protected
+                .describe(receipt.request)
+                ?.secrets.some((entry) => entry.ref === input.ref),
+          )
+          .filter((receipt) => this.useCards.has(receipt.request))
+          .map((receipt) => this.useCards.card(receipt.request)),
+      );
+      for (const card of cards)
+        if (!this.deciding.has(cardGroupOf(card))) await this.drawCard(owner, card);
+    }
     this.options.changed();
     return this.view();
   }

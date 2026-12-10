@@ -9,14 +9,16 @@ import * as m from "../../src/shared/i18n/messages.generated";
 import {
   SAVED_DECISION_WORDS,
   SECRET_APPROVAL_CARD_WORDS,
+  SECRET_ROWS_WORDS,
   SECRETS_WORDS,
+  secretRowField,
 } from "../../src/shared/secrets";
 import { scratchDir } from "../helpers/scratchDirs";
 import { cardBody } from "./frames";
 import { seedProject } from "./projectSeed";
 import { launchSecrets, type SecretsJourneyGlobal, secretsArea } from "./secretsHarness";
 import { settingsSection } from "./settings";
-import { shownCard } from "./stack";
+import { clickInBody, shownCard } from "./stack";
 import { pressKey, runFromSearch } from "./windowKeys";
 
 // INFI-7: a marked credential recommends, but does not select, one project.
@@ -168,6 +170,94 @@ test("standing approval follows one explicitly selected secret and project", asy
     await page.getByRole("button", { name: "Back", exact: true }).click();
     const afterRemoval = await run("deploy-two", "standing-after-removal", ["--check"]);
     expect(afterRemoval.state).toBe("waiting");
+  } finally {
+    await close();
+  }
+});
+
+// INFI-7: a standing selection is independent of the grouped execution checkboxes.
+test("standing choice saves through the shared footer with no execution rows selected", async () => {
+  const userDataDir = scratchDir("standing-shared-journey-");
+  const db = openDatabase(userDataDir);
+  const now = Date.now();
+  const projectDir = join(userDataDir, "website");
+  execFileSync("git", ["init", "--initial-branch=main", projectDir], { stdio: "pipe" });
+  seedProject(db, {
+    id: "repo-website",
+    path: projectDir,
+    name: "Website",
+    setupKind: "adopt",
+    addedAt: now,
+    key: "WEB",
+  });
+  const tasks = new TaskService({ db, strict: true, now: () => now });
+  const cwd = realpathSync(projectDir);
+  for (const id of ["deploy-one", "deploy-two"])
+    seedTask(tasks, {
+      id,
+      repoId: "repo-website",
+      title: "Deploy",
+      status: "completed",
+      worktreeDir: cwd,
+    });
+  db.close();
+  const { app, page, close } = await launchSecrets({ userDataDir });
+  try {
+    const requests = await app.evaluate(async (_electron, cwd) => {
+      const services = (globalThis as SecretsJourneyGlobal).secretsJourney.core.services;
+      await services.secrets.put({
+        ref: "website-deploy",
+        label: "Website deployment",
+        environment: "Staging",
+        value: "invented-website-deploy-token",
+        expectedVersion: 0,
+        expectedRevision: null,
+      });
+      const result: string[] = [];
+      for (const [index, task] of ["deploy-one", "deploy-two"].entries()) {
+        const receipt = await services.secrets.commandFor({ task }).inject({
+          id: `shared-${index}`,
+          reason: "Deploy staging",
+          env: { DEPLOY_TOKEN: "website-deploy" },
+          argv: ["/usr/bin/true"],
+          cwd,
+        });
+        result.push(receipt.request);
+      }
+      return result;
+    }, cwd);
+    const title = SECRET_ROWS_WORDS.title(2);
+    const card = shownCard(page, title);
+    const body = cardBody(card, title);
+    for (const request of requests) {
+      const checkbox = body.locator(`input[name="${secretRowField(request)}"]`);
+      await expect(checkbox).toBeChecked();
+      await clickInBody(checkbox);
+      await expect(checkbox).not.toBeChecked();
+    }
+    await clickInBody(body.locator("[data-standing-control] summary"));
+    const select = body.locator('select[name="standing-choice"]');
+    await expect(select).toHaveValue("");
+    const projectOptions = select.locator("option").filter({ hasText: "(WEB)" });
+    await expect(projectOptions).toHaveCount(2);
+    await expect(projectOptions.nth(0)).toContainText("1.");
+    await expect(projectOptions.nth(1)).toContainText("2.");
+    await select.selectOption(JSON.stringify([requests[0], "website-deploy", "project"]));
+    await card.getByRole("button", { name: m.secretsStandingSave(), exact: true }).click();
+    await expect
+      .poll(async () =>
+        app.evaluate(async (_electron, ids) => {
+          const view = await (
+            globalThis as SecretsJourneyGlobal
+          ).secretsJourney.core.services.secrets.view();
+          return ids.map(
+            (id) =>
+              view.uses.find((one) => one.request === id)?.state ??
+              view.history.find((one) => one.request === id)?.state,
+          );
+        }, requests),
+      )
+      .toEqual(["invalidated", "waiting"]);
   } finally {
     await close();
   }
