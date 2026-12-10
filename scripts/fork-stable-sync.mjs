@@ -204,7 +204,21 @@ async function prepare({ dryRun }) {
     assertStableBaseUnmoved(stableSha, currentStable);
     if (!dryRun) {
       if (!existingSha) git(["push", "origin", `HEAD:refs/heads/${branchName}`], worktree);
-      const body = `Nightly stable-tag candidate for ${tag}.\n\n- Upstream tag commit: \`${tagSha}\`\n- Fork stable base: \`${stableSha}\`\n- Combined candidate commit: \`${candidateSha}\`\n\nThe fork's CI and selected journey workflows check this exact candidate. This pull request is never merged by automation; merge it only after its checks pass. No release artifact or deployment pointer is changed.\n\n<!-- fork-stable-sync tag=${tag} tag-sha=${tagSha} base-sha=${stableSha} candidate-sha=${candidateSha} -->`;
+      const body = [
+        `Nightly stable-tag candidate for ${tag}.`,
+        "",
+        `- Upstream tag commit: \`${tagSha}\``,
+        `- Fork stable base: \`${stableSha}\``,
+        `- Combined candidate commit: \`${candidateSha}\``,
+        "",
+        "GitHub Actions and the selected journey workflows check this exact candidate.",
+        "Automation never merges it; wait for both checks before merging.",
+        "Fork stable remains unprotected, so other updates are not blocked by this candidate.",
+        "Merge this candidate with a merge commit, not by squashing or rebasing; those methods discard the upstream tag ancestry and later syncs will refuse the resulting history.",
+        "No release artifact or deployment pointer is changed.",
+        "",
+        `<!-- fork-stable-sync tag=${tag} tag-sha=${tagSha} base-sha=${stableSha} candidate-sha=${candidateSha} -->`,
+      ].join("\n");
       const existing = await api(`/repos/${FORK}/pulls?state=open&head=${encodeURIComponent(`${FORK.split("/")[0]}:${branchName}`)}&base=${TARGET}`);
       let pull;
       if (existing.length) {
