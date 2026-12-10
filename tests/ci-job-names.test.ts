@@ -708,7 +708,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
         repository: "mtford90/infinitary-apps",
         ref: "refs/heads/main",
       },
-      needs: { prepare: { result: "success", outputs: { published: "true" } } },
+      needs: { prepare: { result: "success" } },
     },
   },
   {
@@ -720,20 +720,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
         repository: "mtford90/infinitary-apps",
         ref: "refs/heads/main",
       },
-      inputs: { dry_run: false },
-      needs: { prepare: { result: "success", outputs: { published: "true" } } },
-    },
-  },
-  {
-    file: "fork-stable-sync.yml",
-    trigger: "Manual request",
-    scenario: {
-      github: {
-        event_name: "workflow_dispatch",
-        repository: "mtford90/infinitary-apps",
-        ref: "refs/heads/main",
-      },
-      needs: { prepare: { result: "success", outputs: { published: "false" } } },
+      needs: { prepare: { result: "success" } },
     },
   },
 ];

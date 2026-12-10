@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "fork-stable-tag-sync",
-      "reason": "Adds repository-only fork update automation and changes no Infinitary app behavior."
+      "reason": "Adds a repository-only, read-only rehearsal for the fork update route and changes no Infinitary app behavior."
     }
   ]
 }

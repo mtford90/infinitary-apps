@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -27,12 +27,32 @@ export function compareStableVersions(left, right) {
   return 0;
 }
 
-export function selectStableRelease(releases) {
+export function selectStableReleases(releases) {
   return releases
     .filter((release) => release.draft === false && release.prerelease === false &&
       typeof release.published_at === "string" && release.published_at.length > 0 &&
       parseStableVersion(release.tag_name))
-    .sort((left, right) => compareStableVersions(right.tag_name, left.tag_name))[0] ?? null;
+    .sort((left, right) => compareStableVersions(right.tag_name, left.tag_name));
+}
+
+export function selectStableRelease(releases) {
+  return selectStableReleases(releases)[0] ?? null;
+}
+
+export async function findStableBaseline(releases, stableSha, resolveTagSha, isAncestor) {
+  for (const release of selectStableReleases(releases)) {
+    const tagSha = await resolveTagSha(release.tag_name);
+    if (!/^[0-9a-f]{40}$/.test(tagSha)) throw new Error(`Upstream ${release.tag_name} did not resolve to a full commit SHA.`);
+    if (await isAncestor(tagSha, stableSha)) return { tag: release.tag_name, tagSha };
+  }
+  throw new Error("Fork stable is not descended from a published upstream stable tag.");
+}
+
+export function assertTagPinUnchanged(tag, observedSha, priorPins) {
+  const moved = priorPins.find((pin) => pin.tag === tag && pin.tagSha !== observedSha);
+  if (moved) {
+    throw new Error(`Upstream tag ${tag} moved from ${moved.tagSha} to ${observedSha} after it was recorded at ${moved.source}.`);
+  }
 }
 
 export function assertTagUnmoved(expectedSha, observedSha) {
@@ -65,12 +85,11 @@ function git(args, cwd = process.cwd(), allowFailure = false) {
   return { status: result.status, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
 }
 
-async function api(path, method = "GET", body) {
+async function api(path) {
   const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  if (body) headers["Content-Type"] = "application/json";
-  const response = await fetch(`${API}${path}`, { method, headers, body: body && JSON.stringify(body) });
-  if (!response.ok) throw new Error(`GitHub ${method} ${path} returned HTTP ${response.status}.`);
+  const response = await fetch(`${API}${path}`, { headers });
+  if (!response.ok) throw new Error(`GitHub GET ${path} returned HTTP ${response.status}.`);
   return response.status === 204 ? null : response.json();
 }
 
@@ -85,21 +104,56 @@ async function releases() {
   throw new Error("Upstream release list exceeded 2,000 entries; refusing a partial selection.");
 }
 
-async function closeStaleCandidates(tag, currentBase, currentTagSha, keepNumber, closeIntegrated = false) {
+function parseCandidateMarker(body) {
+  const match = /<!-- fork-stable-sync tag=(v\d+\.\d+\.\d+) tag-sha=([0-9a-f]{40}) base-sha=([0-9a-f]{40}) candidate-sha=([0-9a-f]{40}) -->/.exec(body ?? "");
+  return match && { tag: match[1], tagSha: match[2], baseSha: match[3], candidateSha: match[4] };
+}
+
+function parseCandidateCommitMessage(message) {
+  const match = /(?:^|\n)Upstream stable tag: (v\d+\.\d+\.\d+)\r?\nUpstream tag commit: ([0-9a-f]{40})\r?\nFork stable base: ([0-9a-f]{40})(?:\r?\n|$)/.exec(message ?? "");
+  return match && { tag: match[1], tagSha: match[2], baseSha: match[3] };
+}
+
+function isOwnedCandidatePull(pull) {
+  return pull.user?.login === "github-actions[bot]" &&
+    pull.head?.repo?.full_name?.toLowerCase() === FORK &&
+    pull.head.ref.startsWith("fork-stable-sync/") && pull.base?.ref === TARGET;
+}
+
+function integratedTagPins(stableSha) {
+  const messages = git(["log", "--format=%B", "--grep=Upstream stable tag:", stableSha]).stdout;
+  return [...messages.matchAll(/Upstream stable tag: (v\d+\.\d+\.\d+)\r?\nUpstream tag commit: ([0-9a-f]{40})\r?\nFork stable base: ([0-9a-f]{40})/g)]
+    .map((match) => ({ tag: match[1], tagSha: match[2], baseSha: match[3], source: "integrated" }));
+}
+
+async function listStablePulls(state) {
+  const pulls = [];
   for (let page = 1; page <= 10; page += 1) {
-    const pulls = await api(`/repos/${FORK}/pulls?state=open&base=${TARGET}&per_page=100&page=${page}`);
-    if (!Array.isArray(pulls)) throw new Error("Fork pull request response was not a list.");
-    for (const pull of pulls) {
-      const body = pull.body ?? "";
-      const marker = /<!-- fork-stable-sync tag=(v\d+\.\d+\.\d+) tag-sha=([0-9a-f]{40}) base-sha=([0-9a-f]{40}) candidate-sha=([0-9a-f]{40}) -->/.exec(body);
-      if (pull.number === keepNumber || !pull.head.ref.startsWith("fork-stable-sync/") || !marker) continue;
-      const obsolete = closeIntegrated || marker[1] !== tag || marker[2] !== currentTagSha || marker[3] !== currentBase;
-      if (!obsolete) continue;
-      await api(`/repos/${FORK}/pulls/${pull.number}`, "PATCH", { state: "closed" });
-    }
-    if (pulls.length < 100) return;
+    const current = await api(`/repos/${FORK}/pulls?state=${state}&base=${TARGET}&per_page=100&page=${page}`);
+    if (!Array.isArray(current)) throw new Error("Fork pull request response was not a list.");
+    pulls.push(...current);
+    if (current.length < 100) return pulls;
   }
-  throw new Error("Fork has more than 1,000 open stable PRs; refusing partial stale-candidate cleanup.");
+  throw new Error(`Fork has more than 1,000 ${state} stable PRs; refusing a partial candidate review.`);
+}
+
+async function previousCandidatePins() {
+  const pulls = await listStablePulls("all");
+  const pins = [];
+  for (const pull of pulls.filter(isOwnedCandidatePull)) {
+    const marker = parseCandidateMarker(pull.body);
+    const expectedBranch = marker && `fork-stable-sync/${marker.tag}-${marker.baseSha.slice(0, 12)}`;
+    if (!marker || pull.head.ref !== expectedBranch || pull.head.sha !== marker.candidateSha) {
+      throw new Error(`Bot-owned candidate PR #${pull.number} has incomplete or inconsistent provenance.`);
+    }
+    const commit = await api(`/repos/${FORK}/commits/${pull.head.sha}`);
+    const recorded = parseCandidateCommitMessage(commit?.commit?.message);
+    if (!recorded || recorded.tag !== marker.tag || recorded.tagSha !== marker.tagSha || recorded.baseSha !== marker.baseSha) {
+      throw new Error(`Bot-owned candidate PR #${pull.number} does not match its immutable commit provenance.`);
+    }
+    pins.push({ tag: marker.tag, tagSha: marker.tagSha, baseSha: marker.baseSha, source: `PR #${pull.number}` });
+  }
+  return pins;
 }
 
 function peeledCommit(tag) {
@@ -111,23 +165,21 @@ function peeledCommit(tag) {
   return sha;
 }
 
+function fetchAndVerifyTag(tag) {
+  const expectedSha = peeledCommit(tag);
+  git(["fetch", "--no-tags", "--force", UPSTREAM_URL, `+refs/tags/${tag}:refs/tags/infinitary-upstream/${tag}`]);
+  assertTagUnmoved(expectedSha, git(["rev-parse", `refs/tags/infinitary-upstream/${tag}^{commit}`]).stdout);
+  assertTagUnmoved(expectedSha, peeledCommit(tag));
+  return expectedSha;
+}
+
 function isAncestor(ancestor, descendant) {
   return git(["merge-base", "--is-ancestor", ancestor, descendant], process.cwd(), true).status === 0;
 }
 
-function appendOutput(values) {
-  if (!process.env.GITHUB_OUTPUT) return;
-  const rows = Object.entries(values).map(([name, value]) => `${name}=${value}`);
-  appendFileSync(process.env.GITHUB_OUTPUT, `${rows.join("\n")}\n`);
-}
-
-async function prepare({ dryRun }) {
+async function prepare() {
   if (process.env.GITHUB_REPOSITORY && process.env.GITHUB_REPOSITORY.toLowerCase() !== FORK) {
     throw new Error(`This workflow is scoped to ${FORK}.`);
-  }
-  const token = process.env.GITHUB_TOKEN;
-  if (!dryRun && (!token || process.env.GITHUB_ACTIONS !== "true" || process.env.GITHUB_REF !== "refs/heads/main")) {
-    throw new Error("Only the fork's main-branch workflow may publish a stable candidate.");
   }
   const [allReleases, branch] = await Promise.all([
     releases(), api(`/repos/${FORK}/branches/${TARGET}`),
@@ -135,25 +187,20 @@ async function prepare({ dryRun }) {
   const release = selectStableRelease(allReleases);
   if (!release) throw new Error("No published bare vX.Y.Z upstream stable release was found.");
   const tag = release.tag_name;
-  const tagSha = peeledCommit(tag);
-  git(["fetch", "--no-tags", "--force", UPSTREAM_URL, `+refs/tags/${tag}:refs/tags/infinitary-upstream/${tag}`]);
-  assertTagUnmoved(tagSha, git(["rev-parse", `refs/tags/infinitary-upstream/${tag}^{commit}`]).stdout);
-  assertTagUnmoved(tagSha, peeledCommit(tag));
+  const tagSha = fetchAndVerifyTag(tag);
 
   const stableSha = branch.commit.sha;
   git(["fetch", "--no-tags", "origin", `+refs/heads/${TARGET}:refs/remotes/fork/${TARGET}`]);
   assertStableBaseUnmoved(stableSha, git(["rev-parse", `refs/remotes/fork/${TARGET}`]).stdout);
-  const manifest = JSON.parse(git(["show", `${stableSha}:package.json`]).stdout);
-  const baseTag = `v${manifest.version}`;
-  if (!parseStableVersion(baseTag)) throw new Error(`Fork stable package version ${manifest.version} is not a bare stable version.`);
-  const baseRelease = allReleases.find((item) => item.tag_name === baseTag && item.draft === false && item.prerelease === false);
-  if (!baseRelease || typeof baseRelease.published_at !== "string" || !baseRelease.published_at) {
-    throw new Error(`Fork stable version ${baseTag} is not a published upstream stable release.`);
+  const priorPins = [...integratedTagPins(stableSha), ...await previousCandidatePins()];
+  for (const priorTag of new Set(priorPins.map((pin) => pin.tag))) {
+    const priorSha = priorTag === tag ? tagSha : fetchAndVerifyTag(priorTag);
+    assertTagPinUnchanged(priorTag, priorSha, priorPins);
   }
-  const baseTagSha = peeledCommit(baseTag);
-  git(["fetch", "--no-tags", "--force", UPSTREAM_URL, `+refs/tags/${baseTag}:refs/tags/infinitary-upstream/${baseTag}`]);
-  assertTagUnmoved(baseTagSha, git(["rev-parse", `refs/tags/infinitary-upstream/${baseTag}^{commit}`]).stdout);
-  assertTagUnmoved(baseTagSha, peeledCommit(baseTag));
+  assertTagPinUnchanged(tag, tagSha, priorPins);
+  const baseline = await findStableBaseline(allReleases, stableSha, fetchAndVerifyTag, isAncestor);
+  const baseTag = baseline.tag;
+  const baseTagSha = baseline.tagSha;
   const disposition = validateSyncAncestry({
     baseTag,
     selectedTag: tag,
@@ -162,15 +209,12 @@ async function prepare({ dryRun }) {
     selectedInStable: isAncestor(tagSha, stableSha),
   });
   if (disposition === "already-integrated") {
-    if (!dryRun) await closeStaleCandidates(tag, stableSha, tagSha, null, true);
-    console.log(JSON.stringify({ outcome: "already-integrated", tag, tagSha, stableSha, dryRun }));
-    appendOutput({ outcome: "already-integrated", published: "false" });
+    console.log(JSON.stringify({ outcome: "already-integrated", tag, tagSha, stableSha, dryRun: true }));
     return;
   }
 
   const branchName = `fork-stable-sync/${tag}-${stableSha.slice(0, 12)}`;
   const remoteCandidate = git(["ls-remote", "origin", `refs/heads/${branchName}`]).stdout;
-  if (!dryRun) await closeStaleCandidates(tag, stableSha, tagSha, null);
   const worktree = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "fork-stable-sync-"));
   let worktreeAdded = false;
   try {
@@ -202,62 +246,17 @@ async function prepare({ dryRun }) {
     assertTagUnmoved(tagSha, peeledCommit(tag));
     const currentStable = (await api(`/repos/${FORK}/branches/${TARGET}`)).commit.sha;
     assertStableBaseUnmoved(stableSha, currentStable);
-    if (!dryRun) {
-      if (!existingSha) git(["push", "origin", `HEAD:refs/heads/${branchName}`], worktree);
-      const body = [
-        `Nightly stable-tag candidate for ${tag}.`,
-        "",
-        `- Upstream tag commit: \`${tagSha}\``,
-        `- Fork stable base: \`${stableSha}\``,
-        `- Combined candidate commit: \`${candidateSha}\``,
-        "",
-        "GitHub Actions and the selected journey workflows check this exact candidate.",
-        "Automation never merges it; wait for both checks before merging.",
-        "Fork stable remains unprotected, so other updates are not blocked by this candidate.",
-        "Merge this candidate with a merge commit, not by squashing or rebasing; those methods discard the upstream tag ancestry and later syncs will refuse the resulting history.",
-        "No release artifact or deployment pointer is changed.",
-        "",
-        `<!-- fork-stable-sync tag=${tag} tag-sha=${tagSha} base-sha=${stableSha} candidate-sha=${candidateSha} -->`,
-      ].join("\n");
-      const existing = await api(`/repos/${FORK}/pulls?state=open&head=${encodeURIComponent(`${FORK.split("/")[0]}:${branchName}`)}&base=${TARGET}`);
-      let pull;
-      if (existing.length) {
-        pull = existing[0];
-        if (pull.head.sha !== candidateSha) throw new Error("The open candidate PR does not point to the prepared candidate commit.");
-        await api(`/repos/${FORK}/pulls/${pull.number}`, "PATCH", { body });
-      } else {
-        pull = await api(`/repos/${FORK}/pulls`, "POST", {
-          title: `chore(fork-sync): merge upstream ${tag}`,
-          head: branchName,
-          base: TARGET,
-          body,
-          maintainer_can_modify: false,
-        });
-      }
-      try {
-        assertTagUnmoved(tagSha, peeledCommit(tag));
-        assertStableBaseUnmoved(stableSha, (await api(`/repos/${FORK}/branches/${TARGET}`)).commit.sha);
-      } catch (error) {
-        await api(`/repos/${FORK}/pulls/${pull.number}`, "PATCH", { state: "closed" });
-        throw new Error(`The tag or stable base moved after candidate publication; the stale PR was closed. ${error.message}`);
-      }
-      const output = {
-        outcome: "candidate",
-        published: "true",
-        branch: branchName,
-        candidate_sha: candidateSha,
-        base_sha: stableSha,
-        tag,
-        tag_sha: tagSha,
-        pull_number: String(pull.number),
-      };
-      console.log(JSON.stringify(output));
-      appendOutput(output);
-    } else {
-      const output = { outcome: "dry-run", published: "false", branch: branchName, candidate_sha: candidateSha, base_sha: stableSha, tag, tag_sha: tagSha };
-      console.log(JSON.stringify(output));
-      appendOutput(output);
-    }
+    const output = {
+      outcome: "dry-run",
+      published: "false",
+      branch: branchName,
+      candidate_sha: candidateSha,
+      base_sha: stableSha,
+      base_tag: baseTag,
+      tag,
+      tag_sha: tagSha,
+    };
+    console.log(JSON.stringify(output));
   } finally {
     if (worktreeAdded) git(["worktree", "remove", "--force", worktree], process.cwd(), true);
     rmSync(worktree, { recursive: true, force: true });
@@ -265,9 +264,14 @@ async function prepare({ dryRun }) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const dryRun = process.argv.includes("--dry-run");
-  prepare({ dryRun }).catch((error) => {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
-  });
+  const unknownArgs = process.argv.slice(2).filter((argument) => argument !== "--dry-run");
+  if (unknownArgs.length) {
+    console.error(`Unsupported argument: ${unknownArgs[0]}. This workflow supports read-only dry-runs only.`);
+    process.exitCode = 2;
+  } else {
+    prepare().catch((error) => {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    });
+  }
 }
