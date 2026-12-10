@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-stable-tag-sync",
+      "reason": "Adds repository-only fork update automation and changes no Infinitary app behavior."
+    }
+  ]
+}

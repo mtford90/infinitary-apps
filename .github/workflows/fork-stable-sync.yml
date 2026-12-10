@@ -1,0 +1,102 @@
+name: fork stable-tag sync
+
+# GitHub runs this schedule from the fork's default branch (main), then the
+# candidate itself targets stable. Candidate checks dispatch only ci.yml and journeys.yml.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Resolve and prepare the candidate locally without pushing a branch or opening a pull request
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-stable-sync-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      outcome: ${{ steps.sync.outputs.outcome }}
+      published: ${{ steps.sync.outputs.published }}
+      branch: ${{ steps.sync.outputs.branch }}
+      candidate_sha: ${{ steps.sync.outputs.candidate_sha }}
+      base_sha: ${{ steps.sync.outputs.base_sha }}
+      pull_number: ${{ steps.sync.outputs.pull_number }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - id: sync
+        name: Prepare the upstream stable candidate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$INPUT_DRY_RUN" == true ]]; then
+            node scripts/fork-stable-sync.mjs --dry-run
+          else
+            node scripts/fork-stable-sync.mjs
+          fi
+
+  checks:
+    name: Start fork checks for the exact candidate
+    needs: prepare
+    if: needs.prepare.outputs.published == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        env:
+          CANDIDATE_BRANCH: ${{ needs.prepare.outputs.branch }}
+          CANDIDATE_SHA: ${{ needs.prepare.outputs.candidate_sha }}
+          BASE_SHA: ${{ needs.prepare.outputs.base_sha }}
+          PULL_NUMBER: ${{ needs.prepare.outputs.pull_number }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            if (owner.toLowerCase() !== 'mtford90' || repo.toLowerCase() !== 'infinitary-apps') {
+              throw new Error('Fork sync checks are scoped to mtford90/infinitary-apps.');
+            }
+            const branch = process.env.CANDIDATE_BRANCH;
+            const ref = await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
+            if (ref.data.object.sha !== process.env.CANDIDATE_SHA) {
+              throw new Error('The candidate branch moved before checks were dispatched.');
+            }
+            const pull = await github.rest.pulls.get({ owner, repo, pull_number: Number(process.env.PULL_NUMBER) });
+            const stable = await github.rest.git.getRef({ owner, repo, ref: 'heads/stable' });
+            if (pull.data.base.ref !== 'stable' || pull.data.base.sha !== process.env.BASE_SHA ||
+                pull.data.head.sha !== process.env.CANDIDATE_SHA || stable.data.object.sha !== process.env.BASE_SHA) {
+              throw new Error('The candidate pull request no longer has its pinned stable base and head.');
+            }
+            await github.rest.actions.createWorkflowDispatch({
+              owner, repo, workflow_id: 'ci.yml', ref: branch,
+              inputs: { branch_check: false, sweep: false },
+            });
+            await github.rest.actions.createWorkflowDispatch({
+              owner, repo, workflow_id: 'journeys.yml', ref: branch,
+              inputs: {
+                files: 'tests/e2e/secret-ask.spec.ts tests/e2e/secret-project.spec.ts tests/e2e/secrets-signed-removals.spec.ts',
+                platforms: 'both',
+                base: process.env.BASE_SHA,
+              },
+            });
+            core.notice(`Dispatched ci.yml and the INFI-17 selected journeys for PR #${process.env.PULL_NUMBER} at ${process.env.CANDIDATE_SHA}. Their check runs appear on this candidate PR.`);
