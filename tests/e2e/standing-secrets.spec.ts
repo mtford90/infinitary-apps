@@ -1031,8 +1031,16 @@ test("withdrawing a request during standing confirmation saves no grant", async 
       (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
         const fixture = (globalThis as SecretsJourneyGlobal).secretsJourney as SecretsJourney & {
           heldConfirmation?: boolean;
-          confirmationFinished?: boolean;
+          settledNotice?: unknown;
           releaseConfirmation?: () => void;
+        };
+        const settings = services.secrets as unknown as {
+          settleCard: (...args: unknown[]) => Promise<void>;
+        };
+        const settle = settings.settleCard.bind(settings);
+        settings.settleCard = async (...args) => {
+          await settle(...args);
+          fixture.settledNotice = args[3];
         };
         const owner = await services.secrets.ready();
         if (!owner) throw new Error("No protected owner.");
@@ -1042,9 +1050,7 @@ test("withdrawing a request during standing confirmation saves no grant", async 
           await new Promise<void>((resolve) => {
             fixture.releaseConfirmation = resolve;
           });
-          const proof = await confirm(...args);
-          fixture.confirmationFinished = true;
-          return proof;
+          return confirm(...args);
         };
       }),
     );
@@ -1083,16 +1089,16 @@ test("withdrawing a request during standing confirmation saves no grant", async 
       .poll(() =>
         app.evaluate(() =>
           (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => ({
-            finished: (
+            notice: (
               (globalThis as SecretsJourneyGlobal).secretsJourney as SecretsJourney & {
-                confirmationFinished?: boolean;
+                settledNotice?: unknown;
               }
-            ).confirmationFinished,
+            ).settledNotice,
             rules: (await services.secrets.view()).rules.length,
           })),
         ),
       )
-      .toEqual({ finished: true, rules: 0 });
+      .toEqual({ notice: SECRET_APPROVAL_CARD_WORDS.changed, rules: 0 });
   } finally {
     await app.evaluate(() =>
       (
