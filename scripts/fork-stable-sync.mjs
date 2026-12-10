@@ -271,11 +271,11 @@ function assertDefaultBranchContext() {
   }
 }
 
-function assertCandidateWorkflowContext() {
+function assertCandidateWorkflowContext({ requirePublish = true } = {}) {
   assertDefaultBranchContext();
   if (!new Set(["schedule", "workflow_dispatch"]).has(process.env.GITHUB_EVENT_NAME ?? "") ||
-      process.env.FORK_STABLE_SYNC_PUBLISH !== "true") {
-    throw new Error("Candidate validation is limited to an enabled scheduled or manual run on the fork default branch.");
+      (requirePublish && process.env.FORK_STABLE_SYNC_PUBLISH !== "true")) {
+    throw new Error("Candidate validation is limited to scheduled or manual runs on the fork default branch and enabled publication.");
   }
 }
 
@@ -511,28 +511,22 @@ function workflowRunKey(run) {
   return `${id}:${attempt}`;
 }
 
-function workflowRunIds(rows) {
-  if (!Array.isArray(rows)) throw new Error("GitHub did not return workflow runs.");
-  return rows.map(workflowRunKey).join(",");
+function dispatchedRunId(response, workflow) {
+  const value = response !== null && typeof response === "object" ? response.workflow_run_id : response;
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    throw new Error(`GitHub did not return the exact ${workflow} workflow run ID for the dispatch.`);
+  }
+  return id;
 }
 
-function parseWorkflowRunIds(value) {
-  if (!value) return new Set();
-  const ids = value.split(",");
-  if (ids.some((id) => !/^\d+:\d+$/.test(id))) throw new Error("The candidate check baseline contains an invalid run identity.");
-  return new Set(ids);
-}
-
-function workflowRunsPath(headSha) {
-  return `/repos/${FORK}/actions/runs?head_sha=${headSha}&event=workflow_dispatch&per_page=100`;
-}
-
-async function workflowRunsFor(path, headSha, branch) {
-  const response = await api(workflowRunsPath(headSha));
-  const runs = response?.workflow_runs;
-  if (!Array.isArray(runs)) throw new Error("GitHub did not return workflow runs for the candidate head.");
-  return runs.filter((run) => run.path?.replace(/^\/+/, "") === path && run.event === "workflow_dispatch" &&
-    run.head_sha === headSha && run.head_branch === branch);
+function workflowPathMatches(path, expectedPath, branch) {
+  if (typeof path !== "string") return false;
+  const normalized = path.startsWith("/") ? path.slice(1) : path;
+  const separator = normalized.indexOf("@");
+  const file = separator < 0 ? normalized : normalized.slice(0, separator);
+  const ref = separator < 0 ? null : normalized.slice(separator + 1);
+  return file === expectedPath && (ref === null || ref === branch || ref === `refs/heads/${branch}`);
 }
 
 function candidateRunName(runKey) {
@@ -557,25 +551,21 @@ async function dispatchCandidateChecks(number, headSha, baseSha, branchName) {
   }
   const ciRunKey = candidateRunKey(number, head, "ci");
   const journeysRunKey = candidateRunKey(number, head, "journeys");
-  const [ciRuns, journeyRuns] = await Promise.all([
-    workflowRunsFor(CHECK_WORKFLOWS.ci.path, head, branch),
-    workflowRunsFor(CHECK_WORKFLOWS.journeys.path, head, branch),
-  ]);
-  await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.ci.dispatch}/dispatches`, {
+  const ciDispatch = await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.ci.dispatch}/dispatches`, {
     method: "POST",
-    body: { ref: branch, inputs: { candidate_run: ciRunKey } },
+    body: { ref: branch, inputs: { candidate_run: ciRunKey }, return_run_details: true },
   });
-  await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.journeys.dispatch}/dispatches`, {
+  const journeysDispatch = await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.journeys.dispatch}/dispatches`, {
     method: "POST",
-    body: { ref: branch, inputs: { candidate_run: journeysRunKey, files: CANDIDATE_JOURNEYS, platforms: "both", base } },
+    body: { ref: branch, inputs: { candidate_run: journeysRunKey, files: CANDIDATE_JOURNEYS, platforms: "both", base }, return_run_details: true },
   });
   console.log(JSON.stringify({
     outcome: "candidate-checks-dispatched",
     candidate_sha: head,
     pull_number: number,
     branch,
-    ci_baseline: workflowRunIds(ciRuns),
-    journeys_baseline: workflowRunIds(journeyRuns),
+    ci_run_id: dispatchedRunId(ciDispatch, "ci.yml"),
+    journeys_run_id: dispatchedRunId(journeysDispatch, "journeys.yml"),
     ci_run_key: ciRunKey,
     journeys_run_key: journeysRunKey,
   }));
@@ -588,19 +578,29 @@ function checkWaitMs() {
     : MAX_CHECK_WAIT_MS;
 }
 
-async function waitForWorkflowRun(path, headSha, branch, runKey, baseline, deadline) {
+async function waitForWorkflowRun(runId, path, headSha, branch, runKey, deadline) {
+  const id = Number(runId);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error(`GitHub returned an invalid ${path} dispatch run ID.`);
   let observed = "not started";
   while (true) {
-    const runs = await workflowRunsFor(path, headSha, branch);
-    const run = latestByDate(runs.filter((candidate) => !baseline.has(workflowRunKey(candidate)) &&
-      candidate.display_title === candidateRunName(runKey)), "created_at");
-    const state = run ? `${run.id}:${run.run_attempt ?? 1} ${run.status} ${run.conclusion ?? ""}` : "not started";
+    let run;
+    try {
+      run = await api(`/repos/${FORK}/actions/runs/${id}`);
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.includes("returned HTTP 404")) throw error;
+    }
+    if (run && (Number(run.id) !== id || !workflowPathMatches(run.path, path, branch) ||
+        run.event !== "workflow_dispatch" || run.head_sha !== headSha || run.head_branch !== branch ||
+        run.display_title !== candidateRunName(runKey))) {
+      throw new Error(`The dispatched ${path} run does not identify the exact candidate head and ref.`);
+    }
+    const state = run ? `${workflowRunKey(run)} ${run.status} ${run.conclusion ?? ""}` : "not started";
     if (state !== observed) {
       console.log(`${path}: ${state}`);
       observed = state;
     }
     if (run?.status === "completed") return run;
-    if (Date.now() >= deadline) throw new Error(`Timed out waiting for a new ${path} workflow run on the exact candidate SHA.`);
+    if (Date.now() >= deadline) throw new Error(`Timed out waiting for the dispatched ${path} workflow run on the exact candidate SHA.`);
     await new Promise((resolve) => setTimeout(resolve, CHECK_POLL_MS));
   }
 }
@@ -645,7 +645,7 @@ function parseCandidateRunPins(value, number, headSha) {
 
 async function assertWorkflowRunPassed(pin, expectedPath, headSha, branch) {
   const run = await api(`/repos/${FORK}/actions/runs/${pin.id}`);
-  if (!run || workflowRunKey(run) !== `${pin.id}:${pin.attempt}` || run.path?.replace(/^\/+/, "") !== expectedPath ||
+  if (!run || workflowRunKey(run) !== `${pin.id}:${pin.attempt}` || !workflowPathMatches(run.path, expectedPath, branch) ||
       run.event !== "workflow_dispatch" || run.head_sha !== headSha || run.head_branch !== branch ||
       run.display_title !== candidateRunName(pin.key) || run.status !== "completed" || run.conclusion !== "success") {
     throw new Error(`The pinned ${expectedPath} workflow run did not pass on the exact candidate head and branch.`);
@@ -653,8 +653,11 @@ async function assertWorkflowRunPassed(pin, expectedPath, headSha, branch) {
   return run;
 }
 
-async function assertCandidateBuildPassed(runId) {
-  const response = await api(`/repos/${FORK}/actions/runs/${runId}/jobs?per_page=100`);
+async function assertCandidateBuildPassed(runId, attempt) {
+  if (!Number.isSafeInteger(runId) || runId < 1 || !Number.isSafeInteger(attempt) || attempt < 1) {
+    throw new Error("The pinned candidate CI run has an invalid attempt identity.");
+  }
+  const response = await api(`/repos/${FORK}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`);
   const jobs = response?.jobs;
   const buildJob = Array.isArray(jobs) ? jobs.find((job) => job.name === "Manual request · Build (Linux)") : null;
   const buildStep = buildJob?.steps?.find((step) => step.name === "Build the app");
@@ -682,7 +685,11 @@ async function assertCandidateChecksPassed(pull, marker) {
     assertWorkflowRunPassed(pins.ci, CHECK_WORKFLOWS.ci.path, marker.candidateSha, pull.head.ref),
     assertWorkflowRunPassed(pins.journeys, CHECK_WORKFLOWS.journeys.path, marker.candidateSha, pull.head.ref),
   ]);
-  await assertCandidateBuildPassed(pins.ci.id);
+  await assertCandidateBuildPassed(pins.ci.id, pins.ci.attempt);
+  await Promise.all([
+    assertWorkflowRunPassed(pins.ci, CHECK_WORKFLOWS.ci.path, marker.candidateSha, pull.head.ref),
+    assertWorkflowRunPassed(pins.journeys, CHECK_WORKFLOWS.journeys.path, marker.candidateSha, pull.head.ref),
+  ]);
 }
 
 async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
@@ -708,17 +715,50 @@ async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
   assertTagUnmoved(marker.tagSha, fetchAndVerifyTag(marker.tag));
   await assertCandidateChecksPassed(pull, marker);
 
-  const currentStable = await api(`/repos/${FORK}/branches/${TARGET}`);
-  assertStableBaseUnmoved(expectedBase, currentStable?.commit?.sha);
+  const checkedCandidate = await validateCandidate(number, expectedHead);
+  if (checkedCandidate.marker.tag !== marker.tag || checkedCandidate.marker.tagSha !== marker.tagSha ||
+      checkedCandidate.marker.baseSha !== marker.baseSha) {
+    throw new Error("Candidate provenance changed while its exact checks were being rechecked.");
+  }
+  await assertCandidateChecksPassed(pull, marker);
+  const finalCandidate = await validateCandidate(number, expectedHead);
+  if (finalCandidate.marker.tag !== marker.tag || finalCandidate.marker.tagSha !== marker.tagSha ||
+      finalCandidate.marker.baseSha !== marker.baseSha) {
+    throw new Error("Candidate provenance changed while its final check result was being revalidated.");
+  }
+  const push = git(["push", "--porcelain", `--force-with-lease=refs/heads/${TARGET}:${expectedBase}`, "origin", `${expectedHead}:refs/heads/${TARGET}`], process.cwd(), true);
+  let updateStatus;
+  if (push.status === 0) {
+    const updateLine = push.stdout.split(/\r?\n/).find((line) => line.includes(`:refs/heads/${TARGET}\t`));
+    updateStatus = updateLine?.[0];
+    if (updateStatus !== " " && updateStatus !== "=") {
+      throw new Error("Git did not confirm the expected stable ref update or an already-landed candidate.");
+    }
+  } else {
+    const currentStableSha = git(["ls-remote", "origin", `refs/heads/${TARGET}`]).stdout.split("\t")[0];
+    if (currentStableSha !== expectedHead) {
+      if (currentStableSha !== expectedBase) throw new Error("Fork stable moved before the guarded candidate update.");
+      throw new Error(`git push failed: ${push.stderr || push.stdout}`);
+    }
+    updateStatus = "=";
+  }
+  const stableRefSha = git(["ls-remote", "origin", `refs/heads/${TARGET}`]).stdout.split("\t")[0];
+  const stableBranch = await api(`/repos/${FORK}/branches/${TARGET}`);
+  if (stableRefSha !== expectedHead || stableBranch?.commit?.sha !== expectedHead) {
+    throw new Error("The stable ref did not remain at the exact candidate after the guarded update.");
+  }
   assertTagUnmoved(marker.tagSha, fetchAndVerifyTag(marker.tag));
-  git(["push", `--force-with-lease=refs/heads/${TARGET}:${expectedBase}`, "origin", `${expectedHead}:refs/heads/${TARGET}`]);
+  if (!isAncestor(marker.tagSha, stableRefSha)) throw new Error("The landed stable ref lost its upstream tag ancestry.");
+  const updated = updateStatus !== "=";
   console.log(JSON.stringify({
-    outcome: "merged",
+    outcome: updated ? "merged" : "already-landed",
+    stable_update_performed: updated,
     pull_number: number,
-    landed_stable_sha: expectedHead,
+    landed_stable_sha: stableRefSha,
     base_sha: expectedBase,
     tag: marker.tag,
     tag_sha: marker.tagSha,
+    tag_ancestry_verified: true,
   }));
 }
 
@@ -728,23 +768,49 @@ function assertCandidateRunKey(key, number, headSha, kind) {
   return key;
 }
 
-async function recordCandidateCheck(number, headSha, baseSha, branchName, ciBaselineValue, journeysBaselineValue, ciKeyValue, journeysKeyValue) {
-  assertCandidateWorkflowContext();
+async function postCandidateResultCheck({ head, externalId, conclusion, title, summary }) {
+  const runId = process.env.GITHUB_RUN_ID;
+  const runAttempt = process.env.GITHUB_RUN_ATTEMPT;
+  if (!/^\d+$/.test(runId ?? "") || !/^\d+$/.test(runAttempt ?? "")) throw new Error("Candidate check run identity is missing.");
+  const response = await api(`/repos/${FORK}/commits/${head}/check-runs?per_page=100`);
+  if (!Array.isArray(response?.check_runs)) throw new Error("GitHub did not return candidate check runs before recording the result.");
+  const prior = latestByDate(response.check_runs.filter((check) => check.name === CANDIDATE_CHECK), "started_at");
+  const priorTime = Date.parse(prior?.started_at ?? "");
+  const startedAt = new Date(Math.max(Date.now(), Number.isFinite(priorTime) ? priorTime + 1 : 0)).toISOString();
+  const server = process.env.GITHUB_SERVER_URL ?? "https://github.com";
+  await api(`/repos/${FORK}/check-runs`, {
+    method: "POST",
+    body: {
+      name: CANDIDATE_CHECK,
+      head_sha: head,
+      external_id: externalId,
+      status: "completed",
+      conclusion,
+      started_at: startedAt,
+      completed_at: new Date().toISOString(),
+      details_url: `${server}/${FORK}/actions/runs/${runId}`,
+      output: { title, summary },
+    },
+  });
+}
+
+async function recordCandidateCheck(number, headSha, baseSha, branchName, ciRunIdValue, journeysRunIdValue, ciKeyValue, journeysKeyValue) {
+  assertCandidateWorkflowContext({ requirePublish: false });
   const head = fullSha(headSha, "Candidate head SHA");
   const base = fullSha(baseSha, "Stable base SHA");
   const branch = String(branchName ?? "");
+  const ciRunId = dispatchedRunId(ciRunIdValue, "ci.yml");
+  const journeysRunId = dispatchedRunId(journeysRunIdValue, "journeys.yml");
   const ciRunKey = assertCandidateRunKey(ciKeyValue, number, head, "ci");
   const journeysRunKey = assertCandidateRunKey(journeysKeyValue, number, head, "journeys");
   const { pull, marker } = await readCandidatePull(number);
   if (pull.head.sha !== head || marker.candidateSha !== head || pull.base.sha !== base || marker.baseSha !== base || pull.head.ref !== branch) {
     throw new Error("The pull request head or stable base changed while its candidate checks ran.");
   }
-  const ciBaseline = parseWorkflowRunIds(ciBaselineValue);
-  const journeysBaseline = parseWorkflowRunIds(journeysBaselineValue);
   const deadline = Date.now() + checkWaitMs();
   const [ciResult, journeysResult] = await Promise.allSettled([
-    waitForWorkflowRun(CHECK_WORKFLOWS.ci.path, head, branch, ciRunKey, ciBaseline, deadline),
-    waitForWorkflowRun(CHECK_WORKFLOWS.journeys.path, head, branch, journeysRunKey, journeysBaseline, deadline),
+    waitForWorkflowRun(ciRunId, CHECK_WORKFLOWS.ci.path, head, branch, ciRunKey, deadline),
+    waitForWorkflowRun(journeysRunId, CHECK_WORKFLOWS.journeys.path, head, branch, journeysRunKey, deadline),
   ]);
   const ciRun = ciResult.status === "fulfilled" ? ciResult.value : undefined;
   const journeysRun = journeysResult.status === "fulfilled" ? journeysResult.value : undefined;
@@ -761,14 +827,26 @@ async function recordCandidateCheck(number, headSha, baseSha, branchName, ciBase
   let buildPassed = false;
   if (ciRun?.status === "completed" && ciRun.conclusion === "success") {
     try {
-      await assertCandidateBuildPassed(Number(ciRun.id));
+      await assertCandidateBuildPassed(Number(ciRun.id), Number(ciRun.run_attempt ?? 1));
       buildPassed = true;
     } catch (error) {
       errors.push(error instanceof Error ? error.message : String(error));
     }
   }
+  let attemptsStillPinned = false;
+  if (ciRun && journeysRun) {
+    try {
+      await Promise.all([
+        assertWorkflowRunPassed({ id: ciRun.id, attempt: ciRun.run_attempt ?? 1, key: ciRunKey }, CHECK_WORKFLOWS.ci.path, head, branch),
+        assertWorkflowRunPassed({ id: journeysRun.id, attempt: journeysRun.run_attempt ?? 1, key: journeysRunKey }, CHECK_WORKFLOWS.journeys.path, head, branch),
+      ]);
+      attemptsStillPinned = true;
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error));
+    }
+  }
   const checksPassed = ciRun?.status === "completed" && ciRun.conclusion === "success" &&
-    journeysRun?.status === "completed" && journeysRun.conclusion === "success" && buildPassed && !validationError;
+    journeysRun?.status === "completed" && journeysRun.conclusion === "success" && buildPassed && attemptsStillPinned && !validationError;
   const conclusion = checksPassed ? "success" : "failure";
   const runPins = {
     ci: ciRun ? { id: Number(ciRun.id), attempt: Number(ciRun.run_attempt ?? 1), key: ciRunKey } : null,
@@ -780,33 +858,40 @@ async function recordCandidateCheck(number, headSha, baseSha, branchName, ciBase
     `Selected journeys: ${runLink(journeysRun)}${journeysRun ? ` (${journeysRun.status}, ${journeysRun.conclusion ?? "no conclusion"})` : ""}.`,
     checksPassed ? "Both workflows and the Linux build completed successfully on the exact candidate SHA and branch; the current stable base, tag pin, ancestry, and PR merge tree were rechecked." : `This candidate cannot be merged. ${errors.join(" ")}`,
   ].join("\n\n");
-  const runId = process.env.GITHUB_RUN_ID;
-  const runAttempt = process.env.GITHUB_RUN_ATTEMPT;
-  if (!/^\d+$/.test(runId ?? "") || !/^\d+$/.test(runAttempt ?? "")) throw new Error("Candidate check run identity is missing.");
-  const server = process.env.GITHUB_SERVER_URL ?? "https://github.com";
-  const startedAt = new Date().toISOString();
-  await api(`/repos/${FORK}/check-runs`, {
-    method: "POST",
-    body: {
-      name: CANDIDATE_CHECK,
-      head_sha: head,
-      external_id: JSON.stringify(runPins),
-      status: "completed",
-      conclusion,
-      started_at: startedAt,
-      completed_at: new Date().toISOString(),
-      details_url: `${server}/${FORK}/actions/runs/${runId}`,
-      output: {
-        title: conclusion === "success" ? "Candidate validation passed" : "Candidate validation did not pass",
-        summary,
-      },
-    },
+  await postCandidateResultCheck({
+    head,
+    externalId: JSON.stringify(runPins),
+    conclusion,
+    title: conclusion === "success" ? "Candidate validation passed" : "Candidate validation did not pass",
+    summary,
   });
   console.log(JSON.stringify({ outcome: "candidate-check-recorded", conclusion, candidate_sha: head, pull_number: number }));
 }
 
+async function recordCandidateDispatchFailure(number, headSha, baseSha, branchName) {
+  assertCandidateWorkflowContext({ requirePublish: false });
+  const head = fullSha(headSha, "Candidate head SHA");
+  const base = fullSha(baseSha, "Stable base SHA");
+  const branch = String(branchName ?? "");
+  const runId = process.env.GITHUB_RUN_ID;
+  const runAttempt = process.env.GITHUB_RUN_ATTEMPT;
+  if (!/^\d+$/.test(runId ?? "") || !/^\d+$/.test(runAttempt ?? "")) throw new Error("Candidate dispatch run identity is missing.");
+  const { pull, marker } = await readCandidatePull(number);
+  if (pull.head.sha !== head || marker.candidateSha !== head || pull.base.sha !== base || marker.baseSha !== base || pull.head.ref !== branch) {
+    throw new Error("The published candidate changed before its failed dispatch result could be recorded.");
+  }
+  await postCandidateResultCheck({
+    head,
+    externalId: JSON.stringify({ dispatch: { id: Number(runId), attempt: Number(runAttempt), state: "failed" } }),
+    conclusion: "failure",
+    title: "Candidate checks were not dispatched",
+    summary: "This candidate cannot be merged. The publish attempt did not obtain exact run IDs for both required workflows, so this attempt has no accepted candidate checks.",
+  });
+  console.log(JSON.stringify({ outcome: "candidate-dispatch-failure-recorded", conclusion: "failure", candidate_sha: head, pull_number: number }));
+}
+
 function usage() {
-  console.error("Usage: fork-stable-sync.mjs --dry-run | --publish | --validate-candidate PULL HEAD_SHA | --dispatch-candidate-checks PULL HEAD_SHA BASE_SHA BRANCH | --record-candidate-check PULL HEAD_SHA BASE_SHA BRANCH CI_BASELINE JOURNEYS_BASELINE CI_RUN_KEY JOURNEYS_RUN_KEY | --merge-candidate PULL HEAD_SHA BASE_SHA");
+  console.error("Usage: fork-stable-sync.mjs --dry-run | --publish | --validate-candidate PULL HEAD_SHA | --dispatch-candidate-checks PULL HEAD_SHA BASE_SHA BRANCH | --record-candidate-check PULL HEAD_SHA BASE_SHA BRANCH CI_RUN_ID JOURNEYS_RUN_ID CI_RUN_KEY JOURNEYS_RUN_KEY | --record-candidate-dispatch-failure PULL HEAD_SHA BASE_SHA BRANCH | --merge-candidate PULL HEAD_SHA BASE_SHA");
   process.exitCode = 2;
 }
 
@@ -821,6 +906,9 @@ async function main(args) {
   }
   if (args.length === 9 && args[0] === "--record-candidate-check") {
     return recordCandidateCheck(Number(args[1]), args[2], args[3], args[4], args[5], args[6], args[7], args[8]);
+  }
+  if (args.length === 5 && args[0] === "--record-candidate-dispatch-failure") {
+    return recordCandidateDispatchFailure(Number(args[1]), args[2], args[3], args[4]);
   }
   if (args.length === 4 && args[0] === "--merge-candidate") {
     return mergeCandidate(Number(args[1]), args[2], args[3]);

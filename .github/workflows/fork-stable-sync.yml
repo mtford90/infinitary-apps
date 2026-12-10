@@ -69,8 +69,8 @@ jobs:
       candidate_sha: ${{ steps.publish.outputs.candidate_sha }}
       base_sha: ${{ steps.publish.outputs.base_sha }}
       branch: ${{ steps.publish.outputs.branch }}
-      ci_baseline: ${{ steps.dispatch.outputs.ci_baseline }}
-      journeys_baseline: ${{ steps.dispatch.outputs.journeys_baseline }}
+      ci_run_id: ${{ steps.dispatch.outputs.ci_run_id }}
+      journeys_run_id: ${{ steps.dispatch.outputs.journeys_run_id }}
       ci_run_key: ${{ steps.dispatch.outputs.ci_run_key }}
       journeys_run_key: ${{ steps.dispatch.outputs.journeys_run_key }}
     steps:
@@ -103,14 +103,13 @@ jobs:
         run: |
           result="$(node scripts/fork-stable-sync.mjs --dispatch-candidate-checks "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH")"
           printf '%s\n' "$result"
-          RESULT="$result" node -e 'const result = JSON.parse(process.env.RESULT); for (const key of ["ci_baseline", "journeys_baseline", "ci_run_key", "journeys_run_key"]) console.log(`${key}=${result[key]}`);' >> "$GITHUB_OUTPUT"
+          RESULT="$result" node -e 'const result = JSON.parse(process.env.RESULT); for (const key of ["ci_run_id", "journeys_run_id", "ci_run_key", "journeys_run_key"]) console.log(`${key}=${result[key]}`);' >> "$GITHUB_OUTPUT"
 
   candidate-result:
     needs: [publish]
     if: >-
-      needs.publish.result == 'success' && needs.publish.outputs.outcome == 'candidate-pull-request' &&
-      github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main' &&
-      vars.FORK_STABLE_SYNC_PUBLISH == 'true'
+      always() && needs.publish.outputs.outcome == 'candidate-pull-request' &&
+      github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main'
     name: ${{ github.event_name == 'schedule' && 'Daily' || 'Manual request' }} · Record candidate validation
     runs-on: ubuntu-24.04
     permissions:
@@ -134,11 +133,17 @@ jobs:
           CANDIDATE_SHA: ${{ needs.publish.outputs.candidate_sha }}
           BASE_SHA: ${{ needs.publish.outputs.base_sha }}
           BRANCH: ${{ needs.publish.outputs.branch }}
-          CI_BASELINE: ${{ needs.publish.outputs.ci_baseline }}
-          JOURNEYS_BASELINE: ${{ needs.publish.outputs.journeys_baseline }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          CI_RUN_ID: ${{ needs.publish.outputs.ci_run_id }}
+          JOURNEYS_RUN_ID: ${{ needs.publish.outputs.journeys_run_id }}
           CI_RUN_KEY: ${{ needs.publish.outputs.ci_run_key }}
           JOURNEYS_RUN_KEY: ${{ needs.publish.outputs.journeys_run_key }}
-        run: node scripts/fork-stable-sync.mjs --record-candidate-check "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH" "$CI_BASELINE" "$JOURNEYS_BASELINE" "$CI_RUN_KEY" "$JOURNEYS_RUN_KEY"
+        run: |
+          if [ "$PUBLISH_RESULT" = "success" ]; then
+            node scripts/fork-stable-sync.mjs --record-candidate-check "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH" "$CI_RUN_ID" "$JOURNEYS_RUN_ID" "$CI_RUN_KEY" "$JOURNEYS_RUN_KEY"
+          else
+            node scripts/fork-stable-sync.mjs --record-candidate-dispatch-failure "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH"
+          fi
 
   merge:
     if: >-

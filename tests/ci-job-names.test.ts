@@ -736,6 +736,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     fileURLToPath(new URL("../.github/workflows/", import.meta.url)),
   ).filter((file) => file.endsWith(".yml"));
   type Workflow = {
+    "run-name"?: string;
     on: Record<string, { inputs?: Record<string, { required?: boolean; default?: unknown }> }>;
     jobs: Record<
       string,
@@ -748,6 +749,20 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     >;
   };
   const workflow = (file: string) => loadYamlFile(`.github/workflows/${file}`) as Workflow;
+
+  it("leaves ordinary run titles to GitHub while assigning candidate titles", () => {
+    for (const [file, workflowName] of [
+      ["ci.yml", "ci"],
+      ["journeys.yml", "journeys"],
+    ] as const) {
+      const runName = workflow(file)["run-name"] ?? "";
+      const github = { workflow: workflowName };
+      expect(workflowString(runName, { inputs: { candidate_run: "candidate-123" }, github })).toBe(
+        "Fork stable candidate · candidate-123",
+      );
+      expect(workflowString(runName, { inputs: {}, github })).toBe("");
+    }
+  });
 
   it("covers every workflow", () => {
     const called = new Set([

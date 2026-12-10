@@ -1,5 +1,5 @@
 name: ci
-run-name: ${{ inputs.candidate_run && format('Fork stable candidate · {0}', inputs.candidate_run) || github.workflow }}
+run-name: ${{ inputs.candidate_run && format('Fork stable candidate · {0}', inputs.candidate_run) || '' }}
 
 # A pushed task branch and a pull request run the branch check as three
 # Linux jobs side by side (INF-5577's review, the captain's pick "Split the

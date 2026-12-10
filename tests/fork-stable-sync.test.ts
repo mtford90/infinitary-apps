@@ -1,10 +1,7 @@
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import { execFileSync, spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   assertStableBaseUnmoved,
   assertTagPinUnchanged,
@@ -16,554 +13,26 @@ import {
   selectStableReleases,
   validateSyncAncestry,
 } from "../scripts/fork-stable-sync.mjs";
+import {
+  BASE_TAG,
+  buildJob,
+  CANDIDATE_CHECK,
+  CI_WORKFLOW_PATH,
+  cleanGitEnv,
+  commit,
+  createFixture,
+  createPullMergeRef,
+  dispatchCandidateChecks,
+  FORK,
+  git,
+  moveCandidateHead,
+  passingChecks,
+  publish,
+  recordCandidateCheck,
+  recordCandidateDispatchFailure,
+  SELECTED_TAG,
+} from "./helpers/forkStableSync";
 import { jobStarts, loadYamlFile } from "./helpers/releaseWorkflows";
-import { scratchDir } from "./helpers/scratchDirs";
-
-const UPSTREAM = "infinitary-labs/infinitary-apps";
-const FORK = "mtford90/infinitary-apps";
-const BASE_TAG = "v0.8.17";
-const SELECTED_TAG = "v0.8.18";
-const UPSTREAM_URL = `https://github.com/${UPSTREAM}.git`;
-const SCRIPT = fileURLToPath(new URL("../scripts/fork-stable-sync.mjs", import.meta.url));
-const CANDIDATE_CHECK = "Fork stable sync · Candidate validation";
-const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
-const JOURNEYS_WORKFLOW_PATH = ".github/workflows/journeys.yml";
-const gitHome = scratchDir("fork-stable-sync-git-home-");
-const emptyHooks = join(gitHome, "empty-hooks");
-const emptyTemplates = join(gitHome, "empty-templates");
-mkdirSync(emptyHooks);
-mkdirSync(emptyTemplates);
-const servers: Server[] = [];
-
-function cleanGitEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
-  const env = { ...process.env, ...overrides };
-  delete env.GIT_AUTHOR_NAME;
-  delete env.GIT_AUTHOR_EMAIL;
-  delete env.GIT_COMMITTER_NAME;
-  delete env.GIT_COMMITTER_EMAIL;
-  delete env.GIT_CONFIG_PARAMETERS;
-  for (let index = 0; index < 100; index += 1) {
-    delete env[`GIT_CONFIG_KEY_${index}`];
-    delete env[`GIT_CONFIG_VALUE_${index}`];
-  }
-  env.HOME = gitHome;
-  env.USERPROFILE = gitHome;
-  env.XDG_CONFIG_HOME = gitHome;
-  env.GIT_CONFIG_GLOBAL = join(gitHome, "global.gitconfig");
-  env.GIT_CONFIG_SYSTEM = join(gitHome, "system.gitconfig");
-  env.GIT_CONFIG_NOSYSTEM = "1";
-  env.GIT_TERMINAL_PROMPT = "0";
-  env.GIT_TEMPLATE_DIR = emptyTemplates;
-  env.GIT_CONFIG_COUNT = "4";
-  env.GIT_CONFIG_KEY_0 = "commit.gpgsign";
-  env.GIT_CONFIG_VALUE_0 = "false";
-  env.GIT_CONFIG_KEY_1 = "tag.gpgSign";
-  env.GIT_CONFIG_VALUE_1 = "false";
-  env.GIT_CONFIG_KEY_2 = "core.hooksPath";
-  env.GIT_CONFIG_VALUE_2 = emptyHooks;
-  env.GIT_CONFIG_KEY_3 = "init.templateDir";
-  env.GIT_CONFIG_VALUE_3 = emptyTemplates;
-  return env;
-}
-
-function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", ["-C", cwd, ...args], {
-    encoding: "utf8",
-    env: cleanGitEnv(),
-  }).trim();
-}
-
-function commit(cwd: string, message: string, path: string, contents: string): string {
-  const target = join(cwd, path);
-  mkdirSync(target.slice(0, target.lastIndexOf("/")), { recursive: true });
-  writeFileSync(target, contents);
-  git(cwd, "add", path);
-  git(
-    cwd,
-    "-c",
-    "user.name=Fixture",
-    "-c",
-    "user.email=fixture@example.test",
-    "commit",
-    "-m",
-    message,
-  );
-  return git(cwd, "rev-parse", "HEAD");
-}
-
-type Release = { tag_name: string; draft: boolean; prerelease: boolean; published_at: string };
-type CandidatePull = {
-  number: number;
-  user: { login: string };
-  head: { repo: { full_name: string }; ref: string; sha: string };
-  base: { ref: string; sha: string };
-  body: string;
-  state: "open" | "closed";
-  draft: boolean;
-  merged: boolean;
-  html_url: string;
-};
-type CheckRun = {
-  name: string;
-  head_sha: string;
-  status: string;
-  conclusion: string | null;
-  started_at: string;
-  external_id?: string;
-  app?: { slug: string };
-  output?: { summary: string; title?: string };
-};
-type WorkflowRun = {
-  id: number;
-  run_attempt: number;
-  path: string;
-  event: string;
-  head_sha: string;
-  head_branch: string;
-  display_title: string;
-  status: string;
-  conclusion: string | null;
-  created_at: string;
-  html_url: string;
-};
-type WorkflowJob = {
-  id: number;
-  name: string;
-  status: string;
-  conclusion: string | null;
-  steps: { name: string; status: string; conclusion: string | null }[];
-};
-type SyncFixture = {
-  root: string;
-  upstreamBare: string;
-  upstreamWork: string;
-  forkBare: string;
-  forkWork: string;
-  baselineSha: string;
-  baseSha: string;
-  tagSha: string;
-  releases: Release[];
-  api: {
-    branchSha: string;
-    branchReads: string[];
-    pulls: CandidatePull[];
-    commits: Record<string, string>;
-    requests: { method: string; path: string; body?: Record<string, unknown> }[];
-    checkRuns: Record<string, CheckRun[]>;
-    workflowRuns: Record<string, WorkflowRun[]>;
-    workflowJobs: Record<number, WorkflowJob[]>;
-    workflowConclusions: Record<string, string | null>;
-    suppressedWorkflowDispatches: Set<string>;
-    afterBranchRead?: (sha: string) => void | Promise<void>;
-    nextPullNumber: number;
-    nextRunId: number;
-  };
-  run: (...args: string[]) => Promise<{ status: number | null; stdout: string; stderr: string }>;
-  runWithEnv: (
-    overrides: NodeJS.ProcessEnv,
-    ...args: string[]
-  ) => Promise<{ status: number | null; stdout: string; stderr: string }>;
-};
-
-async function requestJson(
-  request: import("node:http").IncomingMessage,
-): Promise<Record<string, unknown> | undefined> {
-  let text = "";
-  for await (const chunk of request) text += chunk.toString();
-  return text ? (JSON.parse(text) as Record<string, unknown>) : undefined;
-}
-
-async function createFixture(): Promise<SyncFixture> {
-  const root = scratchDir("fork-stable-sync-");
-  const upstreamWork = join(root, "upstream-work");
-  const upstreamBare = join(root, "upstream.git");
-  const forkBare = join(root, "fork.git");
-  const forkWork = join(root, "fork-work");
-  execFileSync("git", ["init", "--initial-branch=main", upstreamWork], { env: cleanGitEnv() });
-  const baselineSha = commit(
-    upstreamWork,
-    "chore: establish the upstream stable baseline",
-    "package.json",
-    '{"version":"0.1.30"}\n',
-  );
-  git(upstreamWork, "tag", BASE_TAG, baselineSha);
-  const tagSha = commit(
-    upstreamWork,
-    "feat: update the upstream stable source",
-    "src/upstream.txt",
-    "upstream stable 0.8.18\n",
-  );
-  git(upstreamWork, "tag", SELECTED_TAG, tagSha);
-  execFileSync("git", ["init", "--bare", "--initial-branch=main", upstreamBare], {
-    env: cleanGitEnv(),
-  });
-  git(upstreamWork, "remote", "add", "upstream", upstreamBare);
-  git(upstreamWork, "push", "upstream", "main", "--tags");
-  execFileSync("git", ["clone", "--quiet", "--bare", upstreamBare, forkBare], {
-    env: cleanGitEnv(),
-  });
-  execFileSync("git", ["--git-dir", forkBare, "update-ref", "refs/heads/stable", baselineSha], {
-    env: cleanGitEnv(),
-  });
-  execFileSync("git", ["clone", "--quiet", forkBare, forkWork], { env: cleanGitEnv() });
-  git(forkWork, "checkout", "--quiet", "-b", "stable-advance", baselineSha);
-  const baseSha = commit(
-    forkWork,
-    "chore: retain the independent fork stable change",
-    "src/fork-stable.txt",
-    "fork stable change\n",
-  );
-  git(forkWork, "push", "origin", `${baseSha}:refs/heads/stable`);
-
-  const api: SyncFixture["api"] = {
-    branchSha: baseSha,
-    branchReads: [],
-    pulls: [],
-    commits: {},
-    requests: [],
-    checkRuns: {},
-    workflowRuns: {},
-    workflowJobs: {},
-    workflowConclusions: {},
-    suppressedWorkflowDispatches: new Set(),
-    nextPullNumber: 41,
-    nextRunId: 9001,
-  };
-  const releases: Release[] = [
-    {
-      tag_name: SELECTED_TAG,
-      draft: false,
-      prerelease: false,
-      published_at: "2026-12-09T00:00:00Z",
-    },
-    { tag_name: BASE_TAG, draft: false, prerelease: false, published_at: "2026-12-08T00:00:00Z" },
-  ];
-  const server = createServer((request, response) => {
-    void (async () => {
-      const url = new URL(request.url ?? "/", "http://127.0.0.1");
-      const method = request.method ?? "GET";
-      const body = method === "GET" ? undefined : await requestJson(request);
-      api.requests.push({
-        method,
-        path: `${url.pathname}${url.search}`,
-        ...(body ? { body } : {}),
-      });
-      const json = (value: unknown, status = 200) => {
-        response.writeHead(status, { "content-type": "application/json" });
-        response.end(JSON.stringify(value));
-      };
-      const noContent = () => {
-        response.writeHead(204);
-        response.end();
-      };
-      if (url.pathname === `/repos/${UPSTREAM}/releases`) return json(releases);
-      if (url.pathname === `/repos/${FORK}/branches/stable`) {
-        const sha = api.branchReads.shift() ?? api.branchSha;
-        json({ commit: { sha } });
-        if (api.afterBranchRead) {
-          const afterRead = api.afterBranchRead;
-          api.afterBranchRead = undefined;
-          queueMicrotask(() => {
-            void afterRead(sha);
-          });
-        }
-        return;
-      }
-      if (url.pathname === `/repos/${FORK}/pulls` && method === "GET") {
-        const state = url.searchParams.get("state");
-        return json(api.pulls.filter((pull) => state === "all" || pull.state === state));
-      }
-      if (url.pathname === `/repos/${FORK}/pulls` && method === "POST") {
-        const details = body ?? {};
-        const branch = String(details.head);
-        const headSha = git(forkBare, "rev-parse", `refs/heads/${branch}`);
-        const pull: CandidatePull = {
-          number: api.nextPullNumber++,
-          user: { login: "github-actions[bot]" },
-          head: { repo: { full_name: FORK }, ref: branch, sha: headSha },
-          base: { ref: String(details.base), sha: api.branchSha },
-          body: String(details.body),
-          state: "open",
-          draft: details.draft === true,
-          merged: false,
-          html_url: `https://github.com/${FORK}/pull/41`,
-        };
-        api.pulls.push(pull);
-        return json(pull, 201);
-      }
-      const pullMatch = new RegExp(`^/repos/${FORK}/pulls/(\\d+)$`).exec(url.pathname);
-      if (pullMatch && method === "GET") {
-        const pull = api.pulls.find((item) => item.number === Number(pullMatch[1]));
-        return pull ? json(pull) : json({ message: "Not Found" }, 404);
-      }
-      if (url.pathname === `/repos/${FORK}/actions/runs` && method === "GET") {
-        const sha = url.searchParams.get("head_sha") ?? "";
-        const event = url.searchParams.get("event");
-        return json({
-          workflow_runs: (api.workflowRuns[sha] ?? []).filter(
-            (run) => !event || run.event === event,
-          ),
-        });
-      }
-      const workflowDispatchMatch = new RegExp(
-        `^/repos/${FORK}/actions/workflows/(ci|journeys)\\.yml/dispatches$`,
-      ).exec(url.pathname);
-      const workflowName = workflowDispatchMatch?.[1];
-      if ((workflowName === "ci" || workflowName === "journeys") && method === "POST") {
-        if (api.suppressedWorkflowDispatches.has(workflowName)) return noContent();
-        const ref = String(body?.ref ?? "");
-        const headSha = git(forkBare, "rev-parse", `refs/heads/${ref}`);
-        const path = workflowName === "ci" ? CI_WORKFLOW_PATH : JOURNEYS_WORKFLOW_PATH;
-        const id = api.nextRunId++;
-        const run: WorkflowRun = {
-          id,
-          run_attempt: 1,
-          path,
-          event: "workflow_dispatch",
-          head_sha: headSha,
-          head_branch: ref,
-          display_title: `Fork stable candidate · ${String((body?.inputs as Record<string, unknown> | undefined)?.candidate_run ?? "")}`,
-          status: "completed",
-          conclusion: api.workflowConclusions[workflowName] ?? "success",
-          created_at: `2026-12-10T12:${String(id % 60).padStart(2, "0")}:00Z`,
-          html_url: `https://github.com/${FORK}/actions/runs/${id}`,
-        };
-        api.workflowRuns[headSha] ??= [];
-        api.workflowRuns[headSha].push(run);
-        api.workflowJobs[id] = workflowName === "ci"
-          ? [{
-              id: id * 10,
-              name: "Manual request · Build (Linux)",
-              status: "completed",
-              conclusion: "success",
-              steps: [{ name: "Build the app", status: "completed", conclusion: "success" }],
-            }]
-          : [];
-        return noContent();
-      }
-      const actionJobsMatch = new RegExp(`^/repos/${FORK}/actions/runs/(\\d+)/jobs$`).exec(url.pathname);
-      if (actionJobsMatch && method === "GET") {
-        const id = Number(actionJobsMatch[1]);
-        return json({ jobs: api.workflowJobs[id] ?? [] });
-      }
-      const actionRunMatch = new RegExp(`^/repos/${FORK}/actions/runs/(\\d+)$`).exec(url.pathname);
-      if (actionRunMatch && method === "GET") {
-        const id = Number(actionRunMatch[1]);
-        const run = Object.values(api.workflowRuns)
-          .flat()
-          .find((candidate) => candidate.id === id);
-        return run ? json(run) : json({ message: "Not Found" }, 404);
-      }
-      const checkRunMatch = new RegExp(`^/repos/${FORK}/commits/([0-9a-f]{40})/check-runs$`).exec(
-        url.pathname,
-      );
-      const checkSha = checkRunMatch?.[1];
-      if (checkSha && method === "GET") {
-        return json({
-          total_count: api.checkRuns[checkSha]?.length ?? 0,
-          check_runs: api.checkRuns[checkSha] ?? [],
-        });
-      }
-      if (url.pathname === `/repos/${FORK}/check-runs` && method === "POST") {
-        const check = { ...(body as unknown as CheckRun), app: { slug: "github-actions" } };
-        const runs = api.checkRuns[check.head_sha] ?? [];
-        api.checkRuns[check.head_sha] = runs;
-        runs.push(check);
-        return json(check, 201);
-      }
-      const commitPath = `/repos/${FORK}/commits/`;
-      if (url.pathname.startsWith(commitPath)) {
-        const sha = url.pathname.slice(commitPath.length);
-        const message = api.commits[sha] ?? git(forkBare, "show", "-s", "--format=%B", sha);
-        const parents = git(forkBare, "show", "-s", "--format=%P", sha)
-          .split(" ")
-          .filter(Boolean)
-          .map((parentSha) => ({ sha: parentSha }));
-        return json({ commit: { message }, parents });
-      }
-      noContent();
-    })().catch((error) => {
-      if (response.headersSent) return response.end();
-      response.writeHead(500, { "content-type": "application/json" });
-      response.end(
-        JSON.stringify({ message: error instanceof Error ? error.message : String(error) }),
-      );
-    });
-  });
-  server.keepAliveTimeout = 0;
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  servers.push(server);
-  const address = server.address() as AddressInfo;
-  const apiUrl = `http://127.0.0.1:${address.port}`;
-  const runWithEnv = (overrides: NodeJS.ProcessEnv, ...args: string[]) => {
-    const env = cleanGitEnv(overrides);
-    if (overrides.GITHUB_REPOSITORY === undefined) env.GITHUB_REPOSITORY = FORK;
-    if (overrides.GITHUB_REF === undefined) env.GITHUB_REF = "refs/heads/main";
-    if (overrides.GITHUB_SHA === undefined) env.GITHUB_SHA = git(forkWork, "rev-parse", "HEAD");
-    if (overrides.GITHUB_EVENT_NAME === undefined) env.GITHUB_EVENT_NAME = "workflow_dispatch";
-    if (overrides.GITHUB_BASE_REF === undefined) env.GITHUB_BASE_REF = "stable";
-    env.GITHUB_API_URL = apiUrl;
-    delete env.GITHUB_TOKEN;
-    env.GIT_CONFIG_COUNT = "5";
-    env.GIT_CONFIG_KEY_4 = `url.${pathToFileURL(upstreamBare).href}.insteadOf`;
-    env.GIT_CONFIG_VALUE_4 = UPSTREAM_URL;
-    return new Promise<{ status: number | null; stdout: string; stderr: string }>(
-      (resolve, reject) => {
-        const child = spawn(process.execPath, [SCRIPT, ...args], {
-          cwd: forkWork,
-          env,
-          stdio: ["ignore", "pipe", "pipe"],
-        });
-        let stdout = "";
-        let stderr = "";
-        if (!child.stdout || !child.stderr) {
-          child.kill();
-          reject(new Error("The sync script process did not expose captured output."));
-          return;
-        }
-        child.stdout.setEncoding("utf8");
-        child.stderr.setEncoding("utf8");
-        child.stdout.on("data", (chunk: string) => {
-          stdout += chunk;
-        });
-        child.stderr.on("data", (chunk: string) => {
-          stderr += chunk;
-        });
-        child.on("error", reject);
-        child.on("close", (status) => resolve({ status, stdout, stderr }));
-      },
-    );
-  };
-  return {
-    root,
-    upstreamBare,
-    upstreamWork,
-    forkBare,
-    forkWork,
-    baselineSha,
-    baseSha,
-    tagSha,
-    releases,
-    api,
-    run: (...args) => runWithEnv({}, ...args),
-    runWithEnv,
-  };
-}
-
-function passingChecks(sha: string, names: readonly string[]): CheckRun[] {
-  return names.map((name) => ({
-    name,
-    head_sha: sha,
-    status: "completed",
-    conclusion: "success",
-    started_at: "2026-12-10T12:00:00Z",
-    app: { slug: "github-actions" },
-  }));
-}
-
-async function publish(fixture: SyncFixture) {
-  const result = await fixture.runWithEnv(
-    { GITHUB_EVENT_NAME: "schedule", FORK_STABLE_SYNC_PUBLISH: "true" },
-    "--publish",
-  );
-  expect(result.status, result.stderr).toBe(0);
-  const output = JSON.parse(result.stdout.trim()) as {
-    outcome: string;
-    pull_number: number;
-    candidate_sha: string;
-    base_sha: string;
-    tag_sha: string;
-    branch: string;
-  };
-  const pull = fixture.api.pulls.find((item) => item.number === output.pull_number);
-  if (!pull) throw new Error("The fixture did not record the candidate pull request.");
-  return { output, pull };
-}
-
-async function dispatchCandidateChecks(
-  fixture: SyncFixture,
-  output: { pull_number: number; candidate_sha: string; base_sha: string; branch: string },
-) {
-  const result = await fixture.runWithEnv(
-    {
-      GITHUB_EVENT_NAME: "schedule",
-      GITHUB_RUN_ID: "1200",
-      GITHUB_RUN_ATTEMPT: "1",
-      FORK_STABLE_SYNC_PUBLISH: "true",
-    },
-    "--dispatch-candidate-checks",
-    String(output.pull_number),
-    output.candidate_sha,
-    output.base_sha,
-    output.branch,
-  );
-  expect(result.status, result.stderr).toBe(0);
-  return JSON.parse(result.stdout.trim()) as {
-    ci_baseline: string;
-    journeys_baseline: string;
-    ci_run_key: string;
-    journeys_run_key: string;
-  };
-}
-
-async function recordCandidateCheck(
-  fixture: SyncFixture,
-  output: { pull_number: number; candidate_sha: string; base_sha: string; branch: string },
-  baselines: {
-    ci_baseline: string;
-    journeys_baseline: string;
-    ci_run_key: string;
-    journeys_run_key: string;
-  },
-  runId = "1234",
-) {
-  return fixture.runWithEnv(
-    {
-      GITHUB_EVENT_NAME: "schedule",
-      GITHUB_RUN_ID: runId,
-      GITHUB_RUN_ATTEMPT: "1",
-      GITHUB_SERVER_URL: "https://github.com",
-      FORK_STABLE_SYNC_PUBLISH: "true",
-    },
-    "--record-candidate-check",
-    String(output.pull_number),
-    output.candidate_sha,
-    output.base_sha,
-    output.branch,
-    baselines.ci_baseline,
-    baselines.journeys_baseline,
-    baselines.ci_run_key,
-    baselines.journeys_run_key,
-  );
-}
-
-function createPullMergeRef(fixture: SyncFixture, pull: CandidatePull): string {
-  const mergeWork = join(fixture.root, `pull-${pull.number}-merge`);
-  execFileSync("git", ["clone", "--quiet", fixture.forkBare, mergeWork], { env: cleanGitEnv() });
-  git(mergeWork, "checkout", "--quiet", "-b", "pull-merge", "refs/remotes/origin/stable");
-  git(mergeWork, "merge", "--no-ff", "--no-commit", pull.head.sha);
-  git(
-    mergeWork,
-    "-c",
-    "user.name=Fixture",
-    "-c",
-    "user.email=fixture@example.test",
-    "commit",
-    "-m",
-    "candidate pull request merge ref",
-  );
-  const mergeSha = git(mergeWork, "rev-parse", "HEAD");
-  git(mergeWork, "push", "origin", `${mergeSha}:refs/pull/${pull.number}/merge`);
-  return mergeSha;
-}
-
-afterEach(async () => {
-  for (const server of servers.splice(0)) {
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
-  }
-});
 
 describe("the requested fork stable-tag sync", () => {
   it("selects the highest published bare stable tag by numeric version", () => {
@@ -682,8 +151,20 @@ describe("the requested fork stable-tag sync", () => {
     );
     git(fixture.upstreamWork, "tag", unpublishedTag, unpublishedSha);
     git(fixture.upstreamWork, "push", "upstream", "main", "--tags");
-    git(fixture.forkWork, "fetch", fixture.upstreamBare, `refs/tags/${unpublishedTag}:refs/tags/${unpublishedTag}`);
-    git(fixture.forkWork, "checkout", "--quiet", "-b", "stable-with-unpublished-tag", fixture.baseSha);
+    git(
+      fixture.forkWork,
+      "fetch",
+      fixture.upstreamBare,
+      `refs/tags/${unpublishedTag}:refs/tags/${unpublishedTag}`,
+    );
+    git(
+      fixture.forkWork,
+      "checkout",
+      "--quiet",
+      "-b",
+      "stable-with-unpublished-tag",
+      fixture.baseSha,
+    );
     git(fixture.forkWork, "merge", "--no-ff", "--no-edit", unpublishedSha);
     const integratedSha = git(fixture.forkWork, "rev-parse", "HEAD");
     git(fixture.forkWork, "push", "origin", `${integratedSha}:refs/heads/stable`);
@@ -691,7 +172,9 @@ describe("the requested fork stable-tag sync", () => {
 
     const result = await fixture.run("--dry-run");
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain(`Selected ${SELECTED_TAG} regresses behind fork stable ${unpublishedTag}`);
+    expect(result.stderr).toContain(
+      `Selected ${SELECTED_TAG} regresses behind fork stable ${unpublishedTag}`,
+    );
     expect(fixture.releases.map((release) => release.tag_name)).not.toContain(unpublishedTag);
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(integratedSha);
     expect(fixture.api.requests.every((request) => request.method === "GET")).toBe(true);
@@ -936,6 +419,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(writes[1]?.body).toEqual({
       ref: output.branch,
       inputs: { candidate_run: `${runPrefix}-ci` },
+      return_run_details: true,
     });
     expect(writes[2]?.body).toEqual({
       ref: output.branch,
@@ -946,7 +430,59 @@ describe("the requested fork stable-tag sync", () => {
         platforms: "both",
         base: output.base_sha,
       },
+      return_run_details: true,
     });
+  });
+
+  it("records a failed newer PR check when a required workflow dispatch fails", async () => {
+    const fixture = await createFixture();
+    const { output, pull } = await publish(fixture);
+    createPullMergeRef(fixture, pull);
+    const firstRuns = await dispatchCandidateChecks(fixture, output);
+    const firstResult = await recordCandidateCheck(fixture, output, firstRuns, "1240");
+    expect(firstResult.status, firstResult.stderr).toBe(0);
+    expect(fixture.api.checkRuns[output.candidate_sha]?.at(-1)?.conclusion).toBe("success");
+
+    fixture.api.failedWorkflowDispatches.add("journeys");
+    const failedDispatch = await fixture.runWithEnv(
+      {
+        GITHUB_EVENT_NAME: "schedule",
+        GITHUB_RUN_ID: "1241",
+        GITHUB_RUN_ATTEMPT: "1",
+        FORK_STABLE_SYNC_PUBLISH: "true",
+      },
+      "--dispatch-candidate-checks",
+      String(output.pull_number),
+      output.candidate_sha,
+      output.base_sha,
+      output.branch,
+    );
+    expect(failedDispatch.status).not.toBe(0);
+
+    const recordedFailure = await recordCandidateDispatchFailure(fixture, output, "1241");
+    expect(recordedFailure.status, recordedFailure.stderr).toBe(0);
+    const checks = fixture.api.checkRuns[output.candidate_sha] ?? [];
+    expect(checks).toHaveLength(2);
+    expect(checks.at(-1)).toMatchObject({
+      name: CANDIDATE_CHECK,
+      head_sha: output.candidate_sha,
+      conclusion: "failure",
+      output: { title: "Candidate checks were not dispatched" },
+    });
+    expect(Date.parse(checks[1]?.started_at ?? "")).toBeGreaterThan(
+      Date.parse(checks[0]?.started_at ?? ""),
+    );
+
+    const merge = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(pull.number),
+      output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(merge.status).not.toBe(0);
+    expect(merge.stderr).toContain("candidate-validation check");
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
   });
 
   it("refuses a pull-request merge ref whose tree differs from the tested candidate", async () => {
@@ -991,7 +527,9 @@ describe("the requested fork stable-tag sync", () => {
     expect(result.stderr).toContain("exact tested stable/tag tree");
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
     expect(
-      fixture.api.requests.slice(requestsBeforeValidation).every((request) => request.method === "GET"),
+      fixture.api.requests
+        .slice(requestsBeforeValidation)
+        .every((request) => request.method === "GET"),
     ).toBe(true);
     expect(mergeSha).not.toBe(wrongMergeSha);
   });
@@ -1042,11 +580,13 @@ describe("the requested fork stable-tag sync", () => {
     expect(result.status, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout.trim())).toMatchObject({
       outcome: "merged",
+      stable_update_performed: true,
       pull_number: pull.number,
       landed_stable_sha: output.candidate_sha,
       base_sha: fixture.baseSha,
       tag: SELECTED_TAG,
       tag_sha: fixture.tagSha,
+      tag_ancestry_verified: true,
     });
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(output.candidate_sha);
     expect(git(fixture.forkBare, "show", "-s", "--format=%P", "refs/heads/stable")).toBe(
@@ -1055,6 +595,240 @@ describe("the requested fork stable-tag sync", () => {
     expect(git(fixture.forkBare, "show", "-s", "--format=%B", "refs/heads/stable")).toContain(
       `Upstream tag commit: ${fixture.tagSha}`,
     );
+  });
+
+  it("rejects a dispatched CI run whose @ref path names a different branch", async () => {
+    const fixture = await createFixture();
+    const { output, pull } = await publish(fixture);
+    createPullMergeRef(fixture, pull);
+    const runs = await dispatchCandidateChecks(fixture, output);
+    const ciRun = (fixture.api.workflowRuns[output.candidate_sha] ?? []).find(
+      (run) => run.id === runs.ci_run_id,
+    );
+    if (!ciRun) throw new Error("The fixture did not record the dispatched CI run.");
+    ciRun.path = `${CI_WORKFLOW_PATH}@refs/heads/another-branch`;
+
+    const recorded = await recordCandidateCheck(fixture, output, runs, "1242");
+    expect(recorded.status, recorded.stderr).toBe(0);
+    expect(fixture.api.checkRuns[output.candidate_sha]?.at(-1)).toMatchObject({
+      conclusion: "failure",
+    });
+    expect(fixture.api.checkRuns[output.candidate_sha]?.at(-1)?.output?.summary).toContain(
+      "does not identify the exact candidate head and ref",
+    );
+  });
+
+  it("rechecks the workflow ref before a guarded merge", async () => {
+    const fixture = await createFixture();
+    const { output, pull } = await publish(fixture);
+    createPullMergeRef(fixture, pull);
+    const runs = await dispatchCandidateChecks(fixture, output);
+    const recorded = await recordCandidateCheck(fixture, output, runs, "1243");
+    expect(recorded.status, recorded.stderr).toBe(0);
+    const ciRun = (fixture.api.workflowRuns[output.candidate_sha] ?? []).find(
+      (run) => run.id === runs.ci_run_id,
+    );
+    if (!ciRun) throw new Error("The fixture did not record the dispatched CI run.");
+    ciRun.path = `${CI_WORKFLOW_PATH}@refs/heads/another-branch`;
+
+    const merge = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(pull.number),
+      output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(merge.status).not.toBe(0);
+    expect(merge.stderr).toContain("pinned .github/workflows/ci.yml workflow run did not pass");
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
+  });
+
+  it("refuses a newer failed candidate check that appears during the guarded merge", async () => {
+    const fixture = await createFixture();
+    const { output, pull } = await publish(fixture);
+    createPullMergeRef(fixture, pull);
+    const runs = await dispatchCandidateChecks(fixture, output);
+    const recorded = await recordCandidateCheck(fixture, output, runs, "1248");
+    expect(recorded.status, recorded.stderr).toBe(0);
+    fixture.api.afterJobsRead = () => {
+      const checks = fixture.api.checkRuns[output.candidate_sha] ?? [];
+      const latest = checks.at(-1);
+      if (latest) {
+        checks.push({
+          ...latest,
+          status: "completed",
+          conclusion: "failure",
+          started_at: new Date(Date.parse(latest.started_at) + 1).toISOString(),
+        });
+      }
+    };
+
+    const merge = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(pull.number),
+      output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(merge.status).not.toBe(0);
+    expect(merge.stderr).toContain(
+      "exact candidate head does not have a completed passing candidate-validation check",
+    );
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
+  });
+
+  it("records failure if a CI rerun starts between run and job reads", async () => {
+    const fixture = await createFixture();
+    const { output, pull } = await publish(fixture);
+    createPullMergeRef(fixture, pull);
+    const runs = await dispatchCandidateChecks(fixture, output);
+    const ciRun = (fixture.api.workflowRuns[output.candidate_sha] ?? []).find(
+      (run) => run.id === runs.ci_run_id,
+    );
+    if (!ciRun) throw new Error("The fixture did not record the dispatched CI run.");
+    fixture.api.workflowJobs[`${ciRun.id}:1`] = [buildJob(ciRun.id * 10, "skipped")];
+    fixture.api.workflowJobs[`${ciRun.id}:2`] = [buildJob(ciRun.id * 10 + 1, "success")];
+    fixture.api.afterWorkflowRunRead = (run) => {
+      if (run.id !== ciRun.id) return;
+      run.run_attempt = 2;
+      run.status = "in_progress";
+      run.conclusion = null;
+      fixture.api.afterWorkflowRunRead = undefined;
+    };
+
+    const recorded = await recordCandidateCheck(fixture, output, runs, "1244");
+    expect(recorded.status, recorded.stderr).toBe(0);
+    expect(fixture.api.checkRuns[output.candidate_sha]?.at(-1)).toMatchObject({
+      conclusion: "failure",
+    });
+    expect(
+      fixture.api.requests.some(
+        (request) =>
+          request.path === `/repos/${FORK}/actions/runs/${ciRun.id}/attempts/1/jobs?per_page=100`,
+      ),
+    ).toBe(true);
+    expect(
+      fixture.api.requests.some(
+        (request) => request.path === `/repos/${FORK}/actions/runs/${ciRun.id}/jobs?per_page=100`,
+      ),
+    ).toBe(false);
+  });
+
+  it("refuses merge if a CI rerun starts while the pinned build is read", async () => {
+    const fixture = await createFixture();
+    const { output, pull } = await publish(fixture);
+    createPullMergeRef(fixture, pull);
+    const runs = await dispatchCandidateChecks(fixture, output);
+    const recorded = await recordCandidateCheck(fixture, output, runs, "1245");
+    expect(recorded.status, recorded.stderr).toBe(0);
+    const ciRun = (fixture.api.workflowRuns[output.candidate_sha] ?? []).find(
+      (run) => run.id === runs.ci_run_id,
+    );
+    if (!ciRun) throw new Error("The fixture did not record the dispatched CI run.");
+    fixture.api.workflowJobs[`${ciRun.id}:2`] = [buildJob(ciRun.id * 10 + 1, "success")];
+    fixture.api.afterWorkflowRunRead = (run) => {
+      if (run.id !== ciRun.id) return;
+      run.run_attempt = 2;
+      run.status = "in_progress";
+      run.conclusion = null;
+      fixture.api.afterWorkflowRunRead = undefined;
+    };
+
+    const merge = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(pull.number),
+      output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(merge.status).not.toBe(0);
+    expect(merge.stderr).toContain("pinned .github/workflows/ci.yml workflow run did not pass");
+    expect(
+      fixture.api.requests.some(
+        (request) =>
+          request.path === `/repos/${FORK}/actions/runs/${ciRun.id}/attempts/1/jobs?per_page=100`,
+      ),
+    ).toBe(true);
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
+  });
+
+  it.each(["head-moved", "closed"] as const)(
+    "rechecks the candidate pull request after its build when its state is %s",
+    async (state) => {
+      const fixture = await createFixture();
+      const { output, pull } = await publish(fixture);
+      createPullMergeRef(fixture, pull);
+      const runs = await dispatchCandidateChecks(fixture, output);
+      const recorded = await recordCandidateCheck(fixture, output, runs, "1246");
+      expect(recorded.status, recorded.stderr).toBe(0);
+      fixture.api.afterJobsRead = () => {
+        if (state === "head-moved") moveCandidateHead(fixture, pull, output.candidate_sha);
+        else pull.state = "closed";
+      };
+
+      const merge = await fixture.runWithEnv(
+        { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+        "--merge-candidate",
+        String(pull.number),
+        output.candidate_sha,
+        fixture.baseSha,
+      );
+      expect(merge.status).not.toBe(0);
+      expect(merge.stderr).toContain(
+        state === "head-moved"
+          ? "Candidate pull request head changed after the requested run"
+          : "not an open draft",
+      );
+      expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
+    },
+  );
+
+  it("reports an already-landed candidate after an exact no-op ref push", async () => {
+    const fixture = await createFixture();
+    const { output, pull } = await publish(fixture);
+    createPullMergeRef(fixture, pull);
+    const runs = await dispatchCandidateChecks(fixture, output);
+    const recorded = await recordCandidateCheck(fixture, output, runs, "1247");
+    expect(recorded.status, recorded.stderr).toBe(0);
+    const landingWork = join(fixture.root, "already-landed-stable");
+    execFileSync("git", ["clone", "--quiet", fixture.forkBare, landingWork], {
+      env: cleanGitEnv(),
+    });
+    git(
+      landingWork,
+      "fetch",
+      "origin",
+      `+refs/heads/${pull.head.ref}:refs/remotes/origin/${pull.head.ref}`,
+    );
+    let branchReads = 0;
+    const landCandidate = (sha: string) => {
+      if (sha !== fixture.baseSha) return;
+      branchReads += 1;
+      if (branchReads === 1) {
+        fixture.api.afterBranchRead = landCandidate;
+        return;
+      }
+      git(landingWork, "push", "origin", `${output.candidate_sha}:refs/heads/stable`);
+    };
+    fixture.api.afterBranchRead = landCandidate;
+
+    const result = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(pull.number),
+      output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout.trim())).toMatchObject({
+      outcome: "already-landed",
+      stable_update_performed: false,
+      landed_stable_sha: output.candidate_sha,
+      tag: SELECTED_TAG,
+      tag_sha: fixture.tagSha,
+      tag_ancestry_verified: true,
+    });
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(output.candidate_sha);
   });
 
   it.each([
@@ -1109,20 +883,23 @@ describe("the requested fork stable-tag sync", () => {
       if (state === "missing") fixture.api.suppressedWorkflowDispatches.add("ci");
       const baselines = await dispatchCandidateChecks(fixture, output);
       if (state === "build-missing" || state === "build-skipped") {
-        const ciRun = (fixture.api.workflowRuns[String(output.candidate_sha)] ?? []).find(
-          (run) => run.path === CI_WORKFLOW_PATH,
+        const ciRun = (fixture.api.workflowRuns[String(output.candidate_sha)] ?? []).find((run) =>
+          run.path.startsWith(`${CI_WORKFLOW_PATH}@`),
         );
         expect(ciRun).toBeDefined();
         if (ciRun) {
-          fixture.api.workflowJobs[ciRun.id] = state === "build-missing"
-            ? []
-            : [{
-                id: ciRun.id * 10,
-                name: "Manual request · Build (Linux)",
-                status: "completed",
-                conclusion: "success",
-                steps: [{ name: "Build the app", status: "completed", conclusion: "skipped" }],
-              }];
+          fixture.api.workflowJobs[`${ciRun.id}:${ciRun.run_attempt}`] =
+            state === "build-missing"
+              ? []
+              : [
+                  {
+                    id: ciRun.id * 10,
+                    name: "Manual request · Build (Linux)",
+                    status: "completed",
+                    conclusion: "success",
+                    steps: [{ name: "Build the app", status: "completed", conclusion: "skipped" }],
+                  },
+                ];
         }
       }
       const recorded = await fixture.runWithEnv(
@@ -1138,8 +915,8 @@ describe("the requested fork stable-tag sync", () => {
         output.candidate_sha,
         output.base_sha,
         output.branch,
-        baselines.ci_baseline,
-        baselines.journeys_baseline,
+        String(baselines.ci_run_id),
+        String(baselines.journeys_run_id),
         baselines.ci_run_key,
         baselines.journeys_run_key,
       );
@@ -1176,12 +953,18 @@ describe("the requested fork stable-tag sync", () => {
       "src/concurrent.txt",
       "concurrent\n",
     );
-    fixture.api.afterBranchRead = (sha) => {
-      if (sha === fixture.baseSha) {
-        git(movedWork, "push", "origin", `${concurrentSha}:refs/heads/stable`);
-        fixture.api.branchSha = concurrentSha;
+    let branchReads = 0;
+    const moveStable = (sha: string) => {
+      if (sha !== fixture.baseSha) return;
+      branchReads += 1;
+      if (branchReads === 1) {
+        fixture.api.afterBranchRead = moveStable;
+        return;
       }
+      git(movedWork, "push", "origin", `${concurrentSha}:refs/heads/stable`);
+      fixture.api.branchSha = concurrentSha;
     };
+    fixture.api.afterBranchRead = moveStable;
     const result = await fixture.runWithEnv(
       { FORK_STABLE_SYNC_PUBLISH: "true" },
       "--merge-candidate",
@@ -1190,7 +973,7 @@ describe("the requested fork stable-tag sync", () => {
       fixture.baseSha,
     );
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain("stale info");
+    expect(result.stderr).toContain("Fork stable moved before the guarded candidate update.");
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(concurrentSha);
   });
 
@@ -1233,7 +1016,9 @@ describe("the requested fork stable-tag sync", () => {
     const fixture = await createFixture();
     const { output, pull } = await publish(fixture);
     const reverseWork = join(fixture.root, "reversed-candidate");
-    execFileSync("git", ["clone", "--quiet", fixture.forkBare, reverseWork], { env: cleanGitEnv() });
+    execFileSync("git", ["clone", "--quiet", fixture.forkBare, reverseWork], {
+      env: cleanGitEnv(),
+    });
     git(reverseWork, "checkout", "--quiet", "-b", "reversed-candidate", fixture.tagSha);
     git(reverseWork, "merge", "--no-ff", "--no-commit", fixture.baseSha);
     git(
@@ -1297,12 +1082,8 @@ describe("the requested fork stable-tag sync", () => {
       inputs: Record<string, unknown> = {},
       vars: Record<string, unknown> = {},
       needs: Record<string, unknown> = {},
-    ) =>
-      jobStarts(
-        workflow.jobs[job]?.if ?? "",
-        { github, inputs, vars, needs },
-        { success: true, failure: false, always: true, cancelled: false },
-      );
+      status = { success: true, failure: false, always: true, cancelled: false },
+    ) => jobStarts(workflow.jobs[job]?.if ?? "", { github, inputs, vars, needs }, status);
 
     expect(Object.keys(workflow.on).sort()).toEqual(["schedule", "workflow_dispatch"]);
     expect((workflow.on as Record<string, unknown>).schedule).toEqual([{ cron: "17 3 * * *" }]);
@@ -1354,12 +1135,17 @@ describe("the requested fork stable-tag sync", () => {
         candidateNeeds,
       ),
     ).toBe(false);
-    expect(starts("candidate-result", schedule, {}, {}, candidateNeeds)).toBe(false);
+    expect(starts("candidate-result", schedule, {}, {}, candidateNeeds)).toBe(true);
     expect(
-      starts("candidate-result", schedule, {}, enabled, {
-        publish: { result: "failure", outputs: { outcome: "candidate-pull-request" } },
-      }),
-    ).toBe(false);
+      starts(
+        "candidate-result",
+        schedule,
+        {},
+        {},
+        { publish: { result: "failure", outputs: { outcome: "candidate-pull-request" } } },
+        { success: false, failure: true, always: true, cancelled: false },
+      ),
+    ).toBe(true);
 
     const manual = { ...mainEvent, event_name: "workflow_dispatch" };
     expect(starts("preview", manual, { mode: "preview" })).toBe(true);
@@ -1392,6 +1178,9 @@ describe("the requested fork stable-tag sync", () => {
     expect(dispatchScript?.if).toContain("candidate-pull-request");
     expect(workflow.jobs["candidate-result"]?.steps?.at(-1)?.run).toContain(
       "--record-candidate-check",
+    );
+    expect(workflow.jobs["candidate-result"]?.steps?.at(-1)?.run).toContain(
+      "--record-candidate-dispatch-failure",
     );
 
     for (const file of ["ci.yml", "journeys.yml"]) {

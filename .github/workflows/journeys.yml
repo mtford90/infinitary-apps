@@ -1,5 +1,5 @@
 name: journeys
-run-name: ${{ inputs.candidate_run && format('Fork stable candidate · {0}', inputs.candidate_run) || github.workflow }}
+run-name: ${{ inputs.candidate_run && format('Fork stable candidate · {0}', inputs.candidate_run) || '' }}
 
 # A test runs on the Mac only when it needs a Mac (docs/principles.md,
 # 2026-10-28): every chosen journey runs on Linux, at most one job per PC
