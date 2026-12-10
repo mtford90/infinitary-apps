@@ -3,6 +3,7 @@ import { basename, join } from "node:path";
 import { type ElectronApplication, expect, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { SECRET_APPROVAL_CARD_WORDS } from "../../src/shared/secrets";
+import { placedTaskFolders } from "../../src/shared/work";
 import { scratchDir } from "../helpers/scratchDirs";
 import { cardBody } from "./frames";
 import { readSavedData } from "./savedData";
@@ -39,9 +40,11 @@ test("a standing approval delivers privately once to a later remote task", async
   const token = "invented-remote-standing-token";
   const ran = join(realpathSync(scratchDir("standing-elsewhere-ran-")), "ran");
   const deploy = `[ "$DEPLOY_KEY" = '${token}' ] && echo "$1" >> '${ran}' && printf '%s' "$DEPLOY_KEY"\n`;
-  const { app: launched, deviceId } = await homeAndComputer([
-    alwaysFollowsElsewhere("website-deploy"),
-  ]);
+  const {
+    app: launched,
+    deviceId,
+    dataDir,
+  } = await homeAndComputer([alwaysFollowsElsewhere("website-deploy")]);
   const { app, page, userDataDir } = launched;
   await app.evaluate(async () => {
     return (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async () => {
@@ -123,6 +126,17 @@ test("a standing approval delivers privately once to a later remote task", async
   const traffic = (launched.mockProvider?.requestBodies() ?? []).join("\n");
   expect(traffic).not.toContain(token);
   for (const { file, text } of savedText(userDataDir)) expect(text, file).not.toContain(token);
+  const taskId = readSavedData(
+    userDataDir,
+    (db) =>
+      (db.prepare("SELECT id FROM tasks WHERE title = ?").get("Second deploy") as { id: string })
+        .id,
+  );
+  const sessionFiles = savedText(placedTaskFolders(join(dataDir, "tasks"), taskId).sessions).filter(
+    ({ file }) => file.endsWith(".jsonl"),
+  );
+  expect(sessionFiles.length).toBeGreaterThan(0);
+  for (const { file, text } of sessionFiles) expect(text, file).not.toContain(token);
   expect(
     await app.evaluate(() => (globalThis as SecretsJourneyGlobal).secretsJourney.confirmations),
   ).toBe(1);
