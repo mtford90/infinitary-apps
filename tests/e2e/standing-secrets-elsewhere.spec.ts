@@ -14,7 +14,7 @@ import {
   MONDAY_GOAL,
   TUESDAY_GOAL,
 } from "./scenarios/alwaysFollowsElsewhere";
-import type { SecretsJourneyGlobal } from "./secretsHarness";
+import type { SecretsJourney, SecretsJourneyGlobal } from "./secretsHarness";
 import { showCard, shownCard } from "./stack";
 import { pressKey } from "./windowKeys";
 import {
@@ -26,6 +26,12 @@ import {
 } from "./workComputerSecrets";
 
 test.afterEach(stopHomesAndComputers);
+
+type TakeHold = SecretsJourney & {
+  takeHeld?: boolean;
+  releaseTake?: () => void;
+  takeResult?: unknown;
+};
 
 const secretsView = (app: ElectronApplication) =>
   app.evaluate(() =>
@@ -132,6 +138,20 @@ test("a standing approval delivers privately once to a later remote task", async
       (db.prepare("SELECT id FROM tasks WHERE title = ?").get("Second deploy") as { id: string })
         .id,
   );
+  const completed = view.history.find((entry) => entry.state === "completed");
+  if (!completed) throw new Error("The completed standing use was not recorded.");
+  const again = await app.evaluate(
+    (_electron, input) =>
+      (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(({ services }) =>
+        services.secrets.take(input.context, input.request, "repeat-standing-delivery"),
+      ),
+    {
+      context: { task: taskId, computer: { id: deviceId, label: MINI } },
+      request: completed.request,
+    },
+  );
+  expect(again).toEqual({ state: "completed" });
+  expect(readFileSync(ran, "utf8")).toBe("--staging\n");
   const sessionFiles = savedText(placedTaskFolders(join(dataDir, "tasks"), taskId).sessions).filter(
     ({ file }) => file.endsWith(".jsonl"),
   );
@@ -140,4 +160,136 @@ test("a standing approval delivers privately once to a later remote task", async
   expect(
     await app.evaluate(() => (globalThis as SecretsJourneyGlobal).secretsJourney.confirmations),
   ).toBe(1);
+});
+
+// INFI-7: a standing decision removed before a remote take cannot deliver its secret.
+test("removing standing approval blocks a remote delivery already waiting to be taken", async () => {
+  test.setTimeout(300_000);
+  const token = "invented-revocation-token";
+  const ran = join(realpathSync(scratchDir("standing-revoked-elsewhere-")), "ran");
+  const { app: launched, deviceId } = await homeAndComputer([
+    alwaysFollowsElsewhere("website-deploy"),
+  ]);
+  const { app, page } = launched;
+  try {
+    await app.evaluate(() =>
+      (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(({ services }) =>
+        services.secrets.put({
+          ref: "website-deploy",
+          label: "Website deployment",
+          environment: "Staging",
+          value: "invented-revocation-token",
+          expectedVersion: 0,
+          expectedRevision: null,
+        }),
+      ),
+    );
+    const { repo } = await page.evaluate(
+      async ({ path, device }) => {
+        const result = await window.infinitary.repos.setup({
+          kind: "adopt",
+          path,
+          name: "website",
+        });
+        await window.infinitary.devices.runsOn(result.repo.id, device);
+        return result;
+      },
+      {
+        path: projectWithOrigin({
+          "deploy.sh": `[ "$DEPLOY_KEY" = '${token}' ] && echo ran >> '${ran}'\n`,
+        }),
+        device: deviceId,
+      },
+    );
+    const spawn = (title: string, goal: string, words: string) =>
+      ask(launched, words, [
+        {
+          name: "spawn_crewmate",
+          args: {
+            title,
+            goal,
+            user_words: words,
+            repo_id: repo.id,
+            shape: { skipped_plan_because: "One protected deploy" },
+          },
+        },
+      ]);
+    await spawn("First deploy", MONDAY_GOAL, "Deploy Monday's fixes from website.");
+    const title = SECRET_APPROVAL_CARD_WORDS.titleProgram(
+      ["Website deployment"],
+      basename(realpathSync("/bin/sh")),
+    );
+    await expect
+      .poll(() => secretsView(app).then((view) => view.uses.length), { timeout: 90_000 })
+      .toBe(1);
+    const first = (await secretsView(app)).uses[0];
+    if (!first) throw new Error("No first request.");
+    await showCard(page, title);
+    const card = shownCard(page, title);
+    const body = cardBody(card, title);
+    await pressKey(body.locator("[data-standing-control] summary"), "Enter");
+    await body
+      .locator('select[name="standing-choice"]')
+      .selectOption(JSON.stringify([first.request, "website-deploy", "project"]));
+    await pressKey(
+      card.getByRole("button", { name: m.secretsStandingSave(), exact: true }),
+      "Enter",
+    );
+    await expect
+      .poll(() =>
+        secretsView(app).then(
+          (view) => view.history.find((item) => item.request === first.request)?.state,
+        ),
+      )
+      .toBe("invalidated");
+    await app.evaluate(() => {
+      const fixture = (globalThis as SecretsJourneyGlobal).secretsJourney as TakeHold;
+      const settings = fixture.core.services.secrets;
+      const take = settings.take.bind(settings);
+      settings.take = async (...args) => {
+        fixture.takeHeld = true;
+        await new Promise<void>((resolve) => {
+          fixture.releaseTake = resolve;
+        });
+        const result = await take(...args);
+        fixture.takeResult = result;
+        return result;
+      };
+    });
+    await spawn("Second deploy", TUESDAY_GOAL, "Deploy Tuesday's fixes from website.");
+    await expect
+      .poll(
+        () =>
+          app.evaluate(
+            () => ((globalThis as SecretsJourneyGlobal).secretsJourney as TakeHold).takeHeld,
+          ),
+        { timeout: 90_000 },
+      )
+      .toBe(true);
+    const removed = await app.evaluate(() =>
+      (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
+        const proposed = await services.secrets.action({ kind: "save-rules", rules: [] });
+        if (!proposed.question) throw new Error("No removal confirmation.");
+        return services.secrets.action({ kind: "answer", pass: proposed.question.confirm.pass });
+      }),
+    );
+    expect(removed.rules).toEqual([]);
+    await app.evaluate(() =>
+      ((globalThis as SecretsJourneyGlobal).secretsJourney as TakeHold).releaseTake?.(),
+    );
+    await expect
+      .poll(
+        () =>
+          app.evaluate(
+            () => ((globalThis as SecretsJourneyGlobal).secretsJourney as TakeHold).takeResult,
+          ),
+        { timeout: 30_000 },
+      )
+      .toEqual({ state: "invalidated" });
+    expect(existsSync(ran)).toBe(false);
+  } finally {
+    await app.evaluate(() =>
+      ((globalThis as SecretsJourneyGlobal).secretsJourney as TakeHold).releaseTake?.(),
+    );
+  }
 });

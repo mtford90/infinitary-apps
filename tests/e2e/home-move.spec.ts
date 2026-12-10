@@ -21,8 +21,11 @@ import { HOME_MOVE_WORDS } from "../../src/core/homeMove/words";
 import { MOVE_SPACE_ASKED_OPENING } from "../../src/core/orchestrator/noticeWakes";
 import { decisionMessage, type FreshAuthentication } from "../../src/core/secrets/approvals";
 import { readSealedSecrets, readStandbyLocks } from "../../src/core/standby/sealedSecrets";
+import { openDatabase } from "../../src/core/storage/db";
 import { createClientTailscaleDialer } from "../../src/core/tailscale/clientDialer";
 import { writeTailscaleEnabledFile } from "../../src/core/tailscale/tailscaleService";
+import { seedTask } from "../../src/core/tasks/seedTask";
+import { TaskService } from "../../src/core/tasks/taskService";
 import {
   RUN_LAST_STOP,
   RUN_UPDATED_EXIT,
@@ -51,6 +54,7 @@ import { FIRST_CONTACT_TIMEOUT_MS } from "./helperContact";
 import { type HelperRun, startHelper } from "./helperRun";
 import { builtAppDir, type LaunchedApp, launchApp } from "./launch";
 import { heroShot, regionShot } from "./pictures";
+import { seedProject } from "./projectSeed";
 import { launchSecrets, type SecretsJourneyGlobal, secretsArea } from "./secretsHarness";
 import { settingsSection } from "./settings";
 import { shownCard } from "./stack";
@@ -1216,6 +1220,25 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
   const TOKEN = "ya29.invented-moved-calendar";
   const SECRET = { ref: "planning-calendar", label: "Planning calendar", environment: "Personal" };
   const proDir = scratchDir("infinitary-home-move-secrets-pro-");
+  const projectDir = scratchDir("infinitary-home-move-standing-project-");
+  execFileSync("git", ["init", "--initial-branch=main", projectDir], { stdio: "pipe" });
+  const db = openDatabase(proDir);
+  seedProject(db, {
+    id: "calendar-project",
+    path: projectDir,
+    name: "Calendar",
+    setupKind: "adopt",
+    key: "CAL",
+  });
+  const tasks = new TaskService({ db, strict: true });
+  seedTask(tasks, {
+    id: "calendar-task",
+    repoId: "calendar-project",
+    title: "Calendar task",
+    status: "completed",
+    worktreeDir: projectDir,
+  });
+  db.close();
   const approvalKey = () => {
     const pair = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
     const key = pair.publicKey.export({ format: "der", type: "spki" }).toString("base64");
@@ -1333,6 +1356,51 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
       ),
     )
     .toBe(1);
+
+  // INFI-7: standing authority is not transferred to a new home by Move.
+  const standing = await pro.app.evaluate(
+    (_electron, cwd) =>
+      (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(({ services }) =>
+        services.secrets.commandFor({ task: "calendar-task" }).inject({
+          id: "standing-before-move",
+          reason: "Plan the week",
+          env: { TOKEN: "planning-calendar" },
+          argv: ["/usr/bin/true"],
+          cwd,
+        }),
+      ),
+    projectDir,
+  );
+  expect(standing.state).toBe("waiting");
+  const standingTitle = SECRET_APPROVAL_CARD_WORDS.titleProgram(["Planning calendar"], "true");
+  const standingCard = shownCard(pro.page, standingTitle);
+  const standingBody = cardBody(pro.page, standingTitle);
+  await pressKey(standingBody.locator("[data-standing-control] summary"), "Enter");
+  await standingBody
+    .locator('select[name="standing-choice"]')
+    .selectOption(JSON.stringify([standing.request, SECRET.ref, "project"]));
+  await pressKey(
+    standingCard.getByRole("button", { name: m.secretsStandingSave(), exact: true }),
+    "Enter",
+  );
+  await expect
+    .poll(() =>
+      pro.app.evaluate(() =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(
+          async ({ services }) => (await services.secrets.view()).rules.length,
+        ),
+      ),
+    )
+    .toBe(2);
+  await pro.app.evaluate(() =>
+    (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(({ services }) =>
+      services.tasks.close("calendar-task", {
+        status: "dropped",
+        reason: "cancelled",
+        actor: "host",
+      }),
+    ),
+  );
 
   // A phone approves Secrets uses here, enrolled through the code card.
   await pro.app.evaluate(async (_electron, { device, label, key }) => {
@@ -1508,6 +1576,13 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
       )
       // The sign-in's key crossed with the rest, under the reference the integration's record names.
       .toEqual([SECRET.ref, signIn].sort());
+    expect(
+      await app.evaluate(() =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(
+          async ({ services }) => (await services.secrets.view()).rules,
+        ),
+      ),
+    ).toEqual([]);
     const receipt = await app.evaluate(async () =>
       (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.broker(
         {

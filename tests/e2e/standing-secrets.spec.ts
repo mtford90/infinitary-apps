@@ -26,7 +26,12 @@ import { disposableCustody } from "../helpers/disposableCustody";
 import { scratchDir } from "../helpers/scratchDirs";
 import { cardBody } from "./frames";
 import { seedProject } from "./projectSeed";
-import { launchSecrets, type SecretsJourneyGlobal, secretsArea } from "./secretsHarness";
+import {
+  launchSecrets,
+  type SecretsJourney,
+  type SecretsJourneyGlobal,
+  secretsArea,
+} from "./secretsHarness";
 import { settingsSection } from "./settings";
 import { clickInBody, shownCard } from "./stack";
 import { pressKey, runFromSearch } from "./windowKeys";
@@ -700,6 +705,402 @@ test("starting over with orphaned custody leaves no standing authority", async (
     });
     expect(view).toMatchObject({ availability: "available", entries: [], rules: [], devices: [] });
   } finally {
+    await launched.close();
+  }
+});
+
+// INFI-7: standing authority survives restart but not removal of its project.
+test("a standing grant survives restart but not project removal", async () => {
+  const userDataDir = scratchDir("standing-restart-journey-");
+  const db = openDatabase(userDataDir);
+  const cwd = join(userDataDir, "website");
+  execFileSync("git", ["init", "--initial-branch=main", cwd], { stdio: "pipe" });
+  seedProject(db, { id: "website", path: cwd, name: "Website", setupKind: "adopt", key: "WEB" });
+  const tasks = new TaskService({ db, strict: true });
+  seedTask(tasks, {
+    id: "deploy",
+    repoId: "website",
+    title: "Deploy",
+    status: "completed",
+    worktreeDir: cwd,
+  });
+  db.close();
+  let launched = await launchSecrets({ userDataDir });
+  try {
+    const first = await launched.app.evaluate(
+      (_electron, cwd) =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
+          await services.secrets.put({
+            ref: "restart-token",
+            label: "Restart token",
+            environment: "Staging",
+            value: "invented-restart-token",
+            expectedVersion: 0,
+            expectedRevision: null,
+          });
+          return services.secrets.commandFor({ task: "deploy" }).inject({
+            id: "before-restart",
+            reason: "Check staging",
+            env: { TOKEN: "restart-token" },
+            argv: ["/usr/bin/true"],
+            cwd,
+          });
+        }),
+      cwd,
+    );
+    expect(first.state).toBe("waiting");
+    const title = SECRET_APPROVAL_CARD_WORDS.titleProgram(
+      ["Restart token"],
+      basename(realpathSync("/usr/bin/true")),
+    );
+    const card = shownCard(launched.page, title);
+    const body = cardBody(card, title);
+    await pressKey(body.locator("[data-standing-control] summary"), "Enter");
+    await body
+      .locator('select[name="standing-choice"]')
+      .selectOption(JSON.stringify([first.request, "restart-token", "project"]));
+    await pressKey(
+      card.getByRole("button", { name: m.secretsStandingSave(), exact: true }),
+      "Enter",
+    );
+    await expect
+      .poll(() =>
+        launched.app.evaluate(() =>
+          (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(
+            async ({ services }) => (await services.secrets.view()).rules.length,
+          ),
+        ),
+      )
+      .toBe(1);
+    const slots = await launched.app.evaluate(() =>
+      [...(globalThis as SecretsJourneyGlobal).secretsJourney.custody.slots].map(
+        ([key, value]) => [key, value.toString("base64")] as const,
+      ),
+    );
+    await launched.close();
+    launched = await launchSecrets({
+      userDataDir,
+      leftCustody: new Map(slots.map(([key, value]) => [key, Buffer.from(value, "base64")])),
+    });
+    const result = await launched.app.evaluate(
+      (_electron, cwd) =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
+          const view = await services.secrets.view();
+          const receipt = await services.secrets.commandFor({ task: "deploy" }).inject({
+            id: "after-restart",
+            reason: "Check staging after restart",
+            env: { TOKEN: "restart-token" },
+            argv: ["/bin/sh", "-c", 'test -n "$TOKEN" && echo ran > restart-ran'],
+            cwd,
+          });
+          return { rules: view.rules.length, request: receipt.request };
+        }),
+      cwd,
+    );
+    expect(result.rules).toBe(1);
+    await expect
+      .poll(() =>
+        launched.app.evaluate(
+          (_electron, request) =>
+            (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
+              const view = await services.secrets.view();
+              return (
+                view.uses.find((use) => use.request === request)?.state ??
+                view.history.find((entry) => entry.request === request)?.state
+              );
+            }),
+          result.request,
+        ),
+      )
+      .toBe("completed");
+    expect(readFileSync(join(cwd, "restart-ran"), "utf8")).toBe("ran\n");
+    expect(
+      await launched.app.evaluate(
+        () => (globalThis as SecretsJourneyGlobal).secretsJourney.confirmations,
+      ),
+    ).toBe(0);
+    const removed = await launched.app.evaluate(
+      (_electron, cwd) =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
+          services.repos.unregister("website");
+          return services.secrets.commandFor({ task: "deploy" }).inject({
+            id: "after-project-removal",
+            reason: "Check staging after project removal",
+            env: { TOKEN: "restart-token" },
+            argv: ["/bin/sh", "-c", "echo wrong >> restart-ran"],
+            cwd,
+          });
+        }),
+      cwd,
+    );
+    expect(removed.state).toBe("waiting");
+    expect(readFileSync(join(cwd, "restart-ran"), "utf8")).toBe("ran\n");
+  } finally {
+    await launched.close();
+  }
+});
+
+// INFI-7: existing Ask and Never override standing access, and hidden entries cannot be requested.
+test("existing Ask and Never decisions override standing grants and hidden credentials stay unavailable", async () => {
+  const userDataDir = scratchDir("standing-precedence-journey-");
+  const db = openDatabase(userDataDir);
+  const cwd = join(userDataDir, "website");
+  execFileSync("git", ["init", "--initial-branch=main", cwd], { stdio: "pipe" });
+  seedProject(db, { id: "website", path: cwd, name: "Website", setupKind: "adopt", key: "WEB" });
+  const project = (
+    db.prepare("SELECT project_id FROM repos WHERE id = ?").get("website") as { project_id: string }
+  ).project_id;
+  const tasks = new TaskService({ db, strict: true });
+  seedTask(tasks, {
+    id: "deploy",
+    repoId: "website",
+    title: "Deploy",
+    status: "completed",
+    worktreeDir: cwd,
+  });
+  db.close();
+  recordPersistedFormat(userDataDir);
+  const custody = disposableCustody();
+  const backend = await ProtectedSecrets.open({
+    dir: join(userDataDir, "secrets"),
+    custody,
+    initialize: true,
+    environment: () => ({}),
+    authentication: { available: async () => true, confirm: async () => true },
+    beforeStandingRules: () => markStandingSecretFormat(userDataDir),
+    projectForUse: () => ({ id: project, name: "Website", key: "WEB" }),
+  });
+  for (const ref of ["ask-token", "never-token"])
+    await backend.putSecret(ref, ref, Buffer.from(`invented-${ref}`), { discoverable: true });
+  await backend.putSecret("hidden-token", "Hidden token", Buffer.from("invented-hidden-token"), {
+    discoverable: false,
+  });
+  const requests = new SecretRequests(backend);
+  for (const ref of ["ask-token", "never-token"]) {
+    const first = await requests.inject(
+      {
+        id: `grant-${ref}`,
+        reason: "Check staging",
+        env: { TOKEN: ref },
+        argv: ["/usr/bin/true"],
+        cwd,
+      },
+      { task: "deploy" },
+    );
+    expect(
+      await saveStandingApproval({
+        owner: { protected: backend, requests },
+        request: first.request,
+        ref,
+        scope: "project",
+        now: Date.now,
+        reason: "Approve project credential",
+      }),
+    ).toBe("saved");
+  }
+  const authority = backend.authority();
+  if (!authority) throw new Error("No saved authority.");
+  const proposal = backend.proposeAuthority(
+    {
+      rules: [
+        ...authority.rules,
+        { id: "earlier-ask", effect: "ask", secret: "ask-token" },
+        { id: "earlier-never", effect: "never", secret: "never-token" },
+      ],
+      devices: authority.devices,
+    },
+    authority,
+  );
+  if (!proposal) throw new Error("No prior-decision proposal.");
+  const proof = await backend.confirmAuthority(
+    proposal.digest,
+    Date.now() + 300_000,
+    "Keep prior decisions",
+  );
+  if (!proof) throw new Error("Prior decisions were not confirmed.");
+  expect(await backend.saveAuthority(proposal.authority, proof)).toBe("stored");
+  const launched = await launchSecrets({ userDataDir, leftCustody: custody.slots });
+  try {
+    const result = await launched.app.evaluate(
+      (_electron, cwd) =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
+          const run = (ref: string) =>
+            services.secrets.commandFor({ task: "deploy" }).inject({
+              id: `use-${ref}`,
+              reason: "Check staging",
+              env: { TOKEN: ref },
+              argv: ["/usr/bin/true"],
+              cwd,
+            });
+          return {
+            ask: (await run("ask-token")).state,
+            never: (await run("never-token")).state,
+            hidden: (await run("hidden-token")).state,
+          };
+        }),
+      cwd,
+    );
+    expect(result).toEqual({ ask: "waiting", never: "denied", hidden: "unavailable" });
+    const invalid = await launched.app.evaluate(() =>
+      (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
+        const owner = await services.secrets.ready();
+        const current = owner?.protected.authority();
+        if (!owner || !current) throw new Error("No live authority.");
+        const proposal = owner.protected.proposeAuthority(
+          {
+            rules: [
+              ...current.rules,
+              { id: "missing-scope", effect: "allow", secret: "ask-token" },
+            ],
+            devices: current.devices,
+          },
+          current,
+        );
+        if (!proposal) throw new Error("No authority proposal.");
+        const proof = await owner.protected.confirmAuthority(
+          proposal.digest,
+          Date.now() + 300_000,
+          "Check legacy validation",
+        );
+        if (!proof) throw new Error("No confirmation.");
+        const result = await owner.protected.saveAuthority(proposal.authority, proof);
+        return {
+          result,
+          unchanged:
+            JSON.stringify(owner.protected.authority()?.rules) === JSON.stringify(current.rules),
+        };
+      }),
+    );
+    expect(invalid).toEqual({ result: "invalid", unchanged: true });
+  } finally {
+    await launched.close();
+  }
+});
+
+// INFI-7: a request withdrawn during confirmation cannot leave standing authority.
+test("withdrawing a request during standing confirmation saves no grant", async () => {
+  const userDataDir = scratchDir("standing-stale-confirmation-");
+  const db = openDatabase(userDataDir);
+  const cwd = join(userDataDir, "website");
+  execFileSync("git", ["init", "--initial-branch=main", cwd], { stdio: "pipe" });
+  seedProject(db, { id: "website", path: cwd, name: "Website", setupKind: "adopt", key: "WEB" });
+  const tasks = new TaskService({ db, strict: true });
+  seedTask(tasks, {
+    id: "deploy",
+    repoId: "website",
+    title: "Deploy",
+    status: "completed",
+    worktreeDir: cwd,
+  });
+  db.close();
+  const launched = await launchSecrets({ userDataDir });
+  const { app, page } = launched;
+  try {
+    const first = await app.evaluate(
+      (_electron, cwd) =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
+          await services.secrets.put({
+            ref: "stale-token",
+            label: "Stale token",
+            environment: "Staging",
+            value: "invented-stale-token",
+            expectedVersion: 0,
+            expectedRevision: null,
+          });
+          return services.secrets.commandFor({ task: "deploy" }).inject({
+            id: "stale-request",
+            reason: "Check staging",
+            env: { TOKEN: "stale-token" },
+            argv: ["/usr/bin/true"],
+            cwd,
+          });
+        }),
+      cwd,
+    );
+    const title = SECRET_APPROVAL_CARD_WORDS.titleProgram(
+      ["Stale token"],
+      basename(realpathSync("/usr/bin/true")),
+    );
+    const card = shownCard(page, title);
+    const body = cardBody(card, title);
+    await pressKey(body.locator("[data-standing-control] summary"), "Enter");
+    await body
+      .locator('select[name="standing-choice"]')
+      .selectOption(JSON.stringify([first.request, "stale-token", "project"]));
+    await app.evaluate(() =>
+      (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => {
+        const fixture = (globalThis as SecretsJourneyGlobal).secretsJourney as SecretsJourney & {
+          heldConfirmation?: boolean;
+          confirmationFinished?: boolean;
+          releaseConfirmation?: () => void;
+        };
+        const owner = await services.secrets.ready();
+        if (!owner) throw new Error("No protected owner.");
+        const confirm = owner.protected.confirmAuthority.bind(owner.protected);
+        owner.protected.confirmAuthority = async (...args) => {
+          fixture.heldConfirmation = true;
+          await new Promise<void>((resolve) => {
+            fixture.releaseConfirmation = resolve;
+          });
+          const proof = await confirm(...args);
+          fixture.confirmationFinished = true;
+          return proof;
+        };
+      }),
+    );
+    await pressKey(
+      card.getByRole("button", { name: m.secretsStandingSave(), exact: true }),
+      "Enter",
+    );
+    await expect
+      .poll(() =>
+        app.evaluate(
+          () =>
+            (
+              (globalThis as SecretsJourneyGlobal).secretsJourney as SecretsJourney & {
+                heldConfirmation?: boolean;
+              }
+            ).heldConfirmation,
+        ),
+      )
+      .toBe(true);
+    const cancelled = await app.evaluate(
+      (_electron, request) =>
+        (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(({ services }) =>
+          services.secrets.commandFor({ task: "deploy" }).cancel(request),
+        ),
+      first.request,
+    );
+    expect(cancelled?.state).toBe("cancelled");
+    await app.evaluate(() =>
+      (
+        (globalThis as SecretsJourneyGlobal).secretsJourney as SecretsJourney & {
+          releaseConfirmation?: () => void;
+        }
+      ).releaseConfirmation?.(),
+    );
+    await expect
+      .poll(() =>
+        app.evaluate(() =>
+          (globalThis as SecretsJourneyGlobal).secretsJourney.onTurn(async ({ services }) => ({
+            finished: (
+              (globalThis as SecretsJourneyGlobal).secretsJourney as SecretsJourney & {
+                confirmationFinished?: boolean;
+              }
+            ).confirmationFinished,
+            rules: (await services.secrets.view()).rules.length,
+          })),
+        ),
+      )
+      .toEqual({ finished: true, rules: 0 });
+  } finally {
+    await app.evaluate(() =>
+      (
+        (globalThis as SecretsJourneyGlobal).secretsJourney as SecretsJourney & {
+          releaseConfirmation?: () => void;
+        }
+      ).releaseConfirmation?.(),
+    );
     await launched.close();
   }
 });
