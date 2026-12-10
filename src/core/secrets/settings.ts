@@ -992,7 +992,7 @@ export class SecretsSettings {
             ? original
             : rule;
         });
-        await this.authorityChanges.offerDecisions(owner, current, next, entries);
+        await this.authorityChanges.offerDecisions(owner, authority, current, next, entries);
         break;
       }
     }

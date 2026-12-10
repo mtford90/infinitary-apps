@@ -136,7 +136,10 @@ export function answersForRows(context: {
           },
           authority,
         );
-        if (!proposal) return;
+        if (!proposal) {
+          await say(words.changed);
+          return;
+        }
       }
       const count = ticked.length;
       const proofs = await owner.protected.confirmUses(

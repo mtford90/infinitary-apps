@@ -88,6 +88,7 @@ export class SecretAuthorityChanges {
       authority.rules,
       change(structuredClone(authority.devices)),
       reason,
+      authority,
     );
   }
 
@@ -100,10 +101,11 @@ export class SecretAuthorityChanges {
     rules: Rule[],
     devices: ApprovalDevice[],
     reason: string,
-    revision?: number,
+    origin: Pick<Authority, "home" | "revision">,
   ): Promise<boolean> {
     const current = owner.protected.authority();
-    if (!current || (revision !== undefined && current.revision !== revision)) return false;
+    if (!current || current.home !== origin.home || current.revision !== origin.revision)
+      return false;
     const proposal = owner.protected.proposeAuthority(
       {
         rules: withoutKept(rules, await owner.protected.metadata()),
@@ -122,6 +124,7 @@ export class SecretAuthorityChanges {
 
   async offerDecisions(
     owner: Owner,
+    authority: Authority,
     current: readonly Rule[],
     next: Rule[],
     entries: readonly { ref: string; label: string; environment?: string }[],
@@ -138,9 +141,16 @@ export class SecretAuthorityChanges {
       canonical(a.scope ?? null) === canonical(b.scope ?? null);
     const removed = current.filter((rule) => !next.some((one) => same(one, rule)));
     const kept = next.every((rule) => current.some((one) => same(one, rule)));
-    const authority = owner.protected.authority();
+    const latest = owner.protected.authority();
     const [rule] = removed;
-    if (!kept || removed.length !== 1 || !rule || !authority) {
+    if (
+      !kept ||
+      removed.length !== 1 ||
+      !rule ||
+      !latest ||
+      latest.home !== authority.home ||
+      latest.revision !== authority.revision
+    ) {
       this.host.say(words.onlyRemove);
       return;
     }
@@ -150,7 +160,7 @@ export class SecretAuthorityChanges {
         next,
         authority.devices,
         "Confirm the exact change to your saved Secrets decisions shown in Infinitary.",
-        authority.revision,
+        authority,
       ),
     );
   }

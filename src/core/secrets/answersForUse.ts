@@ -99,7 +99,13 @@ export function answersForUse(context: {
       },
       authority,
     );
-    if (!proposal) return;
+    if (!proposal) {
+      if (owner.requests.status(request)?.state === "waiting") {
+        context.say(words.changed);
+        await context.reoffer(words.changed);
+      }
+      return;
+    }
     const proofs = await owner.protected.confirmUseAndAuthority(
       { request, digest, expires: expires() },
       { digest: proposal.digest, expires: context.now() + SECRET_REQUEST_LIFETIME_MS },
