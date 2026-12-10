@@ -9,8 +9,7 @@ import {
 } from "../scripts/fork-stable-sync.mjs";
 import { loadYamlFile } from "./helpers/releaseWorkflows";
 
-// This test exercises the approved INFI-14 stable-tag selection and fork-only workflow contract.
-describe("the fork stable-tag sync", () => {
+describe("the requested fork stable-tag sync", () => {
   it("selects the highest published bare stable tag by numeric version", () => {
     const releases = [
       { tag_name: "v0.9.9", draft: false, prerelease: false, published_at: "2026-01-01T00:00:00Z" },
@@ -96,20 +95,22 @@ describe("the fork stable-tag sync", () => {
     type Workflow = {
       on: Record<string, unknown>;
       permissions: Record<string, string>;
-      jobs: Record<
-        string,
-        {
+      jobs: {
+        prepare: {
           if?: string;
           outputs?: Record<string, string>;
           permissions?: Record<string, string>;
+        };
+        checks: {
+          permissions?: Record<string, string>;
           steps?: Array<{ env?: Record<string, string> }>;
-        }
-      >;
+        };
+      };
     };
     const workflow = loadYamlFile(".github/workflows/fork-stable-sync.yml") as Workflow;
     const dispatch = workflow.on.workflow_dispatch as { inputs: { dry_run: { default: boolean } } };
-    const prepare = workflow.jobs.prepare!;
-    const checks = workflow.jobs.checks!;
+    const prepare = workflow.jobs.prepare;
+    const checks = workflow.jobs.checks;
 
     expect(workflow.on.schedule).toEqual([{ cron: "17 3 * * *" }]);
     expect(dispatch.inputs.dry_run.default).toBe(true);
@@ -117,12 +118,12 @@ describe("the fork stable-tag sync", () => {
     expect(prepare.if).toContain("refs/heads/main");
     expect(prepare.permissions).toEqual({ contents: "write", "pull-requests": "write" });
     expect(prepare.outputs).toMatchObject({
-      tag: "${{ steps.sync.outputs.tag }}",
-      tag_sha: "${{ steps.sync.outputs.tag_sha }}",
+      tag: `\${{ steps.sync.outputs.tag }}`,
+      tag_sha: `\${{ steps.sync.outputs.tag_sha }}`,
     });
     expect(checks.steps?.[0]?.env).toMatchObject({
-      UPSTREAM_TAG: "${{ needs.prepare.outputs.tag }}",
-      UPSTREAM_TAG_SHA: "${{ needs.prepare.outputs.tag_sha }}",
+      UPSTREAM_TAG: `\${{ needs.prepare.outputs.tag }}`,
+      UPSTREAM_TAG_SHA: `\${{ needs.prepare.outputs.tag_sha }}`,
     });
     expect(checks.permissions).toEqual({
       actions: "write",

@@ -110,4 +110,4 @@ jobs:
                 base: process.env.BASE_SHA,
               },
             });
-            core.notice(`Dispatched ci.yml and the INFI-17 selected journeys for PR #${process.env.PULL_NUMBER} at ${process.env.CANDIDATE_SHA}. Their check runs appear on this candidate PR.`);
+            core.notice(`Dispatched ci.yml and the selected Linux and Mac journey tests for candidate PR #${process.env.PULL_NUMBER} at ${process.env.CANDIDATE_SHA}. Their check runs appear on the PR.`);
