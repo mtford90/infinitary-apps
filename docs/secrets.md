@@ -450,6 +450,7 @@ The home computer confirms a chosen standing approval with the system before sav
 Saving the decision ends that waiting intent without launching it; the task makes a new request, which the protected owner checks against the saved rule.
 The rule covers only that secret; each other secret needs its own coverage, and matching Never and Ask decisions take precedence.
 The home rechecks the task's live project, credential revision and recipient at use or delivery, and keeps output private and remote handoff one-time.
+A standing approval neither offers nor authorizes a bounded result: a result-returning request needs its own approval or an exact saved approval for that result.
 A replacement ends its standing approval and does not inherit its suggestion preference; turning the preference off does not revoke a saved approval.
 The person removes a standing approval in Saved decisions, under the same fresh confirmation as other removals.
 Older builds refuse to open a saved authority format containing a standing approval; older paired views cannot create one.

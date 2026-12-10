@@ -120,6 +120,16 @@ describe("standing approval at the protected command boundary", () => {
     expect(await backend.check(input, asker)).toMatchObject({ decision: "allow" });
     expect(await backend.setStandingSuggestion(entry.ref, entry.revision, true)).toBe(true);
     const requests = new SecretRequests(backend);
+    const resultInput = { ...input, result: { format: "json" as const, maxBytes: 4096 } };
+    expect(await backend.check(resultInput, asker)).toMatchObject({ decision: "ask" });
+    const resultReceipt = await requests.inject(
+      { ...resultInput, id: "result-staging", reason: "Check staging result" },
+      asker,
+    );
+    expect(resultReceipt.state).toBe("waiting");
+    expect(requests.status(resultReceipt.request)).toMatchObject({ state: "waiting" });
+    expect(await backend.standingCandidate(resultReceipt.request, entry.ref)).toBeUndefined();
+    await requests.cancel(resultReceipt.request);
     const receipt = await requests.inject(
       { ...input, id: "deploy-staging", reason: "Check staging" },
       asker,

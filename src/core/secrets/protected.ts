@@ -520,7 +520,9 @@ export class ProtectedSecrets implements SecretsBackend {
     const refs = entries.map((entry) => entry.ref);
     const authority = ready.authority.authority;
     const command = () =>
-      freshOnly ? undefined : this.commandContext(asker, entries, computer?.id);
+      freshOnly || recipient.facts.result
+        ? undefined
+        : this.commandContext(asker, entries, computer?.id);
     const saved = ready.authority.evaluate(refs, recipient.operations, command());
     // Only a run that no saved decision covers can be allowed for its task:
     // here, or on a computer that binds a covered run again in place. One
@@ -586,7 +588,9 @@ export class ProtectedSecrets implements SecretsBackend {
       return undefined;
     }
     const project =
-      !freshOnly && asker ? this.options.projectForUse?.(asker.task, computer?.id) : undefined;
+      !freshOnly && !recipient.facts.result && asker
+        ? this.options.projectForUse?.(asker.task, computer?.id)
+        : undefined;
     if (project && asker)
       this.standingAskers.set(request, {
         task: asker.task,
@@ -1218,7 +1222,7 @@ export class ProtectedSecrets implements SecretsBackend {
       const saved = ready.authority.evaluate(
         refs,
         recipient.operations,
-        this.commandContext(asker, entries),
+        facts.result ? undefined : this.commandContext(asker, entries),
       ).effect;
       // A run the asking task's allowance covers answers allow, as its use runs with no card.
       const decision =
@@ -1275,7 +1279,7 @@ export class ProtectedSecrets implements SecretsBackend {
     const decision = ready.authority.evaluate(
       refs,
       operations,
-      this.commandContext(asker, entries, computer.id),
+      facts.result ? undefined : this.commandContext(asker, entries, computer.id),
     ).effect;
     if (
       decision === "ask" &&
