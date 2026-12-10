@@ -17,8 +17,8 @@ struct PhoneReachAnother: View {
     @State private var trying = false
     @State private var said: (text: String, reached: Bool)?
     @FocusState private var typing: Bool
-    /// Closing the field gives focus back to the link once the link is drawn again.
-    @State private var linkTakesFocus = false
+    /// How many more times the link asks for the focus back after the field closed: zero once focus moves elsewhere.
+    @State private var linkTakesFocus = 0
 
     static let row = "reach-another-open" // i18n-exempt: a focus name, not shown
 
@@ -31,6 +31,13 @@ struct PhoneReachAnother: View {
         .accessibilityIdentifier("reach-another")
         // Words about an address typed before go once the text changes.
         .onChange(of: typed) { said = nil }
+        // The field closing resigns its keyboard around the link's ask for focus, and the sheet can then clear it: the
+        // link asks again once the field is gone and whenever the focus is cleared, a bounded number of times so a
+        // device that never gives a link focus does not ask forever.
+        .onChange(of: focus.wrappedValue) { _, now in
+            guard linkTakesFocus > 0, !open else { return }
+            if now == nil { takeFocus() } else if now != Self.row { linkTakesFocus = 0 }
+        }
     }
 
     private var opener: some View {
@@ -44,11 +51,7 @@ struct PhoneReachAnother: View {
             .onPlainKey(.downArrow) { step(1) }.onPlainKey(.upArrow) { step(-1) }
             // This Settings sheet can drop focus set in the same update that draws its target (PhoneSettingsSheet's
             // general links), so the link and the field each take focus once they are drawn.
-            .onAppear {
-                guard linkTakesFocus else { return }
-                linkTakesFocus = false
-                Task { @MainActor in focus.wrappedValue = Self.row }
-            }
+            .onAppear { if linkTakesFocus > 0 { takeFocus() } }
     }
 
     private var form: some View {
@@ -67,6 +70,7 @@ struct PhoneReachAnother: View {
                 .submitLabel(.go).onSubmit(tryIt)
                 .focused($typing)
                 .onAppear { Task { @MainActor in typing = true } }
+                .onDisappear { if linkTakesFocus > 0 { takeFocus() } }
                 .onKeyPress(.escape) { close(); return .handled }
                 .accessibilityLabel(PhoneMessages.phoneReachLabel(name: session.mac.name))
                 .accessibilityIdentifier("reach-another-address")
@@ -91,7 +95,12 @@ struct PhoneReachAnother: View {
     private func close() {
         guard !trying else { return }
         open = false; said = nil; typing = false
-        linkTakesFocus = true
+        linkTakesFocus = 3
+    }
+
+    private func takeFocus() {
+        linkTakesFocus -= 1
+        Task { @MainActor in focus.wrappedValue = Self.row }
     }
 
     private func tryIt() {
