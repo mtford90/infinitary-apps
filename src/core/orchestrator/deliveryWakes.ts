@@ -18,7 +18,8 @@ import { appTool } from "../axi/appToolWords";
 import { INTEGRATIONS_COMMAND } from "../integrations/commandWords";
 import type { SecretAskEnded } from "../secrets/asks";
 import type { SecretBringEnded } from "../secrets/bring";
-import type { EndedUseReceipt } from "../secrets/requests";
+import { type EndedUseReceipt, SECRETS_COMMAND } from "../secrets/requests";
+import { WAKE_RESULT_INLINE_MAX_BYTES } from "../secrets/result";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
 import type { SettleRefusal } from "../tasks/taskGraph";
 import type { KindWords, TypedWake, WakeFacts, WakeTask } from "./wakes";
@@ -1349,8 +1350,14 @@ export const SECRETS_USE_ENDED_LEAD = "Secrets request";
 
 function secretsUseResultWords(receipt: EndedUseReceipt): string {
   if (receipt.result !== undefined) {
+    const json = JSON.stringify(receipt.result);
+    const bytes = Buffer.byteLength(json, "utf8");
+    if (bytes <= WAKE_RESULT_INLINE_MAX_BYTES) {
+      // i18n-exempt: served to the crewmate as its steer, stays English
+      return ` Approved JSON result:\n\`\`\`json\n${json}\n\`\`\``;
+    }
     // i18n-exempt: served to the crewmate as its steer, stays English
-    return ` Approved JSON result:\n\`\`\`json\n${JSON.stringify(receipt.result)}\n\`\`\``;
+    return ` Approved JSON result (${bytes} bytes) is ready; read it with \`${SECRETS_COMMAND} status ${receipt.request}\`.`;
   }
   if (receipt.resultError === "too-large")
     // i18n-exempt: served to the crewmate as its steer, stays English

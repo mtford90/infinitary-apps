@@ -295,7 +295,10 @@ export class SecretRequests {
   }
 
   receipts(): UseReceipt[] {
-    return [...this.requests.values()].map((kept) => this.view(kept));
+    return [...this.requests.values()].map((kept) => {
+      const { result: _result, resultError: _resultError, ...meta } = this.view(kept);
+      return meta;
+    });
   }
 
   /**

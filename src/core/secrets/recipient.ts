@@ -22,9 +22,9 @@ import { readRunOutput, type SourceOutput } from "./bringOutput";
 import { canonical, sha256 } from "./custody";
 import {
   type JsonValue,
-  parseBoundedJsonResult,
   type ResultError,
   type ResultSpec,
+  runWithBoundedJsonResult,
 } from "./result";
 
 /**
@@ -433,72 +433,21 @@ export async function prepareRecipient(
           : { signal: output.failed.signal ?? "unknown" };
       }
       if (facts.result) {
-        const maxBytes = facts.result.maxBytes;
-        const secretValues = Object.values(values);
         const stderr = await open(join(runDir, "out", "stderr"), "w", 0o600);
         try {
           if (!(await check()) || !authorized()) return "changed";
-          return await new Promise<LaunchResult>((settle, fail) => {
-            const chunks: Buffer[] = [];
-            let size = 0;
-            let tooLarge = false;
-            const forget = () => {
-              for (const chunk of chunks) chunk.fill(0);
-              chunks.length = 0;
-            };
-            const child = spawn(command.path, command.args, {
-              argv0: command.argv0,
+          return await runWithBoundedJsonResult(
+            command,
+            {
               cwd,
               env,
-              stdio: ["ignore", "pipe", stderr.fd],
-              windowsHide: true,
-            });
-            for (const name of Object.keys(values)) delete env[name];
-            child.stdout?.on("data", (chunk: Buffer) => {
-              if (tooLarge) {
-                chunk.fill(0);
-                return;
-              }
-              size += chunk.length;
-              if (size > maxBytes) {
-                tooLarge = true;
-                chunk.fill(0);
-                forget();
-                return;
-              }
-              chunks.push(chunk);
-            });
-            child.once("error", (error) => {
-              forget();
-              fail(error);
-            });
-            child.once("spawn", () => launched?.());
-            child.once("close", (code, signal) => {
-              if (code === null) {
-                forget();
-                settle({ signal: signal ?? "unknown" });
-                return;
-              }
-              if (code !== 0) {
-                forget();
-                settle({ exitCode: code });
-                return;
-              }
-              if (tooLarge) {
-                forget();
-                settle({ exitCode: 0, outputError: "too-large" });
-                return;
-              }
-              const raw = Buffer.concat(chunks);
-              forget();
-              try {
-                const parsed = parseBoundedJsonResult(raw, secretValues);
-                settle({ exitCode: 0, ...parsed });
-              } finally {
-                raw.fill(0);
-              }
-            });
-          });
+              stderrFd: stderr.fd,
+              maxBytes: facts.result.maxBytes,
+              secretNames: Object.keys(values),
+              secretValues: Object.values(values),
+            },
+            launched,
+          );
         } finally {
           await stderr.close();
         }

@@ -245,6 +245,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     MAX_RESULT_JSON_DEPTH: physical(
       "bounds recursive JSON validation; deeper output is withheld as invalid-json",
     ),
+    WAKE_RESULT_INLINE_MAX_BYTES: physical(
+      "keeps large JSON payloads out of crewmate wake text; larger results stay readable via infinitary-secrets-axi status",
+    ),
     MIN_SECRET_CHECK_BYTES: physical(
       "minimum secret length for defense-in-depth containment checks so short tokens do not reject normal JSON primitives",
     ),

@@ -355,6 +355,7 @@ export class ProtectedSecrets implements SecretsBackend {
     // exact run, from private copies.
     const holds =
       !capture &&
+      !input.result &&
       !!asker &&
       this.taskUses.holds(
         asker.task,
@@ -400,7 +401,7 @@ export class ProtectedSecrets implements SecretsBackend {
     recipient: Pick<PreparedRecipient, "facts" | "operations">,
     computer: string | undefined,
   ): TaskUse | undefined {
-    if (!asker) return undefined;
+    if (!asker || recipient.facts.result) return undefined;
     const saved = ready.authority.evaluate(
       entries.map((entry) => entry.ref),
       recipient.operations,
@@ -412,7 +413,6 @@ export class ProtectedSecrets implements SecretsBackend {
       computer,
       { path: program.path, sha256: program.sha256 },
       entries.map(({ ref, version, revision }) => ({ ref, version, revision })),
-      recipient.facts.result,
     );
   }
 
@@ -506,8 +506,11 @@ export class ProtectedSecrets implements SecretsBackend {
     // here, or on a computer that binds a covered run again in place. One
     // without that change keeps today's card, since it would run the next
     // run from private copies, where the files beside a script are missing.
+    // Result-returning runs never use Allow for this task: reusable result
+    // return must bind one exact reviewed script via Always allow.
     const forTask =
       asker &&
+      !recipient.facts.result &&
       (!computer || computer.inPlace) &&
       !freshOnly &&
       saved.effect === "ask" &&
@@ -757,7 +760,6 @@ export class ProtectedSecrets implements SecretsBackend {
         ...(script.computer ? { computer: { ...script.computer } } : {}),
         program: { path: program.path, sha256: program.sha256 },
         secrets: records,
-        ...(script.facts.result ? { result: { ...script.facts.result } } : {}),
       });
     }
     return true;

@@ -166,8 +166,10 @@ describe("Secrets bounded JSON result channel", () => {
     expect(waiting.state).toBe("waiting");
 
     // Approval card and checked facts explicitly disclose the bounded JSON return channel
+    // and never offer Allow for this task on result-returning runs.
     const described = must(owner.describe(waiting.request), "described use");
     expect(described.facts.result).toEqual({ format: "json", maxBytes: 4096 });
+    expect(described.forTask).toBeUndefined();
     const facts = checkedFacts(described.facts, described.secrets);
     expect(facts.find((fact) => fact.name === "Output")?.value).toContain(
       "Bounded JSON from standard output (up to 4 KB)",
@@ -200,6 +202,12 @@ describe("Secrets bounded JSON result channel", () => {
       result: { results: [[1]], columns: ["1"] },
     });
     expect(requests.status(waiting.request)).toEqual(completed);
+    // list() (receipts()) returns metadata only, stripping result payloads
+    expect(requests.receipts().find((r) => r.request === waiting.request)).toEqual({
+      request: waiting.request,
+      state: "completed",
+      exitCode: 0,
+    });
     expect(readdirSync(join(dir, "runs"))).toEqual([]);
 
     // Default run (no result spec) returns exit code only
@@ -389,6 +397,28 @@ describe("Secrets bounded JSON result channel", () => {
       environment,
     });
 
+    // Older homes that do not list secret-bounded-result are never sent facts.result
+    expect(
+      await there.check({
+        env: { POSTHOG_PERSONAL_API_KEY: "posthog-key" },
+        argv: ["/bin/sh", "scripts/query-posthog.sh"],
+        cwd,
+        result: { format: "json", maxBytes: 4096 },
+      }),
+    ).toEqual({ problem: "unavailable" });
+    expect(
+      await there.inject({
+        id: "remote-older-home",
+        reason: "Should refuse before sending to older home",
+        env: { POSTHOG_PERSONAL_API_KEY: "posthog-key" },
+        argv: ["/bin/sh", "scripts/query-posthog.sh"],
+        cwd,
+        result: { format: "json", maxBytes: 4096 },
+      }),
+    ).toEqual({ request: "remote-older-home", state: "unavailable" });
+
+    there.offerResult(true);
+
     const waiting = await there.inject({
       id: "remote-posthog-probe",
       reason: "Run PostHog probe on work computer",
@@ -415,6 +445,11 @@ describe("Secrets bounded JSON result channel", () => {
     });
     const remoteStatus = await there.status(waiting.request);
     expect(remoteStatus).toEqual(completed);
+    expect(there.receipts().find((r) => r.request === waiting.request)).toEqual({
+      request: waiting.request,
+      state: "completed",
+      exitCode: 0,
+    });
   });
 
   it("parses --result and --max-bytes in secretsAxi and renders results in secrets-use-ended wakes", async () => {
@@ -519,6 +554,20 @@ describe("Secrets bounded JSON result channel", () => {
     });
     expect(withResult).toContain("Approved JSON result:");
     expect(withResult).toContain('{"results":[[1]]}');
+
+    const largeWake = renderWake({
+      facts: {
+        kind: "secrets-use-ended",
+        receipt: {
+          request: "req-large",
+          state: "completed",
+          exitCode: 0,
+          result: { rows: "x".repeat(5000) },
+        },
+      },
+    });
+    expect(largeWake).not.toContain("x".repeat(5000));
+    expect(largeWake).toContain("infinitary-secrets-axi status req-large");
 
     const withTooLarge = renderWake({
       facts: {
