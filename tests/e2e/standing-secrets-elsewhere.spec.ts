@@ -69,7 +69,7 @@ test("a standing approval delivers privately once to a later remote task", async
   const ran = join(realpathSync(scratchDir("standing-elsewhere-ran-")), "ran");
   const gate = join(realpathSync(scratchDir("standing-elsewhere-gate-")), "release");
   execFileSync("mkfifo", [gate]);
-  const deploy = `[ "$DEPLOY_KEY" = '${token}' ] && exec 3<> '${gate}' && echo "$1" >> '${ran}' && read -r release <&3 && printf '%s' "$DEPLOY_KEY"\n`;
+  const deploy = `[ "$DEPLOY_KEY" = '${token}' ] && exec 3<> '${gate}' && echo "$1" >> '${ran}' && /usr/bin/perl -e 'alarm 90; scalar(<STDIN>); alarm 0' <&3 && printf '%s' "$DEPLOY_KEY"\n`;
   const {
     app: launched,
     deviceId,
