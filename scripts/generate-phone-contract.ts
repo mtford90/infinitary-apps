@@ -227,7 +227,7 @@ try {
   const groups = statuses.flatMap((status) => Array.from({ length: 256 }, (_, bits) => nowGroupOf({
     status, ...(bits & 128 ? { firstmate: "handed" } : {}), ...(bits & 64 ? { backlogSince: 1 } : {}),
     minimizedCardId: bits & 32 ? "card" : undefined, kind: bits & 16 ? "work" : "operation",
-    requiredAction: bits & 8 ? {} : undefined,
+    requiredAction: bits & 8 ? { state: "ready" } : undefined,
     waitingCardId: bits & 4 ? "card" : null,
     startAttempt: bits & 2 ? { phase: "preparing" } : undefined,
     startPolicy: bits & 1 ? "on-request" : "when-ready", activity: null,

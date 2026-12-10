@@ -1,7 +1,7 @@
 import { type Card, isReadyDecision } from "@shared/cards";
 import { overridePasses } from "@shared/holds";
 import type { Slot } from "@shared/modelSlots";
-import { captainActionResult } from "@shared/requiredActions";
+import { captainActionResult, requiredActionAwaitsCaptain } from "@shared/requiredActions";
 import { assignedToFirstmate } from "@shared/routingPolicy";
 import type { ProjectTagView } from "@shared/tags";
 import { cardMerges, taskMovesOf } from "@shared/taskMoves";
@@ -300,6 +300,7 @@ export function viewOf(
   // A declaration remains an operational hold, not proof that a ready
   // decision is available to the captain (FI3-702).
   const captainWait = record.status === "active" && Boolean(record.delivery?.captainWait);
+  const captainAction = record.delivery?.captainAction;
   const needsYou =
     !TaskService.isClosed(record) &&
     (answerNote !== undefined ||
@@ -307,7 +308,7 @@ export function viewOf(
       captainWait ||
       graph.durableDecisions.has(record.id) ||
       gateCard !== null ||
-      (open && record.gate?.kind === "captain") ||
+      (open && record.gate?.kind === "captain" && captainAction?.state !== "blocked") ||
       deadBlocker);
   const filing = crewFilingStateOf(record, crewFilingOrigin(record, graph) !== undefined, () =>
     options.tasks.starts.stoppedByCaptain(record),
@@ -398,12 +399,12 @@ export function viewOf(
       : record.outcomeSummary,
     waitingCardId,
     ...(answerNote ? { answerNoteId: answerNote.id, answerSince: answerNote.createdAt } : {}),
-    ...(record.delivery?.captainAction
+    ...(captainAction
       ? {
           requiredAction: {
-            cardId: record.delivery.captainAction.cardId,
-            state: record.delivery.captainAction.state,
-            result: captainActionResult(record.delivery.captainAction),
+            cardId: captainAction.cardId,
+            state: captainAction.state,
+            result: captainActionResult(captainAction),
           },
         }
       : {}),
@@ -459,7 +460,11 @@ export function projectViews(
     if (TaskService.isClosed(record)) continue;
     const view = viewed(record);
     if (view.flags.needsYou) entry.needsYou += 1;
-    if (view.answerNoteId || view.waitingCardId || (view.requiredAction && view.status === "open"))
+    if (
+      view.answerNoteId ||
+      view.waitingCardId ||
+      (view.status === "open" && requiredActionAwaitsCaptain(view.requiredAction))
+    )
       entry.waitingOnYou += 1;
   }
   // Scratch first, then repo projects oldest first: a stable order a

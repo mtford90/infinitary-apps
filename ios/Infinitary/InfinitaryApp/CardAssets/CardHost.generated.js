@@ -205732,6 +205732,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     state: _enum(["blocked", "ready", "deferred", "confirmed", "checked", "cancelled"]),
     result: string()
   });
+  function requiredActionAwaitsCaptain(action) {
+    return action?.state === "ready" || action?.state === "deferred";
+  }
   const rigorSchema = _enum(["quick", "standard", "reviewed"]);
   const reviewVerdictSchema = _enum(["pass", "findings", "blocked"]);
   const reviewRiskSchema = _enum(["low", "medium", "high"]);
@@ -226042,11 +226045,7 @@ ${startersHtml()}`;
         task.requiredAction?.result ?? (task.closedReason === "failed" ? "Failed" : "")
       );
     }
-    if (task.requiredAction)
-      return reading(
-        "waiting",
-        task.requiredAction.state === "blocked" ? "Waiting for prerequisites" : ""
-      );
+    if (requiredActionAwaitsCaptain(task.requiredAction)) return reading("waiting", "");
     if (task.answerNoteId)
       return {
         ...reading(
@@ -226061,6 +226060,8 @@ ${startersHtml()}`;
         task.waitingCardMerges ? "Waiting for your merge" : "A decision card is ready"
       );
     }
+    if (task.requiredAction?.state === "blocked")
+      return reading("backlog", "Waiting for prerequisites");
     if (task.startAttempt?.phase === "preparing" || task.startAttempt?.phase === "checking" || task.status === "active" && task.activity === "starting") {
       return reading("starting", "");
     }
@@ -228592,7 +228593,7 @@ ${startersHtml()}`;
   function presentProjects(projects, tasks) {
     const counts = /* @__PURE__ */ new Map();
     for (const task of tasks) {
-      if (task.answerNoteId || task.waitingCardId || task.minimizedCardId || task.requiredAction && (task.status === "open" || task.status === "active")) {
+      if (task.answerNoteId || task.waitingCardId || task.minimizedCardId || (task.status === "open" || task.status === "active") && requiredActionAwaitsCaptain(task.requiredAction)) {
         counts.set(task.projectId, (counts.get(task.projectId) ?? 0) + 1);
       }
     }

@@ -39,7 +39,8 @@ A changed outstanding requirement or code version changes its generation and inv
 An otherwise revised offer with identical requirements preserves its deferred state without another card.
 Prerequisites use existing blocks links; dropped prerequisites never clear a wait.
 A card may leave `prerequisites` out of a step that has none, as a plan's step before any of its tasks exist; the app reads it as an empty list (`declaredRequiredActionsSchema`).
-The blocked action stays visible in its record, but its card appears only when prerequisites finish successfully.
+A blocked action stays in Backlog and its record names the work it waits on, not a decision or a Start.
+It moves to Waiting on you when its prerequisites finish successfully and its card is ready.
 
 ## A plan's steps
 
