@@ -178,7 +178,7 @@ const signInSchema = z
     clientKey: z.string().min(1).max(64).optional(),
     /** The Secrets reference of the lasting key; none when the sign-in gave none. */
     key: z.string().min(1).max(64).optional(),
-    scope: z.string().max(2048).optional(),
+    scope: z.string().optional(),
     signedInAt: z.number(),
   })
   .strict();
@@ -191,7 +191,7 @@ export type McpSavedSignIn = z.infer<typeof signInSchema> & {
   ownApp?: true;
 };
 
-const signInsFileSchema = z.object({ signIns: z.array(signInSchema) }).strict();
+const signInsFileSchema = z.object({ signIns: z.array(z.unknown()) }).strict();
 
 export class McpSignInStore {
   constructor(readonly root: string) {}
@@ -206,7 +206,13 @@ export class McpSignInStore {
     }
     let signIns: McpSavedSignIn[];
     try {
-      signIns = signInsFileSchema.parse(JSON.parse(raw)).signIns;
+      const records = signInsFileSchema.parse(JSON.parse(raw)).signIns;
+      signIns = [];
+      for (const record of records) {
+        const parsed = signInSchema.safeParse(record);
+        if (parsed.success) signIns.push(parsed.data);
+        else console.warn("[integrations] an MCP sign-in could not be read; skipping it");
+      }
     } catch {
       console.warn("[integrations] the MCP sign-ins file could not be read; using none");
       return undefined;

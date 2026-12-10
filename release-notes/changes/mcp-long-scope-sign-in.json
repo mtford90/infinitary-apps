@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "mcp-long-scope-sign-in",
+      "kind": "fix",
+      "area": "settings",
+      "title": "MCP sign-ins with long scopes survive a restart",
+      "body": "An MCP server with a long sign-in scope could lose its connection when Infinitary restarted, and prevent other saved MCP sign-ins from loading. Long scopes now load again, and a malformed sign-in no longer prevents other sign-ins from loading.",
+      "noPicture": "The change restores saved connections rather than adding a screen.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}
