@@ -234,7 +234,7 @@ export function secretAllowLinesHidden(offers: "once" | "none"): string {
     offers === "once"
       ? '.secret-request dl.inf-asks-buttons > [data-secret-allow="lasting"]'
       : ".secret-request dl.inf-asks-buttons[aria-label]";
-  return `${hidden} { display:none; }`;
+  return `${hidden}, [data-standing-control] { display:none; }`;
 }
 
 /**
@@ -257,6 +257,7 @@ export function secretApprovalBody(
   forTask = false,
   confirms: SecretAllowsWhere = "here",
   approvers: readonly string[] = [],
+  standing = "",
 ): string {
   const text = escapeCardText;
   const words = SECRET_APPROVAL_CARD_WORDS;
@@ -366,6 +367,7 @@ export function secretApprovalBody(
       ${what}
       ${row(words.reason(ask.task), `“${text(use.reason)}”${ask.task ? "" : `<small>${text(words.askedApp)}</small>`}`, true)}
     </dl>
+    ${standing}
     <details><summary>${text(words.checked)}</summary>
       <dl class="secret-request-deep" aria-label="${text(words.listChecked)}">${checked}</dl>
       <p>${text(words.never)}</p>
@@ -440,6 +442,7 @@ export function secretRowsBody(
   confirms: SecretAllowsWhere,
   approvers: readonly string[],
   buttons: { task: boolean; always: boolean },
+  standing = "",
 ): string {
   const text = escapeCardText;
   const words = SECRET_ROWS_WORDS;
@@ -518,6 +521,7 @@ export function secretRowsBody(
     ${notice ? `<p role="status">${text(notice)}</p>` : ""}
     <p>${text(words.lead)}</p>
     <ol class="inf-asks" aria-label="${text(card.listRequest)}">${drawn.join("")}<li class="inf-asks-tally" data-of="${text(words.of)}" data-ticked="${text(words.ticked)}"></li></ol>
+    ${standing}
     <p class="inf-muted">${text(card.never)}</p>
     ${
       confirms === "nowhere"

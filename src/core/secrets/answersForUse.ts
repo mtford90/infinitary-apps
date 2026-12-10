@@ -137,12 +137,20 @@ export function answersForUse(context: {
  * The saved decisions without those naming a hidden entry (docs/secrets.md,
  * "App sign-ins", "Programs that keep running"): signing in, or giving a key
  * with a program, is its consent, so such a decision no longer applies, is
- * not shown, and the next confirmed save leaves it out.
+ * not shown, and the next confirmed save leaves it out. A standing decision
+ * bound to a replaced or forgotten record is likewise no longer active.
  */
 export function withoutKept(
   rules: readonly Rule[],
-  entries: readonly { ref: string; discoverable?: boolean }[],
+  entries: readonly { ref: string; discoverable?: boolean; revision?: string }[],
 ): Rule[] {
   const kept = new Set(entries.filter((entry) => !entry.discoverable).map((entry) => entry.ref));
-  return rules.filter((rule) => !kept.has(rule.secret));
+  return rules.filter(
+    (rule) =>
+      !kept.has(rule.secret) &&
+      (!rule.scope ||
+        entries.some(
+          (entry) => entry.ref === rule.secret && entry.revision === rule.scope?.revision,
+        )),
+  );
 }

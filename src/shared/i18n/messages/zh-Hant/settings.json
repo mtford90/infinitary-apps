@@ -1705,6 +1705,8 @@
   "settingsSecretsStorageNoStore": "沒有機密儲存區",
   "settingsSecretsStorageThere": "在 {mac} 上保存了 {size}",
   "settingsSecretsStorageUnavailable": "無法使用儲存空間",
+  "settingsSecretsSuggestStanding": "為此憑證建議長期核准",
+  "settingsSecretsSuggestStandingHint": "在符合條件的請求中推薦一個專案。關閉此選項不會刪除已儲存的決定。",
   "settingsSecretsTitle": "機密",
   "settingsSecretsUnlockAgain": "解鎖或再檢查一次",
   "settingsSecretsUnlockBeforeRestore": "還原前請先解鎖受保護的儲存空間。",

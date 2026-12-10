@@ -1773,6 +1773,8 @@
   "settingsSecretsStorageNoStore": "Aucun stockage des secrets",
   "settingsSecretsStorageThere": "{size} conservés sur {mac}",
   "settingsSecretsStorageUnavailable": "Stockage indisponible",
+  "settingsSecretsSuggestStanding": "Suggérer une autorisation permanente pour cet identifiant",
+  "settingsSecretsSuggestStandingHint": "Recommande un projet pour les demandes éligibles. Désactiver cette option ne supprime pas les décisions enregistrées.",
   "settingsSecretsTitle": "Secrets",
   "settingsSecretsUnlockAgain": "Déverrouiller ou revérifier",
   "settingsSecretsUnlockBeforeRestore": "Déverrouillez le stockage protégé avant de restaurer.",

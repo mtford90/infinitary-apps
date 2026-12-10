@@ -1705,6 +1705,8 @@
   "settingsSecretsStorageNoStore": "Không có kho bí mật",
   "settingsSecretsStorageThere": "{size} được lưu trên {mac}",
   "settingsSecretsStorageUnavailable": "Kho lưu trữ không khả dụng",
+  "settingsSecretsSuggestStanding": "Đề xuất phê duyệt thường trực cho thông tin xác thực này",
+  "settingsSecretsSuggestStandingHint": "Đề xuất một dự án trên các yêu cầu đủ điều kiện. Tắt tùy chọn không xóa các quyết định đã lưu.",
   "settingsSecretsTitle": "Bí mật",
   "settingsSecretsUnlockAgain": "Mở khóa hoặc kiểm tra lại",
   "settingsSecretsUnlockBeforeRestore": "Mở khóa kho lưu trữ được bảo vệ trước khi khôi phục.",

@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "e44e53b4cc2703df"
+    "d83049a93bf0ec27"
   "#when-several-runs-wait":
     "91f56ece7698f8c7"
   "#saved-decisions":
@@ -144,6 +144,12 @@ Un tripulante que vuelve a pedir el mismo programa con los mismos secretos actua
 Si Infinitary se cierra mientras una petición espera o su programa se ejecuta, el tripulante se entera de cómo terminó cuando Infinitary vuelve a abrirse.
 
 Mientras una petición espera, Configuración → Secretos la muestra arriba, con **Revisar la petición** para abrir su tarjeta.
+
+También puedes guardar explícitamente una aprobación permanente para un secreto en el proyecto solicitante o en todos los proyectos.
+Activa la preferencia de sugerencia en la fila del secreto en Ajustes para recomendar la opción del proyecto en una solicitud apta; no se selecciona ni concede nada automáticamente.
+Una aprobación permanente permite que los programas compatibles de su ámbito reciban ese secreto, por lo que un proyecto no es un entorno aislado.
+Confirma la aprobación elegida y deja que la tarea envíe una solicitud nueva; elimínala en las decisiones guardadas cuando ya no sea necesaria.
+Al reemplazar el secreto termina su aprobación permanente y no se conserva la preferencia de sugerencia; desactivar la preferencia no elimina una aprobación.
 
 ### Cuando esperan varias ejecuciones {#when-several-runs-wait}
 

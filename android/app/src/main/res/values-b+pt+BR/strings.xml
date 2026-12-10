@@ -4733,6 +4733,19 @@
         <item quantity="many">Dar segredos a %1$s programas?</item>
         <item quantity="other">Dar segredos a %1$s programas?</item>
     </plurals>
+    <string name="secretsStandingAll">Todos os projetos, incluindo Scratch</string>
+    <string name="secretsStandingChoose">Escolher</string>
+    <string name="secretsStandingConfirm">Confirmar acesso permanente a %2$s em %1$s.</string>
+    <string name="secretsStandingProject">Um projeto</string>
+    <string name="secretsStandingProjectName">Um projeto: %1$s</string>
+    <string name="secretsStandingRecommended">Recomendado para uma credencial marcada</string>
+    <string name="secretsStandingRisk">Qualquer comando compatível no escopo pode receber e manter este segredo.</string>
+    <string name="secretsStandingSave">Salvar aprovação permanente</string>
+    <string name="secretsStandingSaved">Aprovação permanente salva. Envie uma nova solicitação para usá-la.</string>
+    <string name="secretsStandingScope">Escopo</string>
+    <string name="secretsStandingSecret">Segredo e solicitação</string>
+    <string name="secretsStandingSelect">Selecione um segredo e um escopo.</string>
+    <string name="secretsStandingTitle">Aprovação permanente</string>
     <string name="secretsWindowAdded">%1$s adicionou %2$s a Segredos.</string>
     <string name="secretsWindowApprover">%1$s confirmou que %2$s aprova usos de Segredos.</string>
     <string name="secretsWindowCancelled">%1$s cancelou o pedido pendente de %2$s.</string>
@@ -6484,6 +6497,8 @@
     <string name="settingsSecretsStorageNoStore">Sem armazenamento de segredos</string>
     <string name="settingsSecretsStorageThere">%2$s guardados em %1$s</string>
     <string name="settingsSecretsStorageUnavailable">Armazenamento indisponível</string>
+    <string name="settingsSecretsSuggestStanding">Sugerir aprovação permanente para esta credencial</string>
+    <string name="settingsSecretsSuggestStandingHint">Recomenda um projeto em solicitações elegíveis. Desativar não remove decisões salvas.</string>
     <string name="settingsSecretsTitle">Segredos</string>
     <string name="settingsSecretsUnlockAgain">Desbloquear ou verificar de novo</string>
     <string name="settingsSecretsUnlockBeforeRestore">Desbloqueie o armazenamento protegido antes de restaurar.</string>

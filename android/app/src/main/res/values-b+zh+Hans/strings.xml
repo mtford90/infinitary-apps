@@ -4391,6 +4391,19 @@
     <plurals name="secretsRowsTitle">
         <item quantity="other">将机密交给 %1$s 个程序？</item>
     </plurals>
+    <string name="secretsStandingAll">所有项目，包括 Scratch</string>
+    <string name="secretsStandingChoose">选择</string>
+    <string name="secretsStandingConfirm">确认在 %1$s 中长期访问 %2$s。</string>
+    <string name="secretsStandingProject">一个项目</string>
+    <string name="secretsStandingProjectName">一个项目：%1$s</string>
+    <string name="secretsStandingRecommended">推荐用于已标记的凭据</string>
+    <string name="secretsStandingRisk">范围内任何受支持的命令都可以接收并保留此密钥。</string>
+    <string name="secretsStandingSave">保存长期批准</string>
+    <string name="secretsStandingSaved">长期批准已保存。请提交新请求以使用它。</string>
+    <string name="secretsStandingScope">范围</string>
+    <string name="secretsStandingSecret">密钥和请求</string>
+    <string name="secretsStandingSelect">请选择一个密钥和范围。</string>
+    <string name="secretsStandingTitle">长期批准</string>
     <string name="secretsWindowAdded">%1$s 在机密中添加了 %2$s。</string>
     <string name="secretsWindowApprover">%1$s 确认了 %2$s 可以批准机密的使用。</string>
     <string name="secretsWindowCancelled">%1$s 取消了对 %2$s 的待处理请求。</string>
@@ -6074,6 +6087,8 @@
     <string name="settingsSecretsStorageNoStore">没有机密存储</string>
     <string name="settingsSecretsStorageThere">在 %1$s 上保存了 %2$s</string>
     <string name="settingsSecretsStorageUnavailable">存储不可用</string>
+    <string name="settingsSecretsSuggestStanding">为此凭据建议长期批准</string>
+    <string name="settingsSecretsSuggestStandingHint">在符合条件的请求中推荐一个项目。关闭此选项不会删除已保存的决定。</string>
     <string name="settingsSecretsTitle">机密</string>
     <string name="settingsSecretsUnlockAgain">解锁或重新检查</string>
     <string name="settingsSecretsUnlockBeforeRestore">恢复前请先解锁受保护的存储。</string>

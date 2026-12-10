@@ -60,7 +60,7 @@ describe("saved-data compatibility before writable initialization", () => {
 
   it.each([
     "{",
-    '{"schemaVersion":1,"revision":2}',
+    '{"schemaVersion":1,"revision":3}',
     '{"schemaVersion":2,"revision":1}',
     '{"schemaVersion":1,"revision":1,"unknown":true}',
   ])("refuses unsupported format %s without writing", (format) => {

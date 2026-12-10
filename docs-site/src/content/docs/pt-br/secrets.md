@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "e44e53b4cc2703df"
+    "d83049a93bf0ec27"
   "#when-several-runs-wait":
     "91f56ece7698f8c7"
   "#saved-decisions":
@@ -144,6 +144,12 @@ Um tripulante que pede de novo o mesmo programa com os mesmos segredos atualiza 
 Se o Infinitary fechar enquanto um pedido aguarda ou o programa dele roda, o tripulante fica sabendo como terminou quando o Infinitary abrir de novo.
 
 Enquanto um pedido aguarda, Ajustes → Segredos o mostra no topo, com **Revisar pedido** para abrir o cartão dele.
+
+Você também pode salvar explicitamente uma aprovação permanente para um segredo no projeto solicitante ou em todos os projetos.
+Na linha do segredo em Ajustes, ative a preferência de sugestão para recomendar a opção do projeto em uma solicitação elegível; nada é selecionado ou concedido automaticamente.
+Uma aprovação permanente permite que programas compatíveis em seu escopo recebam esse segredo, portanto um projeto não é uma área isolada.
+Confirme a aprovação escolhida e deixe a tarefa enviar uma nova solicitação; remova a aprovação nas decisões salvas quando não for mais necessária.
+Substituir o segredo encerra sua aprovação permanente e não mantém a preferência de sugestão; desativar a preferência não remove uma aprovação.
 
 ### Quando várias execuções aguardam {#when-several-runs-wait}
 

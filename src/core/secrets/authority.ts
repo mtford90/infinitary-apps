@@ -14,17 +14,27 @@ import { validRef } from "./vault";
 
 export type RuleEffect = "never" | "ask" | "allow";
 
+export type StandingSecretScope =
+  | { kind: "project"; project: string; revision: string }
+  | { kind: "all-projects"; revision: string };
+
+export type CommandContext = {
+  project?: string;
+  revisions: Readonly<Record<string, string>>;
+};
+
 /**
  * One saved rule. `operation` is the operation key of a prepared recipient
  * (`recipient.ts`): the bound program, its snapshot digests, arguments, working
- * folder, variable mapping and delivery. Never and Ask may name no operation
- * (every use of that secret); Allow always names one - there is no wildcard Allow.
+ * folder, variable mapping and delivery. Never and Ask may name no operation.
+ * A standing Allow instead names a credential revision and explicit project scope.
  */
 export type Rule = {
   id: string;
   effect: RuleEffect;
   secret: string;
   operation?: string;
+  scope?: StandingSecretScope;
   /** The run in words, as its approval card named it (`runWords`); the page shows it, and it is never parsed. */
   note?: string;
 };
@@ -64,6 +74,7 @@ export type Authority = {
   revision: number;
   rules: Rule[];
   devices: ApprovalDevice[];
+  suggestions?: { secret: string; revision: string }[];
 };
 
 export type Evaluation = { effect: RuleEffect; matched: string[] };
@@ -165,8 +176,21 @@ export class ProtectedAuthority {
       revision: this.current.revision + 1,
       rules: next.rules,
       devices: next.devices,
+      ...(this.current.suggestions ? { suggestions: this.current.suggestions } : {}),
     };
     return { authority, digest: sha256(canonical(authority)) };
+  }
+
+  /** A suggestion changes presentation only; it cannot authorize a use. */
+  suggestion(secret: string, revision: string, enabled: boolean): Authority {
+    const authority = this.proposal({
+      rules: this.current.rules,
+      devices: this.current.devices,
+    }).authority;
+    const suggestions = (this.current.suggestions ?? []).filter((one) => one.secret !== secret);
+    if (enabled) suggestions.push({ secret, revision });
+    authority.suggestions = suggestions;
+    return authority;
   }
 
   /** The challenge is held by its Settings question, separately from use approvals. */
@@ -246,8 +270,12 @@ export class ProtectedAuthority {
    * asks. A run may answer to more than one key (`PreparedRecipient.operations`):
    * a rule naming any of them meets it.
    */
-  evaluate(secrets: string[], operation: string | readonly string[]): Evaluation {
-    return evaluateRules(this.current.rules, secrets, operation);
+  evaluate(
+    secrets: string[],
+    operation: string | readonly string[],
+    command?: CommandContext,
+  ): Evaluation {
+    return evaluateRules(this.current.rules, secrets, operation, command);
   }
 
   private async write(authority: Authority): Promise<"stored" | "locked" | "unavailable"> {
@@ -289,13 +317,20 @@ export function evaluateRules(
   rules: Rule[],
   secrets: string[],
   operation: string | readonly string[],
+  command?: CommandContext,
 ): Evaluation {
   const keys: readonly string[] = typeof operation === "string" ? [operation] : operation;
   const matched: string[] = [];
   const effects = secrets.map((secret) => {
     const applies = rules.filter(
       (rule) =>
-        rule.secret === secret && (rule.operation === undefined || keys.includes(rule.operation)),
+        rule.secret === secret &&
+        (rule.scope
+          ? command !== undefined &&
+            !!command.project &&
+            command.revisions[secret] === rule.scope.revision &&
+            (rule.scope.kind === "all-projects" || command.project === rule.scope.project)
+          : rule.operation === undefined || keys.includes(rule.operation)),
     );
     for (const effect of ["never", "ask", "allow"] as const) {
       const hits = applies.filter((rule) => rule.effect === effect);
@@ -334,10 +369,23 @@ function validAuthority(authority: Authority): boolean {
         ["never", "ask", "allow"].includes(rule.effect) &&
         validRef(rule.secret) &&
         (rule.operation === undefined || /^[0-9a-f]{64}$/.test(rule.operation)) &&
-        (rule.effect !== "allow" || rule.operation !== undefined) &&
+        (rule.scope === undefined || validStandingScope(rule.scope)) &&
+        (rule.scope === undefined || (rule.effect === "allow" && rule.operation === undefined)) &&
+        (rule.effect !== "allow" || rule.operation !== undefined || rule.scope !== undefined) &&
         (rule.note === undefined || typeof rule.note === "string")
       );
     }) &&
+    (authority.suggestions === undefined ||
+      (Array.isArray(authority.suggestions) &&
+        authority.suggestions.every(
+          (one, index, all) =>
+            !!one &&
+            Object.keys(one).sort().join(",") === "revision,secret" &&
+            validRef(one.secret) &&
+            typeof one.revision === "string" &&
+            /^[0-9a-f]{64}$/.test(one.revision) &&
+            all.findIndex((other) => other.secret === one.secret) === index,
+        ))) &&
     Array.isArray(authority.devices) &&
     authority.devices.every((device) => {
       const fresh = typeof device.device === "string" && !devices.has(device.device);
@@ -356,6 +404,23 @@ function validAuthority(authority: Authority): boolean {
           (typeof device.confirmedOn === "string" && device.confirmedOn.length > 0))
       );
     })
+  );
+}
+
+function validStandingScope(scope: StandingSecretScope): boolean {
+  if (
+    !scope ||
+    typeof scope !== "object" ||
+    typeof scope.revision !== "string" ||
+    !/^[0-9a-f]{64}$/.test(scope.revision)
+  )
+    return false;
+  if (scope.kind === "all-projects") return Object.keys(scope).sort().join(",") === "kind,revision";
+  return (
+    scope.kind === "project" &&
+    typeof scope.project === "string" &&
+    scope.project.length > 0 &&
+    Object.keys(scope).sort().join(",") === "kind,project,revision"
   );
 }
 

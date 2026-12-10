@@ -17,6 +17,7 @@ import {
   secretRehearsalInputSchema,
   secretRehearsalSchema,
   secretsViewSchema,
+  standingSuggestionInputSchema,
 } from "../secrets";
 import type { ChannelDeclaration } from "./common";
 
@@ -123,6 +124,13 @@ export const secretsChannels = {
     surface: "core",
     reach: "views",
     request: z.tuple([secretActionSchema]),
+    response: secretsViewSchema,
+  },
+  "inf:secrets:standing-suggestion": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([standingSuggestionInputSchema]),
     response: secretsViewSchema,
   },
   "inf:secrets:rehearse": {

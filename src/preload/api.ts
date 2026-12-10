@@ -960,6 +960,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       view: () => invoke("inf:secrets:view"),
       entry: (input) => invoke("inf:secrets:entry", input),
       action: (input) => invoke("inf:secrets:action", input),
+      standingSuggestion: (input) => invoke("inf:secrets:standing-suggestion", input),
       rehearse: (input) => invoke("inf:secrets:rehearse", input),
       keep: (input) => invoke("inf:secrets:keep", input),
       bring: (input) => invoke("inf:secrets:bring", input),

@@ -5246,6 +5246,19 @@
         <item quantity="many">هل تعطي الأسرار إلى %1$s برنامجًا؟</item>
         <item quantity="other">هل تعطي الأسرار إلى %1$s برنامج؟</item>
     </plurals>
+    <string name="secretsStandingAll">كل المشاريع، بما فيها Scratch</string>
+    <string name="secretsStandingChoose">اختر</string>
+    <string name="secretsStandingConfirm">أكد الوصول الدائم إلى %2$s في %1$s.</string>
+    <string name="secretsStandingProject">مشروع واحد</string>
+    <string name="secretsStandingProjectName">مشروع واحد: %1$s</string>
+    <string name="secretsStandingRecommended">موصى به لبيانات اعتماد محددة</string>
+    <string name="secretsStandingRisk">يمكن لأي أمر مدعوم ضمن النطاق استلام هذا السر والاحتفاظ به.</string>
+    <string name="secretsStandingSave">حفظ الموافقة الدائمة</string>
+    <string name="secretsStandingSaved">حُفظت الموافقة الدائمة. أرسل طلباً جديداً لاستخدامها.</string>
+    <string name="secretsStandingScope">النطاق</string>
+    <string name="secretsStandingSecret">السر والطلب</string>
+    <string name="secretsStandingSelect">اختر سراً ونطاقاً واحداً.</string>
+    <string name="secretsStandingTitle">موافقة دائمة</string>
     <string name="secretsWindowAdded">أضاف %1$s ‏%2$s إلى الأسرار.</string>
     <string name="secretsWindowApprover">أكّد %1$s أن %2$s يوافق على استخدامات الأسرار.</string>
     <string name="secretsWindowCancelled">ألغى %1$s الطلب المنتظر لـ %2$s.</string>
@@ -7099,6 +7112,8 @@
     <string name="settingsSecretsStorageNoStore">لا يوجد مخزن للأسرار</string>
     <string name="settingsSecretsStorageThere">%2$s محفوظة على %1$s</string>
     <string name="settingsSecretsStorageUnavailable">التخزين غير متاح</string>
+    <string name="settingsSecretsSuggestStanding">اقتراح موافقة دائمة لبيانات الاعتماد هذه</string>
+    <string name="settingsSecretsSuggestStandingHint">يوصي بمشروع واحد للطلبات المؤهلة. إيقاف الخيار لا يزيل القرارات المحفوظة.</string>
     <string name="settingsSecretsTitle">الأسرار</string>
     <string name="settingsSecretsUnlockAgain">فتح القفل أو التحقق مجددًا</string>
     <string name="settingsSecretsUnlockBeforeRestore">افتح قفل التخزين المحمي قبل الاستعادة.</string>

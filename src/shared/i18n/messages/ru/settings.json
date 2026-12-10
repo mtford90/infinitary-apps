@@ -1807,6 +1807,8 @@
   "settingsSecretsStorageNoStore": "Нет хранилища секретов",
   "settingsSecretsStorageThere": "{size} на компьютере {mac}",
   "settingsSecretsStorageUnavailable": "Хранилище недоступно",
+  "settingsSecretsSuggestStanding": "Предлагать постоянное разрешение для этих учётных данных",
+  "settingsSecretsSuggestStandingHint": "Рекомендует один проект для подходящих запросов. Отключение не удаляет сохранённые решения.",
   "settingsSecretsTitle": "Секреты",
   "settingsSecretsUnlockAgain": "Разблокировать или проверить снова",
   "settingsSecretsUnlockBeforeRestore": "Перед восстановлением разблокируйте защищённое хранилище.",

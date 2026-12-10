@@ -5,6 +5,7 @@ import { askingView } from "../askedFromAView";
 import { withoutKept } from "./answersForUse";
 import type { RemoteDecision } from "./approvals";
 import type { ApprovalDevice, Authority, Rule } from "./authority";
+import { canonical, sha256 } from "./custody";
 import type { ProtectedSecrets } from "./protected";
 import { type RemovalQuestion, removeRule, withoutRemoval } from "./removalQuestion";
 import { SECRET_REQUEST_LIFETIME_MS, type SecretRequests } from "./requests";
@@ -13,6 +14,22 @@ import { identitiesOf } from "./settingsUseView";
 /** What a change to the saved authority reads of Secrets' protected owner (`SecretsSettings`' own). */
 type Owner = { protected: ProtectedSecrets; requests: SecretRequests };
 type Question = NonNullable<SecretsView["question"]>;
+
+/** An older window can display and remove a standing decision without treating it as an exact grant. */
+export function legacyStandingRule(rule: Rule): Rule {
+  if (!rule.scope) return rule;
+  const scope =
+    rule.scope.kind === "project"
+      ? m.secretsStandingProjectName({ project: rule.note ?? rule.scope.project })
+      : m.secretsStandingAll();
+  return {
+    id: rule.id,
+    effect: rule.effect,
+    secret: rule.secret,
+    operation: sha256(`standing-view:${rule.id}`),
+    note: `${scope}. ${m.secretsStandingRisk()}`,
+  };
+}
 
 /** What `SecretsSettings` lends the changes to its saved decisions and approving devices. */
 export type AuthorityChangesHost = {
@@ -110,7 +127,8 @@ export class SecretAuthorityChanges {
       a.effect === b.effect &&
       a.secret === b.secret &&
       a.operation === b.operation &&
-      a.note === b.note;
+      a.note === b.note &&
+      canonical(a.scope ?? null) === canonical(b.scope ?? null);
     const removed = current.filter((rule) => !next.some((one) => same(one, rule)));
     const kept = next.every((rule) => current.some((one) => same(one, rule)));
     const authority = owner.protected.authority();

@@ -4391,6 +4391,19 @@
     <plurals name="secretsRowsTitle">
         <item quantity="other">%1$s 個のプログラムにシークレットを渡しますか？</item>
     </plurals>
+    <string name="secretsStandingAll">Scratch を含むすべてのプロジェクト</string>
+    <string name="secretsStandingChoose">選択</string>
+    <string name="secretsStandingConfirm">%1$s での %2$s への継続的なアクセスを確認します。</string>
+    <string name="secretsStandingProject">一つのプロジェクト</string>
+    <string name="secretsStandingProjectName">一つのプロジェクト: %1$s</string>
+    <string name="secretsStandingRecommended">指定された認証情報に推奨</string>
+    <string name="secretsStandingRisk">範囲内の対応コマンドは、このシークレットを受け取り保持できます。</string>
+    <string name="secretsStandingSave">継続的な承認を保存</string>
+    <string name="secretsStandingSaved">継続的な承認を保存しました。使用するには新しい要求を送信してください。</string>
+    <string name="secretsStandingScope">範囲</string>
+    <string name="secretsStandingSecret">シークレットと要求</string>
+    <string name="secretsStandingSelect">シークレットと範囲を一つずつ選択してください。</string>
+    <string name="secretsStandingTitle">継続的な承認</string>
     <string name="secretsWindowAdded">%1$s がシークレットに %2$s を追加しました。</string>
     <string name="secretsWindowApprover">%1$s が、%2$s でシークレットの使用を承認できるよう確認しました。</string>
     <string name="secretsWindowCancelled">%1$s が %2$s の保留中のリクエストを取り消しました。</string>
@@ -6074,6 +6087,8 @@
     <string name="settingsSecretsStorageNoStore">保管場所なし</string>
     <string name="settingsSecretsStorageThere">%1$s に %2$s を保管</string>
     <string name="settingsSecretsStorageUnavailable">ストレージを利用できません</string>
+    <string name="settingsSecretsSuggestStanding">この認証情報の継続的な承認を提案</string>
+    <string name="settingsSecretsSuggestStandingHint">対象の要求で一つのプロジェクトを推奨します。オフにしても保存済みの決定は削除されません。</string>
     <string name="settingsSecretsTitle">シークレット</string>
     <string name="settingsSecretsUnlockAgain">ロック解除または再確認</string>
     <string name="settingsSecretsUnlockBeforeRestore">復元する前に、保護されたストレージのロックを解除してください。</string>

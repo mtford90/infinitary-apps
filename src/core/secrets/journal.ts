@@ -62,6 +62,7 @@ export type JournalEntry =
        * predates it reads a use with no approval.
        */
       forTask?: true;
+      standing?: true;
     }
   | { kind: "approved"; request: string; method: ApprovalMethod; device?: string }
   /** Written and synced before the recipient starts; the effect may follow. */
@@ -88,6 +89,7 @@ export type HistoryItem = {
   given?: true;
   /** The computer that runs work the program ran on, when it was not this one. */
   computer?: string;
+  standing?: true;
   /** A bring, by the tool it brought secrets from (docs/secrets.md, "Bringing secrets from another tool"). */
   brought?: string;
   /** The captain copied the value in Settings (docs/secrets.md, "Copying a value"). */
@@ -244,6 +246,7 @@ export class UseJournal {
           ...(entry.brought ? { brought: entry.brought } : {}),
           ...(entry.copied ? { copied: true as const } : {}),
           ...(entry.forTask ? { forTask: true as const } : {}),
+          ...(entry.standing ? { standing: true as const } : {}),
         });
         continue;
       }

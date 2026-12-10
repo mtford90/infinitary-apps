@@ -1,8 +1,18 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  fsyncSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
+import { hostPlatform } from "../platform";
 
 /** Advance this boundary before any incompatible non-database format is written. */
-export const PERSISTED_FORMAT_REVISION = 1;
+export const PERSISTED_FORMAT_REVISION = 2;
+const LEGACY_FORMAT_REVISION = 1;
 export const SAVED_DATA_REFUSAL_TITLE = "This version cannot open your saved work";
 export const SAVED_DATA_REFUSAL_MESSAGE =
   "Your saved work was opened by a newer version of Infinitary. Keep or reinstall a compatible alpha version, or wait for a compatible stable version. Your saved work has not been changed.";
@@ -30,7 +40,7 @@ export function assertPersistedFormatsSupported(userDataDir: string): void {
       !("schemaVersion" in value) ||
       value.schemaVersion !== 1 ||
       !("revision" in value) ||
-      value.revision !== PERSISTED_FORMAT_REVISION
+      (value.revision !== LEGACY_FORMAT_REVISION && value.revision !== PERSISTED_FORMAT_REVISION)
     ) {
       throw new Error("unsupported format");
     }
@@ -46,8 +56,35 @@ export function recordPersistedFormat(userDataDir: string): void {
   const pending = `${path}.tmp`;
   writeFileSync(
     pending,
-    `${JSON.stringify({ schemaVersion: 1, revision: PERSISTED_FORMAT_REVISION })}\n`,
+    `${JSON.stringify({ schemaVersion: 1, revision: LEGACY_FORMAT_REVISION })}\n`,
     { mode: 0o600 },
   );
   renameSync(pending, path);
+}
+
+/** Refuse older builds before a protected standing rule is written. */
+export function markStandingSecretFormat(userDataDir: string): void {
+  assertPersistedFormatsSupported(userDataDir);
+  const path = join(userDataDir, FORMAT_FILE);
+  const pending = `${path}.tmp`;
+  const file = openSync(pending, "w", 0o600);
+  try {
+    writeFileSync(
+      file,
+      `${JSON.stringify({ schemaVersion: 1, revision: PERSISTED_FORMAT_REVISION })}\n`,
+    );
+    fsyncSync(file);
+  } finally {
+    closeSync(file);
+  }
+  renameSync(pending, path);
+  // On POSIX, persist the rename before any incompatible authority can be saved.
+  if (hostPlatform() !== "win32") {
+    const directory = openSync(userDataDir, "r");
+    try {
+      fsyncSync(directory);
+    } finally {
+      closeSync(directory);
+    }
+  }
 }

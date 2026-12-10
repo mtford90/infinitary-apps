@@ -12,7 +12,27 @@ export const secretRuleSchema = z.strictObject({
     .regex(/^[0-9a-f]{64}$/)
     .optional(),
   note: z.string().optional(),
+  scope: z
+    .discriminatedUnion("kind", [
+      z.strictObject({
+        kind: z.literal("project"),
+        project: z.string().min(1),
+        revision: z.string().regex(/^[0-9a-f]{64}$/),
+      }),
+      z.strictObject({
+        kind: z.literal("all-projects"),
+        revision: z.string().regex(/^[0-9a-f]{64}$/),
+      }),
+    ])
+    .optional(),
 });
+export const standingSuggestionInputSchema = z.strictObject({
+  ref: secretRefSchema,
+  revision: z.string().regex(/^[0-9a-f]{64}$/),
+  enabled: z.boolean(),
+});
+export type StandingSuggestionInput = z.infer<typeof standingSuggestionInputSchema>;
+
 export const secretStateSchema = z.enum([
   "waiting",
   "executing",
@@ -76,6 +96,7 @@ export const secretMetadataSchema = z.strictObject({
    * the page offers Forget.
    */
   unnamed: z.literal(true).optional(),
+  standingSuggestion: z.literal(true).optional(),
 });
 export const secretUseSchema = z.strictObject({
   request: z.string(),
@@ -128,6 +149,7 @@ export const secretHistorySchema = z.strictObject({
    * card (docs/secrets.md, "Allow for this task"), so it has no `approval`.
    */
   forTask: z.literal(true).optional(),
+  standing: z.literal(true).optional(),
   device: z.string().optional(),
   reconciled: z.literal(true).optional(),
   /** Historical metadata imported from a recovery archive, never live authority. */
@@ -874,6 +896,13 @@ export const SECRETS_WORDS = {
 
 /** A saved decision as one sentence; the run is the one its approval card named, when it named one. */
 export function decisionWords(rule: z.infer<typeof secretRuleSchema>, name: string): string {
+  if (rule.scope) {
+    const scope =
+      rule.scope.kind === "project"
+        ? m.secretsStandingProjectName({ project: rule.note ?? rule.scope.project })
+        : m.secretsStandingAll();
+    return `${name} · ${scope}. ${m.secretsStandingRisk()}`;
+  }
   const run = rule.note ?? "one exact run";
   if (rule.effect === "never")
     return rule.operation ? `Never give ${name} to ${run}.` : `Never give ${name} to anyone.`;
@@ -1411,6 +1440,7 @@ export const SECRET_USE_ANSWERS = [
   "allow-short",
   "allow-always",
   "allow-task",
+  "allow-standing",
 ] as const;
 export type SecretUseAnswer = (typeof SECRET_USE_ANSWERS)[number];
 

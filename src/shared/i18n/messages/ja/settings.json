@@ -1705,6 +1705,8 @@
   "settingsSecretsStorageNoStore": "保管場所なし",
   "settingsSecretsStorageThere": "{mac} に {size} を保管",
   "settingsSecretsStorageUnavailable": "ストレージを利用できません",
+  "settingsSecretsSuggestStanding": "この認証情報の継続的な承認を提案",
+  "settingsSecretsSuggestStandingHint": "対象の要求で一つのプロジェクトを推奨します。オフにしても保存済みの決定は削除されません。",
   "settingsSecretsTitle": "シークレット",
   "settingsSecretsUnlockAgain": "ロック解除または再確認",
   "settingsSecretsUnlockBeforeRestore": "復元する前に、保護されたストレージのロックを解除してください。",

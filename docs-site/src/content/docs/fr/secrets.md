@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "e44e53b4cc2703df"
+    "d83049a93bf0ec27"
   "#when-several-runs-wait":
     "91f56ece7698f8c7"
   "#saved-decisions":
@@ -144,6 +144,12 @@ Un équipier qui redemande le même programme avec les mêmes secrets met à jou
 Si Infinitary se ferme pendant qu’une demande attend ou que son programme tourne, l’équipier apprend comment elle s’est terminée à la prochaine ouverture d’Infinitary.
 
 Pendant qu’une demande attend, Réglages → Secrets l’affiche en haut, avec **Examiner la demande** pour ouvrir sa carte.
+
+Vous pouvez aussi enregistrer explicitement une autorisation permanente pour un secret dans le projet demandeur ou dans tous les projets.
+Dans la ligne du secret des réglages, activez la préférence de suggestion pour recommander le choix du projet sur une demande admissible ; rien n’est sélectionné ni accordé automatiquement.
+Une autorisation permanente permet aux programmes pris en charge dans son périmètre de recevoir ce secret ; un projet n’est pas un bac à sable.
+Confirmez l’autorisation choisie, puis laissez la tâche envoyer une nouvelle demande ; supprimez-la dans les décisions enregistrées lorsqu’elle ne sert plus.
+Remplacer le secret met fin à son autorisation permanente et ne conserve pas la préférence de suggestion ; désactiver la préférence ne supprime pas une autorisation.
 
 ### Quand plusieurs exécutions attendent {#when-several-runs-wait}
 

@@ -4562,6 +4562,19 @@
         <item quantity="one">Geheimnisse an %1$s Programm geben?</item>
         <item quantity="other">Geheimnisse an %1$s Programme geben?</item>
     </plurals>
+    <string name="secretsStandingAll">Alle Projekte, einschließlich Scratch</string>
+    <string name="secretsStandingChoose">Auswählen</string>
+    <string name="secretsStandingConfirm">Dauerhaften Zugriff auf %2$s in %1$s bestätigen.</string>
+    <string name="secretsStandingProject">Ein Projekt</string>
+    <string name="secretsStandingProjectName">Ein Projekt: %1$s</string>
+    <string name="secretsStandingRecommended">Für einen markierten Zugang empfohlen</string>
+    <string name="secretsStandingRisk">Jeder unterstützte Befehl im Geltungsbereich kann dieses Geheimnis erhalten und behalten.</string>
+    <string name="secretsStandingSave">Dauerhafte Freigabe speichern</string>
+    <string name="secretsStandingSaved">Dauerhafte Freigabe gespeichert. Zum Verwenden eine neue Anfrage senden.</string>
+    <string name="secretsStandingScope">Geltungsbereich</string>
+    <string name="secretsStandingSecret">Geheimnis und Anfrage</string>
+    <string name="secretsStandingSelect">Ein Geheimnis und einen Geltungsbereich auswählen.</string>
+    <string name="secretsStandingTitle">Dauerhafte Freigabe</string>
     <string name="secretsWindowAdded">%1$s hat %2$s zu Geheimnisse hinzugefügt.</string>
     <string name="secretsWindowApprover">%1$s hat bestätigt, dass %2$s Nutzungen von Geheimnisse freigibt.</string>
     <string name="secretsWindowCancelled">%1$s hat die wartende Anfrage für %2$s abgebrochen.</string>
@@ -6279,6 +6292,8 @@
     <string name="settingsSecretsStorageNoStore">Kein Geheimnisspeicher</string>
     <string name="settingsSecretsStorageThere">%2$s auf %1$s aufbewahrt</string>
     <string name="settingsSecretsStorageUnavailable">Speicher nicht verfügbar</string>
+    <string name="settingsSecretsSuggestStanding">Dauerhafte Freigabe für diesen Zugang vorschlagen</string>
+    <string name="settingsSecretsSuggestStandingHint">Empfiehlt bei geeigneten Anfragen ein Projekt. Das Ausschalten entfernt keine gespeicherten Entscheidungen.</string>
     <string name="settingsSecretsTitle">Geheimnisse</string>
     <string name="settingsSecretsUnlockAgain">Entsperren oder erneut prüfen</string>
     <string name="settingsSecretsUnlockBeforeRestore">Entsperre den geschützten Speicher vor dem Wiederherstellen.</string>

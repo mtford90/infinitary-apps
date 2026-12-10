@@ -522,6 +522,24 @@ export class SecretRequests {
     return this.view(kept);
   }
 
+  /** A changed authority ends the shown intent without launching or refusing it. */
+  invalidate(request: string): Promise<UseReceipt | undefined> {
+    return this.paused
+      ? Promise.resolve(this.status(request))
+      : this.track(this.invalidateNow(request));
+  }
+
+  private async invalidateNow(request: string): Promise<UseReceipt | undefined> {
+    const kept = this.requests.get(request);
+    if (!kept) return undefined;
+    if (this.view(kept).state === "waiting") {
+      kept.receipt.state = "invalidated";
+      await this.dispose(kept);
+      this.notify(kept);
+    }
+    return this.view(kept);
+  }
+
   /** A trusted human refusal ends the intent; repeating its command does not ask again. */
   deny(request: string): Promise<UseReceipt | undefined> {
     return this.paused ? Promise.resolve(this.status(request)) : this.track(this.denyNow(request));

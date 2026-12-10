@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "e44e53b4cc2703df"
+    "d83049a93bf0ec27"
   "#when-several-runs-wait":
     "91f56ece7698f8c7"
   "#saved-decisions":
@@ -144,6 +144,12 @@ Một thủy thủ hỏi lại cùng một chương trình với cùng các bí 
 Nếu Infinitary đóng trong khi một yêu cầu đang chờ hoặc chương trình của nó đang chạy, thủy thủ sẽ được báo kết quả khi Infinitary mở lại.
 
 Trong khi một yêu cầu đang chờ, Cài đặt → Bí mật hiển thị nó ở trên cùng, với **Xem yêu cầu** để mở thẻ của nó.
+
+Bạn cũng có thể lưu rõ ràng quyền phê duyệt lâu dài cho một bí mật trong dự án yêu cầu hoặc trong tất cả dự án.
+Trong hàng của bí mật ở phần Cài đặt, bật tùy chọn gợi ý để đề xuất lựa chọn dự án trên yêu cầu đủ điều kiện; không có gì được tự động chọn hoặc cấp.
+Quyền phê duyệt lâu dài cho phép các chương trình được hỗ trợ trong phạm vi đó nhận bí mật, vì vậy dự án không phải là môi trường cách ly.
+Xác nhận quyền đã chọn, rồi để tác vụ gửi yêu cầu mới; xóa quyền trong các quyết định đã lưu khi không còn cần thiết.
+Thay thế bí mật sẽ kết thúc quyền lâu dài và không chuyển tùy chọn gợi ý; tắt tùy chọn không xóa quyền phê duyệt.
 
 ### Khi nhiều lần chạy cùng chờ {#when-several-runs-wait}
 

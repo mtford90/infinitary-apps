@@ -1705,6 +1705,8 @@
   "settingsSecretsStorageNoStore": "没有机密存储",
   "settingsSecretsStorageThere": "在 {mac} 上保存了 {size}",
   "settingsSecretsStorageUnavailable": "存储不可用",
+  "settingsSecretsSuggestStanding": "为此凭据建议长期批准",
+  "settingsSecretsSuggestStandingHint": "在符合条件的请求中推荐一个项目。关闭此选项不会删除已保存的决定。",
   "settingsSecretsTitle": "机密",
   "settingsSecretsUnlockAgain": "解锁或重新检查",
   "settingsSecretsUnlockBeforeRestore": "恢复前请先解锁受保护的存储。",

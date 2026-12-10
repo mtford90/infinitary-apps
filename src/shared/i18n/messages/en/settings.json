@@ -1739,6 +1739,8 @@
   "settingsSecretsStorageNoStore": "No secret store",
   "settingsSecretsStorageThere": "{size} kept on {mac}",
   "settingsSecretsStorageUnavailable": "Storage unavailable",
+  "settingsSecretsSuggestStanding": "Suggest standing approval for this credential",
+  "settingsSecretsSuggestStandingHint": "Recommend one project on eligible requests. Turning this off does not remove saved decisions.",
   "settingsSecretsTitle": "Secrets",
   "settingsSecretsUnlockAgain": "Unlock or check again",
   "settingsSecretsUnlockBeforeRestore": "Unlock protected storage before restoring.",
