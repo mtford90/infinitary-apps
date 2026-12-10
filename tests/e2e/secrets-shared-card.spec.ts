@@ -125,7 +125,11 @@ test("crew uses that wait together share one Secrets card, answered by keys and 
       await expect(boxC).not.toBeChecked();
       await expect(boxA).toBeChecked();
       await regionShot(shownEntry(page), test.info().outputPath("shared-card-unticked.png"));
-      // Past the last row, Enter puts focus on the default button, Only this time.
+      // The revised card exposes the standing choice after the request rows.
+      await page.keyboard.press("Enter");
+      const standing = body.locator('select[name="standing-choice"]');
+      await untilFocused(standing);
+      await expect(standing).toHaveValue("");
       await page.keyboard.press("Enter");
       await expect(once).toBeFocused();
       await page.keyboard.press("Enter");
