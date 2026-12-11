@@ -15,6 +15,12 @@ const PUBLISH_RUN_TITLE = "Publish stable-tag candidate";
 const PUBLISH_JOB_SUFFIX = " · Publish draft stable-tag candidate";
 const API = process.env.GITHUB_API_URL ?? "https://api.github.com";
 const CANDIDATE_CHECK = "Fork stable sync · Candidate validation";
+const BOT_GIT_CONFIG = [
+  "-c",
+  "user.name=github-actions[bot]",
+  "-c",
+  "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+];
 const CHECK_WORKFLOWS = {
   ci: { path: ".github/workflows/ci.yml", dispatch: "ci.yml" },
   journeys: { path: ".github/workflows/journeys.yml", dispatch: "journeys.yml" },
@@ -489,13 +495,26 @@ async function prepare({ publish = false } = {}) {
   try {
     git(["worktree", "add", "--detach", worktree, stableSha]);
     worktreeAdded = true;
-    const merge = git(["merge", "--no-ff", "--no-commit", tagSha], worktree, true);
+    const merge = git(
+      [...BOT_GIT_CONFIG, "merge", "--no-ff", "--no-commit", tagSha],
+      worktree,
+      true,
+    );
     if (merge.status !== 0) {
       git(["merge", "--abort"], worktree, true);
       throw new Error(`Merge conflict while combining ${tag} with fork stable ${stableSha}; no candidate pull request was published.`);
     }
-    git(["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-      "commit", "-m", `chore(fork-sync): merge upstream ${tag}`, "-m", `Upstream stable tag: ${tag}\nUpstream tag commit: ${tagSha}\nFork stable base: ${stableSha}`], worktree);
+    git(
+      [
+        ...BOT_GIT_CONFIG,
+        "commit",
+        "-m",
+        `chore(fork-sync): merge upstream ${tag}`,
+        "-m",
+        `Upstream stable tag: ${tag}\nUpstream tag commit: ${tagSha}\nFork stable base: ${stableSha}`,
+      ],
+      worktree,
+    );
     let candidateSha = git(["rev-parse", "HEAD"], worktree).stdout;
     if (!isAncestor(baseTagSha, candidateSha) || !isAncestor(tagSha, candidateSha) ||
         !isAncestor(stableSha, candidateSha)) throw new Error("Candidate lost its stable or upstream tag ancestry.");
