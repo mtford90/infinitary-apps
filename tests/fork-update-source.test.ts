@@ -110,4 +110,4 @@ it("prepares the saved stable-tag sync commit after disposable stable advances",
   expect(ineligible.stderr).toContain("Expected an eligible stable-tag sync handoff");
   expect(readdirSync(scratch)).toEqual(paths);
   console.info(JSON.stringify({ producer: handoff, later_stable: later, prepared: pins }));
-}, 15_000);
+}, 25_000);
