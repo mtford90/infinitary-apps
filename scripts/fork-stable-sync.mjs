@@ -151,10 +151,20 @@ function fullSha(value, name) {
 }
 
 function parseCandidateMarker(body) {
-  const matches = [...String(body ?? "").matchAll(/<!-- fork-stable-sync tag=(v\d+\.\d+\.\d+) tag-sha=([0-9a-f]{40}) base-sha=([0-9a-f]{40}) candidate-sha=([0-9a-f]{40}) -->/g)];
+  const matches = [...String(body ?? "").matchAll(/<!-- fork-stable-sync tag=(v\d+\.\d+\.\d+) tag-sha=([0-9a-f]{40}) base-sha=([0-9a-f]{40}) candidate-sha=([0-9a-f]{40})(?: publish-run=(\d+) publish-attempt=(\d+))? -->/g)];
   if (matches.length !== 1 || !parseStableVersion(matches[0][1])) return null;
   const match = matches[0];
-  return { tag: match[1], tagSha: match[2], baseSha: match[3], candidateSha: match[4] };
+  const publisherRunId = match[5] === undefined ? undefined : Number(match[5]);
+  const publisherAttempt = match[6] === undefined ? undefined : Number(match[6]);
+  if (publisherRunId !== undefined && (!Number.isSafeInteger(publisherRunId) || publisherRunId < 1 ||
+      !Number.isSafeInteger(publisherAttempt) || publisherAttempt < 1)) return null;
+  return {
+    tag: match[1],
+    tagSha: match[2],
+    baseSha: match[3],
+    candidateSha: match[4],
+    ...(publisherRunId === undefined ? {} : { publisherRunId, publisherAttempt }),
+  };
 }
 
 function parseCandidateCommitMessage(message) {
@@ -320,8 +330,8 @@ async function validateCandidate(number, expectedHeadSha, { checkMergeTree = tru
   return { pull, marker };
 }
 
-function candidateBody({ tag, tagSha, baseSha, candidateSha }) {
-  const marker = `<!-- fork-stable-sync tag=${tag} tag-sha=${tagSha} base-sha=${baseSha} candidate-sha=${candidateSha} -->`;
+function candidateBody({ tag, tagSha, baseSha, candidateSha, publisherRunId, publisherAttempt }) {
+  const marker = `<!-- fork-stable-sync tag=${tag} tag-sha=${tagSha} base-sha=${baseSha} candidate-sha=${candidateSha} publish-run=${publisherRunId} publish-attempt=${publisherAttempt} -->`;
   return [
     `## Upstream stable-tag candidate`,
     "",
@@ -336,6 +346,12 @@ function candidateBody({ tag, tagSha, baseSha, candidateSha }) {
 }
 
 async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha }) {
+  const publisherRunId = Number(process.env.GITHUB_RUN_ID);
+  const publisherAttempt = Number(process.env.GITHUB_RUN_ATTEMPT);
+  if (!Number.isSafeInteger(publisherRunId) || publisherRunId < 1 ||
+      !Number.isSafeInteger(publisherAttempt) || publisherAttempt < 1) {
+    throw new Error("Candidate publish run identity is missing.");
+  }
   const remote = git(["ls-remote", "origin", `refs/heads/${branchName}`]).stdout;
   const existingSha = remote ? remote.split("\t")[0] : null;
   if (existingSha) {
@@ -355,6 +371,14 @@ async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, 
     git(["push", "origin", `${candidateSha}:refs/heads/${branchName}`]);
   }
 
+  const pullBody = candidateBody({
+    tag,
+    tagSha,
+    baseSha: stableSha,
+    candidateSha,
+    publisherRunId,
+    publisherAttempt,
+  });
   await assertFinalRefs({ tag, tagSha, baseTag, baseTagSha, stableSha, priorPins });
   const pulls = await listStablePulls("all");
   const sameBranch = pulls.filter((pull) => pull.head?.ref === branchName && pull.base?.ref === TARGET);
@@ -370,7 +394,15 @@ async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, 
       throw new Error(`Existing pull request #${open.number} does not match the candidate; refusing to update it.`);
     }
     assertCandidateParents(provenance, git(["show", "-s", "--format=%P", candidateSha]).stdout, `Existing pull request #${open.number}`);
-    return { pull: open, candidateSha, created: false };
+    const updatedPull = await api(`/repos/${FORK}/pulls/${open.number}`, {
+      method: "PATCH",
+      body: { body: pullBody },
+    });
+    if (!updatedPull || updatedPull.body !== pullBody || updatedPull.head?.sha !== candidateSha ||
+        updatedPull.base?.ref !== TARGET || updatedPull.draft !== true || !isOwnedCandidatePull(updatedPull)) {
+      throw new Error(`GitHub did not record publish attempt ${publisherRunId}:${publisherAttempt} on pull request #${open.number}.`);
+    }
+    return { pull: updatedPull, candidateSha, created: false };
   }
   if (sameBranch.some((pull) => pull.state !== "open" && !pull.merged)) {
     throw new Error(`A closed candidate pull request already uses ${branchName}; refusing to reopen it automatically.`);
@@ -379,7 +411,7 @@ async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, 
   const title = `chore(fork-sync): merge upstream ${tag}`;
   const pull = await api(`/repos/${FORK}/pulls`, {
     method: "POST",
-    body: { title, head: branchName, base: TARGET, body: candidateBody({ tag, tagSha, baseSha: stableSha, candidateSha }), draft: true },
+    body: { title, head: branchName, base: TARGET, body: pullBody, draft: true },
   });
   if (!pull || pull.head?.sha !== candidateSha || pull.base?.ref !== TARGET || pull.draft !== true || !isOwnedCandidatePull(pull)) {
     throw new Error("GitHub did not return the exact bot-owned draft candidate pull request.");
@@ -698,6 +730,9 @@ async function assertCandidateChecksPassed(pull, marker) {
     throw new Error("The exact candidate head does not have a completed passing candidate-validation check.");
   }
   const pins = parseCandidateRunPins(candidateCheck.external_id, pull.number, marker.candidateSha, marker.baseSha, pull.head.ref, candidateCheck.id);
+  if (marker.publisherRunId !== pins.publisher.run_id || marker.publisherAttempt !== pins.publisher.attempt) {
+    throw new Error("The passing candidate-validation check does not match the latest candidate publish attempt.");
+  }
   const mergeSha = assertPullMergeTree(pull, marker);
   if (git(["rev-parse", `${mergeSha}^{tree}`]).stdout !== git(["rev-parse", `${marker.candidateSha}^{tree}`]).stdout) {
     throw new Error("The current pull-request merge tree differs from the candidate that was validated.");
@@ -799,7 +834,7 @@ async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
       tag_sha: marker.tagSha,
       tag_ref_matches: tagRefMatches,
       tag_ancestry_verified: tagAncestryVerified,
-      promotion_pointer_update_permitted: false,
+      source_handoff_eligible: false,
       verification_error: verificationError,
     }));
     process.exitCode = 1;
@@ -818,7 +853,7 @@ async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
       tag_sha: marker.tagSha,
       tag_ref_matches: true,
       tag_ancestry_verified: true,
-      promotion_pointer_update_permitted: false,
+      source_handoff_eligible: false,
     }));
     process.exitCode = 1;
     return;
@@ -828,7 +863,7 @@ async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
     outcome: updated ? "merged" : "already-landed",
     write_outcome: writeOutcome,
     stable_update_performed: updated,
-    promotion_pointer_update_permitted: true,
+    source_handoff_eligible: true,
     stable_ref: `refs/heads/${TARGET}`,
     pull_number: number,
     landed_stable_sha: stableRefSha,

@@ -144,6 +144,7 @@ type SyncFixture = {
     workflowConclusions: Record<string, string | null>;
     suppressedWorkflowDispatches: Set<string>;
     failedWorkflowDispatches: Set<string>;
+    failCandidateCheckPost: boolean;
     afterBranchRead?: (sha: string) => void | Promise<void>;
     afterWorkflowRunRead?: (run: WorkflowRun) => void | Promise<void>;
     afterJobsRead?: (runId: number, attempt: number) => void | Promise<void>;
@@ -220,6 +221,7 @@ export async function createFixture(): Promise<SyncFixture> {
     workflowConclusions: {},
     suppressedWorkflowDispatches: new Set(),
     failedWorkflowDispatches: new Set(),
+    failCandidateCheckPost: false,
     nextPullNumber: 41,
     nextRunId: 9001,
     nextCheckRunId: 7001,
@@ -290,6 +292,12 @@ export async function createFixture(): Promise<SyncFixture> {
       if (pullMatch && method === "GET") {
         const pull = api.pulls.find((item) => item.number === Number(pullMatch[1]));
         return pull ? json(pull) : json({ message: "Not Found" }, 404);
+      }
+      if (pullMatch && method === "PATCH") {
+        const pull = api.pulls.find((item) => item.number === Number(pullMatch[1]));
+        if (!pull) return json({ message: "Not Found" }, 404);
+        pull.body = String(body?.body ?? "");
+        return json(pull);
       }
       if (url.pathname === `/repos/${FORK}/actions/runs` && method === "GET") {
         const sha = url.searchParams.get("head_sha") ?? "";
@@ -388,9 +396,9 @@ export async function createFixture(): Promise<SyncFixture> {
         }
         return;
       }
-      const checkRunListMatch = new RegExp(`^/repos/${FORK}/commits/([0-9a-f]{40})/check-runs$`).exec(
-        url.pathname,
-      );
+      const checkRunListMatch = new RegExp(
+        `^/repos/${FORK}/commits/([0-9a-f]{40})/check-runs$`,
+      ).exec(url.pathname);
       const checkSha = checkRunListMatch?.[1];
       if (checkSha && method === "GET") {
         return json({
@@ -399,7 +407,13 @@ export async function createFixture(): Promise<SyncFixture> {
         });
       }
       if (url.pathname === `/repos/${FORK}/check-runs` && method === "POST") {
-        const check = { ...(body as unknown as CheckRun), id: api.nextCheckRunId++, app: { slug: "github-actions" } };
+        if (api.failCandidateCheckPost)
+          return json({ message: "fixture candidate check POST failure" }, 500);
+        const check = {
+          ...(body as unknown as CheckRun),
+          id: api.nextCheckRunId++,
+          app: { slug: "github-actions" },
+        };
         const runs = api.checkRuns[check.head_sha] ?? [];
         api.checkRuns[check.head_sha] = runs;
         runs.push(check);
@@ -408,7 +422,9 @@ export async function createFixture(): Promise<SyncFixture> {
       const checkRunMatch = new RegExp(`^/repos/${FORK}/check-runs/(\\d+)$`).exec(url.pathname);
       if (checkRunMatch) {
         const id = Number(checkRunMatch[1]);
-        const check = Object.values(api.checkRuns).flat().find((item) => item.id === id);
+        const check = Object.values(api.checkRuns)
+          .flat()
+          .find((item) => item.id === id);
         if (!check) return json({ message: "Not Found" }, 404);
         if (method === "GET") return json(check);
         if (method === "PATCH") {

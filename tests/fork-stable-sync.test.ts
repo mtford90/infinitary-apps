@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import {
   assertStableBaseUnmoved,
@@ -34,6 +35,19 @@ import {
   SELECTED_TAG,
 } from "./helpers/forkStableSync";
 import { jobStarts, loadYamlFile } from "./helpers/releaseWorkflows";
+
+const sourceHandoffValidator = new Ajv2020({
+  strict: true,
+  strictTuples: false,
+  validateFormats: false,
+}).compile(
+  JSON.parse(
+    readFileSync(
+      new URL("../scripts/fork-stable-sync-output.schema.json", import.meta.url),
+      "utf8",
+    ),
+  ),
+);
 
 describe("the requested fork stable-tag sync", () => {
   it("selects the highest published bare stable tag by numeric version", () => {
@@ -290,7 +304,12 @@ describe("the requested fork stable-tag sync", () => {
     fixture.api.afterBranchRead = moveAfterPublishGuardRead;
 
     const result = await fixture.runWithEnv(
-      { GITHUB_EVENT_NAME: "schedule", FORK_STABLE_SYNC_PUBLISH: "true" },
+      {
+        GITHUB_EVENT_NAME: "schedule",
+        GITHUB_RUN_ID: "1201",
+        GITHUB_RUN_ATTEMPT: "1",
+        FORK_STABLE_SYNC_PUBLISH: "true",
+      },
       "--publish",
     );
     expect(result.status).not.toBe(0);
@@ -353,6 +372,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(pull.body).toContain(`tag-sha=${fixture.tagSha}`);
     expect(pull.body).toContain(`base-sha=${fixture.baseSha}`);
     expect(pull.body).toContain(`candidate-sha=${output.candidate_sha}`);
+    expect(pull.body).toContain("publish-run=1200 publish-attempt=1");
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
     expect(git(fixture.forkBare, "rev-parse", `refs/heads/${pull.head.ref}`)).toBe(
       output.candidate_sha,
@@ -425,8 +445,10 @@ describe("the requested fork stable-tag sync", () => {
     expect(result?.output?.summary).toContain(
       "Selected journeys: [run 9002](https://github.com/mtford90/infinitary-apps/actions/runs/9002)",
     );
-    const writes = fixture.api.requests.filter((request) =>
-      request.method !== "GET" || request.path === `/repos/${FORK}/check-runs/${output.candidate_check_id}`,
+    const writes = fixture.api.requests.filter(
+      (request) =>
+        request.method !== "GET" ||
+        request.path === `/repos/${FORK}/check-runs/${output.candidate_check_id}`,
     );
     expect(writes.map((request) => [request.method, request.path])).toEqual([
       ["POST", `/repos/${FORK}/pulls`],
@@ -480,7 +502,11 @@ describe("the requested fork stable-tag sync", () => {
     );
     expect(failedDispatch.status).not.toBe(0);
 
-    const recordedFailure = await recordCandidateDispatchFailure(fixture, secondAttempt.output, "1241");
+    const recordedFailure = await recordCandidateDispatchFailure(
+      fixture,
+      secondAttempt.output,
+      "1241",
+    );
     expect(recordedFailure.status, recordedFailure.stderr).toBe(0);
     const checks = fixture.api.checkRuns[output.candidate_sha] ?? [];
     expect(checks).toHaveLength(2);
@@ -523,8 +549,12 @@ describe("the requested fork stable-tag sync", () => {
       id: newerAttempt.output.candidate_check_id,
       status: "in_progress",
     });
-    checks[1]!.started_at = checks[0]!.started_at;
-    expect(checks[1]?.started_at).toBe(checks[0]?.started_at);
+    const [previousCheck, pendingCheck] = checks;
+    if (!previousCheck || !pendingCheck) {
+      throw new Error("The fixture did not create two candidate check attempts.");
+    }
+    pendingCheck.started_at = previousCheck.started_at;
+    expect(pendingCheck.started_at).toBe(previousCheck.started_at);
 
     const merge = await fixture.runWithEnv(
       { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
@@ -537,6 +567,45 @@ describe("the requested fork stable-tag sync", () => {
     expect(merge.stderr).toContain(
       "exact candidate head does not have a completed passing candidate-validation check",
     );
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
+  });
+
+  it("rejects an older pass when a newer publish fails before creating its check", async () => {
+    const fixture = await createFixture();
+    const firstAttempt = await publish(fixture);
+    createPullMergeRef(fixture, firstAttempt.pull);
+    const runs = await dispatchCandidateChecks(fixture, firstAttempt.output);
+    const firstResult = await recordCandidateCheck(fixture, firstAttempt.output, runs);
+    expect(firstResult.status, firstResult.stderr).toBe(0);
+    expect(fixture.api.checkRuns[firstAttempt.output.candidate_sha]?.at(-1)).toMatchObject({
+      status: "completed",
+      conclusion: "success",
+    });
+
+    fixture.api.failCandidateCheckPost = true;
+    const failedPublish = await fixture.runWithEnv(
+      {
+        GITHUB_EVENT_NAME: "schedule",
+        GITHUB_RUN_ID: "1241",
+        GITHUB_RUN_ATTEMPT: "1",
+        FORK_STABLE_SYNC_PUBLISH: "true",
+      },
+      "--publish",
+    );
+    expect(failedPublish.status).not.toBe(0);
+    expect(failedPublish.stderr).toContain("fixture candidate check POST failure");
+    expect(fixture.api.checkRuns[firstAttempt.output.candidate_sha]).toHaveLength(1);
+    expect(firstAttempt.pull.body).toContain("publish-run=1241 publish-attempt=1");
+
+    const merge = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(firstAttempt.pull.number),
+      firstAttempt.output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(merge.status).not.toBe(0);
+    expect(merge.stderr).toContain("does not match the latest candidate publish attempt");
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
   });
 
@@ -617,7 +686,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(movedSha);
   });
 
-  it("merges only after exact candidate and combined-tree checks, preserving ancestry and provenance", async () => {
+  it("merges only after exact candidate checks and emits the pinned source-handoff contract", async () => {
     const fixture = await createFixture();
     const { output, pull } = await publish(fixture);
     createPullMergeRef(fixture, pull);
@@ -634,11 +703,18 @@ describe("the requested fork stable-tag sync", () => {
     );
     expect(result.status, result.stderr).toBe(0);
     const handoff = JSON.parse(result.stdout.trim()) as Record<string, unknown>;
+    expect(sourceHandoffValidator(handoff)).toBe(true);
+    expect(sourceHandoffValidator({ ...handoff, source_handoff_eligible: false })).toBe(false);
+    expect(sourceHandoffValidator({ ...handoff, tag_ancestry_verified: false })).toBe(false);
+    expect(sourceHandoffValidator({ ...handoff, unexpected_authority: true })).toBe(false);
+    expect(sourceHandoffValidator({ ...handoff, promotion_pointer_update_permitted: true })).toBe(
+      false,
+    );
     expect(handoff).toMatchObject({
       outcome: "merged",
       write_outcome: "confirmed-updated",
       stable_update_performed: true,
-      promotion_pointer_update_permitted: true,
+      source_handoff_eligible: true,
       stable_ref: "refs/heads/stable",
       pull_number: pull.number,
       landed_stable_sha: output.candidate_sha,
@@ -650,9 +726,16 @@ describe("the requested fork stable-tag sync", () => {
     });
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(output.candidate_sha);
     const laterStable = join(fixture.root, "later-stable");
-    execFileSync("git", ["clone", "--quiet", fixture.forkBare, laterStable], { env: cleanGitEnv() });
+    execFileSync("git", ["clone", "--quiet", fixture.forkBare, laterStable], {
+      env: cleanGitEnv(),
+    });
     git(laterStable, "checkout", "--quiet", "-b", "later-stable", output.candidate_sha);
-    const laterSha = commit(laterStable, "chore: advance stable after handoff", "src/later.txt", "later\n");
+    const laterSha = commit(
+      laterStable,
+      "chore: advance stable after handoff",
+      "src/later.txt",
+      "later\n",
+    );
     git(laterStable, "push", "origin", `${laterSha}:refs/heads/stable`);
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(laterSha);
     expect(handoff.landed_stable_sha).toBe(output.candidate_sha);
@@ -883,7 +966,7 @@ describe("the requested fork stable-tag sync", () => {
       tag_sha: fixture.tagSha,
       tag_ref_matches: true,
       tag_ancestry_verified: true,
-      promotion_pointer_update_permitted: false,
+      source_handoff_eligible: false,
     });
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(output.candidate_sha);
     expect(readFileSync(fault.logPath, "utf8").trim().split("\n")).toHaveLength(1);
@@ -969,7 +1052,7 @@ describe("the requested fork stable-tag sync", () => {
       tag_sha: fixture.tagSha,
       tag_ref_matches: false,
       tag_ancestry_verified: true,
-      promotion_pointer_update_permitted: false,
+      source_handoff_eligible: false,
     });
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(output.candidate_sha);
     expect(git(fixture.upstreamBare, "rev-parse", `refs/tags/${SELECTED_TAG}`)).toBe(movedSha);
@@ -987,9 +1070,9 @@ describe("the requested fork stable-tag sync", () => {
     git(fixture.upstreamWork, "tag", "-f", SELECTED_TAG, workflowTagSha);
     git(fixture.upstreamWork, "push", "upstream", "main");
     git(fixture.upstreamWork, "push", "--force", "upstream", `refs/tags/${SELECTED_TAG}`);
-    expect(git(fixture.upstreamBare, "show", `${workflowTagSha}:.github/workflows/upstream-release.yml`)).toBe(
-      "name: Upstream release",
-    );
+    expect(
+      git(fixture.upstreamBare, "show", `${workflowTagSha}:.github/workflows/upstream-release.yml`),
+    ).toBe("name: Upstream release");
     const fault = gitPushFault(fixture, "reject-workflow-file");
 
     const result = await fixture.runWithEnv(
@@ -1007,15 +1090,19 @@ describe("the requested fork stable-tag sync", () => {
     expect(result.stderr).toContain("workflow file push requires Workflows permission");
     expect(fixture.api.pulls).toHaveLength(0);
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
-    expect(git(fixture.forkBare, "for-each-ref", "--format=%(refname)", "refs/heads/fork-stable-sync/")).toBe("");
+    expect(
+      git(fixture.forkBare, "for-each-ref", "--format=%(refname)", "refs/heads/fork-stable-sync/"),
+    ).toBe("");
     const attemptedPush = readFileSync(fault.logPath, "utf8").trim();
     expect(attemptedPush).toContain("refs/heads/fork-stable-sync/");
     expect(attemptedPush).not.toContain("refs/heads/stable");
-    const candidateSha = /(?:^|\s)([0-9a-f]{40}):refs\/heads\/fork-stable-sync\//.exec(attemptedPush)?.[1];
+    const candidateSha = /(?:^|\s)([0-9a-f]{40}):refs\/heads\/fork-stable-sync\//.exec(
+      attemptedPush,
+    )?.[1];
     if (!candidateSha) throw new Error("The refused candidate push did not name its exact commit.");
-    expect(git(fixture.forkWork, "show", `${candidateSha}:.github/workflows/upstream-release.yml`)).toBe(
-      "name: Upstream release",
-    );
+    expect(
+      git(fixture.forkWork, "show", `${candidateSha}:.github/workflows/upstream-release.yml`),
+    ).toBe("name: Upstream release");
   });
 
   it("does not advance stable when the guarded workflow-file write is refused", async () => {
@@ -1030,9 +1117,13 @@ describe("the requested fork stable-tag sync", () => {
     git(fixture.upstreamWork, "push", "upstream", "main");
     git(fixture.upstreamWork, "push", "--force", "upstream", `refs/tags/${SELECTED_TAG}`);
     const { output, pull } = await publish(fixture);
-    expect(git(fixture.forkBare, "show", `${output.candidate_sha}:.github/workflows/upstream-release.yml`)).toBe(
-      "name: Upstream release",
-    );
+    expect(
+      git(
+        fixture.forkBare,
+        "show",
+        `${output.candidate_sha}:.github/workflows/upstream-release.yml`,
+      ),
+    ).toBe("name: Upstream release");
     createPullMergeRef(fixture, pull);
     const runs = await dispatchCandidateChecks(fixture, output);
     const recorded = await recordCandidateCheck(fixture, output, runs);
@@ -1461,9 +1552,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(workflow.jobs["candidate-result"]?.steps?.at(-1)?.run).toContain(
       "--record-candidate-dispatch-failure",
     );
-    expect(workflow.jobs["candidate-result"]?.steps?.at(-1)?.run).toContain(
-      "$CANDIDATE_CHECK_ID",
-    );
+    expect(workflow.jobs["candidate-result"]?.steps?.at(-1)?.run).toContain("$CANDIDATE_CHECK_ID");
 
     for (const file of ["ci.yml", "journeys.yml"]) {
       const calledWorkflow = loadYamlFile(`.github/workflows/${file}`) as {

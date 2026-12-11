@@ -12,26 +12,37 @@ The read-only preview follows `LINUX_RUNNER` and falls back to hosted `ubuntu-24
 
 The scheduled and manual `publish` jobs remain disabled unless the repository variable `FORK_STABLE_SYNC_PUBLISH` is exactly `true`.
 
-Before setting that variable, confirm that the fork's Actions token policy permits the scoped `contents:write`, `pull-requests:write`, `actions:write`, and `checks:write` permissions, and run the read-only preview from `main`; the first publish run itself creates the bot-owned candidate PR. GitHub also requires the separate Workflows permission when a pushed commit changes workflow files. Include a published upstream tag that changes a file under `.github/workflows/` in the scoped hosted validation, and confirm the existing job tokens can publish the candidate branch and complete the guarded stable write. If either push is refused, leave publication disabled; do not add credentials to work around the refusal.
+Before setting that variable, confirm that the fork's Actions token policy permits the scoped `contents:write`, `pull-requests:write`, `actions:write`, and `checks:write` permissions, and run the read-only preview from `main`; the first publish run itself creates the bot-owned candidate PR.
+GitHub also requires the separate Workflows permission when a pushed commit changes workflow files.
+Include a published upstream tag that changes a file under `.github/workflows/` in the scoped hosted validation, and confirm the existing job tokens can publish the candidate branch and complete the guarded stable write.
+If either push is refused, leave publication disabled; do not add credentials to work around the refusal.
 
-Until a host-enforced rule prevents ordinary merging of a candidate without the exact-base and passing-build guard, leave `FORK_STABLE_SYNC_PUBLISH` unset or false; draft status alone does not enforce that guard. This workflow cannot prevent someone with merge access from using GitHub's ordinary merge route, so its manual guard is not an enforceable safeguard by itself.
+Until a host-enforced rule prevents ordinary merging of a candidate without the exact-base and passing-build guard, leave `FORK_STABLE_SYNC_PUBLISH` unset or false; draft status alone does not enforce that guard.
+This workflow cannot prevent someone with merge access from using GitHub's ordinary merge route, so its manual guard is not an enforceable safeguard by itself.
 The PR-creation permission is separate from dispatching the two named check workflows.
 
 The publish job opens or reuses only a draft PR from a bot-owned `fork-stable-sync/` branch into `stable`; the PR records the full base, tag, peeled tag commit, and candidate commit SHAs.
 
-After opening or reusing the draft PR, the publish job creates a PR-visible in-progress check bound to that publish run, attempt, candidate head, stable base, and branch before dispatching only `ci.yml` and `journeys.yml` on the candidate branch and pinned stable base.
+Before creating the PR-visible in-progress check, each publish attempt records its run ID and attempt in the candidate PR marker.
+The merge gate requires the latest passing check to match that marker, so an earlier pass cannot authorize a reused PR if a newer publish stops before creating its check.
+The publish job then creates a check bound to that attempt, candidate head, stable base, and branch before dispatching only `ci.yml` and `journeys.yml` on the candidate branch and pinned stable base.
 It asks GitHub to return each exact workflow run ID and stores those IDs with the candidate result instead of searching by title.
 The result job waits for those exact runs, checks their canonical workflow paths, `@ref`, head, branch, attempt, and conclusion, then reads the Linux build jobs for that exact CI attempt.
-It completes the same check with links to both runs; a dispatch failure records failure on that attempt, and a cancelled or missing result leaves the newest check in progress, so an older passing check cannot authorize the candidate.
+It completes the same check with links to both runs; a dispatch failure records failure on that attempt, and a cancelled or missing result leaves the newest check in progress.
 The result passes only when both workflows and the named build step pass and the current base, tag, ancestry, candidate state, and PR merge tree still match.
 
 The manual `merge` workflow requires the user to supply the exact candidate and stable-base SHAs; it checks bot ownership, draft state, tag pin, ancestry, the newest completed candidate result check, both pinned workflow-run identities, and the current PR merge tree before a compare-and-swap stable update.
 
 The merge route re-reads the candidate result, exact workflow attempts, build, draft state, head, base, and merge ref, then rechecks the upstream tag immediately before the stable write.
 It writes the candidate merge commit itself, preserving the exact upstream tag as a parent.
-Afterward it reports the exact stable ref, observed SHA, tag SHA, and ancestry separately from the write outcome. A failed push with the expected ref is reported as unknown and is never retried; any post-write provenance failure exits unsuccessfully and sets `promotion_pointer_update_permitted` to false.
-Only a confirmed update or confirmed no-op with the unchanged tag pin and verified ancestry permits an updater handoff; the updater consumes the returned `landed_stable_sha` and tag provenance rather than resolving a later `stable` tip, and this workflow never creates a public release artifact.
-The scoped hosted validation must pass the exact emitted SHA and tag provenance to INFI-20's update preparation, advance `stable` afterward, and verify that preparation still uses the earlier SHA without staging or deploying an update.
+Afterward it reports the exact stable ref, observed SHA, tag SHA, and ancestry separately from the write outcome.
+A failed push with the expected ref is reported as unknown and is never retried; any post-write provenance failure exits unsuccessfully and sets `source_handoff_eligible` to false.
+A confirmed update or confirmed no-op with the unchanged tag pin and verified ancestry sets `source_handoff_eligible` to true; failures set it to false.
+The successful `--merge-candidate` command emits one JSON result on stdout, and `scripts/fork-stable-sync-output.schema.json` defines its source-handoff fields.
+Update preparation accepts only a result with `source_handoff_eligible: true`, then reads `landed_stable_sha`, `tag`, `tag_sha`, `tag_ref_matches`, and `tag_ancestry_verified`; both provenance fields must be true, and the updater must not resolve a later `stable` tip.
+This result identifies a source commit only; signed-artifact and startup-health checks still gate deployment-pointer changes, and this workflow never creates a public release artifact.
+The local fixture checks the producer's JSON contract and confirms that later movement of `stable` does not alter the reported SHA; it does not run the actual updater.
+The downstream update work must validate its real update-preparation entry point against a later disposable stable tip before staging or deployment.
 
 No workflow changes branch protection or merge rules, and no automatic merge or upstream write is available; other stable updates retain the fork's existing host rules.
 
@@ -42,4 +53,5 @@ Verify registration in the fork's Actions workflow list: exactly one entry must 
 Then run manual `preview` from `main` and confirm it makes no writes; keep `FORK_STABLE_SYNC_PUBLISH` unset or false until that succeeds and the candidate route is separately approved.
 
 The candidate pull request stays draft, and the guarded manual workflow rechecks the exact head, base, tree, and candidate validation before updating `stable`.
-This workflow does not change branch protection: a person with merge access could deliberately mark the draft ready and merge it through GitHub's ordinary interface. Keep publication disabled until the host makes the nightly-only guard unavoidable; using the guarded workflow remains the approved route, but code alone cannot enforce that choice.
+This workflow does not change branch protection: a person with merge access could deliberately mark the draft ready and merge it through GitHub's ordinary interface.
+Keep publication disabled until the host makes the nightly-only guard unavoidable; using the guarded workflow remains the approved route, but code alone cannot enforce that choice.
