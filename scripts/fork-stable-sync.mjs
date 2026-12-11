@@ -590,10 +590,19 @@ function workflowPathMatches(path, expectedPath, branch) {
   return file === expectedPath && (ref === null || ref === branch || ref === `refs/heads/${branch}`);
 }
 
+async function publisherJobForAttempt(id, attempt) {
+  const jobsResponse = await api(`/repos/${FORK}/actions/runs/${id}/attempts/${attempt}/jobs?per_page=100`);
+  const jobs = jobsResponse?.jobs;
+  if (!Array.isArray(jobs)) throw new Error("GitHub returned an invalid publish workflow job list.");
+  const publishJob = jobs.find((job) => typeof job.name === "string" && job.name.endsWith(PUBLISH_JOB_SUFFIX));
+  if (!publishJob) throw new Error("GitHub did not return the publish job for the latest publish attempt.");
+  return publishJob;
+}
+
 async function latestCandidatePublishAttempt() {
   const publisherAttempts = [];
   let historyComplete = false;
-  for (let page = 1; page <= 20; page += 1) {
+  for (let page = 1; page <= 10; page += 1) {
     const response = await api(`/repos/${FORK}/actions/workflows/fork-stable-sync.yml/runs?branch=${DEFAULT_BRANCH}&per_page=100&page=${page}`);
     const runs = response?.workflow_runs;
     if (!Array.isArray(runs)) throw new Error("GitHub returned an invalid fork stable-sync workflow run list.");
@@ -606,6 +615,8 @@ async function latestCandidatePublishAttempt() {
       const [id, attempt] = runKey.split(":").map(Number);
       const startedAt = Date.parse(run.run_started_at ?? "");
       if (!Number.isFinite(startedAt)) {
+        const publishJob = await publisherJobForAttempt(id, attempt);
+        if (run.status === "completed" && publishJob.status === "completed" && publishJob.conclusion === "skipped") continue;
         throw new Error("GitHub returned a candidate publish attempt without a usable start time.");
       }
       publisherAttempts.push({ run, id, attempt, startedAt });
@@ -616,7 +627,7 @@ async function latestCandidatePublishAttempt() {
     }
   }
   if (!historyComplete) {
-    throw new Error("Fork stable-sync workflow history exceeded 2,000 runs; refusing a partial publish-attempt check.");
+    throw new Error("Fork stable-sync workflow history reached GitHub's 1,000-result search limit; refusing potentially truncated publisher-attempt history.");
   }
   if (publisherAttempts.length === 0) return null;
   publisherAttempts.sort((left, right) => right.startedAt - left.startedAt);
@@ -625,11 +636,7 @@ async function latestCandidatePublishAttempt() {
     const tiedAttempts = [];
     while (publisherAttempts[index]?.startedAt === startedAt) {
       const { run, id, attempt } = publisherAttempts[index];
-      const jobsResponse = await api(`/repos/${FORK}/actions/runs/${id}/attempts/${attempt}/jobs?per_page=100`);
-      const jobs = jobsResponse?.jobs;
-      if (!Array.isArray(jobs)) throw new Error("GitHub returned an invalid publish workflow job list.");
-      const publishJob = jobs.find((job) => typeof job.name === "string" && job.name.endsWith(PUBLISH_JOB_SUFFIX));
-      if (!publishJob) throw new Error("GitHub did not return the publish job for the latest publish attempt.");
+      const publishJob = await publisherJobForAttempt(id, attempt);
       if (!(run.status === "completed" && publishJob.status === "completed" && publishJob.conclusion === "skipped")) {
         tiedAttempts.push({ run, publishJob, id, attempt });
       }
@@ -870,6 +877,7 @@ async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
     throw new Error("Candidate provenance changed while its final check result was being revalidated.");
   }
   await assertLatestCandidatePublishAttempt(finalCandidate.marker);
+  await assertCandidateChecksPassed(finalCandidate.pull, finalCandidate.marker);
   const candidateAfterPublishHistory = await validateCandidateAfterPublishHistory(number, expectedHead);
   if (!sameCandidateProvenance(finalCandidate.marker, candidateAfterPublishHistory.marker)) {
     throw new Error("Candidate provenance changed after the latest publish attempt was checked.");

@@ -324,7 +324,10 @@ export async function createFixture(): Promise<SyncFixture> {
           (left, right) =>
             String(right.created_at).localeCompare(String(left.created_at)) || right.id - left.id,
         );
-        return json({ workflow_runs: runs.slice((page - 1) * perPage, page * perPage) });
+        // GitHub caps this branch-filtered workflow listing at 1,000 rows.
+        return json({
+          workflow_runs: runs.slice(0, 1000).slice((page - 1) * perPage, page * perPage),
+        });
       }
       if (url.pathname === `/repos/${FORK}/actions/runs` && method === "GET") {
         const sha = url.searchParams.get("head_sha") ?? "";

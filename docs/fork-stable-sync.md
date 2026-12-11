@@ -25,7 +25,9 @@ The publish job opens or reuses only a draft PR from a bot-owned `fork-stable-sy
 
 Before creating the PR-visible in-progress check, each publish attempt records its run ID and attempt in the candidate PR marker.
 The merge gate orders matching publisher attempts by GitHub's `run_started_at`, not by run ID or original creation time, and requires the PR marker to identify the latest non-skipped attempt, whose publish job must have succeeded.
-Missing start times or tied non-skipped attempts refuse the merge; a newer failed or incomplete attempt blocks merging even if neither its PR marker nor candidate check was saved, and an older passing check cannot authorize a reused PR.
+A conclusively completed skipped publish job is ignored even when GitHub omits its start time; missing times on non-skipped attempts or tied non-skipped attempts refuse the merge.
+If the branch-filtered workflow search reaches GitHub's 1,000-result cap, the gate refuses potentially truncated history instead of treating a later empty page as complete.
+A newer failed or incomplete attempt blocks merging even if neither its PR marker nor candidate check was saved, and an older passing check cannot authorize a reused PR.
 The publish job then creates a check bound to that attempt, candidate head, stable base, and branch before dispatching only `ci.yml` and `journeys.yml` on the candidate branch and pinned stable base.
 It asks GitHub to return each exact workflow run ID and stores those IDs with the candidate result instead of searching by title.
 The result job waits for those exact runs, checks their canonical workflow paths, `@ref`, head, branch, attempt, and conclusion, then reads the Linux build jobs for that exact CI attempt.
