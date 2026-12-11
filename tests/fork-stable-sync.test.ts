@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   assertStableBaseUnmoved,
   assertTagPinUnchanged,
@@ -50,6 +50,9 @@ const sourceHandoffValidator = new Ajv2020({
     ),
   ),
 );
+
+// These tests drive the CLI through local Git and API processes; the default five seconds can expire during that work.
+vi.setConfig({ testTimeout: 15_000 });
 
 describe("the requested fork stable-tag sync", () => {
   it("selects the highest published bare stable tag by numeric version", () => {
