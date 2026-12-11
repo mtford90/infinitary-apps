@@ -3838,6 +3838,8 @@
 "secretsBringCannotNotText" = "Ce n’est pas du texte, il ne peut donc pas être gardé.";
 "secretsBringCannotTooLarge" = "Plus de 1 Mo, il ne peut donc pas être gardé.";
 "secretsBringNote" = "Infinitary exécute la commande ou lit le fichier lui-même et ne garde que ce que vous cochez. Aucune valeur n’est affichée ici.";
+"secretsBringOnePassword" = "Infinitary ne lit que les champs cochés. Il en conserve des copies qui ne se mettent pas à jour lorsque 1Password change.";
+"secretsBringPickOne" = "Cochez au moins un champ à importer.";
 "secretsBringPicks" = "Cochez chaque secret à importer";
 "secretsBringReplaces" = "Déjà dans Secrets, version %1$@. Cochez pour le remplacer.";
 "secretsCheckedOutputJson" = "JSON borné issu de la sortie standard (jusqu’à %1$@). La sortie d’erreur reste privée.";

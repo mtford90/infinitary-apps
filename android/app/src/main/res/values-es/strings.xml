@@ -4675,6 +4675,8 @@
     <string name="secretsBringCannotNotText">No es texto, así que no se puede guardar.</string>
     <string name="secretsBringCannotTooLarge">Ocupa más de 1 MB, así que no se puede guardar.</string>
     <string name="secretsBringNote">Infinitary ejecuta el comando o lee el archivo por sí mismo y solo guarda lo que marques. Aquí no se muestra ningún valor.</string>
+    <string name="secretsBringOnePassword">Infinitary solo lee los campos que marcas. Guarda copias que no se actualizan cuando haces cambios en 1Password.</string>
+    <string name="secretsBringPickOne">Marca al menos un campo para importarlo.</string>
     <string name="secretsBringPicks">Marca cada secreto que quieras traer</string>
     <string name="secretsBringReplaces">Ya está en Secretos, versión %1$s. Márcalo para reemplazarlo.</string>
     <string name="secretsCheckedOutputJson">JSON acotado de la salida estándar (hasta %1$s). La salida de error permanece privada.</string>

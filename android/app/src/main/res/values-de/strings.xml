@@ -4508,6 +4508,8 @@
     <string name="secretsBringCannotNotText">Kein Text, daher kann es nicht behalten werden.</string>
     <string name="secretsBringCannotTooLarge">Größer als 1 MB, daher kann es nicht behalten werden.</string>
     <string name="secretsBringNote">Infinitary führt den Befehl selbst aus oder liest die Datei selbst und behält nur, was du anhakst. Hier wird kein Wert angezeigt.</string>
+    <string name="secretsBringOnePassword">Infinitary liest nur die Felder, die du auswählst. Es speichert Kopien, die bei Änderungen in 1Password nicht aktualisiert werden.</string>
+    <string name="secretsBringPickOne">Wähle mindestens ein Feld zum Übernehmen aus.</string>
     <string name="secretsBringPicks">Hake jedes Geheimnis an, das übernommen werden soll</string>
     <string name="secretsBringReplaces">Schon in Geheimnisse, Version %1$s. Anhaken, um es zu ersetzen.</string>
     <string name="secretsCheckedOutputJson">Begrenzte JSON-Ausgabe aus der Standardausgabe (bis zu %1$s). Die Fehlerausgabe bleibt privat.</string>

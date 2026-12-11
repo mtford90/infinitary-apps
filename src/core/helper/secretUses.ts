@@ -91,6 +91,7 @@ export class SecretUsesThere implements SecretsCommand {
   /** The home's brings for this task while it takes them; one follower, so a press runs once. */
   private bringsHome: SecretBringsHome | undefined;
   private brings: SecretBringsThere | undefined;
+  private takesOnePassword = false;
   /** Whether the home lists `secret-bounded-result` and accepts `facts.result`. */
   private takesResult = false;
 
@@ -102,8 +103,9 @@ export class SecretUsesThere implements SecretsCommand {
   }
 
   /** The home takes brings from here, or no longer does (a conversation opened again without them). */
-  offerBrings(home: SecretBringsHome | undefined): void {
+  offerBrings(home: SecretBringsHome | undefined, takesOnePassword: boolean): void {
     this.bringsHome = home;
+    this.takesOnePassword = takesOnePassword;
     if (!home) {
       this.bring = undefined;
       this.bringStatus = undefined;
@@ -118,6 +120,7 @@ export class SecretUsesThere implements SecretsCommand {
           return this.bringsHome(input);
         },
         environment: this.options.environment,
+        takesOnePassword: () => this.takesOnePassword,
         ...(this.options.log ? { log: this.options.log } : {}),
       });
     this.brings = brings;

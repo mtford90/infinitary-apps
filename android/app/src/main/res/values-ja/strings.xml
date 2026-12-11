@@ -4341,6 +4341,8 @@
     <string name="secretsBringCannotNotText">テキストではないため、保管できません。</string>
     <string name="secretsBringCannotTooLarge">1 MB を超えるため、保管できません。</string>
     <string name="secretsBringNote">Infinitary が自分でコマンドを実行するかファイルを読み、チェックしたものだけを保管します。ここに値は表示されません。</string>
+    <string name="secretsBringOnePassword">Infinitary は選択したフィールドだけを読み取ります。コピーを保存するため、1Password で変更しても反映されません。</string>
+    <string name="secretsBringPickOne">取り込むフィールドを少なくとも 1 つ選択してください。</string>
     <string name="secretsBringPicks">取り込むシークレットにチェックを入れてください</string>
     <string name="secretsBringReplaces">すでにシークレットにあります（バージョン %1$s）。置き換えるにはチェックを入れてください。</string>
     <string name="secretsCheckedOutputJson">標準出力からの上限付き JSON（最大 %1$s）。エラー出力は非公開のままです。</string>

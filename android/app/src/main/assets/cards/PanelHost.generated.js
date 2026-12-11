@@ -100336,6 +100336,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary runs the command or reads the file itself and keeps only what you tick. No value is shown here.`;
   }
+  function secretsBringOnePassword() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يقرأ Infinitary إلا الحقول التي تحددها. يحتفظ بنسخ لا تتحدّث عند تعديلها في 1Password.`;
+      case "de":
+        return `Infinitary liest nur die Felder, die du auswählst. Es speichert Kopien, die bei Änderungen in 1Password nicht aktualisiert werden.`;
+      case "es":
+        return `Infinitary solo lee los campos que marcas. Guarda copias que no se actualizan cuando haces cambios en 1Password.`;
+      case "fr":
+        return `Infinitary ne lit que les champs cochés. Il en conserve des copies qui ne se mettent pas à jour lorsque 1Password change.`;
+      case "ja":
+        return `Infinitary は選択したフィールドだけを読み取ります。コピーを保存するため、1Password で変更しても反映されません。`;
+      case "ko":
+        return `Infinitary는 선택한 필드만 읽습니다. 복사본을 보관하므로 1Password에서 변경해도 반영되지 않습니다.`;
+      case "pt-BR":
+        return `O Infinitary lê apenas os campos que você marca. Ele guarda cópias que não são atualizadas quando você faz mudanças no 1Password.`;
+      case "ru":
+        return `Infinitary читает только отмеченные поля. Он сохраняет копии, которые не обновляются при изменениях в 1Password.`;
+      case "vi":
+        return `Infinitary chỉ đọc các trường bạn đánh dấu. Ứng dụng lưu bản sao và không cập nhật khi bạn thay đổi trong 1Password.`;
+      case "zh-Hans":
+        return `Infinitary 只读取你勾选的字段，并保存副本。1Password 中的更改不会同步到副本。`;
+      case "zh-Hant":
+        return `Infinitary 只讀取你勾選的欄位，並保留副本。1Password 中的變更不會同步至副本。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ŕéáðš öñļý ţĥé ƒîéļðš ýöû ţîçķ. Îţ ķééþš çöþîéš; çĥáñĝéš îñ 1Þáššŵöŕð ðö ñöţ ûþðáţé ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary reads only the fields you tick. It keeps copies; changes in 1Password do not update them.‬`;
+    }
+    return `Infinitary reads only the fields you tick. It keeps copies; changes in 1Password do not update them.`;
+  }
+  function secretsBringPickOne() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّد حقلاً واحدًا على الأقل لاستيراده.`;
+      case "de":
+        return `Wähle mindestens ein Feld zum Übernehmen aus.`;
+      case "es":
+        return `Marca al menos un campo para importarlo.`;
+      case "fr":
+        return `Cochez au moins un champ à importer.`;
+      case "ja":
+        return `取り込むフィールドを少なくとも 1 つ選択してください。`;
+      case "ko":
+        return `가져올 필드를 하나 이상 선택하세요.`;
+      case "pt-BR":
+        return `Marque pelo menos um campo para importar.`;
+      case "ru":
+        return `Отметьте хотя бы одно поле для переноса.`;
+      case "vi":
+        return `Đánh dấu ít nhất một trường để nhập.`;
+      case "zh-Hans":
+        return `请至少勾选一个要导入的字段。`;
+      case "zh-Hant":
+        return `請至少勾選一個要匯入的欄位。`;
+      case "en-XA":
+        return `[Ţîçķ áţ ļéášţ öñé ƒîéļð ţö ƀŕîñĝ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tick at least one field to bring.‬`;
+    }
+    return `Tick at least one field to bring.`;
+  }
   function secretsBringPicks() {
     switch (currentLanguage()) {
       case "ar":
@@ -197411,6 +197473,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsBringCannotNotText,
     secretsBringCannotTooLarge,
     secretsBringNote,
+    secretsBringOnePassword,
+    secretsBringPickOne,
     secretsBringPicks,
     secretsBringReplaces,
     secretsCheckedOutputJson,
@@ -202985,6 +203049,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsBringCannotNotText": [],
     "secretsBringCannotTooLarge": [],
     "secretsBringNote": [],
+    "secretsBringOnePassword": [],
+    "secretsBringPickOne": [],
     "secretsBringPicks": [],
     "secretsBringReplaces": ["version"],
     "secretsCheckedOutputJson": ["limit"],

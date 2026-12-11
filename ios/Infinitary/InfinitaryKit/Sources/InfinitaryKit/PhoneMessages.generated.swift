@@ -4010,6 +4010,8 @@ public enum PhoneMessages {
     public static func `secretsBringCannotNotText`() -> String { PhoneWords.format("secretsBringCannotNotText", []) }
     public static func `secretsBringCannotTooLarge`() -> String { PhoneWords.format("secretsBringCannotTooLarge", []) }
     public static func `secretsBringNote`() -> String { PhoneWords.format("secretsBringNote", []) }
+    public static func `secretsBringOnePassword`() -> String { PhoneWords.format("secretsBringOnePassword", []) }
+    public static func `secretsBringPickOne`() -> String { PhoneWords.format("secretsBringPickOne", []) }
     public static func `secretsBringPicks`() -> String { PhoneWords.format("secretsBringPicks", []) }
     public static func `secretsBringReplaces`(`version`: String) -> String { PhoneWords.format("secretsBringReplaces", [`version`]) }
     public static func `secretsCheckedOutputJson`(`limit`: String) -> String { PhoneWords.format("secretsCheckedOutputJson", [`limit`]) }
@@ -10863,6 +10865,8 @@ extension PhoneWords {
         "secretsBringCannotNotText": [],
         "secretsBringCannotTooLarge": [],
         "secretsBringNote": [],
+        "secretsBringOnePassword": [],
+        "secretsBringPickOne": [],
         "secretsBringPicks": [],
         "secretsBringReplaces": ["version"],
         "secretsCheckedOutputJson": ["limit"],

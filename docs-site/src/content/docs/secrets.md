@@ -174,6 +174,10 @@ The card still appears on the computer where your first mate lives, with an **On
 When you choose **Bring into Secrets**, that computer runs the command and sends only the secrets you ticked, once, over the connection between your computers.
 **Read it** sends every value the file holds once, so the card can list their names, and Secrets still keeps only what you tick.
 
+### Bring selected fields from 1Password
+
+Install the 1Password CLI and enable its desktop app integration on the computer where your first mate lives. Give your first mate the field references from **Copy Secret Reference**, never the values. Tick the fields you want on the card and choose **Bring into Secrets**. 1Password may ask you to confirm there. Infinitary reads only the ticked fields and keeps protected copies. Changes in 1Password do not update these copies, and the usual use approvals still apply.
+
 ## Keys for your integrations
 
 When you sign in to Google or to an MCP server, or add an MCP server with keys, in Settings → **Integrations**, Infinitary keeps those keys in Secrets.

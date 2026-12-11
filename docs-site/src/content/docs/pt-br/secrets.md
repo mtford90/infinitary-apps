@@ -20,6 +20,8 @@ source:
     "891d80216ffce79a"
   "#move-secrets-from-another-tool":
     "7b2810b82d0fe005"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -206,6 +208,10 @@ Se a ferramenta está em outro dos seus computadores que executam trabalho, diga
 O cartão continua aparecendo no computador onde seu imediato mora, com uma linha **No computador** que diz o nome do computador onde o comando é executado.
 Quando você escolhe **Trazer para Segredos**, esse computador executa o comando e envia só os segredos que você marcou, uma vez, pela conexão entre seus computadores.
 **Ler** envia uma vez cada valor que o arquivo contém, para que o cartão possa listar os nomes, e Segredos continua guardando só o que você marcar.
+
+### Importar campos selecionados do 1Password {#bring-selected-fields-from-1password}
+
+Instale a CLI do 1Password e ative a integração com o aplicativo de desktop no computador do seu imediato. Passe a ele as referências de campo de **Copy Secret Reference**, nunca os valores. Marque os campos desejados no cartão e escolha **Importar para Segredos**. O 1Password pode pedir confirmação nesse computador. O Infinitary lê apenas os campos marcados e guarda cópias protegidas. Mudanças no 1Password não atualizam as cópias, e o uso delas ainda exige a aprovação habitual.
 
 ## Chaves das suas integrações {#keys-for-your-integrations}
 

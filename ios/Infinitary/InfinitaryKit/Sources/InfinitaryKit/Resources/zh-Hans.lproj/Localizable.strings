@@ -3838,6 +3838,8 @@
 "secretsBringCannotNotText" = "不是文本，因此无法保存。";
 "secretsBringCannotTooLarge" = "大于 1 MB，因此无法保存。";
 "secretsBringNote" = "Infinitary 会自己运行命令或读取文件，只保存你勾选的内容。这里不会显示任何值。";
+"secretsBringOnePassword" = "Infinitary 只读取你勾选的字段，并保存副本。1Password 中的更改不会同步到副本。";
+"secretsBringPickOne" = "请至少勾选一个要导入的字段。";
 "secretsBringPicks" = "勾选要导入的每项机密";
 "secretsBringReplaces" = "已在机密中，版本 %1$@。勾选即可替换。";
 "secretsCheckedOutputJson" = "来自标准输出的有界 JSON（最多 %1$@）。错误输出保持私密。";

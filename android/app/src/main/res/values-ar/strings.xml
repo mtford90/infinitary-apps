@@ -5176,6 +5176,8 @@
     <string name="secretsBringCannotNotText">ليس نصًا، لذا لا يمكن الاحتفاظ به.</string>
     <string name="secretsBringCannotTooLarge">أكبر من 1 ميغابايت، لذا لا يمكن الاحتفاظ به.</string>
     <string name="secretsBringNote">يشغّل Infinitary الأمر أو يقرأ الملف بنفسه ويحتفظ فقط بما تحدده. لا تظهر أي قيمة هنا.</string>
+    <string name="secretsBringOnePassword">لا يقرأ Infinitary إلا الحقول التي تحددها. يحتفظ بنسخ لا تتحدّث عند تعديلها في 1Password.</string>
+    <string name="secretsBringPickOne">حدّد حقلاً واحدًا على الأقل لاستيراده.</string>
     <string name="secretsBringPicks">حدِّد كل سر تريد جلبه</string>
     <string name="secretsBringReplaces">موجود بالفعل في الأسرار، النسخة %1$s. حدِّده لاستبداله.</string>
     <string name="secretsCheckedOutputJson">مخرجات JSON محدودة من المخرج القياسي (حتى %1$s). تبقى مخرجات الأخطاء خاصة.</string>

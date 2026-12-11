@@ -125,6 +125,15 @@ export const SECRET_BRING_WORDS = {
     "Secrets storage cannot be read now, so nothing was asked. Say so in your report, or ask again later.",
   noSuchSecret:
     "A reference this replaces names no secret the captain added. List them, then ask again.",
+  // i18n-exempt: served to the asking agent, which reads English
+  onePasswordMissing:
+    "Nothing was asked: Infinitary could not bind the 1Password CLI on the computer that keeps Secrets. Install the CLI there and let Infinitary find it on that computer's search path.",
+  // i18n-exempt: served to the asking agent, which reads English
+  onePasswordNotThere:
+    "Nothing was asked: the computer that keeps Secrets does not yet support 1Password imports. Update Infinitary there or say so in your report.",
+  // i18n-exempt: served to the asking agent, which reads English
+  onePasswordFailed:
+    "1Password did not return all selected fields, so nothing was kept. Check the field references and the desktop app's CLI integration on the computer that keeps Secrets. No CLI output was kept.",
   refused: {
     folder:
       "The folder could not be found. Name an absolute folder that exists, then ask with a new --id.",

@@ -4010,6 +4010,8 @@ object PhoneMessages {
     fun `secretsBringCannotNotText`(): String = PhoneWords.format("secretsBringCannotNotText", listOf())
     fun `secretsBringCannotTooLarge`(): String = PhoneWords.format("secretsBringCannotTooLarge", listOf())
     fun `secretsBringNote`(): String = PhoneWords.format("secretsBringNote", listOf())
+    fun `secretsBringOnePassword`(): String = PhoneWords.format("secretsBringOnePassword", listOf())
+    fun `secretsBringPickOne`(): String = PhoneWords.format("secretsBringPickOne", listOf())
     fun `secretsBringPicks`(): String = PhoneWords.format("secretsBringPicks", listOf())
     fun `secretsBringReplaces`(`version`: String): String = PhoneWords.format("secretsBringReplaces", listOf(`version`))
     fun `secretsCheckedOutputJson`(`limit`: String): String = PhoneWords.format("secretsCheckedOutputJson", listOf(`limit`))

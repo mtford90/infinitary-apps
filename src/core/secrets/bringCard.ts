@@ -33,12 +33,24 @@ export function bringCardBody(bring: WaitingBring, notice?: string): string {
   const row = (name: string, value: string, quiet = false) =>
     `<div><dt>${text(name)}</dt><dd${quiet ? ' class="secret-bring-quiet"' : ""}>${value}</dd></div>`;
   const source = bring.source;
-  const what =
-    source.kind === "run"
-      ? row(
-          words.runs,
-          `<code data-secret-bring-runs>${text(commandLine(source.program.path, source.argv.slice(1)))}</code>`,
-        ) + row(words.folder, `<code>${text(source.folder)}</code>`)
+  const command =
+    source.kind === "run" ? commandLine(source.program.path, source.argv.slice(1)) : "";
+  const from = bring.onePassword
+    ? `<details class="secret-bring-cli"><summary>${text(bring.tool)}</summary><code dir="ltr" data-secret-bring-runs>${text(command)}</code></details>`
+    : text(words.fromValue(bring.tool));
+  const what = bring.onePassword
+    ? row(
+        words.reads,
+        (bring.rows ?? [])
+          .map(
+            (field) =>
+              `<div>${text(field.name)}${field.place ? ` · ${text(field.place)}` : ""}: <code dir="ltr" data-secret-bring-reference>${text(field.source)}</code></div>`,
+          )
+          .join(""),
+      )
+    : source.kind === "run"
+      ? row(words.runs, `<code data-secret-bring-runs>${text(command)}</code>`) +
+        row(words.folder, `<code>${text(source.folder)}</code>`)
       : row(words.reads, `<code data-secret-bring-reads>${text(source.file.path)}</code>`);
   return `<style>
     .secret-bring { max-width:44rem; color:var(--fg-2); }
@@ -51,6 +63,8 @@ export function bringCardBody(bring: WaitingBring, notice?: string): string {
     .secret-bring dd.secret-bring-quiet { color:var(--fg-2); }
     .secret-bring code { font-family:var(--font-mono); font-size:var(--text-sm); }
     .secret-bring small { display:block; margin-top:2px; font-size:var(--text-sm); color:var(--fg-3); }
+    .secret-bring details.secret-bring-cli { padding:0; margin:0; border:0; background:transparent; }
+    .secret-bring details.secret-bring-cli > summary { padding:0; }
     .secret-bring-fine { margin:12px 0 0; color:var(--fg-3); font-size:var(--text-sm); }
     @media (max-width:480px) {
       .secret-bring dl > div { grid-template-columns:minmax(0,1fr); row-gap:2px; }
@@ -59,7 +73,7 @@ export function bringCardBody(bring: WaitingBring, notice?: string): string {
   <div class="secret-bring">
     ${notice ? `<p role="status">${text(notice)}</p>` : ""}
     <dl aria-label="The bring">
-      ${row(words.from, text(words.fromValue(bring.tool)))}
+      ${row(words.from, from)}
       ${bring.computer ? row(words.computer(), `<span data-secret-bring-computer>${text(bring.computer.label)}</span>`) : ""}
       ${what}
       ${
@@ -78,7 +92,7 @@ export function bringCardBody(bring: WaitingBring, notice?: string): string {
       ${row(words.reason, `“${text(bring.reason)}”<small>${text(words.asked)}</small>`, true)}
     </dl>
     ${bring.rows === null ? `<p class="secret-bring-fine">${text(words.readFirst)}</p>` : ""}
-    <p class="secret-bring-fine">${text(words.fine)}</p>
+    <p class="secret-bring-fine">${text(bring.onePassword ? words.onePassword() : words.fine)}</p>
     ${bring.rows === null ? "" : `${SECRET_BRING_ELSEWHERE_HIDDEN}${text(words.elsewhere)}</p>`}
   </div>`;
 }

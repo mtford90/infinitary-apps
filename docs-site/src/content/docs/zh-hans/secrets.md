@@ -20,6 +20,8 @@ source:
     "891d80216ffce79a"
   "#move-secrets-from-another-tool":
     "7b2810b82d0fe005"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -206,6 +208,10 @@ Infinitary 会自己运行命令或读取文件，并且只保存你勾选的内
 卡片仍然显示在大副所在的电脑上，并有一行**所在电脑**，写明运行命令的电脑。
 当你选择**导入机密**时，那台电脑会运行命令，并通过你的电脑之间的连接，只把你勾选的机密发送一次。
 **读取**会把文件中的每个值发送一次，以便卡片列出它们的名称，机密仍然只保存你勾选的内容。
+
+### 从 1Password 导入选定字段 {#bring-selected-fields-from-1password}
+
+在大副所在的电脑上安装 1Password CLI，并开启桌面应用集成。使用 **Copy Secret Reference** 将字段引用交给大副，不要发送字段值。在卡片上勾选所需字段，然后选择**导入到机密**。1Password 可能会在该电脑上要求确认。Infinitary 只读取勾选的字段，并保存受保护的副本。1Password 中的更改不会更新副本，使用副本仍需按通常流程批准。
 
 ## 集成的密钥 {#keys-for-your-integrations}
 

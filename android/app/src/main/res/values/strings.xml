@@ -4508,6 +4508,8 @@
     <string name="secretsBringCannotNotText">Not text, so it cannot be kept.</string>
     <string name="secretsBringCannotTooLarge">Larger than 1 MB, so it cannot be kept.</string>
     <string name="secretsBringNote">Infinitary runs the command or reads the file itself and keeps only what you tick. No value is shown here.</string>
+    <string name="secretsBringOnePassword">Infinitary reads only the fields you tick. It keeps copies; changes in 1Password do not update them.</string>
+    <string name="secretsBringPickOne">Tick at least one field to bring.</string>
     <string name="secretsBringPicks">Tick each secret to bring</string>
     <string name="secretsBringReplaces">Already in Secrets, version %1$s. Tick to replace it.</string>
     <string name="secretsCheckedOutputJson">Bounded JSON from standard output (up to %1$s). Error output stays private.</string>

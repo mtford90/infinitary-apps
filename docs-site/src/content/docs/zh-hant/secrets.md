@@ -20,6 +20,8 @@ source:
     "891d80216ffce79a"
   "#move-secrets-from-another-tool":
     "7b2810b82d0fe005"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -206,6 +208,10 @@ Infinitary 會自己執行指令或讀取檔案，只保存你勾選的項目。
 卡片仍會出現在大副所在的電腦上，並有一行 **所在電腦**，寫出執行指令的電腦。
 當你選擇 **帶入機密**，那台電腦會執行指令，並透過你的電腦之間的連線，只把你勾選的機密傳送一次。
 **讀取它** 會把檔案裡的每個值傳送一次，讓卡片能列出它們的名稱，「機密」仍然只保存你勾選的項目。
+
+### 從 1Password 匯入選定欄位 {#bring-selected-fields-from-1password}
+
+在大副所在的電腦上安裝 1Password CLI，並啟用桌面應用程式整合。使用 **Copy Secret Reference** 將欄位參照交給大副，不要傳送欄位值。在卡片上勾選所需欄位，然後選擇**匯入至機密**。1Password 可能會在該電腦上要求確認。Infinitary 只讀取勾選的欄位，並保留受保護的副本。1Password 中的變更不會更新副本，使用副本仍須依一般流程核准。
 
 ## 整合的金鑰 {#keys-for-your-integrations}
 

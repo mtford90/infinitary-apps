@@ -380,6 +380,32 @@ The card lint refuses an agent's own card that holds a password field and points
 ### Bringing secrets from another tool
 
 A captain who keeps secrets in another tool, such as Automic Vault, a `.env` file or the macOS Keychain, brings them into Secrets without any agent holding a value (INF-4718's plan): the reverse of `inject`.
+
+#### 1Password fields
+
+`infinitary-secrets-axi bring-1password --fields '[{"reference":"op://Staging/Deploy/password","name":"Deploy key","place":"Staging"}]' --reason 'Use the staging deploy key' --id staging-keys` asks to bring named text fields in one request.
+The field reference is metadata, not the value; use an exact reference copied from 1Password, preferably with vault and item IDs when names could be ambiguous.
+A section-qualified reference is allowed; an item alone, account override, query attribute or arbitrary command is not.
+Install the 1Password CLI on the computer that keeps Secrets, make it available on Infinitary's search path and enable the 1Password desktop app's [CLI integration](https://developer.1password.com/docs/cli/app-integration/) there.
+This works where the desktop integration can authenticate in the same logged-in session as Infinitary on macOS, Linux or Windows; a headless service or Linux CLI inside WSL cannot use a desktop app it cannot reach.
+Infinitary asks once for the batch.
+The 1Password desktop app may separately ask the person to authenticate; Infinitary never takes a 1Password password, session token or service-account token.
+
+The card shows the exact field references and opens with every field unticked.
+Infinitary binds the installed CLI by real path and digest before raising the card, rechecks it at each selected field, and calls `op read --no-newline` with that reference as one argument.
+Don't bring and a press with no fields ticked read nothing; the command never lists or reads a whole vault or item.
+The existing bring journals the selected operation before the first CLI read, discards stdout after sealing, discards stderr without showing it and returns only metadata and outcomes.
+If a selected CLI read fails or the CLI changes, Infinitary keeps none of the values from that batch.
+An invalid or empty text field is not kept.
+The home runs this operation even when the task is on another computer; only field references and labels go over the work connection, and no value or CLI sign-in returns there.
+An older home refuses the request without another method running.
+
+The operation keeps sealed copies, not a connection or an approval to use them.
+Use the existing `inject` flow to request all needed references together in one exact program use.
+Rotating or deleting a field in 1Password does not update or remove the saved copy; ask to bring it again with the same name and place to replace it, or Forget it in Secrets.
+Replacing a copy ends saved decisions tied to its old revision, the same as replacing a manually added secret.
+
+#### Other commands and files
 A crewmate runs `infinitary-secrets-axi bring --from '<JSON>' --reason '<why>' --id <bring>`, where `--from` names the tool in its own word, the source, how its output holds secrets and the names it wants (`SecretBringRequest`, `bring.ts`).
 The source is a program to run, `{"run": [argv], "folder"?}`, or a file to read, `{"file": "<absolute path>"}`.
 `reads` says how the output holds them: `value` is one secret (exactly one named), `lines` is `NAME=value` lines as a `.env` file writes them, and `env0` is entries ended by a zero byte, as `/usr/bin/env -0` prints; `trim: "newline"` drops one line end from a `value`.

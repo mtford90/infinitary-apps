@@ -4842,6 +4842,8 @@
     <string name="secretsBringCannotNotText">Это не текст, поэтому сохранить нельзя.</string>
     <string name="secretsBringCannotTooLarge">Больше 1 МБ, поэтому сохранить нельзя.</string>
     <string name="secretsBringNote">Infinitary сам запускает команду или читает файл и сохраняет только то, что вы отметите. Значения здесь не показываются.</string>
+    <string name="secretsBringOnePassword">Infinitary читает только отмеченные поля. Он сохраняет копии, которые не обновляются при изменениях в 1Password.</string>
+    <string name="secretsBringPickOne">Отметьте хотя бы одно поле для переноса.</string>
     <string name="secretsBringPicks">Отметьте секреты, которые нужно перенести</string>
     <string name="secretsBringReplaces">Уже есть в Секретах, версия %1$s. Отметьте, чтобы заменить.</string>
     <string name="secretsCheckedOutputJson">Ограниченный JSON из стандартного вывода (до %1$s). Вывод ошибок остаётся приватным.</string>

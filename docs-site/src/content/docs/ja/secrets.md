@@ -20,6 +20,8 @@ source:
     "891d80216ffce79a"
   "#move-secrets-from-another-tool":
     "7b2810b82d0fe005"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -210,6 +212,10 @@ Automic Vault、.env ファイル、Mac のキーチェーンなど、別のツ�
 カードは一等航海士がいるコンピューターに表示され、コマンドを実行するコンピューターの名前が **コンピューター** の行に示されます。
 **シークレットに取り込む** を選ぶと、そのコンピューターがコマンドを実行し、チェックを入れたシークレットだけを、コンピューター同士の接続を通じて一度だけ送ります。
 **読み込む** は、カードに名前を一覧表示するために、ファイル内のすべての値を一度だけ送ります。それでも、シークレットに保管されるのはチェックを入れたものだけです。
+
+### 1Password から選んだフィールドを取り込む {#bring-selected-fields-from-1password}
+
+副官が動作するコンピューターに 1Password CLI をインストールし、デスクトップアプリとの連携を有効にします。**Copy Secret Reference** でフィールド参照をコピーし、値ではなく参照を副官に渡します。カードで必要なフィールドを選んで **シークレットに取り込む** を選択します。そのコンピューターで 1Password が確認を求める場合があります。Infinitary は選んだフィールドだけを読み取り、保護されたコピーを保存します。1Password での変更はコピーに反映されず、使用には引き続き通常の承認が必要です。
 
 ## 連携のキー {#keys-for-your-integrations}
 

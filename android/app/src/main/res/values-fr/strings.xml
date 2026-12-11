@@ -4675,6 +4675,8 @@
     <string name="secretsBringCannotNotText">Ce n’est pas du texte, il ne peut donc pas être gardé.</string>
     <string name="secretsBringCannotTooLarge">Plus de 1 Mo, il ne peut donc pas être gardé.</string>
     <string name="secretsBringNote">Infinitary exécute la commande ou lit le fichier lui-même et ne garde que ce que vous cochez. Aucune valeur n’est affichée ici.</string>
+    <string name="secretsBringOnePassword">Infinitary ne lit que les champs cochés. Il en conserve des copies qui ne se mettent pas à jour lorsque 1Password change.</string>
+    <string name="secretsBringPickOne">Cochez au moins un champ à importer.</string>
     <string name="secretsBringPicks">Cochez chaque secret à importer</string>
     <string name="secretsBringReplaces">Déjà dans Secrets, version %1$s. Cochez pour le remplacer.</string>
     <string name="secretsCheckedOutputJson">JSON borné issu de la sortie standard (jusqu’à %1$s). La sortie d’erreur reste privée.</string>

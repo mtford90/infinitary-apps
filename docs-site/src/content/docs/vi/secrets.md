@@ -20,6 +20,8 @@ source:
     "891d80216ffce79a"
   "#move-secrets-from-another-tool":
     "7b2810b82d0fe005"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -206,6 +208,10 @@ Khi công cụ nằm trên một máy tính khác của bạn có chạy công v
 Thẻ vẫn xuất hiện trên máy tính nơi thuyền phó của bạn đang ở, với một dòng **Trên máy tính** nêu tên máy tính chạy lệnh.
 Khi bạn chọn **Đưa vào Bí mật**, máy tính đó chạy lệnh và chỉ gửi những bí mật bạn đã đánh dấu, một lần, qua kết nối giữa các máy tính của bạn.
 **Đọc tệp** gửi mọi giá trị trong tệp một lần, để thẻ có thể liệt kê tên của chúng, và Bí mật vẫn chỉ giữ những gì bạn đánh dấu.
+
+### Nhập các trường đã chọn từ 1Password {#bring-selected-fields-from-1password}
+
+Cài đặt CLI 1Password và bật tích hợp với ứng dụng máy tính trên máy của thuyền phó. Gửi tham chiếu trường từ **Copy Secret Reference**, không gửi giá trị. Đánh dấu các trường bạn muốn trên thẻ rồi chọn **Nhập vào Bí mật**. 1Password có thể yêu cầu xác nhận trên máy đó. Infinitary chỉ đọc các trường đã đánh dấu và lưu bản sao được bảo vệ. Thay đổi trong 1Password không cập nhật các bản sao, và việc dùng chúng vẫn cần phê duyệt như thường lệ.
 
 ## Khóa cho các tích hợp của bạn {#keys-for-your-integrations}
 
