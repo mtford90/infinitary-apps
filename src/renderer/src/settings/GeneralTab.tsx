@@ -27,6 +27,7 @@ import { OrganizationSection } from "./OrganizationSection";
 import { ResetRow } from "./ResetRow";
 import { SharingSection } from "./SharingSection";
 import { ROW_GAP, SECTION_GAP, SectionLabel, SettingRow } from "./settingRows";
+import { TrustedOriginsSection } from "./TrustedOriginsSection";
 import { UpdateChannelRow } from "./UpdateChannelRow";
 import { useSettingSave } from "./useSettingSave";
 import { VersionRow } from "./VersionRow";
@@ -687,6 +688,9 @@ export function GeneralTab() {
         />
         {/* On a computer that controls another's first mate, the row resets both (docs/reset.md). */}
         {!remote ? <ResetRow /> : thisMac.homeResets && <ResetRow home={thisMac.name} />}
+      </div>
+      <div style={{ marginTop: SECTION_GAP }}>
+        <TrustedOriginsSection />
       </div>
       <OrganizationSection />
       <ClaudePolicySection />

@@ -453,6 +453,8 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("ready"),
     document: z.string().optional(),
     reuseReads: z.boolean().optional(),
+    /** The key this document's bridge puts on a `link` message a real press made. */
+    press: z.string().max(128).optional(),
   }),
   z.object({ fm: fmMarker, type: z.literal("request"), id: correlationId }).loose(),
   z.object({
@@ -466,7 +468,13 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     /** A held page's drawing: its scripts and animations wait for `activate`. */
     held: z.boolean().optional(),
   }),
-  z.object({ fm: fmMarker, type: z.literal("link"), href: z.string().min(1).max(2_048) }),
+  z.object({
+    fm: fmMarker,
+    type: z.literal("link"),
+    href: z.string().min(1).max(2_048),
+    /** The key from `ready`, only when a real press on this link made the message. */
+    press: z.string().max(128).optional(),
+  }),
   /** A press on a `data-inf-draft` control: the start of an ask, for the message box. */
   z.object({
     fm: fmMarker,
@@ -805,6 +813,8 @@ export type HostMessage =
       sound?: true;
       addresses?: true;
     }
+  /** A card body's mount: the addresses its body writes at an origin this computer's person trusts, linked too. */
+  | { fm: typeof FRAME_BRIDGE_VERSION; type: "trusted"; addresses: string[] }
   /** A part that opened full screen is back: its state as the full-screen copy left it, as JSON. */
   | { fm: typeof FRAME_BRIDGE_VERSION; type: "expanded"; index: number; state: string }
   /** The host just gave the frame focus back: the element that last had it takes it again. */

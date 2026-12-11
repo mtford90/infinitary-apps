@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "dc60d6e31ea377f5"
+    "d02e579e0cedb9ab"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -72,6 +72,9 @@ description: 設定的每個部分裡有什麼；這裡說明「一般」和「�
   它會刪除 Infinitary 在這裡保存的一切，包括任務、登入、機密、設定和已配對的裝置，而你自己資料夾中的專案會保留所有檔案和提交。
   按 **重設**，再按 **重設 Infinitary**，然後依照電腦要求的方式確認是你本人。
   請看 [重設 Infinitary](/zh-hant/update-and-remove/#reset-infinitary)。
+- **信任的網址**列出卡片連結可以在這台電腦瀏覽器中開啟的 http:// 網址，例如網路中另一台電腦提供的頁面。
+  按**網址**，輸入網址，然後按**加入**。
+  只開啟與該名稱和連接埠完全相符的網址，不支援萬用字元；清單一開始是空的，只儲存在這台電腦上。
 - **分享** 裡有 **診斷** 開關、一行說明無論那個開關怎麼設定更新檢查都會告訴我們什麼，以及 **哪些東西會離開這台電腦**。
   **隱私權政策** 會在瀏覽器中打開我們的英文隱私權政策；手機的設定 → **一般** 裡也有。
   請看 [哪些東西會離開你的電腦](/zh-hant/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us)。

@@ -130,7 +130,8 @@ export type FrameMountSpec = {
   onBorn?: () => void;
   onInteraction?: () => void;
   onLiveChange?: () => void;
-  onLink?: (href: string) => void;
+  /** `pressed`: a real press on this very link made the request. */
+  onLink?: (href: string, pressed: boolean) => void;
   /**
    * A press on a `data-inf-draft` control in the frame's current document:
    * the words to start the message box with. Whether the press was the
@@ -182,6 +183,8 @@ export type FrameMountSpec = {
    * (INF-7045), where a panel's words stay as written.
    */
   addresses?: true;
+  /** The addresses the body writes at a trusted origin, which the bridge links too. */
+  trustedAddresses?: readonly string[];
   /**
    * The one of those keys a rest elsewhere in the window lights (INF-237),
    * or null: pushed with the keys and again to every new document.
@@ -603,6 +606,21 @@ export class FrameController {
     }
   }
 
+  /** Pushes the trusted addresses a card body writes; a document not yet born gets them on its `ready`. */
+  setTrustedAddresses(addresses: readonly string[]): void {
+    const before = this.spec.trustedAddresses ?? [];
+    if (before.join(" ") === addresses.join(" ")) return;
+    this.spec = { ...this.spec, trustedAddresses: addresses };
+    if (this.ready) this.port.post({ fm: V, type: "trusted", addresses: [...addresses] });
+  }
+
+  /**
+   * The key the shown document's bridge puts on a real press, taken from its
+   * first `ready`, which its bridge posts before any script of the body runs:
+   * a later `ready` a script writes cannot replace it.
+   */
+  private pressKey: { value: string | undefined } | undefined;
+
   /** Pushes the keys a card body links; a document not yet born gets them on its `ready`. */
   setTaskKeys(keys: readonly string[] | undefined): void {
     this.spec = { ...this.spec, taskKeys: keys };
@@ -682,6 +700,7 @@ export class FrameController {
         this.storeSeen.forget();
         this.births += 1;
         this.ready = true;
+        this.pressKey ??= { value: message.press };
         this.reuseReads = message.reuseReads === true;
         this.documentId = message.document;
         this.port.post(this.themeMessage());
@@ -700,6 +719,9 @@ export class FrameController {
         if (this.spec.inset) this.port.post({ fm: V, type: "inset", ...this.spec.inset });
         if (this.spec.markup !== undefined)
           this.port.post({ fm: V, type: "markup", html: this.spec.markup });
+        // Before `keys`, whose `addresses` links the words at once.
+        if (this.spec.trustedAddresses?.length)
+          this.port.post({ fm: V, type: "trusted", addresses: [...this.spec.trustedAddresses] });
         // The keys the host hears from this document: a picture's, for a
         // mount that opens pictures, and an Escape that leaves it. Before the
         // task keys and references: a card's addresses link first, so a key
@@ -866,7 +888,10 @@ export class FrameController {
         if (message.document === this.documentId) this.spec.onEscape?.();
         return;
       case "link":
-        this.spec.onLink?.(message.href);
+        this.spec.onLink?.(
+          message.href,
+          message.press !== undefined && message.press === this.pressKey?.value,
+        );
         return;
       case "draft":
         this.spec.onDraft?.(message.text);
@@ -1336,6 +1361,8 @@ export class FrameController {
   expectDocument(): void {
     if (this.disposed) return;
     this.retireDocument();
+    // The next document's first `ready` brings its own.
+    this.pressKey = undefined;
     this.storeSeen.forget();
     this.documentId = undefined;
     this.spec.form?.onDocumentChange?.();

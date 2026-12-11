@@ -233,7 +233,7 @@ export const FRAME_BRIDGE_SCRIPT = `(function () {
   var LOCALHOST_SUFFIX = ${JSON.stringify(LOCALHOST_SUFFIX)};
   var keys = { known: null, rested: null, quiet: null, lit: null };
   var entries = { known: null };
-  var addresses = { on: false };
+  var addresses = { on: false, trusted: [] };
   var caps = { pictures: false, escape: false, expand: false, sound: false };
   var held = { element: null, start: null, end: null, direction: null };
   var listen = EventTarget.prototype.addEventListener;
@@ -416,9 +416,12 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       post(message);
     });
   }
+  // Heard in the capture phase, before any listener of the body's, and read
+  // through what the bridge held from its start: the body shares this window
+  // and can replace \`parent\` or a message's own accessors.
   window.addEventListener("message", function (event) {
-    if (event.source !== parent) return;
-    var data = event.data;
+    if (apply(sourceOf, event, []) !== host) return;
+    var data = apply(dataOf, event, []);
     if (!data || data.fm !== VERSION || typeof data.type !== "string") return;
     if (data.type === "initialize") {
       if (data.document !== documentId) return;
@@ -504,6 +507,13 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
         refreshEntries();
         linkWords();
       }
+    } else if (data.type === "trusted") {
+      addresses.trusted = Array.isArray(data.addresses) ? data.addresses : [];
+      // A link made under the old list goes, and a key or reference that split an address is joined to it again.
+      if (addresses.on && document.readyState !== "loading") {
+        unlinkWords();
+        linkWords();
+      }
     } else if (data.type === "keys") {
       caps.pictures = data.pictures === true;
       caps.escape = data.escape === true;
@@ -543,7 +553,7 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       else visualEnd(false, true);
     } else if (data.type === "cursor-key") {
       if (data.document !== documentId) return;
-      cursorKey(data);
+      cursorKey(data, event.isTrusted);
     } else if (data.type === "cursor-scroll") {
       if (data.document !== documentId) return;
       cursorScroll(data);
@@ -641,7 +651,7 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       }
       themeListeners.slice().forEach(function (listener) { listener(theme); });
     }
-  });
+  }, true);
   var fm = {
     version: VERSION,
     get theme() { return theme; },
@@ -815,8 +825,7 @@ ${FRAME_PRESS_SCRIPT}
     }
     var link = target && target.closest ? target.closest("a[href]") : null;
     if (link) {
-      event.preventDefault();
-      post({ type: "link", href: link.getAttribute("href") });
+      postLink(event, link);
       return;
     }
     if (event.defaultPrevented || !target || !target.closest) return;
@@ -958,7 +967,51 @@ ${FRAME_KEYBOARD_SCRIPT}
     host.postMessage({ fm: VERSION, type: "pressed", document: documentId }, "*");
   }
   window.addEventListener("keydown", framePressed, true);
-  post({ type: "ready", reuseReads: true });
+  // A trusted address opens only from a press on its own link
+  // (docs/ui-plugins.md, "Trusted addresses"). The body's scripts share this
+  // window and can post any message, so the one \`link\` message a real press
+  // makes carries a key only the bridge and the host hold. The press is read
+  // in the capture phase, before the body hears it, through what the bridge
+  // held from its start.
+  var pressKey = Array.prototype.join.call(crypto.getRandomValues(new Uint32Array(4)), "-");
+  var closestOf = Element.prototype.closest;
+  var attributeOf = Element.prototype.getAttribute;
+  var preventedOf = Object.getOwnPropertyDescriptor(Event.prototype, "defaultPrevented").get;
+  var dispatchOf = EventTarget.prototype.dispatchEvent;
+  var ClickEvent = MouseEvent;
+  var sourceOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "source").get;
+  var dataOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get;
+  // The click the bridge is making for a real finger or the captain's cursor key, only while it dispatches.
+  var ownClick = null;
+  // The address each real click had on a link when it began, by the click, so another click's does not replace it.
+  var activated = new WeakMap();
+  var activatedSet = WeakMap.prototype.set;
+  var activatedGet = WeakMap.prototype.get;
+  var activatedDelete = WeakMap.prototype.delete;
+  function pressOn(element, init) {
+    ownClick = new ClickEvent("click", init);
+    try {
+      apply(dispatchOf, element, [ownClick]);
+    } finally {
+      ownClick = null;
+    }
+  }
+  window.addEventListener("click", function (event) {
+    var real = event.isTrusted || event === ownClick;
+    var link = real ? apply(closestOf, apply(targetOf, event, []), ["a[href]"]) : null;
+    if (link) apply(activatedSet, activated, [event, apply(attributeOf, link, ["href"])]);
+    else apply(activatedDelete, activated, [event]);
+  }, true);
+  // A click the body cancelled, or whose link it changed on the way, is no press.
+  // Sent as one literal: a property set afterwards could run a script's setter, which would read the key.
+  function postLink(event, link) {
+    var began = apply(activatedGet, activated, [event]);
+    var href = apply(attributeOf, link, ["href"]);
+    var pressed = began === href && !apply(preventedOf, event, []);
+    event.preventDefault();
+    host.postMessage({ fm: VERSION, type: "link", document: documentId, href: href, press: pressed ? pressKey : undefined }, "*");
+  }
+  post({ type: "ready", reuseReads: true, press: pressKey });
 })();`;
 
 /**
@@ -966,4 +1019,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-nYUzQ76kKfgZ0FT3kaUN7KlhaVRYCDetJFGk5Eg+ETM=";
+export const FRAME_BRIDGE_SHA256 = "sha256-GtlVTJzkJ4DSRLs3ay9Q/OrUb36nvBSxIt5AKcv/dZI=";

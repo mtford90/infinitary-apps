@@ -56,6 +56,9 @@ See [Your other computers](/your-other-computers/).
   It deletes everything Infinitary keeps here, including tasks, sign-ins, Secrets, settings and paired devices, while projects in your own folders keep every file and commit.
   Press **Reset**, then **Reset Infinitary**, and confirm it is you the way your computer asks.
   See [Reset Infinitary](/update-and-remove/#reset-infinitary).
+- **Trusted web addresses** lists plain http:// addresses that card links may open in this computer's browser, such as a page another computer on your network serves.
+  Press **Address**, give the address and press **Add**.
+  Only that exact name and port open, never a wildcard, and the list starts empty and stays on this computer.
 - **Sharing** holds the **Diagnostics** switch, a line on what the update check tells us whatever that switch says, and **What would leave this computer**.
   **Privacy policy** opens our privacy policy, which is in English, in your browser; the phone's Settings → **General** has it too.
   See [What leaves your computer](/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

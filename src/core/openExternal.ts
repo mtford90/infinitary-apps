@@ -8,3 +8,8 @@ import { isSafeCardHref } from "@shared/linkify";
 export function isAllowedOpenExternalUrl(value: string): boolean {
   return isSafeCardHref(value);
 }
+
+/** A desktop card or thread link: also the http origins this computer's person trusts. */
+export function isAllowedCardLinkUrl(value: string, trusted: readonly string[]): boolean {
+  return isSafeCardHref(value, trusted);
+}

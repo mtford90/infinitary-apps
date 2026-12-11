@@ -1659,11 +1659,40 @@ describe("a frame's link on the console (FI3-1093)", () => {
       const { controller } = harness({ onLink });
       controller.receive({ fm: 2, type: "ready", document: "doc-1" });
       controller.receive({ fm: 2, type: "link", document: "doc-1", href: PR });
-      expect(onLink).toHaveBeenCalledWith(PR);
+      expect(onLink).toHaveBeenCalledWith(PR, false);
       expect(lines()).toEqual([`[infinitary] link ${PR}: heard from its frame`]);
     } finally {
       info.mockRestore();
     }
+  });
+
+  // The captain's click rule: a body's script can post any message, never the key.
+  it("calls a link pressed only under the key of its document's first ready", () => {
+    const onLink = vi.fn();
+    const { controller } = harness({ onLink });
+    const href = "http://deck.example.test:8473/picks.html";
+    const link = (document: string, press?: string) =>
+      controller.receive({ fm: 2, type: "link", document, href, ...(press ? { press } : {}) });
+    controller.receive({ fm: 2, type: "ready", document: "doc-1", press: "bridge-key" });
+    for (const press of [undefined, "guessed"]) link("doc-1", press);
+    // A `ready` the body writes itself brings no new key.
+    controller.receive({ fm: 2, type: "ready", document: "doc-1", press: "forged" });
+    link("doc-1", "forged");
+    for (const press of ["bridge-key", undefined]) link("doc-1", press);
+    // The host showing another document takes that document's key.
+    controller.expectDocument();
+    controller.receive({ fm: 2, type: "ready", document: "doc-1b", press: "next-key" });
+    link("doc-1b", "bridge-key");
+    link("doc-1b", "next-key");
+    expect(onLink.mock.calls.map((call) => call[1])).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+    ]);
   });
 
   it("says why it drops a link from a document the frame no longer shows, or outside the envelope", () => {

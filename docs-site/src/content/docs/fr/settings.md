@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "dc60d6e31ea377f5"
+    "d02e579e0cedb9ab"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -72,6 +72,9 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
   Il supprime tout ce qu’Infinitary garde ici, y compris les tâches, les connexions, les Secrets, les réglages et les appareils jumelés, tandis que les projets dans vos propres dossiers gardent tous leurs fichiers et commits.
   Appuyez sur **Réinitialiser**, puis sur **Réinitialiser Infinitary**, et confirmez que c’est bien vous, comme votre ordinateur le demande.
   Voir [Réinitialiser Infinitary](/fr/update-and-remove/#reset-infinitary).
+- **Adresses web de confiance** répertorie les adresses http:// que les liens des cartes peuvent ouvrir dans le navigateur de cet ordinateur, comme une page servie par un autre ordinateur de votre réseau.
+  Appuyez sur **Adresse**, saisissez l’adresse, puis appuyez sur **Ajouter**.
+  Seuls ce nom et ce port exacts s’ouvrent, jamais un caractère générique ; la liste est vide au départ et reste sur cet ordinateur.
 - **Partage** contient l’interrupteur **Diagnostics**, une ligne sur ce que nous apprend la recherche de mises à jour quel que soit cet interrupteur, et **Ce qui quitterait cet ordinateur**.
   **Politique de confidentialité** ouvre notre politique de confidentialité, rédigée en anglais, dans votre navigateur ; les Réglages du téléphone → **Général** l’ont aussi.
   Voir [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

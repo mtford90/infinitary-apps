@@ -191,6 +191,7 @@ It works the same in a past card, in [the whole conversation](/the-first-mate/#t
 A web address in a card opens in your default browser when you click it, tap it or press Enter on it.
 That includes an address a crewmate wrote as plain words, such as a step that says to open a sign-in page, on your computer and on your iPhone or iPad.
 It takes addresses that start with https://, and http:// addresses on your own computer.
+On your computer, it also takes an http:// address you listed under **Trusted web addresses** in [Settings → General](/settings/#general).
 A long address wraps inside the card.
 An address in a card's thread, in your replies and in the crew's, opens the same way.
 

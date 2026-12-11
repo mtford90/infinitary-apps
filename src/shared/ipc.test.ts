@@ -330,6 +330,8 @@ describe("ipc contract", () => {
     expect([...HOST_INVOKE_CHANNELS].sort()).toEqual([
       "inf:app:choose-file",
       "inf:app:choose-folder",
+      // The captain's trusted-address request: the browser the shell opens a card's link in.
+      "inf:app:open-card-link",
       "inf:app:open-external",
       "inf:app:open-kept-files",
       "inf:app:open-runbook-folder",
@@ -409,6 +411,10 @@ describe("ipc contract", () => {
       "inf:keyboard:reminders:set",
       "inf:keyboard:run",
       "inf:keyboard:save",
+      // The captain's trusted-address request: the list of plain http origins is this computer's own.
+      "inf:links:trusted",
+      "inf:links:trusted:add",
+      "inf:links:trusted:remove",
       // INF-7063's approved plan: the card overlay's switch and key, this computer's own,
       // and its panel's page; INF-7222's accepted plan adds its message box's hand-back.
       "inf:overlay:hand-back",
@@ -467,6 +473,8 @@ describe("ipc contract", () => {
       "inf:keyboard:recorded",
       "inf:keyboard:reminders",
       "inf:keyboard:next",
+      // The trusted-address request: this computer's list, pushed when it changes.
+      "inf:links:trusted",
       // INF-7063's approved plan: the card overlay's switch, and its panel told to let go.
       "inf:overlay:settings",
       "inf:overlay:leave",

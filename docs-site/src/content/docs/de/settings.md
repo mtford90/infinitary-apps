@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "dc60d6e31ea377f5"
+    "d02e579e0cedb9ab"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -72,6 +72,9 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
   Es löscht alles, was Infinitary hier aufbewahrt, darunter Aufgaben, Anmeldungen, Geheimnisse, Einstellungen und gekoppelte Geräte, während Projekte in deinen eigenen Ordnern jede Datei und jeden Commit behalten.
   Drück auf **Zurücksetzen**, dann auf **Infinitary zurücksetzen**, und bestätige, dass du es bist, so wie dein Computer es verlangt.
   Siehe [Infinitary zurücksetzen](/de/update-and-remove/#reset-infinitary).
+- **Vertrauenswürdige Webadressen** listet einfache http://-Adressen, die Links auf Karten im Browser dieses Computers öffnen dürfen, etwa eine Seite, die ein anderer Computer in deinem Netz bereitstellt.
+  Drücke **Adresse**, gib die Adresse ein und drücke **Hinzufügen**.
+  Nur genau dieser Name und Port werden geöffnet, nie ein Platzhalter; die Liste ist anfangs leer und bleibt auf diesem Computer.
 - **Teilen** enthält den Schalter **Diagnose**, eine Zeile dazu, was die Update-Prüfung uns unabhängig von diesem Schalter mitteilt, und **Was diesen Computer verlassen würde**.
   **Datenschutzerklärung** öffnet unsere Datenschutzerklärung, die auf Englisch ist, in deinem Browser; die Einstellungen des Telefons → **Allgemein** haben sie auch.
   Siehe [Was deinen Computer verlässt](/de/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

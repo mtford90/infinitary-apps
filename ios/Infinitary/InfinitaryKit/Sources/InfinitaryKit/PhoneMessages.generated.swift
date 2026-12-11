@@ -4354,6 +4354,18 @@ public enum PhoneMessages {
     public static func `settingsBudgetTitle`(`account`: String) -> String { PhoneWords.format("settingsBudgetTitle", [`account`]) }
     public static func `settingsBudgetWeek`() -> String { PhoneWords.format("settingsBudgetWeek", []) }
     public static func `settingsBudgetWindow`() -> String { PhoneWords.format("settingsBudgetWindow", []) }
+    public static func `settingsCardLinksAdd`() -> String { PhoneWords.format("settingsCardLinksAdd", []) }
+    public static func `settingsCardLinksCancel`() -> String { PhoneWords.format("settingsCardLinksCancel", []) }
+    public static func `settingsCardLinksEmpty`() -> String { PhoneWords.format("settingsCardLinksEmpty", []) }
+    public static func `settingsCardLinksFailed`() -> String { PhoneWords.format("settingsCardLinksFailed", []) }
+    public static func `settingsCardLinksField`() -> String { PhoneWords.format("settingsCardLinksField", []) }
+    public static func `settingsCardLinksHint`() -> String { PhoneWords.format("settingsCardLinksHint", []) }
+    public static func `settingsCardLinksLead`() -> String { PhoneWords.format("settingsCardLinksLead", []) }
+    public static func `settingsCardLinksOpen`() -> String { PhoneWords.format("settingsCardLinksOpen", []) }
+    public static func `settingsCardLinksOpenLabel`() -> String { PhoneWords.format("settingsCardLinksOpenLabel", []) }
+    public static func `settingsCardLinksRefused`() -> String { PhoneWords.format("settingsCardLinksRefused", []) }
+    public static func `settingsCardLinksRemove`() -> String { PhoneWords.format("settingsCardLinksRemove", []) }
+    public static func `settingsCardLinksTitle`() -> String { PhoneWords.format("settingsCardLinksTitle", []) }
     public static func `settingsClaudePolicyAutoMode`() -> String { PhoneWords.format("settingsClaudePolicyAutoMode", []) }
     public static func `settingsClaudePolicyCrew`() -> String { PhoneWords.format("settingsClaudePolicyCrew", []) }
     public static func `settingsClaudePolicyCrewAuto`() -> String { PhoneWords.format("settingsClaudePolicyCrewAuto", []) }
@@ -11209,6 +11221,18 @@ extension PhoneWords {
         "settingsBudgetTitle": ["account"],
         "settingsBudgetWeek": [],
         "settingsBudgetWindow": [],
+        "settingsCardLinksAdd": [],
+        "settingsCardLinksCancel": [],
+        "settingsCardLinksEmpty": [],
+        "settingsCardLinksFailed": [],
+        "settingsCardLinksField": [],
+        "settingsCardLinksHint": [],
+        "settingsCardLinksLead": [],
+        "settingsCardLinksOpen": [],
+        "settingsCardLinksOpenLabel": [],
+        "settingsCardLinksRefused": [],
+        "settingsCardLinksRemove": [],
+        "settingsCardLinksTitle": [],
         "settingsClaudePolicyAutoMode": [],
         "settingsClaudePolicyCrew": [],
         "settingsClaudePolicyCrewAuto": [],

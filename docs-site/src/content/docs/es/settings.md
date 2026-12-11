@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "dc60d6e31ea377f5"
+    "d02e579e0cedb9ab"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -72,6 +72,9 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
   Elimina todo lo que Infinitary guarda aquí, incluidas las tareas, los inicios de sesión, los Secretos, la configuración y los dispositivos vinculados, mientras que los proyectos en tus propias carpetas conservan todos sus archivos y commits.
   Presiona **Restablecer**, luego **Restablecer Infinitary**, y confirma que eres tú como te lo pida tu computadora.
   Consulta [Restablecer Infinitary](/es/update-and-remove/#reset-infinitary).
+- **Direcciones web de confianza** reúne las direcciones http:// que los enlaces de las tarjetas pueden abrir en el navegador de esta computadora, como una página que sirve otra computadora de tu red.
+  Pulsa **Dirección**, escribe la dirección y pulsa **Añadir**.
+  Solo se abren ese nombre y puerto exactos, nunca un comodín; la lista empieza vacía y se queda en esta computadora.
 - **Compartir** contiene el interruptor **Diagnósticos**, una línea sobre lo que nos dice la búsqueda de actualizaciones diga lo que diga ese interruptor, y **Lo que saldría de esta computadora**.
   **Política de privacidad** abre nuestra política de privacidad, que está en inglés, en tu navegador; la Configuración del teléfono → **General** también la tiene.
   Consulta [Lo que sale de tu computadora](/es/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

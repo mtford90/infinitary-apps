@@ -61,6 +61,7 @@ import { standbyViewsSchema } from "./standby";
 import { deviceTailscaleSchema, tailscaleStatusSchema } from "./tailscale";
 import { taskBrowserFrameSchema } from "./taskBrowser";
 import { taskBoardDeltaSchema, taskBoardSchema } from "./tasks";
+import { trustedOriginsSchema } from "./trustedOrigins";
 import { voiceDownloadProgressSchema } from "./voice";
 
 /**
@@ -466,6 +467,8 @@ export const pushContract = {
   // The window took a two-key shortcut's first key and waits for the second:
   // each pair that may follow, for the next-keys hint, or null once it stopped.
   "inf:keyboard:next": { payload: nextKeysSchema, surface: "host" },
+  // This computer's trusted card-link origins changed, the whole list.
+  "inf:links:trusted": { payload: trustedOriginsSchema, surface: "host" },
   // The card overlay's switch and key changed (docs/card-overlay.md).
   "inf:overlay:settings": { payload: cardOverlaySchema, surface: "host" },
   // The overlay's panel is going: its page settles its unsent words, then asks to hide.

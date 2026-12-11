@@ -196,7 +196,7 @@ export function useFrameController(
         onBorn: () => specRef.current.onBorn?.(),
         onInteraction: () => specRef.current.onInteraction?.(),
         onLiveChange: () => specRef.current.onLiveChange?.(),
-        onLink: (href) => specRef.current.onLink?.(href),
+        onLink: (href, pressed) => specRef.current.onLink?.(href, pressed),
         onDraft: (text) => specRef.current.onDraft?.(text),
         // Only a mount that opens pictures makes them stops for the keyboard.
         ...(specRef.current.onImage
@@ -343,6 +343,11 @@ export function useFrameController(
   useEffect(() => {
     controllerRef.current?.setLitKey(litKey);
   }, [litKey]);
+
+  const trustedAddresses = spec.trustedAddresses?.join(" ") ?? "";
+  useEffect(() => {
+    controllerRef.current?.setTrustedAddresses(trustedAddresses.split(" ").filter(Boolean));
+  }, [trustedAddresses]);
 
   // Compared by content too: the references and the words each is read by.
   const entryRefs = spec.entryRefs ? JSON.stringify(spec.entryRefs) : undefined;
