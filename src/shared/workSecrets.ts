@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { onePasswordFieldsSchema } from "./onePasswordBring";
 import { secretStateSchema } from "./secrets";
 
 /**
@@ -223,6 +224,12 @@ const placedBringReadsSchema = z.enum(["value", "lines", "env0", "json"]);
  * carries values, each in base64, and only for the names `next` asked for.
  */
 export const placedSecretBringInputSchema = z.discriminatedUnion("op", [
+  z.strictObject({
+    op: z.literal("one-password"),
+    id: z.string().min(1),
+    reason: z.string().min(1),
+    fields: onePasswordFieldsSchema,
+  }),
   z.strictObject({
     op: z.literal("bring"),
     id: z.string().min(1),

@@ -3,6 +3,11 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import { dirname } from "node:path";
 import { type Card, FIRSTMATE_CARD_META } from "@shared/cards";
 import {
+  ONE_PASSWORD,
+  type OnePasswordField,
+  onePasswordReference,
+} from "@shared/onePasswordBring";
+import {
   SECRET_BRING_CARD_WORDS,
   type SecretBringAnswer,
   type SecretBringInput,
@@ -14,6 +19,7 @@ import { askedFromAView } from "../askedFromAView";
 import { secretAllowsWhere } from "./approvalCard";
 import type { ChallengeNonce, RemoteDecision } from "./approvals";
 import { bringCardBody, bringCardId, bringCardTitle } from "./bringCard";
+import { bindOnePassword, readOnePassword } from "./bringOnePassword";
 import type { SourceOutput } from "./bringOutput";
 import { type BringRead, readBrought } from "./bringRead";
 import { type BringReads, judged, type ReadValue, zeroFill } from "./bringReaders";
@@ -42,7 +48,7 @@ export type SecretBringRequest = {
   from: {
     /** The asker's word for the other tool, shown on the card as theirs. */
     tool: string;
-    source: BringSourceInput;
+    source: BringSourceInput | { onePassword: true };
     reads: BringReads;
     /**
      * Each secret by the name the source gives it, with the name and place
@@ -57,6 +63,27 @@ export type SecretBringRequest = {
     uses?: Record<string, string>;
   };
 };
+
+export function onePasswordBring(
+  id: string,
+  reason: string,
+  fields: readonly OnePasswordField[],
+): SecretBringRequest {
+  return {
+    id,
+    reason,
+    from: {
+      tool: ONE_PASSWORD,
+      source: { onePassword: true },
+      reads: "value",
+      secrets: fields.map(({ reference, name, place }) => ({
+        name: reference,
+        as: name,
+        ...(place !== undefined ? { place } : {}),
+      })),
+    },
+  };
+}
 
 /** How one secret of a bring ended. Never a value. */
 export type BringOutcome =
@@ -115,7 +142,18 @@ export function validSecretBring(input: SecretBringRequest): boolean {
   if (from.trim !== undefined && (from.trim !== "newline" || from.reads !== "value")) return false;
   const source = from.source as Record<string, unknown> | undefined;
   if (!source || typeof source !== "object") return false;
-  if ("file" in source) {
+  const onePassword = "onePassword" in source;
+  if (onePassword) {
+    if (
+      !only(source, ["onePassword"]) ||
+      source.onePassword !== true ||
+      from.tool !== ONE_PASSWORD ||
+      from.reads !== "value" ||
+      from.trim !== undefined ||
+      from.uses !== undefined
+    )
+      return false;
+  } else if ("file" in source) {
     if (!only(source, ["file"]) || !filled(source.file)) return false;
     if (!(source.file as string).startsWith("/")) return false;
   } else {
@@ -142,7 +180,7 @@ export function validSecretBring(input: SecretBringRequest): boolean {
   if (from.secrets === undefined) return from.reads === "lines";
   if (!Array.isArray(from.secrets) || from.secrets.length === 0 || from.secrets.length > 1000)
     return false;
-  if (from.reads === "value" && from.secrets.length !== 1) return false;
+  if (from.reads === "value" && !onePassword && from.secrets.length !== 1) return false;
   const kept = new Set<string>();
   const named = new Set<string>();
   for (const secret of from.secrets) {
@@ -150,6 +188,11 @@ export function validSecretBring(input: SecretBringRequest): boolean {
     if (!only(secret, ["name", "as", "place", "replace"])) return false;
     if (!filled(secret.name)) return false;
     if (secret.as !== undefined && !filled(secret.as)) return false;
+    if (
+      onePassword &&
+      (!secret.as || secret.replace !== undefined || !onePasswordReference(secret.name))
+    )
+      return false;
     if (
       secret.place !== undefined &&
       (typeof secret.place !== "string" || secret.place.length > 256)
@@ -220,6 +263,8 @@ const bringSchema = z.strictObject({
    * reads the source on the press and sends what it read once.
    */
   computer: z.strictObject({ id: z.string(), label: z.string() }).optional(),
+  onePassword: z.literal(true).optional(),
+  requestedFrom: z.string().optional(),
 });
 type BringRow = z.infer<typeof rowSchema>;
 export type WaitingBring = z.infer<typeof bringSchema>;
@@ -419,6 +464,18 @@ export class SecretBrings {
     const key = SecretBrings.key(task, input.id);
     if (input.op === "next") return this.next(key, computer);
     if (input.op === "deliver") return this.deliver(key, computer, input);
+    if (input.op === "one-password") {
+      return {
+        bring: await this.start(
+          task,
+          onePasswordBring(input.id, input.reason, input.fields),
+          undefined,
+          {
+            computer,
+          },
+        ),
+      };
+    }
     const source = boundFrom(input.source);
     const request: SecretBringRequest = {
       id: input.id,
@@ -564,7 +621,8 @@ export class SecretBrings {
    */
   gone(task: string, computer: BringComputer): void {
     for (const bring of this.book.all()) {
-      if (bring.task !== task || bring.computer?.id !== computer.id) continue;
+      if (bring.task !== task || (bring.requestedFrom ?? bring.computer?.id) !== computer.id)
+        continue;
       const ended: SecretBringEnded = {
         bring: bring.id,
         state: "withdrawn",
@@ -592,7 +650,7 @@ export class SecretBrings {
     task: string,
     input: SecretBringRequest,
     cwd?: string,
-    there?: { computer: BringComputer; source: BoundSource },
+    there?: { computer: BringComputer; source?: BoundSource },
   ): Promise<SecretBringStarted> {
     const copied = structuredClone(input);
     if (!validSecretBring(copied)) throw new Error("Invalid bring.");
@@ -616,12 +674,21 @@ export class SecretBrings {
     // allowed; a bring already waiting above keeps its card.
     if (owner && (await secretAllowsWhere(owner)) === "nowhere")
       return unavailable(SECRET_BRING_WORDS.cannotConfirm);
+    const source = copied.from.source;
+    const base = this.options.environment();
     const bound =
       there?.source ??
-      (await bindSource(copied.from.source, this.options.environment(), cwd).catch(
-        () => "program" as const,
-      ));
-    if (typeof bound === "string") return unavailable(SECRET_BRING_WORDS.refused[bound]);
+      (await ("onePassword" in source
+        ? bindOnePassword(base)
+        : bindSource(source, base, cwd)
+      ).catch(() => "program" as const));
+    if (typeof bound === "string") {
+      return unavailable(
+        "onePassword" in source
+          ? SECRET_BRING_WORDS.onePasswordMissing
+          : SECRET_BRING_WORDS.refused[bound],
+      );
+    }
     const state = owner ? await owner.status().catch(() => "unavailable" as const) : "unavailable";
     if (state !== "available" && state !== "uninitialized")
       return unavailable(SECRET_BRING_WORDS.cannotRead);
@@ -649,7 +716,8 @@ export class SecretBrings {
         }
         const name = (secret.as ?? secret.name).trim();
         const place = secret.place?.trim() ?? "";
-        rows.push(this.row(id, secret.name, name, place, entries));
+        const row = this.row(id, secret.name, name, place, entries);
+        rows.push("onePassword" in source ? { ...row, ticked: false } : row);
       }
     }
     const prepared =
@@ -698,7 +766,9 @@ export class SecretBrings {
       source: bound,
       ...(unlocks ? { unlocks } : {}),
       rows,
-      ...(there ? { computer: { id: there.computer.id, label: there.computer.label } } : {}),
+      ...("onePassword" in source ? { onePassword: true as const } : {}),
+      ...(there?.source ? { computer: there.computer } : {}),
+      ...(there && !there.source ? { requestedFrom: there.computer.id } : {}),
     };
     this.ended.delete(key);
     this.book.put(bring);
@@ -907,15 +977,20 @@ export class SecretBrings {
     names: string[] | null,
     captured?: SourceOutput,
   ): Promise<{ values: Map<string, ReadValue> } | { ended: SecretBringEnded }> {
-    const read = bring.computer
-      ? await this.fromThere(bring, names)
-      : await readBrought(
-          bring.source as BoundSource,
-          this.options.environment(),
-          this.lifetime,
-          { reads: bring.reads, ...(bring.trim ? { trim: bring.trim } : {}), names },
-          captured,
-        );
+    let read: BringRead | { ended: SecretBringEnded };
+    if (bring.computer) read = await this.fromThere(bring, names);
+    else {
+      const base = this.options.environment();
+      read = bring.onePassword
+        ? await readOnePassword(bring.source, names ?? [], base, this.lifetime)
+        : await readBrought(
+            bring.source,
+            base,
+            this.lifetime,
+            { reads: bring.reads, ...(bring.trim ? { trim: bring.trim } : {}), names },
+            captured,
+          );
+    }
     if ("values" in read) return read;
     if ("failed" in read)
       return {
@@ -923,7 +998,7 @@ export class SecretBrings {
           bring: bring.id,
           state: "failed",
           ...read.failed,
-          why: SECRET_BRING_WORDS.failed,
+          why: bring.onePassword ? SECRET_BRING_WORDS.onePasswordFailed : SECRET_BRING_WORDS.failed,
         },
       };
     if (typeof read.ended === "object") return { ended: read.ended };
@@ -953,6 +1028,7 @@ export class SecretBrings {
     if (this.running.has(bring.key)) return { brought: false, words: words.gone };
     if (!this.taskStillOpen(bring)) return { brought: false, words: words.closed };
     const picked = new Set(input.picked);
+    if (bring.onePassword && !picked.size) return { brought: false, words: words.pickOne() };
     if (bring.unlocks && !picked.size) return { brought: false, words: words.gone };
     const rows = bring.rows;
     if ([...picked].some((id) => !rows.some((row) => row.id === id && !row.cannot)))
@@ -1010,10 +1086,10 @@ export class SecretBrings {
           }
           captured = unlocked.output;
         }
-        // A computer that runs work sends only the ticked values; here every named one is read.
+        // A 1Password row authorizes the read itself, not just keeping its value.
         const read = await this.readOnce(
           bring,
-          bring.computer ? chosen.map((row) => row.source) : rows.map((row) => row.source),
+          (bring.onePassword || bring.computer ? chosen : rows).map((row) => row.source),
           captured,
         );
         if (!("values" in read)) {

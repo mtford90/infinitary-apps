@@ -20,6 +20,8 @@ source:
     "891d80216ffce79a"
   "#move-secrets-from-another-tool":
     "7b2810b82d0fe005"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -206,6 +208,10 @@ Si l’outil se trouve sur un autre de vos ordinateurs qui exécutent du travail
 La carte s’affiche toujours sur l’ordinateur où vit votre second, avec une ligne **Sur l’ordinateur** qui nomme l’ordinateur où la commande s’exécute.
 Quand vous choisissez **Importer dans Secrets**, cet ordinateur exécute la commande et n’envoie que les secrets que vous avez cochés, une seule fois, par la connexion entre vos ordinateurs.
 **Le lire** envoie une fois chaque valeur que contient le fichier, pour que la carte puisse lister leurs noms, et Secrets ne garde toujours que ce que vous cochez.
+
+### Importer des champs sélectionnés depuis 1Password {#bring-selected-fields-from-1password}
+
+Installez la CLI de 1Password et activez son intégration à l’application de bureau sur l’ordinateur de votre second. Donnez-lui les références de champ obtenues avec **Copy Secret Reference**, jamais les valeurs. Cochez les champs souhaités sur la carte, puis choisissez **Importer dans Secrets**. 1Password peut demander une confirmation sur cet ordinateur. Infinitary ne lit que les champs cochés et conserve des copies protégées. Les modifications dans 1Password ne mettent pas à jour ces copies, dont l’utilisation reste soumise à l’autorisation habituelle.
 
 ## Les clés de vos intégrations {#keys-for-your-integrations}
 

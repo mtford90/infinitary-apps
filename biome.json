@@ -588,6 +588,7 @@
         "!src/core/secrets/signedRemovals.test.ts",
         "!src/core/secrets/elsewhere.test.ts",
         "!src/core/secrets/bring.test.ts",
+        "!src/core/secrets/bringOnePassword.test.ts",
         "!src/core/utilityQos.test.ts",
         "!src/core/workspace/repoRegistry.test.ts",
         "!src/core/workspace/repoRegistry.addBack.test.ts",

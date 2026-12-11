@@ -19,6 +19,7 @@ export type SecretBringsThereOptions = {
   home: SecretBringsHome;
   /** The environment a source starts from; only the recipient's base variables are kept (`hostEnv`). */
   environment: () => NodeJS.ProcessEnv;
+  takesOnePassword?: () => boolean;
   log?: (line: string) => void;
   /** How long a source may run; the request lifetime by default. */
   lifetimeMs?: number;
@@ -54,8 +55,25 @@ export class SecretBringsThere implements Required<SecretBringCommand> {
       state: "unavailable",
       help,
     });
+    const source = copied.from.source;
+    if ("onePassword" in source) {
+      if (!this.options.takesOnePassword?.())
+        return unavailable(SECRET_BRING_WORDS.onePasswordNotThere);
+      const answer = await this.options.home({
+        op: "one-password",
+        id: copied.id,
+        reason: copied.reason,
+        fields: (copied.from.secrets ?? []).map(({ name, as, place }) => ({
+          reference: name,
+          name: as ?? name,
+          ...(place !== undefined ? { place } : {}),
+        })),
+      });
+      if (!("bring" in answer)) throw new Error("The home answered a bring with something else.");
+      return answer.bring;
+    }
     if (copied.from.uses) return unavailable(SECRET_BRING_WORDS.usesNotThere);
-    const bound = await bindSource(copied.from.source, this.options.environment(), cwd).catch(
+    const bound = await bindSource(source, this.options.environment(), cwd).catch(
       () => "program" as const,
     );
     if (typeof bound === "string") return unavailable(SECRET_BRING_WORDS.refused[bound]);

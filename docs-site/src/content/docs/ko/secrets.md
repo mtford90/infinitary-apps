@@ -20,6 +20,8 @@ source:
     "891d80216ffce79a"
   "#move-secrets-from-another-tool":
     "7b2810b82d0fe005"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -208,6 +210,10 @@ Automic Vault, .env 파일, Mac의 키체인 같은 다른 도구에 비밀 정�
 카드는 그래도 일등항해사가 있는 컴퓨터에 뜨고, 명령이 실행되는 컴퓨터 이름이 **컴퓨터** 줄에 나와요.
 **비밀 정보로 가져오기**를 고르면 그 컴퓨터가 명령을 실행하고, 체크한 비밀 정보만 컴퓨터 사이의 연결로 한 번 보내요.
 **읽기**는 카드에 이름을 보여 주려고 파일에 든 모든 값을 한 번 보내고, 비밀 정보에는 그래도 체크한 것만 보관돼요.
+
+### 1Password에서 선택한 필드 가져오기 {#bring-selected-fields-from-1password}
+
+일등항해사의 컴퓨터에 1Password CLI를 설치하고 데스크톱 앱 연동을 켜세요. **Copy Secret Reference**로 복사한 필드 참조를 전달하고 값은 전달하지 마세요. 카드에서 원하는 필드를 선택하고 **비밀로 가져오기**를 누르세요. 1Password가 해당 컴퓨터에서 확인을 요청할 수 있습니다. Infinitary는 선택한 필드만 읽고 보호된 복사본을 보관합니다. 1Password의 변경 사항은 복사본에 반영되지 않으며, 사용하려면 여전히 일반적인 승인이 필요합니다.
 
 ## 연동을 위한 키 {#keys-for-your-integrations}
 

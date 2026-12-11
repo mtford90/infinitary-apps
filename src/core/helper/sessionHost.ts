@@ -149,6 +149,7 @@ const FORWARDED_TOOLS = new Set<string>(Object.keys(APP_TOOL_REQUESTS));
 const JOINED_CREW_PROMPT = contractChange("joined-crew-prompt");
 /** A home that draws an ask's how-to (`secret-ask-how.md`). */
 const SECRET_ASK_HOW = contractChange("secret-ask-how");
+const SECRET_BRING_ONE_PASSWORD = contractChange("secret-bring-one-password");
 /** A home that accepts bounded JSON result channels (`secret-bounded-result.md`). */
 const SECRET_BOUNDED_RESULT = contractChange("secret-bounded-result");
 
@@ -1385,6 +1386,7 @@ export class SessionHost {
               await this.call(held, "inf:work:secret-bring", { callId: randomUUID(), input }),
             )
         : undefined,
+      listsChange(this.options.homeChanges?.() ?? null, SECRET_BRING_ONE_PASSWORD),
     );
     return uses;
   }

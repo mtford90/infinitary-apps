@@ -1,7 +1,9 @@
+import { onePasswordFieldsSchema } from "@shared/onePasswordBring";
 import { AxiError } from "axi-sdk-js";
 import type { SecretAskAnswer } from "../secrets/asks";
 import { type SecretAskInput, secretAskHowProblem, validSecretAsk } from "../secrets/asks";
 import {
+  onePasswordBring,
   type SecretBringRequest,
   type SecretBringStatus,
   validSecretBring,
@@ -232,6 +234,27 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
       if (problem) throw new AxiError(`Nothing was asked. ${problem}`, "VALIDATION_ERROR");
       if (!validSecretAsk(input)) invalid();
       return call(connection, "ask", "secrets.ask", input);
+    },
+  },
+  "bring-1password": {
+    usage: "bring-1password --fields '<JSON list>' --reason '<why>' --id <bring>",
+    description:
+      'Ask to bring chosen 1Password fields into Secrets in one approval. Pass --fields as [{"reference":"op://vault/item/field","name":"Deployment key","place":"Staging"}]; place is optional. Use references the captain named or shared, never their values. The computer that keeps Secrets reads only the fields the captain ticks through its own 1Password CLI and keeps sealed copies. Existing Secrets use approvals still apply. Never run op read yourself. Use status <bring> for the outcome or cancel <bring> to withdraw it.',
+    flags: { "--fields": "value", "--reason": "value", "--id": "value" },
+    run: async (args, connection) => {
+      if (args.positional.length) invalid();
+      let fields: unknown;
+      try {
+        fields = JSON.parse(String(args.flags["--fields"]));
+      } catch {
+        invalid();
+      }
+      const parsed = onePasswordFieldsSchema.safeParse(fields);
+      const { "--id": id, "--reason": reason } = args.flags;
+      if (!parsed.success || typeof id !== "string" || typeof reason !== "string") invalid();
+      const input = onePasswordBring(id, reason, parsed.data);
+      if (!validSecretBring(input)) invalid();
+      return call(connection, "bring-1password", "secrets.bring", input);
     },
   },
   bring: {

@@ -20,6 +20,8 @@ source:
     "891d80216ffce79a"
   "#move-secrets-from-another-tool":
     "7b2810b82d0fe005"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -206,6 +208,10 @@ Wenn das Werkzeug auf einem anderen deiner Computer liegt, der Arbeit ausführt,
 Die Karte erscheint trotzdem auf dem Computer, auf dem dein erster Offizier lebt, mit einer Zeile **Auf Computer**, die den Computer nennt, auf dem der Befehl läuft.
 Wenn du **In Geheimnisse übernehmen** wählst, führt dieser Computer den Befehl aus und schickt nur die angehakten Geheimnisse einmal über die Verbindung zwischen deinen Computern.
 **Datei lesen** schickt jeden Wert der Datei einmal, damit die Karte ihre Namen auflisten kann, und Geheimnisse behält trotzdem nur, was du anhakst.
+
+### Ausgewählte Felder aus 1Password übernehmen {#bring-selected-fields-from-1password}
+
+Installiere die 1Password-CLI auf dem Computer deines Ersten Offiziers und aktiviere dort die Einbindung in die Desktop-App. Gib ihm die Feldreferenzen aus **Copy Secret Reference**, niemals die Werte. Markiere auf der Karte die gewünschten Felder und wähle **In Geheimnisse übernehmen**. 1Password kann dort um Bestätigung bitten. Infinitary liest nur markierte Felder und speichert geschützte Kopien. Änderungen in 1Password aktualisieren sie nicht, und die üblichen Freigaben für ihre Verwendung gelten weiterhin.
 
 ## Schlüssel für deine Integrationen {#keys-for-your-integrations}
 
