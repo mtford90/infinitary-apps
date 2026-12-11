@@ -111512,6 +111512,378 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Budget`;
   }
+  function settingsCardLinksAdd() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة`;
+      case "de":
+        return `Hinzufügen`;
+      case "es":
+        return `Añadir`;
+      case "fr":
+        return `Ajouter`;
+      case "ja":
+        return `追加`;
+      case "ko":
+        return `추가`;
+      case "pt-BR":
+        return `Adicionar`;
+      case "ru":
+        return `Добавить`;
+      case "vi":
+        return `Thêm`;
+      case "zh-Hans":
+        return `添加`;
+      case "zh-Hant":
+        return `加入`;
+      case "en-XA":
+        return `[Åðð ~]`;
+      case "ar-XB":
+        return `‮Add‬`;
+    }
+    return `Add`;
+  }
+  function settingsCardLinksCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "ru":
+        return `Отмена`;
+      case "vi":
+        return `Hủy`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function settingsCardLinksEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُضف أي عنوان.`;
+      case "de":
+        return `Keine hinzugefügt.`;
+      case "es":
+        return `No has añadido ninguna.`;
+      case "fr":
+        return `Aucune adresse ajoutée.`;
+      case "ja":
+        return `追加されていません。`;
+      case "ko":
+        return `추가한 주소가 없습니다.`;
+      case "pt-BR":
+        return `Nenhum adicionado.`;
+      case "ru":
+        return `Ничего не добавлено.`;
+      case "vi":
+        return `Chưa thêm địa chỉ nào.`;
+      case "zh-Hans":
+        return `尚未添加。`;
+      case "zh-Hant":
+        return `尚未加入。`;
+      case "en-XA":
+        return `[Ñöñé áððéð. ~~~~]`;
+      case "ar-XB":
+        return `‮None added.‬`;
+    }
+    return `None added.`;
+  }
+  function settingsCardLinksFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر حفظ القائمة. حاول مرة أخرى.`;
+      case "de":
+        return `Die Liste konnte nicht gespeichert werden. Versuche es noch einmal.`;
+      case "es":
+        return `No se pudo guardar la lista. Inténtalo de nuevo.`;
+      case "fr":
+        return `La liste n’a pas pu être enregistrée. Réessayez.`;
+      case "ja":
+        return `一覧を保存できませんでした。もう一度お試しください。`;
+      case "ko":
+        return `목록을 저장하지 못했습니다. 다시 시도하세요.`;
+      case "pt-BR":
+        return `Não foi possível salvar a lista. Tente de novo.`;
+      case "ru":
+        return `Не удалось сохранить список. Повторите попытку.`;
+      case "vi":
+        return `Không lưu được danh sách. Hãy thử lại.`;
+      case "zh-Hans":
+        return `无法保存列表。请重试。`;
+      case "zh-Hant":
+        return `無法儲存清單。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé ļîšţ çöûļð ñöţ ƀé šáṽéð. Ţŕý áĝáîñ. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The list could not be saved. Try again.‬`;
+    }
+    return `The list could not be saved. Try again.`;
+  }
+  function settingsCardLinksField() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عنوان موثوق`;
+      case "de":
+        return `Vertrauenswürdige Adresse`;
+      case "es":
+        return `Dirección de confianza`;
+      case "fr":
+        return `Adresse de confiance`;
+      case "ja":
+        return `信頼するアドレス`;
+      case "ko":
+        return `신뢰하는 주소`;
+      case "pt-BR":
+        return `Endereço confiável`;
+      case "ru":
+        return `Доверенный адрес`;
+      case "vi":
+        return `Địa chỉ tin cậy`;
+      case "zh-Hans":
+        return `受信任的地址`;
+      case "zh-Hant":
+        return `信任的網址`;
+      case "en-XA":
+        return `[Ţŕûšţéð áððŕéšš ~~~~~]`;
+      case "ar-XB":
+        return `‮Trusted address‬`;
+    }
+    return `Trusted address`;
+  }
+  function settingsCardLinksHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يُفتح إلا هذا الاسم وهذا المنفذ بالضبط. ويُحذف باقي العنوان الملصق.`;
+      case "de":
+        return `Nur genau dieser Name und Port werden geöffnet. Der Rest einer eingefügten Adresse entfällt.`;
+      case "es":
+        return `Solo se abren este nombre y puerto exactos. El resto de una dirección pegada se descarta.`;
+      case "fr":
+        return `Seuls ce nom et ce port exacts s’ouvrent. Le reste d’une adresse collée est ignoré.`;
+      case "ja":
+        return `この名前とポートに完全に一致するものだけが開きます。貼り付けたアドレスの残りの部分は省かれます。`;
+      case "ko":
+        return `정확히 이 이름과 포트만 열립니다. 붙여 넣은 주소의 나머지 부분은 제외됩니다.`;
+      case "pt-BR":
+        return `Só este nome e esta porta exatos abrem. O restante de um endereço colado é descartado.`;
+      case "ru":
+        return `Открываются только в точности это имя и порт. Остальная часть вставленного адреса отбрасывается.`;
+      case "vi":
+        return `Chỉ mở đúng tên và cổng này. Phần còn lại của địa chỉ được dán sẽ bị bỏ.`;
+      case "zh-Hans":
+        return `只打开与此名称和端口完全一致的地址。粘贴地址的其余部分会被去掉。`;
+      case "zh-Hant":
+        return `只開啟與此名稱和連接埠完全相符的網址。貼上網址的其餘部分會被捨棄。`;
+      case "en-XA":
+        return `[Öñļý ţĥîš éẋáçţ ñáɱé áñð þöŕţ öþéñ. Ţĥé ŕéšţ öƒ á þášţéð áððŕéšš îš ļéƒţ öûţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only this exact name and port open. The rest of a pasted address is left out.‬`;
+    }
+    return `Only this exact name and port open. The rest of a pasted address is left out.`;
+  }
+  function settingsCardLinksLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تفتح روابط البطاقات العناوين الآمنة (https) والصفحات على هذا الكمبيوتر. وتُفتح أيضًا عناوين http التي تضيفها هنا، في متصفح هذا الكمبيوتر.`;
+      case "de":
+        return `Links auf Karten öffnen sichere (https) Adressen und Seiten auf diesem Computer. Einfache http-Adressen, die du hier hinzufügst, öffnen sich auch, im Browser dieses Computers.`;
+      case "es":
+        return `Los enlaces de las tarjetas abren direcciones seguras (https) y páginas de este ordenador. Las direcciones http que añadas aquí también se abren, en el navegador de este ordenador.`;
+      case "fr":
+        return `Les liens des cartes ouvrent les adresses sécurisées (https) et les pages de cet ordinateur. Les adresses http ajoutées ici s’ouvrent aussi, dans le navigateur de cet ordinateur.`;
+      case "ja":
+        return `カードのリンクは安全な（https）アドレスとこのコンピュータ上のページを開きます。ここに追加した http アドレスも、このコンピュータのブラウザで開きます。`;
+      case "ko":
+        return `카드의 링크는 보안(https) 주소와 이 컴퓨터의 페이지를 엽니다. 여기에 추가한 http 주소도 이 컴퓨터의 브라우저에서 열립니다.`;
+      case "pt-BR":
+        return `Os links dos cartões abrem endereços seguros (https) e páginas deste computador. Endereços http adicionados aqui também abrem, no navegador deste computador.`;
+      case "ru":
+        return `Ссылки на карточках открывают защищённые (https) адреса и страницы этого компьютера. Адреса http, добавленные сюда, тоже открываются в браузере этого компьютера.`;
+      case "vi":
+        return `Liên kết trên thẻ mở địa chỉ an toàn (https) và các trang trên máy tính này. Địa chỉ http bạn thêm ở đây cũng được mở, trong trình duyệt của máy tính này.`;
+      case "zh-Hans":
+        return `卡片中的链接会打开安全的 (https) 地址和本机上的页面。在此添加的 http 地址也会在本机的浏览器中打开。`;
+      case "zh-Hant":
+        return `卡片中的連結會開啟安全的 (https) 網址和這台電腦上的頁面。在這裡加入的 http 網址也會在這台電腦的瀏覽器中開啟。`;
+      case "en-XA":
+        return `[Çáŕð ļîñķš öþéñ šéçûŕé (ĥţţþš) áððŕéššéš áñð þáĝéš öñ ţĥîš çöɱþûţéŕ. Þļáîñ ĥţţþ áððŕéššéš ýöû áðð ĥéŕé öþéñ ţöö, îñ ţĥîš çöɱþûţéŕ'š ƀŕöŵšéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Card links open secure (https) addresses and pages on this computer. Plain http addresses you add here open too, in this computer's browser.‬`;
+    }
+    return `Card links open secure (https) addresses and pages on this computer. Plain http addresses you add here open too, in this computer's browser.`;
+  }
+  function settingsCardLinksOpen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عنوان`;
+      case "de":
+        return `Adresse`;
+      case "es":
+        return `Dirección`;
+      case "fr":
+        return `Adresse`;
+      case "ja":
+        return `アドレス`;
+      case "ko":
+        return `주소`;
+      case "pt-BR":
+        return `Endereço`;
+      case "ru":
+        return `Адрес`;
+      case "vi":
+        return `Địa chỉ`;
+      case "zh-Hans":
+        return `地址`;
+      case "zh-Hant":
+        return `網址`;
+      case "en-XA":
+        return `[Åððŕéšš ~~~]`;
+      case "ar-XB":
+        return `‮Address‬`;
+    }
+    return `Address`;
+  }
+  function settingsCardLinksOpenLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة عنوان موثوق`;
+      case "de":
+        return `Vertrauenswürdige Adresse hinzufügen`;
+      case "es":
+        return `Añadir una dirección de confianza`;
+      case "fr":
+        return `Ajouter une adresse de confiance`;
+      case "ja":
+        return `信頼するアドレスを追加`;
+      case "ko":
+        return `신뢰하는 주소 추가`;
+      case "pt-BR":
+        return `Adicionar um endereço confiável`;
+      case "ru":
+        return `Добавить доверенный адрес`;
+      case "vi":
+        return `Thêm địa chỉ tin cậy`;
+      case "zh-Hans":
+        return `添加受信任的地址`;
+      case "zh-Hant":
+        return `加入信任的網址`;
+      case "en-XA":
+        return `[Åðð á ţŕûšţéð áððŕéšš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Add a trusted address‬`;
+    }
+    return `Add a trusted address`;
+  }
+  function settingsCardLinksRefused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدخل عنوان http باسم واحد محدد، مثل http://wiki.example:8080، دون * أو اسم مستخدم أو كلمة مرور.`;
+      case "de":
+        return `Gib eine http-Adresse mit genau einem Namen an, etwa http://wiki.example:8080, ohne *, Benutzernamen oder Passwort.`;
+      case "es":
+        return `Escribe una dirección http con un nombre exacto, como http://wiki.example:8080, sin *, nombre de usuario ni contraseña.`;
+      case "fr":
+        return `Saisissez une adresse http avec un nom exact, comme http://wiki.example:8080, sans *, nom d’utilisateur ni mot de passe.`;
+      case "ja":
+        return `http://wiki.example:8080 のように、名前を 1 つだけ指定した http アドレスを入力してください。*、ユーザー名、パスワードは使えません。`;
+      case "ko":
+        return `http://wiki.example:8080처럼 정확한 이름 하나가 있는 http 주소를 입력하세요. *, 사용자 이름, 암호는 넣을 수 없습니다.`;
+      case "pt-BR":
+        return `Informe um endereço http com um nome exato, como http://wiki.example:8080, sem *, nome de usuário ou senha.`;
+      case "ru":
+        return `Укажите адрес http с одним точным именем, например http://wiki.example:8080, без *, имени пользователя и пароля.`;
+      case "vi":
+        return `Nhập địa chỉ http với một tên chính xác, chẳng hạn http://wiki.example:8080, không có *, tên người dùng hay mật khẩu.`;
+      case "zh-Hans":
+        return `请输入一个名称确切的 http 地址，例如 http://wiki.example:8080，不能包含 *、用户名或密码。`;
+      case "zh-Hant":
+        return `請輸入一個名稱明確的 http 網址，例如 http://wiki.example:8080，不可包含 *、使用者名稱或密碼。`;
+      case "en-XA":
+        return `[Ĝîṽé áñ ĥţţþ áððŕéšš ŵîţĥ öñé éẋáçţ ñáɱé, šûçĥ áš ĥţţþ://ŵîķî.éẋáɱþļé:8080, ŵîţĥöûţ *, á ûšéŕ ñáɱé öŕ á þáššŵöŕð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Give an http address with one exact name, such as http://wiki.example:8080, without *, a user name or a password.‬`;
+    }
+    return `Give an http address with one exact name, such as http://wiki.example:8080, without *, a user name or a password.`;
+  }
+  function settingsCardLinksRemove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة`;
+      case "de":
+        return `Entfernen`;
+      case "es":
+        return `Quitar`;
+      case "fr":
+        return `Retirer`;
+      case "ja":
+        return `削除`;
+      case "ko":
+        return `제거`;
+      case "pt-BR":
+        return `Remover`;
+      case "ru":
+        return `Удалить`;
+      case "vi":
+        return `Xóa`;
+      case "zh-Hans":
+        return `移除`;
+      case "zh-Hant":
+        return `移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ~~]`;
+      case "ar-XB":
+        return `‮Remove‬`;
+    }
+    return `Remove`;
+  }
+  function settingsCardLinksTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عناوين الويب الموثوقة`;
+      case "de":
+        return `Vertrauenswürdige Webadressen`;
+      case "es":
+        return `Direcciones web de confianza`;
+      case "fr":
+        return `Adresses web de confiance`;
+      case "ja":
+        return `信頼する Web アドレス`;
+      case "ko":
+        return `신뢰하는 웹 주소`;
+      case "pt-BR":
+        return `Endereços web confiáveis`;
+      case "ru":
+        return `Доверенные веб-адреса`;
+      case "vi":
+        return `Địa chỉ web tin cậy`;
+      case "zh-Hans":
+        return `受信任的网址`;
+      case "zh-Hant":
+        return `信任的網址`;
+      case "en-XA":
+        return `[Ţŕûšţéð ŵéƀ áððŕéššéš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Trusted web addresses‬`;
+    }
+    return `Trusted web addresses`;
+  }
   function settingsClaudePolicyAutoMode() {
     switch (currentLanguage()) {
       case "ar":
@@ -197492,6 +197864,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsBudgetTitle,
     settingsBudgetWeek,
     settingsBudgetWindow,
+    settingsCardLinksAdd,
+    settingsCardLinksCancel,
+    settingsCardLinksEmpty,
+    settingsCardLinksFailed,
+    settingsCardLinksField,
+    settingsCardLinksHint,
+    settingsCardLinksLead,
+    settingsCardLinksOpen,
+    settingsCardLinksOpenLabel,
+    settingsCardLinksRefused,
+    settingsCardLinksRemove,
+    settingsCardLinksTitle,
     settingsClaudePolicyAutoMode,
     settingsClaudePolicyCrew,
     settingsClaudePolicyCrewAuto,
@@ -203065,6 +203449,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsBudgetTitle": ["account"],
     "settingsBudgetWeek": [],
     "settingsBudgetWindow": [],
+    "settingsCardLinksAdd": [],
+    "settingsCardLinksCancel": [],
+    "settingsCardLinksEmpty": [],
+    "settingsCardLinksFailed": [],
+    "settingsCardLinksField": [],
+    "settingsCardLinksHint": [],
+    "settingsCardLinksLead": [],
+    "settingsCardLinksOpen": [],
+    "settingsCardLinksOpenLabel": [],
+    "settingsCardLinksRefused": [],
+    "settingsCardLinksRemove": [],
+    "settingsCardLinksTitle": [],
     "settingsClaudePolicyAutoMode": [],
     "settingsClaudePolicyCrew": [],
     "settingsClaudePolicyCrewAuto": [],
@@ -207573,26 +207969,27 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return { url, trailing };
   }
-  function isSafeCardHref(value) {
+  function isSafeCardHref(value, trusted = []) {
     try {
       const url = new URL(value);
       if (url.protocol === "https:") return true;
       if (url.protocol === "http:") {
         const host = url.hostname.toLowerCase();
-        return LOOPBACK_HOSTS.includes(host) || host.endsWith(LOCALHOST_SUFFIX);
+        if (LOOPBACK_HOSTS.includes(host) || host.endsWith(LOCALHOST_SUFFIX)) return true;
+        return !url.username && !url.password && trusted.includes(url.origin);
       }
       return false;
     } catch {
       return false;
     }
   }
-  function splitCardBodyUrls(body) {
+  function splitCardBodyUrls(body, trusted = []) {
     const parts = [];
     let cursor = 0;
     for (const match of body.matchAll(URL_RE)) {
       const start = match.index ?? 0;
       const { url } = trimTrailingUrlPunctuation(match[0]);
-      if (!url || !isSafeCardHref(url)) continue;
+      if (!url || !isSafeCardHref(url, trusted)) continue;
       if (start > cursor) {
         parts.push({ type: "text", value: body.slice(cursor, start) });
       }
@@ -207933,7 +208330,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       fm: fmMarker,
       type: literal("ready"),
       document: string().optional(),
-      reuseReads: boolean().optional()
+      reuseReads: boolean().optional(),
+      /** The key this document's bridge says its presses under (`link-press`). */
+      press: string().max(128).optional()
     }),
     object({ fm: fmMarker, type: literal("request"), id: correlationId }).loose(),
     object({
@@ -207948,6 +208347,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       held: boolean().optional()
     }),
     object({ fm: fmMarker, type: literal("link"), href: string().min(1).max(2048) }),
+    /** A real press on a link, ahead of its `link` message, under the key from `ready`. */
+    object({
+      fm: fmMarker,
+      type: literal("link-press"),
+      document: string(),
+      key: string().max(128),
+      href: string().max(2048)
+    }),
     /** A press on a `data-inf-draft` control: the start of an ask, for the message box. */
     object({
       fm: fmMarker,
@@ -209539,7 +209946,9 @@ ${FRAME_TAG_SCRIPT}
     if (target && target.tagName === "INPUT" && target.type === "search" && target.value !== "") return;
     post({ type: "escape" });
   });`;
-  const FRAME_LINK_SCRIPT = `  function keyLink(target) {
+  const FRAME_LINK_SCRIPT = `  // The links the bridge made from words, which it may unmake: never one the body wrote.
+  var wrapped = new WeakSet();
+  function keyLink(target) {
     return target && target.closest ? target.closest("a[data-inf-task]") : null;
   }
   function entryLink(target) {
@@ -209572,7 +209981,8 @@ ${FRAME_TAG_SCRIPT}
     if (url.protocol === "https:") return true;
     if (url.protocol !== "http:") return false;
     var host = url.hostname.toLowerCase();
-    return LOOPBACK_HOSTS.indexOf(host) >= 0 || host.slice(-LOCALHOST_SUFFIX.length) === LOCALHOST_SUFFIX;
+    if (LOOPBACK_HOSTS.indexOf(host) >= 0 || host.slice(-LOCALHOST_SUFFIX.length) === LOCALHOST_SUFFIX) return true;
+    return addresses.trusted.indexOf(address) >= 0;
   }
   // Links the addresses in a text node; answers the text nodes left around them.
   function linkAddresses(node) {
@@ -209591,6 +210001,7 @@ ${FRAME_TAG_SCRIPT}
       link.setAttribute("href", address);
       link.setAttribute("data-inf-address", "");
       link.textContent = address;
+      wrapped.add(link);
       parts.appendChild(link);
       at = match.index + address.length;
     }
@@ -209612,7 +210023,9 @@ ${FRAME_TAG_SCRIPT}
       parts = parts || document.createDocumentFragment();
       if (match.index > at) parts.appendChild(document.createTextNode(text.slice(at, match.index)));
       if (task) {
-        parts.appendChild(keyParts(match[0]));
+        var whole = keyParts(match[0]);
+        wrapped.add(whole);
+        parts.appendChild(whole);
         at = match.index + match[0].length;
         continue;
       }
@@ -209624,6 +210037,7 @@ ${FRAME_TAG_SCRIPT}
       link.setAttribute("role", "link");
       link.setAttribute("tabindex", "0");
       link.textContent = match[0];
+      wrapped.add(link);
       parts.appendChild(link);
       at = match.index + match[0].length;
     }
@@ -209682,6 +210096,19 @@ ${FRAME_TAG_SCRIPT}
     });
     // A mark is not the body changing.
     sizeWatch.takeRecords();
+  }
+  // Puts the words back whole, so the next pass reads each address as it was written.
+  function unlinkWords() {
+    if (!document.body) return;
+    var parents = new Set();
+    document.querySelectorAll("a[data-inf-address], span[data-inf-key], a[data-inf-entry]").forEach(function (link) {
+      if (!wrapped.has(link)) return;
+      parents.add(link.parentNode);
+      link.parentNode.replaceChild(document.createTextNode(link.textContent), link);
+    });
+    parents.forEach(function (parent) { parent.normalize(); });
+    sizeWatch.takeRecords();
+    keyWatch.takeRecords();
   }
   function linkWords() {
     var named = keys.known || entries.known;
@@ -210140,6 +210567,8 @@ ${FRAME_TAG_SCRIPT}
     var activation = navigator.userActivation;
     if (activation && !activation.isActive && held.target.closest("[data-inf-picture]")) return;
     press.acted = true;
+    // This click is the bridge's own, for a real finger the window heard.
+    sayPressed(held.target);
     held.target.dispatchEvent(new MouseEvent("click", {
       bubbles: true, cancelable: true, composed: true, view: window, detail: 1,
       screenX: at.screenX, screenY: at.screenY, clientX: at.clientX, clientY: at.clientY
@@ -210832,7 +211261,7 @@ ${FRAME_TAG_SCRIPT}
     if (next !== null) { visual.goal = null; cursorDraw(words, next, { carry: true }); }
   }
   // A cursor key sent by the window while focus stays on the card or its body.
-  function cursorKey(data) {
+  function cursorKey(data, fromHost) {
     if (visual.mode !== "cursor") return;
     if (Number(data.page) > 0) visual.page = Number(data.page);
     var words = visualWords(), c = visualIndexOf(words, visual.c);
@@ -210906,6 +211335,8 @@ ${FRAME_TAG_SCRIPT}
         if (action.matches("a[href], [data-inf-task], [data-inf-entry], [data-inf-log]")) {
           var ar = action.getBoundingClientRect();
           post({ type: "visual-moved", top: Math.max(0, ar.top + window.scrollY), height: Math.max(0, ar.height), focus: "frame" });
+          // The captain's key, which the window passed on: a press on this link.
+          if (fromHost) sayPressed(action);
           action.click();
           cursorDraw(words, c, { focus: "card" });
         } else {
@@ -211089,7 +211520,7 @@ ${FRAME_TAG_SCRIPT}
   var LOCALHOST_SUFFIX = ${JSON.stringify(LOCALHOST_SUFFIX)};
   var keys = { known: null, rested: null, quiet: null, lit: null };
   var entries = { known: null };
-  var addresses = { on: false };
+  var addresses = { on: false, trusted: [] };
   var caps = { pictures: false, escape: false, expand: false, sound: false };
   var held = { element: null, start: null, end: null, direction: null };
   var listen = EventTarget.prototype.addEventListener;
@@ -211360,6 +211791,13 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
         refreshEntries();
         linkWords();
       }
+    } else if (data.type === "trusted") {
+      addresses.trusted = Array.isArray(data.addresses) ? data.addresses : [];
+      // A link made under the old list goes, and a key or reference that split an address is joined to it again.
+      if (addresses.on && document.readyState !== "loading") {
+        unlinkWords();
+        linkWords();
+      }
     } else if (data.type === "keys") {
       caps.pictures = data.pictures === true;
       caps.escape = data.escape === true;
@@ -211399,7 +211837,7 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       else visualEnd(false, true);
     } else if (data.type === "cursor-key") {
       if (data.document !== documentId) return;
-      cursorKey(data);
+      cursorKey(data, event.isTrusted);
     } else if (data.type === "cursor-scroll") {
       if (data.document !== documentId) return;
       cursorScroll(data);
@@ -211813,9 +212251,24 @@ ${FRAME_KEYBOARD_SCRIPT}
     host.postMessage({ fm: VERSION, type: "pressed", document: documentId }, "*");
   }
   window.addEventListener("keydown", framePressed, true);
-  post({ type: "ready", reuseReads: true });
+  // A trusted address opens only from a press on its own link
+  // (docs/ui-plugins.md, "Trusted addresses"). The body's scripts share this
+  // window and can post any message, so the bridge says which link was
+  // pressed under a key only it and the host hold, reading the press through
+  // what it held before they ran.
+  var pressKey = Array.prototype.join.call(crypto.getRandomValues(new Uint32Array(4)), "-");
+  var closestOf = Element.prototype.closest;
+  var attributeOf = Element.prototype.getAttribute;
+  function sayPressed(element) {
+    var link = apply(closestOf, element, ["a[href]"]);
+    if (link) host.postMessage({ fm: VERSION, type: "link-press", document: documentId, key: pressKey, href: apply(attributeOf, link, ["href"]) }, "*");
+  }
+  window.addEventListener("click", function (event) {
+    if (event.isTrusted) sayPressed(apply(targetOf, event, []));
+  }, true);
+  post({ type: "ready", reuseReads: true, press: pressKey });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-nYUzQ76kKfgZ0FT3kaUN7KlhaVRYCDetJFGk5Eg+ETM=";
+  const FRAME_BRIDGE_SHA256 = "sha256-KCB7ZCL58nIPEl77rUS9m8WKnPGPHPgFeRQOdhzHeVs=";
   const APP_FRAME_SCHEME = "app-frame";
   const CARD_PICTURE_HOST = "images";
   const CARD_MEDIA_HOST = "media";

@@ -10,7 +10,9 @@
  * `unmatched` and `opens`; the phone's `PhoneLinkedWords`), which a change to
  * `trimTrailingUrlPunctuation` or `isSafeCardHref` must mirror. The phone's
  * kit tests read this file's own split of the same replies. The trusted
- * origins are a desktop computer's own list, which the phone does not have.
+ * origins are a desktop computer's own list, which the phone does not have
+ * and a card's frame is never told: the window names it the trusted addresses
+ * its body writes.
  */
 
 export type CardBodyPart = { type: "text"; value: string } | { type: "url"; value: string };

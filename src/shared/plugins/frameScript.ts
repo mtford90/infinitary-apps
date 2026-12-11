@@ -505,8 +505,12 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
         linkWords();
       }
     } else if (data.type === "trusted") {
-      addresses.trusted = Array.isArray(data.origins) ? data.origins : [];
-      if (addresses.on && document.readyState !== "loading") linkWords();
+      addresses.trusted = Array.isArray(data.addresses) ? data.addresses : [];
+      // A link made under the old list goes, and a key or reference that split an address is joined to it again.
+      if (addresses.on && document.readyState !== "loading") {
+        unlinkWords();
+        linkWords();
+      }
     } else if (data.type === "keys") {
       caps.pictures = data.pictures === true;
       caps.escape = data.escape === true;
@@ -546,7 +550,7 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       else visualEnd(false, true);
     } else if (data.type === "cursor-key") {
       if (data.document !== documentId) return;
-      cursorKey(data);
+      cursorKey(data, event.isTrusted);
     } else if (data.type === "cursor-scroll") {
       if (data.document !== documentId) return;
       cursorScroll(data);
@@ -961,7 +965,22 @@ ${FRAME_KEYBOARD_SCRIPT}
     host.postMessage({ fm: VERSION, type: "pressed", document: documentId }, "*");
   }
   window.addEventListener("keydown", framePressed, true);
-  post({ type: "ready", reuseReads: true });
+  // A trusted address opens only from a press on its own link
+  // (docs/ui-plugins.md, "Trusted addresses"). The body's scripts share this
+  // window and can post any message, so the bridge says which link was
+  // pressed under a key only it and the host hold, reading the press through
+  // what it held before they ran.
+  var pressKey = Array.prototype.join.call(crypto.getRandomValues(new Uint32Array(4)), "-");
+  var closestOf = Element.prototype.closest;
+  var attributeOf = Element.prototype.getAttribute;
+  function sayPressed(element) {
+    var link = apply(closestOf, element, ["a[href]"]);
+    if (link) host.postMessage({ fm: VERSION, type: "link-press", document: documentId, key: pressKey, href: apply(attributeOf, link, ["href"]) }, "*");
+  }
+  window.addEventListener("click", function (event) {
+    if (event.isTrusted) sayPressed(apply(targetOf, event, []));
+  }, true);
+  post({ type: "ready", reuseReads: true, press: pressKey });
 })();`;
 
 /**
@@ -969,4 +988,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-uPKYBgnY3/M5WDg/ANNkk1JtpByLz99nUQj5JCv1O/Q=";
+export const FRAME_BRIDGE_SHA256 = "sha256-KCB7ZCL58nIPEl77rUS9m8WKnPGPHPgFeRQOdhzHeVs=";

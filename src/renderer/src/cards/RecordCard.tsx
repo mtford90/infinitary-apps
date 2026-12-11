@@ -17,7 +17,6 @@ import { type ComponentProps, type RefObject, useEffect, useMemo, useRef, useSta
 import { focusPanelCard } from "../app/shellCommands";
 import type { RecordView } from "../app/stack";
 import { useShellStore } from "../app/store";
-import { trustedOrigins } from "../app/trustedOriginsState";
 import { useModelNames } from "../app/useModelNames";
 import { useProjectFact } from "../character/crew/useCrewBoard";
 import { ResponseCard } from "../design/cards/ResponseCard";
@@ -345,15 +344,13 @@ export function RecordCard({
   }, [shown, start, modelName, clock, minute]);
   const [refusedState, setRefusedState] = useState<{ taskId: string; href: string } | null>(null);
   const refusedLink = refusedState?.taskId === taskId ? refusedState.href : null;
-  // A link in the record's body is a card link, which may be a trusted
-  // address; the record's change buttons open the project's own pages.
-  const openLink = (href: string, cardLink = false) => {
-    if (!isSafeCardHref(href, cardLink ? trustedOrigins() : [])) {
+  const openLink = (href: string) => {
+    if (!isSafeCardHref(href)) {
       setRefusedState({ taskId, href });
       return;
     }
-    const { app } = window.infinitary;
-    void (cardLink ? app.openCardLink(href) : app.openExternal(href))
+    void window.infinitary.app
+      .openExternal(href)
       .then((result) => {
         if (!result.ok && result.refused) setRefusedState({ taskId, href });
         else setRefusedState(null);
@@ -568,7 +565,7 @@ export function RecordCard({
                   () => void closeCardFindFrom(recordBody.current),
                 ),
               onAction: (id, value) => void openCard(id, value),
-              onLink: (href) => openLink(href, true),
+              onLink: openLink,
               onImage: (index, pictures, frame) => {
                 const set = recordProofPictures(detailRef.current?.liveValidation, index, pictures);
                 if (set)

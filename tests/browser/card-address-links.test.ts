@@ -3,6 +3,7 @@ import { frameCsp } from "@shared/plugins/containment";
 import { buildFrameDocument } from "@shared/plugins/frameDocument";
 import { expect, test } from "vitest";
 import { commands } from "vitest/browser";
+import { trustedAddressesIn } from "../../src/renderer/src/app/trustedOriginsState";
 
 /**
  * An address a card body writes as words is a link (INF-7045, the captain:
@@ -44,15 +45,15 @@ async function scriptHash(script: string): Promise<string> {
 
 type Heard = { type: string; href?: string };
 
-/**
- * Mounts the body in a frame named `name`, the host saying `addresses` or not,
- * and the origins it trusts when given, and answers what the frame posts.
- */
-async function mount(
-  name: string,
-  addresses: boolean,
-  { body = BODY, trusted }: { body?: string; trusted?: string[] } = {},
-): Promise<Heard[]> {
+/** What the host says next to the frame named `name`: the trusted addresses of its body. */
+function sayTrusted(name: string, addresses: string[]): void {
+  document
+    .querySelector<HTMLIFrameElement>(`iframe[name="${name}"]`)
+    ?.contentWindow?.postMessage({ fm: FRAME_BRIDGE_VERSION, type: "trusted", addresses }, "*");
+}
+
+/** Mounts the body in a frame named `name`, the host saying `addresses` or not, and answers what the frame posts. */
+async function mount(name: string, addresses: boolean, body = BODY): Promise<Heard[]> {
   const frameDocument = buildFrameDocument({
     csp: frameCsp([await scriptHash(LATE_WORDS)]),
     theme: "dark",
@@ -70,11 +71,6 @@ async function mount(
     const data = event.data as Heard & { document?: unknown };
     heard.push(data);
     if (data.type !== "ready") return;
-    if (trusted)
-      frame.contentWindow?.postMessage(
-        { fm: FRAME_BRIDGE_VERSION, type: "trusted", origins: trusted },
-        "*",
-      );
     frame.contentWindow?.postMessage(
       {
         fm: FRAME_BRIDGE_VERSION,
@@ -169,19 +165,40 @@ test("a panel's mount, which says no addresses, leaves its addresses as words", 
   expect(await linked("addresses-panel")).toEqual([]);
 });
 
-/** The ask for a trusted-address setting: its addresses written as words are links too, and no others. */
-test("an address at a trusted origin becomes a link, and no look-alike does", async () => {
-  const body = `
-    <p>Deck: http://deck.example.test:8473/picks.html?board=Demo</p>
-    <p>Not it: http://deck.example.test:9000/ http://other.example.test:8473/
-      http://someone@deck.example.test:8473/ http://sub.deck.example.test:8473/</p>
-    <p id="late"></p>`;
-  await mount("addresses-trusted", true, { body, trusted: ["http://deck.example.test:8473"] });
-  const deck = "http://deck.example.test:8473/picks.html?board=Demo";
-  await expect
-    .poll(() => linked("addresses-trusted"))
-    .toEqual([
-      { href: deck, words: deck },
-      { href: "https://openrouter.ai/activity", words: "https://openrouter.ai/activity" },
-    ]);
+const DECK = "http://deck.example.test:8473/INF-12/picks.html?board=Demo";
+
+/** The ask for a trusted-address setting, and its approved plan's exact match: scheme, name and port. */
+test("a card body names as trusted only the addresses it writes at a trusted origin", () => {
+  expect(
+    trustedAddressesIn(
+      `<p>Deck: ${DECK}.</p><p>${DECK}</p>
+       <p>http://deck.example.test:9000/ http://other.example.test:8473/
+         http://someone@deck.example.test:8473/ http://sub.deck.example.test:8473/
+         https://deck.example.test:8473/ http://localhost:5173/</p>
+       <script>"http://deck.example.test:8473/script-only"</script>`,
+      ["http://deck.example.test:8473"],
+    ),
+  ).toEqual([DECK]);
+});
+
+/** The review of that setting: a link follows the list while its card is up, and covers the whole address. */
+test("a trusted address links whole, even where a task key had split it, and unlinks when trust ends", async () => {
+  await mount("addresses-trusted", true, `<p id="deck">Deck: ${DECK}</p><p id="late"></p>`);
+  const keys = () =>
+    inFrame("addresses-trusted", () =>
+      [...document.querySelectorAll("#deck [data-inf-key]")].map((key) => key.textContent),
+    );
+  const late = {
+    href: "https://openrouter.ai/activity",
+    words: "https://openrouter.ai/activity",
+  };
+  await expect.poll(keys).toEqual(["INF-12"]);
+
+  sayTrusted("addresses-trusted", [DECK]);
+  await expect.poll(() => linked("addresses-trusted")).toEqual([{ href: DECK, words: DECK }, late]);
+  expect(await keys()).toEqual([]);
+
+  sayTrusted("addresses-trusted", []);
+  await expect.poll(() => linked("addresses-trusted")).toEqual([late]);
+  expect(await keys()).toEqual(["INF-12"]);
 });

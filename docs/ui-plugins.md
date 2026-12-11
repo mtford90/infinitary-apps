@@ -262,7 +262,7 @@ Focus the captain's own click had put there goes back through the frame's window
 
 A link in a frame opens only through the host: the bridge turns a click or Enter on an `a[href]` into the one-way `link` message, and a card frame's host opens it in the browser (`openFrameLink` in `src/renderer/src/plugins/frames/frameLink.ts`).
 Every step that stops it leaves one quiet line on the console, `[infinitary] link <address>: <what happened>`.
-When the captain's own press on the shown card (or a past card or task record) hits an address the card gate (`isSafeCardHref`) or the main-process gate (`inf:app:open-card-link`) refuses, the card also shows a short notice in its attachment strip (`CardRefusedLink`) naming the refused address in mono with Copy and Dismiss, rather than failing silently to the console; an unadmitted or unfocused frame never raises that notice, and opening an allowed link or switching cards clears it.
+When the captain's own press on the shown card (or a past card or task record) hits an address the card gate (`isSafeCardHref`) or the main-process gate (`inf:app:open-card-link`, or `inf:app:open-external` for a task record's links) refuses, the card also shows a short notice in its attachment strip (`CardRefusedLink`) naming the refused address in mono with Copy and Dismiss, rather than failing silently to the console; an unadmitted or unfocused frame never raises that notice, and opening an allowed link or switching cards clears it.
 The window says it heard the frame (`FrameController.receive`), or why it dropped the message first: outside the envelope, from a document the frame no longer shows, or after the frame was gone.
 A card frame's host then says why it did not open it - not an address a card may open (`isSafeCardHref`), its card not the one on screen, or its frame not holding the window's focus, naming what held it (`whenFrameHoldsFocus`) - or that it is opening it, and why the main process refused or the system could not.
 The main process says when `inf:app:open-card-link` or `inf:app:open-external` refuses an address (answering `{ ok: false, refused: true }`) or the system fails to open it.
@@ -282,9 +282,13 @@ The list is each computer's own, in `trusted-origins.json` in its app data, whic
 `TrustedOriginStore` (`src/main/trustedOrigins.ts`) is that file's one writer, and a file it cannot read trusts nothing.
 No tool of the first mate or a crewmate changes it.
 
-It reaches only a desktop card's links: a link in a shown card, a past card or a task record's body, an address written as words in a card's body or its thread, and `inf:app:open-card-link`, the main process's opener for them.
-The click and focus checks above still apply.
-Every other opener (`inf:app:open-external`, the pages the app opens itself, popups and the task browser) keeps its own rule, and the phone has no list.
+It reaches only a desktop card's links: a link in a shown or past card, an address written as words in a card's body or its thread, and `inf:app:open-card-link`, the main process's opener for them.
+Every other opener (`inf:app:open-external`, a task record's links, the pages the app opens itself, popups and the task browser) keeps its own rule, and the phone has no list.
+
+The click and focus checks above still apply, and a card's frame takes two more, because the body's scripts share it with the bridge.
+The frame never gets the list: the window reads the body's words, and tells the bridge only which addresses written there are at a trusted origin (`trustedAddressesIn`), so an address a script writes later stays words.
+A trusted address opens only from a real press on its own link, a click, a tap, Enter or the keyboard cursor's Enter.
+The bridge says which link was pressed (`link-press`) under a key it sends the window with its first `ready`, before any script of the body runs, so a script's own click or `link` message opens no trusted address, whatever holds focus.
 
 ### Frame scripts are their own compilation
 

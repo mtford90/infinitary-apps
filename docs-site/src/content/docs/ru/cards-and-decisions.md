@@ -27,7 +27,7 @@ source:
   "#finding-words-in-a-card":
     "b8d71a7e044ef381"
   "#links-in-a-card":
-    "258c94a7e72b5fe8"
+    "315f710e356d134f"
   "#merge-cards":
     "2d88f0eeb6edcf79"
   "#things-only-you-can-do":

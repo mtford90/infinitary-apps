@@ -40,7 +40,7 @@ import {
 import { themeFrameStyle } from "../app/colorTheme";
 import { available } from "../app/focusRecovery";
 import { fontFrameStyle, useFontsDrawn } from "../app/fonts";
-import { trustedOrigins } from "../app/trustedOriginsState";
+import { trustedOrigins, useTrustedAddresses } from "../app/trustedOriginsState";
 import { Button } from "../design";
 import type { ViewerLog } from "../design/cards/LogReader";
 import type { ViewerDemo } from "../design/cards/PictureViewer";
@@ -633,13 +633,15 @@ function cardFrameSpec(
     // captain's own click or Enter on it. Each step that stops it says why
     // on the console (../plugins/frames/frameLink), and a refusal on the
     // captain's press surfaces on the card through `onRefusedLink`.
-    onLink: (href) =>
+    onLink: (href, pressed) =>
       openFrameLink(href, {
         admitted,
         whenFocused: (then, otherwise) =>
           whenFrameHoldsFocus(() => frameRef.current, then, GESTURE_FOCUS_FRAMES, otherwise),
         focusedOn: () => describeFocus(document.activeElement),
-        trusted: trustedOrigins,
+        // A trusted address opens only from a press on its own link, which
+        // focus alone does not show.
+        ...(pressed ? { trusted: trustedOrigins } : {}),
         open: (address) => window.infinitary.app.openCardLink(address),
         onRefused: props.onRefusedLink,
         onOpened: props.onOpenedLink,
@@ -1009,6 +1011,7 @@ function SrcdocCardBody(props: SrcdocProps) {
   const fade = reveal && fadeDocument === shown;
 
   const drawing = useDrawnAtWidth(frameRef, shown);
+  const trustedAddresses = useTrustedAddresses(body);
   const controllerRef = useFrameController(
     frameRef,
     {
@@ -1027,6 +1030,7 @@ function SrcdocCardBody(props: SrcdocProps) {
         () => controllerRef.current,
       ),
       ...(markup !== undefined ? { markup } : {}),
+      trustedAddresses,
     },
     theme,
     shown,
@@ -1168,33 +1172,35 @@ function ScriptedCardBody(props: SrcdocProps) {
 
   const documentKey = state.phase === "mounted" ? state.mount.url : undefined;
   const drawing = useDrawnAtWidth(frameRef, documentKey);
+  const trustedAddresses = useTrustedAddresses(props.body);
+  const spec = cardFrameSpec(
+    props,
+    frameRef,
+    setHeight,
+    drawing,
+    () => {
+      // Removing the iframe detaches the wedged document; the browser reaps
+      // its dedicated process. The served document goes with it.
+      const mountId = mountIdRef.current;
+      mountIdRef.current = null;
+      if (mountId) void window.infinitary.plugins.unmountFrame(mountId).catch(() => {});
+      failed("stopped");
+    },
+    (held) => {
+      if (held) {
+        setHeldDrawn(true);
+        props.onHeld?.(false);
+        return;
+      }
+      if (revealDocument.current === null) revealDocument.current = mountIdRef.current;
+      setDrawn(true);
+      props.onDrawn?.();
+    },
+    () => controllerRef.current,
+  );
   const controllerRef = useFrameController(
     frameRef,
-    cardFrameSpec(
-      props,
-      frameRef,
-      setHeight,
-      drawing,
-      () => {
-        // Removing the iframe detaches the wedged document; the browser reaps
-        // its dedicated process. The served document goes with it.
-        const mountId = mountIdRef.current;
-        mountIdRef.current = null;
-        if (mountId) void window.infinitary.plugins.unmountFrame(mountId).catch(() => {});
-        failed("stopped");
-      },
-      (held) => {
-        if (held) {
-          setHeldDrawn(true);
-          props.onHeld?.(false);
-          return;
-        }
-        if (revealDocument.current === null) revealDocument.current = mountIdRef.current;
-        setDrawn(true);
-        props.onDrawn?.();
-      },
-      () => controllerRef.current,
-    ),
+    { ...spec, trustedAddresses },
     theme,
     documentKey,
   );

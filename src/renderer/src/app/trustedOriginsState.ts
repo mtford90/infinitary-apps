@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { isSafeCardHref, splitCardBodyUrls } from "@shared/linkify";
+import { useMemo, useSyncExternalStore } from "react";
 
 /**
  * The http origins card links may open on this computer, as the main process
@@ -42,4 +43,27 @@ function subscribe(listener: () => void): () => void {
 
 export function useTrustedOrigins(): readonly string[] {
   return useSyncExternalStore(subscribe, trustedOrigins, trustedOrigins);
+}
+
+/**
+ * The addresses a card's body writes that open only because their origin is
+ * trusted. A card's frame is told these and never the list, which its scripts
+ * could read. The parsed document is inert: it runs and loads nothing.
+ */
+export function trustedAddressesIn(body: string, origins: readonly string[]): string[] {
+  if (origins.length === 0) return [];
+  const page = new DOMParser().parseFromString(body, "text/html");
+  const walker = page.createTreeWalker(page.body, NodeFilter.SHOW_TEXT);
+  const found = new Set<string>();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement?.closest("script, style")) continue;
+    for (const part of splitCardBodyUrls(node.nodeValue ?? "", origins))
+      if (part.type === "url" && !isSafeCardHref(part.value)) found.add(part.value);
+  }
+  return [...found];
+}
+
+export function useTrustedAddresses(body: string): string[] {
+  const origins = useTrustedOrigins();
+  return useMemo(() => trustedAddressesIn(body, origins), [body, origins]);
 }

@@ -30,7 +30,7 @@ export type FrameLinkSteps = {
   /** Runs `then` once the frame holds the window's focus, else `otherwise` (`whenFrameHoldsFocus`). */
   whenFocused: (then: () => void, otherwise: () => void) => void;
   focusedOn: () => string;
-  /** The http origins this computer's person trusts, read at the press. */
+  /** The http origins this computer's person trusts, given only for a press the bridge saw on this link. */
   trusted?: () => readonly string[];
   /** The browser: `inf:app:open-card-link`. */
   open: (href: string) => Promise<unknown>;

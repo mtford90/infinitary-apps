@@ -44,16 +44,20 @@
  *
  * Its ADDRESSES written as words are linked on a card's mount alone, once the
  * host's `keys` message says `addresses` (INF-7045): each https address, and
- * each http one to this computer or to an origin the host's `trusted` message
- * names, that src/shared/linkify.ts counts and the safe opener takes, becomes
+ * each http one to this computer, that src/shared/linkify.ts counts and the
+ * safe opener takes, and each one the host's `trusted` message names, becomes
  * `<a href data-inf-address>` with the address as written for its words, its
- * trailing punctuation left outside. Addresses link first, so a key inside an address stays part of it, and where keys do
+ * trailing punctuation left outside. The host names only addresses the body
+ * itself writes, never the trusted list; a new `trusted` message unmakes the
+ * bridge's links and makes them again. Addresses link first, so a key inside an address stays part of it, and where keys do
  * (the same skip list, a choice's label included), at load and again whenever
  * the document changes. A press on one is any link's: the bridge's click
  * handler posts `link`, and the host opens it only from the captain's own
  * press.
  */
-export const FRAME_LINK_SCRIPT = `  function keyLink(target) {
+export const FRAME_LINK_SCRIPT = `  // The links the bridge made from words, which it may unmake: never one the body wrote.
+  var wrapped = new WeakSet();
+  function keyLink(target) {
     return target && target.closest ? target.closest("a[data-inf-task]") : null;
   }
   function entryLink(target) {
@@ -87,7 +91,7 @@ export const FRAME_LINK_SCRIPT = `  function keyLink(target) {
     if (url.protocol !== "http:") return false;
     var host = url.hostname.toLowerCase();
     if (LOOPBACK_HOSTS.indexOf(host) >= 0 || host.slice(-LOCALHOST_SUFFIX.length) === LOCALHOST_SUFFIX) return true;
-    return !url.username && !url.password && addresses.trusted.indexOf(url.origin) >= 0;
+    return addresses.trusted.indexOf(address) >= 0;
   }
   // Links the addresses in a text node; answers the text nodes left around them.
   function linkAddresses(node) {
@@ -106,6 +110,7 @@ export const FRAME_LINK_SCRIPT = `  function keyLink(target) {
       link.setAttribute("href", address);
       link.setAttribute("data-inf-address", "");
       link.textContent = address;
+      wrapped.add(link);
       parts.appendChild(link);
       at = match.index + address.length;
     }
@@ -127,7 +132,9 @@ export const FRAME_LINK_SCRIPT = `  function keyLink(target) {
       parts = parts || document.createDocumentFragment();
       if (match.index > at) parts.appendChild(document.createTextNode(text.slice(at, match.index)));
       if (task) {
-        parts.appendChild(keyParts(match[0]));
+        var whole = keyParts(match[0]);
+        wrapped.add(whole);
+        parts.appendChild(whole);
         at = match.index + match[0].length;
         continue;
       }
@@ -139,6 +146,7 @@ export const FRAME_LINK_SCRIPT = `  function keyLink(target) {
       link.setAttribute("role", "link");
       link.setAttribute("tabindex", "0");
       link.textContent = match[0];
+      wrapped.add(link);
       parts.appendChild(link);
       at = match.index + match[0].length;
     }
@@ -197,6 +205,19 @@ export const FRAME_LINK_SCRIPT = `  function keyLink(target) {
     });
     // A mark is not the body changing.
     sizeWatch.takeRecords();
+  }
+  // Puts the words back whole, so the next pass reads each address as it was written.
+  function unlinkWords() {
+    if (!document.body) return;
+    var parents = new Set();
+    document.querySelectorAll("a[data-inf-address], span[data-inf-key], a[data-inf-entry]").forEach(function (link) {
+      if (!wrapped.has(link)) return;
+      parents.add(link.parentNode);
+      link.parentNode.replaceChild(document.createTextNode(link.textContent), link);
+    });
+    parents.forEach(function (parent) { parent.normalize(); });
+    sizeWatch.takeRecords();
+    keyWatch.takeRecords();
   }
   function linkWords() {
     var named = keys.known || entries.known;
