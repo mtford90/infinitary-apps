@@ -41,6 +41,18 @@ describe("a start whose contact was lost", () => {
     expect(tasks.starts.startAttemptOf("build")).toEqual({ phase: "checking", since: 1_250 });
   });
 
+  it("clears the start when the task is cancelled and ignores a late contact loss (issue #994)", () => {
+    const { tasks } = setup();
+    seedTask(tasks, { id: "build", title: "Build the export", status: "queued" });
+    expect(tasks.starts.beginStartAttempt("build")).toBe(true);
+
+    tasks.close("build", { status: "dropped", reason: "cancelled", actor: "captain" });
+    expect(tasks.starts.startAttemptOf("build")).toBeUndefined();
+
+    tasks.starts.markStartChecking("build");
+    expect(tasks.starts.startAttemptOf("build")).toBeUndefined();
+  });
+
   it("tells the board the task changed", () => {
     const { tasks } = setup();
     seedTask(tasks, { id: "build", title: "Build the export", status: "queued" });

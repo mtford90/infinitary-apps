@@ -819,7 +819,8 @@ On a home on major 16 or later, or one that lists `board-without-closed`, the ph
 Rows follow the Mac's order: priority, then oldest first, with Done newest closed first and a part indented under its parent in the same group, up to three levels.
 Each row shows the Mac's status mark (`PhoneTaskMark`), the key, the title and the Mac's one dim word: starting, could not start, checks, waiting, blocked, held, first mate or found on another task.
 An urgent, high or low open or active task adds the Mac's priority mark between the status mark and the key (`PhoneTaskPriorityMark`, read by `PhoneTaskList.priority` as the Mac's `taskPriorityMarkOf` reads it), and its word ends the row's spoken label.
-Working lists last the tasks resting at its end, under the Mac's "waiting on others" and "put off by you" sub-lines, each row's word naming who holds it, and the Filter's counts leave them out (`PhoneTaskList.rest`, the Mac's `workingRestOf`).
+Working lists trees with work underway first, then Idle, then the Mac's "waiting on others" and "put off by you" sub-lines.
+The Filter's counts still include Idle and leave out only the two named waits, whose rows name who holds them (`PhoneTaskList.rest`, the Mac's `workingRestOf`).
 A title takes up to two lines on an iPhone, which has no pointer to show the rest, and one on an iPad, as on the Mac.
 After the title a row names neither its project nor where the task runs, as on the Mac; only when that computer cannot take work does it end with out of reach, takes no new work or connecting, kept whole beside a long title, while its spoken label still names the project and the computer.
 Only a Queued row shows the home’s dated `queueWait` line below its title, without deciding readiness on the phone; a wait the Mac saved with its fact (`said`) is worded in the phone’s language with its start time, and any other keeps the Mac’s line.

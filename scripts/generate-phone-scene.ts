@@ -747,8 +747,8 @@ try {
       // The phone reads a board with its seq, which a panel reading has no use for.
       return { name, query, tag: asked, project: projectId, now, board: { seq: 1, ...board }, earlier: found, chips, sections };
     };
-    // INF-7344: started work only someone outside can move, or that the captain put off, lists last in Working under
-    // its own sub-line, a tree resting only when every part rests the same way; a clock wait keeps its place.
+    // Issue #994: a clock wait lists under Idle, after trees with work underway. INF-7344's named waits still list
+    // last, with a tree under a named wait only when every live row in it rests that way.
     const posture = (workPosture: Record<string, unknown>) => ({ activity: "idle", workPosture });
     const resting = { tasks: [
       row(2950, "Contribute the widget fix upstream", { ...started(50), ...posture({ state: "idle", reason: "checks", maintainers: true }) }),

@@ -15,6 +15,7 @@ import {
   WORKING_RESTS,
   type WorkingRest,
   workingCountsOf,
+  workingLightOf,
   workingRestOf,
 } from "@infinitary/ui";
 import * as m from "./messages.generated";
@@ -84,14 +85,16 @@ export const OPEN_BY_DEFAULT: ReadonlySet<PanelGroup> = new Set([
 /** How deep a child row indents at most. */
 export const MAX_DEPTH = 3;
 
+export type WorkingSection = "idle" | WorkingRest;
+
 export type NowRow = {
   task: PanelTaskRow;
   group: PanelGroup;
   depth: number;
   /** Where a row in Pinned would list otherwise (INF-3127): its Start and wait line follow it. */
   home?: NowGroup | null;
-  /** A Working row resting at the group's end (`workingRestOf`), under that rest's sub-line. */
-  rest?: WorkingRest;
+  /** The sub-line above this row's tree, if it has no work underway. */
+  rest?: WorkingSection;
 };
 
 /**
@@ -362,12 +365,25 @@ export function rowsOf(board: PanelTaskBoard, filter: NowFilter): Map<PanelGroup
       }
     }
     const ordered: NowRow[] = [];
-    const place = (task: PanelTaskRow, depth: number, rest?: WorkingRest) => {
+    const place = (task: PanelTaskRow, depth: number, rest?: WorkingSection) => {
       ordered.push({ task, group, depth: Math.min(depth, MAX_DEPTH), ...(rest ? { rest } : {}) });
       for (const child of childrenOf.get(task.id) ?? []) place(child, depth + 1, rest);
     };
-    for (const { root, rest } of restingLast(roots, childrenOf, group === "working"))
-      place(root, 0, rest ?? undefined);
+    if (group === "working") {
+      const idle: PanelTaskRow[] = [];
+      const resting: { root: PanelTaskRow; rest: WorkingRest }[] = [];
+      const hasWorkUnderway = (task: PanelTaskRow): boolean =>
+        workingLightOf(task) === "now" || (childrenOf.get(task.id) ?? []).some(hasWorkUnderway);
+      for (const { root, rest } of restingLast(roots, childrenOf, true)) {
+        if (rest) resting.push({ root, rest });
+        else if (hasWorkUnderway(root)) place(root, 0);
+        else idle.push(root);
+      }
+      for (const root of idle) place(root, 0, "idle");
+      for (const { root, rest } of resting) place(root, 0, rest);
+    } else {
+      for (const root of roots) place(root, 0);
+    }
     rows.set(group, ordered);
   }
   return rows;

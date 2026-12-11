@@ -147,8 +147,11 @@ export type WorkingRest = "others" | "you";
 /** Each rest's sub-line under Working, in the order they list. */
 export const WORKING_RESTS = ["others", "you"] as const satisfies readonly WorkingRest[];
 
-/** A rest's sub-line words, in the process's language. */
-export const WORKING_REST_TITLES: Readonly<Record<WorkingRest, string>> = {
+/** The Working sub-line words, in the process's language. */
+export const WORKING_REST_TITLES: Readonly<Record<WorkingRest | "idle", string>> = {
+  get idle() {
+    return m.crewmateIdle();
+  },
   get others() {
     return m.taskGroupWaitingOnOthers();
   },
@@ -190,8 +193,8 @@ export type WorkingLight = "now" | "idle";
  * continuing, paused and unknown. It reads the posture fields
  * `taskStatusOf` draws the mark from, never a color. Null for a task that
  * does not count as working. The stage's spoken count keeps a checks wait
- * among the working (INF-676); only the counts the pill, the Tasks summary,
- * the phone and the widget draw beside the marks read this.
+ * among the working (INF-676); Working's sub-lines and the counts beside
+ * the marks read this instead.
  */
 export function workingLightOf(task: NowGroupInput): WorkingLight | null {
   if (!countsAsWorking(task)) return null;

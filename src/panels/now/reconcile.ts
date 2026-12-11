@@ -42,8 +42,8 @@ function sameLeftOut(
 }
 
 /**
- * Keep a derived group's rows when its task objects, order and nesting did
- * not change (INF-2221). Its memoized body then keeps every row in the page
+ * Keep a derived group's rows when their content and placement did not
+ * change (INF-2221). Its memoized body then keeps every row in the page
  * without rebuilding thousands of unchanged React elements on a crew write.
  */
 export function reconcileRows(
@@ -61,7 +61,8 @@ export function reconcileRows(
         (row, index) =>
           row.task === held[index]?.task &&
           row.depth === held[index]?.depth &&
-          row.home === held[index]?.home,
+          row.home === held[index]?.home &&
+          row.rest === held[index]?.rest,
       )
     ) {
       next.set(group, held);
