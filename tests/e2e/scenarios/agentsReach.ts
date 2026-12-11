@@ -23,6 +23,7 @@ import {
   providerMessages,
   served,
   sinceLastAsked,
+  sinceLastUser,
 } from "../providerRequest";
 import { REVIEW_BRIEF_MARKER } from "./reviewedTier";
 
@@ -252,6 +253,17 @@ function sinceLastAssignment(body: string) {
   };
 }
 
+function onlyReachCheckNotices(words: string): boolean {
+  return words
+    .split("\n\n")
+    .every(
+      (paragraph) =>
+        onlyCheckNotices(paragraph) ||
+        (paragraph.startsWith("The branch work goes into reports ") &&
+          paragraph.endsWith("these facts do not declare your change ready.")),
+    );
+}
+
 function crewmateMove({ body, hasToolResults }: ScenarioRequest): ScenarioAnswer | undefined {
   // 1. The reviewed builder's reading: its checks at the pushed fix, then
   //    on green its proof at that version, as the first reading's report
@@ -265,7 +277,7 @@ function crewmateMove({ body, hasToolResults }: ScenarioRequest): ScenarioAnswer
   //    message made wholly of notices is read past: when the notice and the
   //    steer are both due as the turn starts, the lane serves them as one
   //    message, which still asks for the reading (INF-3627).
-  const turn = sinceLastAsked(body, onlyCheckNotices);
+  const turn = sinceLastAsked(body, onlyReachCheckNotices);
   if (body.includes(REVIEW_BRIEF_MARKER) && turn.user.includes(REACH_WITHDRAW_STEER)) {
     if (turn.results.length > 0) return { text: "" };
     const cardId = turn.user.match(/Withdraw your card ([\w-]+)/)?.[1];
@@ -308,7 +320,7 @@ function crewmateMove({ body, hasToolResults }: ScenarioRequest): ScenarioAnswer
   }
 
   if (body.includes(REVIEWED_TIER_PROMPT_MARKER) && turn.user.includes(REACH_STOP_STEER)) {
-    if (turn.results.length > 0) return { text: "done" };
+    if (turn.results.length > 0) return { text: "" };
     return {
       calls: [
         {
@@ -323,6 +335,12 @@ function crewmateMove({ body, hasToolResults }: ScenarioRequest): ScenarioAnswer
       ],
     };
   }
+
+  // A notice may arrive on its own after the red reading. The builder has no
+  // wait on the base checks, and repeating its initial report can send an
+  // unchanged version back to the reviewer while the merge is settling.
+  if (body.includes(REVIEWED_TIER_PROMPT_MARKER) && onlyReachCheckNotices(sinceLastUser(body).user))
+    return { text: "" };
 
   if (body.includes(REACH_RULE_MARKER)) {
     const { user, results, pending } = sinceLastAssignment(body);

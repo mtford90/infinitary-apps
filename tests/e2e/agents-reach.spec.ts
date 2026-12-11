@@ -146,7 +146,10 @@ async function builderReads(taskId: string, head: string, ci: "green" | "red"): 
   readings += 1;
   const words = `${REACH_READ_WORDS} (reading ${readings})`;
   const read = launched.mockProvider?.scriptFirstmateTurn(captainWords(words), [
-    { name: "steer_crewmate", args: { task_id: taskId, message: REACH_READ_STEER } },
+    {
+      name: "steer_crewmate",
+      args: { task_id: taskId, message: REACH_READ_STEER, response_mode: "guidance-only" },
+    },
   ]);
   if (!read) throw new Error("this journey runs on the mock provider");
   await send(words);
@@ -293,10 +296,7 @@ test("the captain's words pass a soft hold once on the record, a fixed limit ref
     const branch = (await detail(builder.id)).repo?.branch;
     if (!branch) throw new Error("The started builder has no branch.");
     let reviewed = "";
-    for (const [round, subject] of [
-      [2, "fix: await the meter snapshot"],
-      [3, "fix: keep the meter steady"],
-    ] as const) {
+    for (const subject of ["fix: await the meter snapshot", "fix: keep the meter steady"]) {
       reviewed = pushFix(branch, subject);
       await builderReads(builder.id, reviewed, "green");
       // The builder's reading reports the changed proof; the host returns it to the reviewer.
@@ -323,9 +323,7 @@ test("the captain's words pass a soft hold once on the record, a fixed limit ref
     const reviewerSteers = (await detail(review.id)).events.filter(
       (event) => event.kind === "steered",
     ).length;
-    const reviewRows = (await detail(builder.id)).events.filter(
-      (event) => event.kind === "review",
-    ).length;
+    const reviewRows = (await detail(builder.id)).events.filter((event) => event.kind === "review");
     const stop = mockProvider.scriptFirstmateTurn(captainWords(REACH_STOP_WORDS), [
       {
         name: "update_task",
@@ -333,9 +331,16 @@ test("the captain's words pass a soft hold once on the record, a fixed limit ref
       },
       {
         name: "steer_crewmate",
-        args: { task_id: review.id, message: `${REACH_WITHDRAW_STEER} ${capCard.id}.` },
+        args: {
+          task_id: review.id,
+          message: `${REACH_WITHDRAW_STEER} ${capCard.id}.`,
+          response_mode: "guidance-only",
+        },
       },
-      { name: "steer_crewmate", args: { task_id: builder.id, message: REACH_STOP_STEER } },
+      {
+        name: "steer_crewmate",
+        args: { task_id: builder.id, message: REACH_STOP_STEER, response_mode: "guidance-only" },
+      },
     ]);
     await send(REACH_STOP_WORDS);
     await expect
@@ -392,19 +397,34 @@ test("the captain's words pass a soft hold once on the record, a fixed limit ref
       },
     ]);
     merged.push({ number: 55, sha: reviewed });
+    // The builder can read as merged while its copy is retiring, before the
+    // host closes its delivery child. Wait for both records, not the feed alone.
     await expect
-      .poll(() => detail(builder.id))
-      .toMatchObject({ status: "done", closedReason: "merged" });
-    await expect
-      .poll(() => detail(review.id))
-      .toMatchObject({ status: "dropped", closedReason: "superseded" });
-    const after = await detail(builder.id);
-    expect(after.events.filter((event) => event.kind === "review")).toHaveLength(reviewRows);
+      .poll(() => Promise.all([detail(builder.id), detail(review.id)]), { timeout: 30_000 })
+      .toMatchObject([
+        { status: "done", closedReason: "merged" },
+        { status: "dropped", closedReason: "superseded" },
+      ]);
+    const [after, closedReview] = await Promise.all([detail(builder.id), detail(review.id)]);
+    const afterReviewRows = after.events.filter((event) => event.kind === "review");
+    const afterSteers = closedReview.events.filter((event) => event.kind === "steered");
+    await test.info().attach("soft-hold-review-settlement.json", {
+      body: JSON.stringify({
+        merges: github.merges(),
+        builder: { status: after.status, closedReason: after.closedReason },
+        reviewer: { status: closedReview.status, closedReason: closedReview.closedReason },
+        reviewEvents: {
+          before: reviewRows.map((event) => event.id),
+          after: afterReviewRows.map((event) => event.id),
+        },
+        reviewerSteers: { before: reviewerSteers, after: afterSteers.length },
+      }),
+      contentType: "application/json",
+    });
+    expect(afterReviewRows).toEqual(reviewRows);
     expect(after.events.some((event) => event.kind === "cap_reset")).toBe(false);
     // The reviewer was steered once, to withdraw its card, and read nothing again.
-    expect(
-      (await detail(review.id)).events.filter((event) => event.kind === "steered"),
-    ).toHaveLength(reviewerSteers + 1);
+    expect(afterSteers).toHaveLength(reviewerSteers + 1);
     await page.screenshot({ path: out("1-merged.png") });
 
     await expandDock(page, "now");
