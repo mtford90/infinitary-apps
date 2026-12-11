@@ -496,9 +496,9 @@ export function hermeticEnv(input: {
     // Exa Free's searches go to a closed port unless a spec serves a stand-in
     // in `env`, so no query reaches Exa (docs/web-search.md).
     INFINITARY_EXA_URL: "http://127.0.0.1:9/mcp?tools=web_search_exa",
-    // Only an explicit Chrome trial may use an installed browser.
+    // Exercise the app's default unless the journey runner requested a Chrome trial.
     INFINITARY_TASK_BROWSER_ENGINE:
-      process.env.INFINITARY_TASK_BROWSER_ENGINE === "chrome" ? "chrome" : "built-in",
+      process.env.INFINITARY_TASK_BROWSER_ENGINE === "chrome" ? "chrome" : "",
     // Macs nearby listen through a stand-in that finds none unless the spec
     // names its own, so no test listens on this Mac's own network
     // (docs/devices.md, "Macs nearby").

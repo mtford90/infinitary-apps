@@ -1,6 +1,6 @@
 import type { HostBrowserOpen, HostBrowserPage, HostChromeFallback } from "@core/host";
 import { describe, expect, it } from "vitest";
-import { installedEngineOrder, openInEngine } from "./engineChoice";
+import { ENGINE_SWITCH, installedEngineOrder, openInEngine } from "./engineChoice";
 
 const input = {} as HostBrowserOpen;
 const pageIn = (kind: "chrome" | "edge" | "built-in") =>
@@ -37,50 +37,50 @@ function openWith(chrome?: HostChromeFallback | Error, edge?: HostChromeFallback
 }
 
 describe("which engine a task browser opens in", () => {
-  it("prefers Chrome when both installed browsers work", async () => {
+  // The approved task-browser default (INFI-50) must not even try an installed engine.
+  it.each([{}, { [ENGINE_SWITCH]: "built-in" }, { [ENGINE_SWITCH]: "unrecognized" }])(
+    "opens only built-in for %j",
+    async (env) => {
+      const { open, tried } = openWith();
+      expect((await open(env)).engine).toEqual({ kind: "built-in" });
+      expect(tried).toEqual(["built-in"]);
+    },
+  );
+
+  it.each(["chrome", "edge"] as const)("opens only %s when the trial names it", async (kind) => {
     const { open, tried } = openWith();
-    expect((await open()).engine?.kind).toBe("chrome");
-    expect(tried).toEqual(["chrome"]);
+    expect((await open({ [ENGINE_SWITCH]: kind })).engine?.kind).toBe(kind);
+    expect(tried).toEqual([kind]);
   });
 
   it.each(["not-installed", "too-old", "would-not-start"] as const)(
-    "tries Edge when Chrome declines (%s)",
+    "uses built-in when a Chrome trial declines (%s) and records why",
     async (reason) => {
       const { open, tried, lines } = openWith(reason);
-      expect((await open()).engine?.kind).toBe("edge");
-      expect(tried).toEqual(["chrome", "edge"]);
+      expect((await open({ [ENGINE_SWITCH]: "chrome" })).engine).toEqual({
+        kind: "built-in",
+        fallback: reason,
+      });
+      expect(tried).toEqual(["chrome", "built-in"]);
       expect(lines).toHaveLength(1);
       expect(lines[0]).toContain(`chrome declined (${reason})`);
     },
   );
 
-  it("uses built-in when neither installed browser can open and records why", async () => {
-    const { open, tried, lines } = openWith("not-installed", "would-not-start");
-    expect((await open()).engine).toEqual({ kind: "built-in", fallback: "would-not-start" });
-    expect(tried).toEqual(["chrome", "edge", "built-in"]);
-    expect(lines).toHaveLength(2);
-    expect(lines[1]).toContain("edge declined (would-not-start)");
-  });
-
-  it("does not try either installed browser in ordinary journeys", async () => {
-    const { open, tried } = openWith();
-    expect((await open({ INFINITARY_TASK_BROWSER_ENGINE: "built-in" })).engine).toEqual({
+  it("uses built-in when an Edge trial declines and records why", async () => {
+    const { open, tried, lines } = openWith(undefined, "would-not-start");
+    expect((await open({ [ENGINE_SWITCH]: "edge" })).engine).toEqual({
       kind: "built-in",
+      fallback: "would-not-start",
     });
-    expect(tried).toEqual(["built-in"]);
-  });
-
-  it("does not substitute Edge in an explicit Chrome trial", async () => {
-    const { open, tried } = openWith("not-installed");
-    expect((await open({ INFINITARY_TASK_BROWSER_ENGINE: "chrome" })).engine?.kind).toBe(
-      "built-in",
-    );
-    expect(tried).toEqual(["chrome", "built-in"]);
+    expect(tried).toEqual(["edge", "built-in"]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("edge declined (would-not-start)");
   });
 
   it("never hides a failure that is not an installed engine declining", async () => {
     const { open, tried } = openWith(new Error("the page broke"));
-    await expect(open()).rejects.toThrow("the page broke");
+    await expect(open({ [ENGINE_SWITCH]: "chrome" })).rejects.toThrow("the page broke");
     expect(tried).toEqual(["chrome"]);
   });
 });

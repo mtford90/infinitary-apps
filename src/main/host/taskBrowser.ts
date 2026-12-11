@@ -834,8 +834,8 @@ function cookieJar(ses: Session): HostBrowserCookies {
 /**
  * The desktop's task browser: a fresh page per open, in the engine this
  * computer chooses for it ("./engineChoice.ts"): the built-in engine's
- * hidden window, or Google Chrome's when the switch asks for it and Chrome
- * can open it. `chooseFiles` is the captain's own picker, over the app's
+ * hidden window, or an installed browser's when an internal trial selects it
+ * and it can open. `chooseFiles` is the captain's own picker, over the app's
  * window; a computer that runs work with no window of the app's has none.
  */
 export function createTaskBrowserHost(
