@@ -322,6 +322,7 @@
   "cardNotePageHint": "ページは静止中 · クリックで一点、ドラッグで枠、または線を描く · 矢印キーでページ内を移動、Enter でメモを書く",
   "cardNotePagePicture": "送信される画像",
   "cardNotePageShows": "送信すると、このページの画像が乗組員に見えます。",
+  "cardNotePageWithheld": "この選んだ部分には画像が付きません。画像の入力欄を見つけて隠せませんでした。",
   "cardNotePartHint": "ページは静止中 · クリックでページの部分を選ぶ · 矢印キーで外側・内側・隣へ移動、Enter でメモを書く",
   "cardNotePickedPart": "選んだページの部分",
   "cardNotePicturesFull": "1 件のメッセージに付けられる画像は {max} 枚までです。先にメモを送信するか、1 つ削除してください。",

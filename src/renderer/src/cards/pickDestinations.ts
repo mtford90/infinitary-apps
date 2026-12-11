@@ -1,7 +1,7 @@
 import { type CardNote, noteText, pointedAtLines } from "@shared/cardNotes";
 import * as m from "@shared/i18n/messages.generated";
 import { useShellStore } from "../app/store";
-import { markedPictures, markedSource, sentNotes } from "./markedPictures";
+import { markedSend, markedSource } from "./markedPictures";
 
 /**
  * Where a part of a page picked with Point at may go besides the queue beside the page
@@ -26,35 +26,27 @@ export async function copyPick(note: CardNote): Promise<boolean> {
 
 /**
  * The pick in the first mate's message box: its words, naming the task whose page it is, as a
- * pasted text, and its marked picture beside them, cut as a reply would carry it. The box is
- * focused for the captain to write the rest; the task rides the send as its hint while its
- * view is the one shown.
- *
- * Its picture is read and the box asked for the keys before it waits on anything, so the
- * caller may then close the note, whose picture is let go with it.
+ * pasted text that names that task as the send's hint, and its marked picture beside them, as a
+ * reply would carry it. All of it is staged and the box focused in one step, for the captain to
+ * write the rest; where the box would refuse any of it nothing is staged, and the answer is why.
  */
-export async function tellFirstMate(owner: string, note: CardNote): Promise<void> {
+export async function tellFirstMate(owner: string, note: CardNote): Promise<string | null> {
   const task = markedSource(owner, note)?.task;
-  const notes = [note];
-  const sent = sentNotes(owner, notes);
-  const drawn = markedPictures(owner, notes);
-  useShellStore.getState().focusMainMessage();
-  const pictures = await drawn;
+  const { notes: sent, pictures } = await markedSend(owner, [note]);
   // i18n-exempt: served to a model
   const heading = task
     ? `The captain picked this on the page in task ${task}'s browser:`
     : "The captain picked this on a page in a task's browser:";
-  const store = useShellStore.getState();
-  store.attachPastedText([heading, ...pointedAtLines(sent)].join("\n"), m.cardNotePickedPart());
-  if (pictures.length > 0) {
-    store.attachImages(
-      pictures.map((picture) => ({
-        id: Math.random().toString(36).slice(2),
-        preview: `data:${picture.mimeType};base64,${picture.data}`,
-        mimeType: picture.mimeType,
-        data: picture.data,
-        ...(picture.name ? { name: picture.name } : {}),
-      })),
-    );
-  }
+  return useShellStore.getState().attachPick({
+    text: [heading, ...pointedAtLines(sent)].join("\n"),
+    name: m.cardNotePickedPart(),
+    ...(task ? { task } : {}),
+    images: pictures.map((picture) => ({
+      id: Math.random().toString(36).slice(2),
+      preview: `data:${picture.mimeType};base64,${picture.data}`,
+      mimeType: picture.mimeType,
+      data: picture.data,
+      ...(picture.name ? { name: picture.name } : {}),
+    })),
+  });
 }

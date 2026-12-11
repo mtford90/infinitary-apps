@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "c022f58f5dd82c3d"
+    "be3a42ccc7c23f4d"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -136,6 +136,7 @@ No teclado, as setas para cima e para baixo saem para a parte ao redor e entram 
 **Apontar para** continua ativo depois de cada escolha, então você pode escolher várias partes, e a imagem enviada é recortada bem perto das partes escolhidas.
 Além da imagem, o tripulante recebe o que a parte é: o lugar dela na página, as palavras, o papel e o nome, o tamanho e a aparência e, numa página feita com React em modo de desenvolvimento, o componente que a desenhou.
 Ele nunca recebe o que você digitou: um campo em que você escreveu é escolhido como campo, sem as palavras.
+Na imagem dela, cada campo fica coberto e, onde não é possível encontrar todos os campos, a parte vai sem imagem e a nota dela avisa.
 A nota de uma parte escolhida também oferece **Copiar**, que copia o que a nota diz, e **Conte ao seu imediato**, que coloca a nota e a imagem dela na caixa de mensagem do seu imediato.
 
 Escape sai de **Apontar para** sem deixar uma nota.

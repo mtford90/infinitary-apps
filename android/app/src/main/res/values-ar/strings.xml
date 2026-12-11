@@ -1155,6 +1155,7 @@
     <string name="cardNotePageHint">الصفحة مثبّتة · اضغط على موضع أو اسحب إطارًا أو ارسم · الأسهم تنتقل بين أجزاء الصفحة، Enter يكتب الملاحظة</string>
     <string name="cardNotePagePicture">الصورة التي ستُرسل</string>
     <string name="cardNotePageShows">عند الإرسال يرى فرد الطاقم هذه الصورة للصفحة.</string>
+    <string name="cardNotePageWithheld">لن تُرسل صورة مع هذا الجزء المختار: تعذّر العثور على حقول الإدخال فيها لإخفائها.</string>
     <string name="cardNotePartHint">الصفحة مثبّتة · اضغط على جزء من الصفحة لاختياره · الأسهم تنتقل إلى الخارج والداخل وإلى الجوار، Enter يكتب الملاحظة</string>
     <string name="cardNotePickedPart">الجزء المختار من الصفحة</string>
     <string name="cardNotePicturesFull">تحمل الرسالة حتى %1$s صور. أرسل ملاحظاتك أو أزل واحدة أولًا.</string>

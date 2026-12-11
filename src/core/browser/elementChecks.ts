@@ -21,7 +21,7 @@ import { hideKeys } from "../keyFormats";
  *
  * Beyond Orca's checks, a key in a format a service issues reads hidden in every part, as a
  * signed-in page's words do for its crewmate (`hideKeys`), and an address in an attribute
- * loses its query and fragment wherever it is.
+ * loses its user, password, query and fragment wherever it is.
  */
 
 const SAFE_URL_PROTOCOLS = new Set(["http:", "https:", "file:"]);
@@ -46,13 +46,15 @@ function holdsSecret(value: string): boolean {
   return ELEMENT_SECRET_PATTERNS.some((pattern) => lower.includes(pattern));
 }
 
-/** An address without its query and fragment, or nothing for one that is not on the web or a file. */
+/** An address without its user, password, query and fragment, or nothing for one that is not on the web or a file. */
 function bareElementUrl(value: string): string {
   if (!value) return "";
   try {
     const url = new URL(value);
     if (url.protocol === "about:") return url.href === "about:blank" ? "about:blank" : "";
     if (!SAFE_URL_PROTOCOLS.has(url.protocol)) return "";
+    url.username = "";
+    url.password = "";
     url.search = "";
     url.hash = "";
     return url.href;
@@ -102,7 +104,7 @@ function stylesOf(value: unknown): PageElement["styles"] {
 function safeAttribute(name: string, value: string): string | undefined {
   const lower = name.toLowerCase();
   if (!ELEMENT_SAFE_ATTRIBUTE_NAMES.has(lower) && !lower.startsWith("aria-")) return undefined;
-  // An address loses its query and fragment first, where a token usually rides.
+  // An address loses its user, password, query and fragment first, where a token usually rides.
   const kept =
     (lower === "href" || lower === "src" || lower === "action") && value
       ? bareElementUrl(value)

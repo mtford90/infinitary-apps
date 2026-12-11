@@ -804,7 +804,7 @@ export class PlacedBrowsers implements PlacedBrowserSink {
     if (!places.ok) return { ok: false };
     // A computer that lists no element read is never asked for one, whatever its answer says.
     if (listsChange(this.options.devices.version(deviceId)?.changes, ELEMENT_PICK)) return places;
-    const { elements: _elements, ...rest } = places;
+    const { elements: _elements, document: _document, covers: _covers, ...rest } = places;
     return rest;
   }
 

@@ -342,6 +342,7 @@
   "cardNotePageHint": "The page is held still · press a spot, drag a box or draw · arrows step through the page, Enter writes the note",
   "cardNotePagePicture": "The picture that will be sent",
   "cardNotePageShows": "Sending shows this picture of the page to the crewmate.",
+  "cardNotePageWithheld": "No picture goes with this picked part: the typed fields on it could not be found to hide.",
   "cardNotePartHint": "The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note",
   "cardNotePickedPart": "Picked part of the page",
   "cardNotePicturesFull": "A message carries up to {max} pictures. Send your notes or remove one first.",

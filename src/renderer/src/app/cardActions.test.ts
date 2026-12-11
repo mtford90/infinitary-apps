@@ -30,11 +30,11 @@ vi.mock("../cards/markedPictures", async (importOriginal) => {
   const real = await importOriginal<typeof import("../cards/markedPictures")>();
   return {
     ...real,
-    markedPictures: (owner: string, notes: readonly CardNote[]) => {
+    markedSend: (owner: string, notes: readonly CardNote[]) => {
       drawing.during?.();
       return drawing.pictures
-        ? Promise.resolve(drawing.pictures)
-        : real.markedPictures(owner, notes);
+        ? Promise.resolve({ notes: [...notes], pictures: drawing.pictures })
+        : real.markedSend(owner, notes);
     },
   };
 });

@@ -8,10 +8,12 @@ import {
 } from "@shared/cardNoteMarks";
 import {
   type CardNote,
+  markKey,
   markNumbers,
   type NotePlace,
   PAGE_NOTE_KEY,
   PAGE_NOTE_KIND,
+  type PlaceBox,
   placeBounds,
   placeKey,
 } from "@shared/cardNotes";
@@ -22,6 +24,7 @@ import type {
   PageElement,
   PageElementAnswer,
   PageElementAsk,
+  PageElementQuestion,
   PageElementRef,
   PageElementStep,
 } from "@shared/pageElement";
@@ -86,6 +89,17 @@ export type HeldPage = {
   laidOut?: PictureSize;
   /** Its elements can be picked: the host answers `inf:browser:element` for it. */
   elements?: true;
+  /**
+   * The document the outline was read from, which every element read names: the host answers
+   * none once the page shows another, so nothing read of a later page lands on this picture.
+   */
+  document?: string;
+  /**
+   * Where the held picture shows a typed field, an editable part or a key, in its own pixels:
+   * filled in before a picture with a picked part on it goes anywhere (`MarkedSource.covers`).
+   * None where the read could not place them all.
+   */
+  covers?: PlaceBox[];
 };
 
 export type PagePointAt = {
@@ -136,7 +150,24 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
             ...first,
             page: { url: answer.url, title: answer.title },
             laidOut: { width: answer.width, height: answer.height },
-            ...(answer.elements ? { elements: true as const } : {}),
+            ...(answer.elements && answer.document
+              ? { elements: true as const, document: answer.document }
+              : {}),
+            // A cover grows to whole pixels outward, so none of what it covers shows past it.
+            ...(answer.covers
+              ? {
+                  covers: answer.covers.map((cover) => {
+                    const left = Math.floor(cover.x * x);
+                    const top = Math.floor(cover.y * y);
+                    return {
+                      x: left,
+                      y: top,
+                      width: Math.ceil((cover.x + cover.width) * x) - left,
+                      height: Math.ceil((cover.y + cover.height) * y) - top,
+                    };
+                  }),
+                }
+              : {}),
             places: answer.places.map((place) => ({
               ...place,
               x: Math.round(place.x * x),
@@ -182,7 +213,7 @@ function useFull(owner: string, held: HeldPage | null): boolean {
   const groups = markedGroups(owner, notes);
   return (
     !groups.some((group) => group.source.src === held.src) &&
-    groups.length + attached >= TURN_IMAGES_MAX
+    groups.filter((group) => !group.withheld).length + attached >= TURN_IMAGES_MAX
   );
 }
 
@@ -360,10 +391,16 @@ function elementPlace(held: HeldPage, answer: Extract<PageElementAnswer, { ok: t
   };
 }
 
+/** Whether an element read measured the page at the size the held picture shows it. */
+function measuredOn(held: HeldPage, answer: Extract<PageElementAnswer, { ok: true }>): boolean {
+  return answer.width === held.laidOut?.width && answer.height === held.laidOut?.height;
+}
+
 /**
  * Part of the page's reads of the page: one at a time, and a newer ask waiting replaces an
- * older one, so a moving pointer never queues reads. An answer to an ask made before the
- * picture or the tool changed lights nothing.
+ * older one, so a moving pointer never queues reads. Each names the held picture's document,
+ * and an answer to an ask made before the picture or the tool changed, or one measured at
+ * another size than the picture's, lights nothing.
  */
 function useElementReads(taskId: string, held: HeldPage | null, on: boolean) {
   const [lit, setLit] = useState<LitElement | null>(null);
@@ -383,6 +420,7 @@ function useElementReads(taskId: string, held: HeldPage | null, on: boolean) {
   const answered = useCallback(
     (answer: PageElementAnswer, asked: PageElementAsk, round: number) => {
       if (round !== flight.current.round || !held) return;
+      if (answer.ok && !measuredOn(held, answer)) return;
       if (answer.ok)
         setLit({ ref: answer.ref, place: elementPlace(held, answer), label: answer.label });
       // Nothing under the pointer lights nothing; a step that leads nowhere keeps what is lit.
@@ -391,8 +429,11 @@ function useElementReads(taskId: string, held: HeldPage | null, on: boolean) {
     [held],
   );
 
+  const shownDocument = held?.document;
   const ask = useCallback(
-    (asked: PageElementAsk) => {
+    (question: PageElementQuestion) => {
+      if (!shownDocument) return;
+      const asked: PageElementAsk = { ...question, document: shownDocument };
       const now = flight.current;
       if (now.busy) {
         now.next = asked;
@@ -413,10 +454,12 @@ function useElementReads(taskId: string, held: HeldPage | null, on: boolean) {
         now.busy = false;
       })();
     },
-    [taskId, answered],
+    [taskId, answered, shownDocument],
   );
+  /** Which picture and tool the reads are for now: an answer to an earlier one is dropped. */
+  const round = useCallback(() => flight.current.round, []);
 
-  return { lit, setLit, ask };
+  return { lit, setLit, ask, round };
 }
 
 /**
@@ -552,13 +595,18 @@ export function PagePointAtLayer({
     };
   };
 
-  /** The host's whole read of the element, then its note, written as a mark's is. */
-  const pick = async (ref: PageElementRef) => {
-    if (sending || full || !layer.current) return;
+  /**
+   * The host's whole read of the element, then its note, written as a mark's is. A pick asked
+   * for an earlier picture or tool (`round`) marks nothing.
+   */
+  const pick = async (ref: PageElementRef, round = elements.round()) => {
+    const shownDocument = held.document;
+    if (sending || full || !layer.current || !shownDocument) return;
     const answer = await window.infinitary.browser
-      .element(point.taskId, { pick: ref })
+      .element(point.taskId, { pick: ref, document: shownDocument })
       .catch((): PageElementAnswer => ({ ok: false }));
-    if (!answer.ok || !answer.element || !layer.current) return;
+    if (round !== elements.round() || !answer.ok || !answer.element || !layer.current) return;
+    if (!measuredOn(held, answer)) return;
     const place = elementPlace(held, answer);
     elements.setLit({ ref: answer.ref, place, label: answer.label });
     await mark(
@@ -583,10 +631,12 @@ export function PagePointAtLayer({
     const on = element?.role
       ? { role: element.role, name: element.name }
       : (named ?? under(whole.places, drawn));
-    // The same place marked again is the queued note it already is, with its words.
+    // The same mark again - the same place, or the same picked element - is the queued note it
+    // already is, with its words.
+    const id = markKey({ place: drawn, page: element ? { ...whole.page, element } : undefined });
     const queued = useShellStore
       .getState()
-      .replyNotes[owner]?.find((note) => note.page && placeKey(note.place) === placeKey(drawn));
+      .replyNotes[owner]?.find((note) => note.page && markKey(note) === id);
     const note: CardNote = {
       ...(queued ?? {
         kind: PAGE_NOTE_KIND,
@@ -616,6 +666,7 @@ export function PagePointAtLayer({
         height: size.height,
         ...(shows ? { shows: true as const } : {}),
         task: point.taskId,
+        ...(whole.src === held.src && whole.covers ? { covers: whole.covers } : {}),
       });
     setStepped(null);
     setKeyBox(null);
@@ -746,13 +797,15 @@ export function PagePointAtLayer({
             elements.ask({ at });
           }}
           onClick={(event) => {
-            if (writing || full || sending) return;
+            const shownDocument = held.document;
+            if (writing || full || sending || !shownDocument) return;
             const at = onPage(event.clientX, event.clientY);
             if (!at) return;
             pointer.current = at;
+            const round = elements.round();
             void window.infinitary.browser
-              .element(point.taskId, { at })
-              .then((answer) => (answer.ok ? pick(answer.ref) : undefined))
+              .element(point.taskId, { at, document: shownDocument })
+              .then((answer) => (answer.ok ? pick(answer.ref, round) : undefined))
               .catch(() => undefined);
           }}
           style={{ position: "absolute", inset: 0, cursor: "pointer" }}

@@ -801,6 +801,7 @@
 "cardNotePageHint" = "頁面已定格 · 按一下某處、拖出一個框或畫線 · 方向鍵在頁面各部分之間移動，Enter 寫備註";
 "cardNotePagePicture" = "即將送出的圖片";
 "cardNotePageShows" = "送出後，船員會看到這張頁面圖片。";
+"cardNotePageWithheld" = "這個選取的部分不附帶圖片：找不到圖片上的輸入框來遮住。";
 "cardNotePartHint" = "頁面已定格 · 按一下頁面的一部分來選取 · 方向鍵移到外層、內層或相鄰部分，Enter 寫備註";
 "cardNotePickedPart" = "選取的頁面部分";
 "cardNotePicturesFull" = "一則訊息最多帶 %1$@ 張圖片。請先送出備註或移除一則。";

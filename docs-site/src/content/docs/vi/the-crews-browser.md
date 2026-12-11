@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "c022f58f5dd82c3d"
+    "be3a42ccc7c23f4d"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -136,6 +136,7 @@ Từ bàn phím, phím mũi tên lên và xuống đi ra phần bao quanh và đ
 **Chỉ vào** vẫn bật sau mỗi lần chọn, nên bạn có thể chọn nhiều phần, và ảnh được gửi đi được cắt sát quanh các phần đã chọn.
 Ngoài ảnh, thủy thủ nhận được phần đó là gì: vị trí của nó trong trang, chữ của nó, vai trò và tên, kích thước và vẻ ngoài, và trên một trang làm bằng React ở chế độ phát triển, thành phần đã vẽ ra nó.
 Thủy thủ không bao giờ nhận được những gì bạn đã nhập: một ô bạn đã gõ vào được chọn như một ô, không kèm chữ của nó.
+Trong ảnh, mọi ô đều được che đi, và khi không tìm được hết các ô, phần đó được gửi không kèm ảnh và ghi chú của nó sẽ nói vậy.
 Ghi chú của một phần đã chọn còn có **Sao chép**, để sao chép nội dung ghi chú, và **Báo cho thuyền phó**, để đặt ghi chú cùng ảnh của nó vào ô tin nhắn của thuyền phó.
 
 Escape thoát khỏi **Chỉ vào** mà không tạo ghi chú.

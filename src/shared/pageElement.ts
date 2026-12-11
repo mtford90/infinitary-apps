@@ -110,7 +110,7 @@ export const pageElementSchema = z.object({
   role: z.string().max(64),
   name: z.string().max(240),
   box: pageBoxSchema,
-  styles: z.partialRecord(z.enum(ELEMENT_STYLES), z.string().max(ELEMENT_BUDGET.style)),
+  styles: z.partialRecord(z.enum(ELEMENT_STYLES), cut(ELEMENT_BUDGET.style)),
   /** The React components around it, outermost first, where the page is a React development build. */
   react: cut(ELEMENT_BUDGET.react).optional(),
   /** The source file and line that drew it, where the page's build says. */
@@ -129,18 +129,31 @@ export type PageElementRef = z.infer<typeof pageElementRefSchema>;
 export const PAGE_ELEMENT_STEPS = ["parent", "child", "previous", "next"] as const;
 export type PageElementStep = (typeof PAGE_ELEMENT_STEPS)[number];
 
+/**
+ * The page's document the held picture shows, as the outline's read named it (`document` on
+ * `taskBrowserPlacesSchema`): an ask is answered only while the page still shows that document.
+ */
+const heldDocument = { document: z.string().min(1).max(64) };
+
 /** What Part of the page asks of a page: the element under a point, one a step away, or a pick's whole read. */
 export const pageElementAskSchema = z.union([
   z.object({
+    ...heldDocument,
     at: z.object({
       x: z.number().finite().nonnegative().max(10_000),
       y: z.number().finite().nonnegative().max(10_000),
     }),
   }),
-  z.object({ from: pageElementRefSchema, step: z.enum(PAGE_ELEMENT_STEPS) }),
-  z.object({ pick: pageElementRefSchema }),
+  z.object({ ...heldDocument, from: pageElementRefSchema, step: z.enum(PAGE_ELEMENT_STEPS) }),
+  z.object({ ...heldDocument, pick: pageElementRefSchema }),
 ]);
 export type PageElementAsk = z.infer<typeof pageElementAskSchema>;
+/** An ask without the document it names, which the view adds from the held page. */
+export type PageElementQuestion = PageElementAsk extends infer Ask
+  ? Ask extends unknown
+    ? Omit<Ask, "document">
+    : never
+  : never;
 
 /**
  * The element an ask found, with the size the page is laid out at, its box in the page's own

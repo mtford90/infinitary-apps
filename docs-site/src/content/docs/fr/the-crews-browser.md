@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "c022f58f5dd82c3d"
+    "be3a42ccc7c23f4d"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -136,6 +136,7 @@ Au clavier, les flèches haut et bas sortent vers la partie qui l’entoure et e
 **Désigner** reste actif après chaque choix, pour que vous puissiez choisir plusieurs parties, et l’image envoyée est recadrée au plus près des parties choisies.
 En plus de l’image, l’équipier reçoit ce qu’est la partie : sa place dans la page, ses mots, son rôle et son nom, sa taille et son apparence, et, sur une page construite avec React en mode développement, le composant qui l’a dessinée.
 Il ne reçoit jamais ce que vous avez saisi : un champ où vous avez écrit est choisi comme champ, sans ses mots.
+Sur son image, chaque champ est masqué, et là où tous les champs ne peuvent pas être trouvés, la partie part sans image et sa note le dit.
 La note d’une partie choisie propose aussi **Copier**, qui copie ce que dit la note, et **Dites-le à votre second**, qui place la note et son image dans la zone de message de votre second.
 
 Échap quitte **Désigner** sans note.

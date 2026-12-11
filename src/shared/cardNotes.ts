@@ -121,6 +121,17 @@ export function placeKey(place: NotePlace | undefined): string {
   ]);
 }
 
+/**
+ * A queued mark's own identity: its place, and for a picked part of a page the part too, since a
+ * part and the one round it can share one box (docs/task-browser.md, "Picking an element"). The
+ * same part picked again is the same mark.
+ */
+export function markKey(note: Pick<CardNote, "place" | "page">): string {
+  const element = note.page?.element;
+  const place = placeKey(note.place);
+  return element ? JSON.stringify([place, element.tag, element.selector, element.path]) : place;
+}
+
 export function placeBounds(place: NotePlace): PlaceBox {
   const points = [
     ...(place.box

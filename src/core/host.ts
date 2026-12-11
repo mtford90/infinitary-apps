@@ -1,5 +1,5 @@
 import type { KeymapSnapshot } from "@shared/keymap";
-import type { PageElementAsk } from "@shared/pageElement";
+import type { PageElementQuestion } from "@shared/pageElement";
 import type { FrameLibPins } from "@shared/plugins/frameLib";
 import type { ResourceMemory } from "@shared/resources";
 import type { TaskBrowserInput } from "@shared/taskBrowser";
@@ -451,7 +451,7 @@ export type HostBrowserPage = {
    * viewport, the one a step from another leads to, or a pick's whole read; null when
    * there is none. Read-only, through the host's own functions (`pageGrab.ts`).
    */
-  element?: (ask: PageElementAsk) => Promise<HostPageElement | null>;
+  element?: (ask: PageElementQuestion) => Promise<HostPageElement | null>;
   capture: (options: {
     fullPage: boolean;
     /** Photograph only this element; null when it has no visible box. */

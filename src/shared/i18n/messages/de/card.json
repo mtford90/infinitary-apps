@@ -342,6 +342,7 @@
   "cardNotePageHint": "Die Seite steht still · Stelle drücken, Rahmen ziehen oder zeichnen · Pfeile gehen durch die Seite, Enter schreibt die Notiz",
   "cardNotePagePicture": "Das Bild, das gesendet wird",
   "cardNotePageShows": "Beim Senden sieht das Crewmitglied dieses Bild der Seite.",
+  "cardNotePageWithheld": "Mit diesem gewählten Teil wird kein Bild gesendet: Die Eingabefelder darauf ließen sich nicht finden, um sie zu verdecken.",
   "cardNotePartHint": "Die Seite steht still · einen Teil der Seite drücken, um ihn zu wählen · Pfeile gehen nach außen, nach innen und daneben, Enter schreibt die Notiz",
   "cardNotePickedPart": "Gewählter Teil der Seite",
   "cardNotePicturesFull": "Eine Nachricht trägt bis zu {max} Bilder. Sende zuerst deine Notizen oder entferne eine.",

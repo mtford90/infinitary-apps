@@ -68,6 +68,8 @@ export class PageEvents {
       onNavigated: (url) => {
         entry.refs = this.core.newBook(taskId);
         entry.answered = undefined;
+        // A picture Point at holds shows the document before this one.
+        entry.document = undefined;
         // A new document has none of the old one's file fields.
         entry.chooser = undefined;
         entry.lastUrl = url;

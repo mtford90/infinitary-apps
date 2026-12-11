@@ -86,9 +86,13 @@ const CHOOSE_NOTE = "Say what choosing does";
 const SEND_NOTE = "Send should say what it sends";
 const NAME_NOTE = "Name needs a hint";
 const FORM_NOTE = "The form is too tight";
+const NOTES_NOTE = "The notes box needs a label";
 const KEY_NOTE = "Copy should say it copied";
 const BILLING_NOTE = "Billing opens the wrong tab";
 const FIRST_MATE_NOTE = "Hide this key until asked";
+const CARD_NOTE = "Send should name the plan";
+/** A title naming a secret, which a pick's HTML carries only redacted. */
+const SECRET_TITLE = "Paste your api_key here";
 const CREW_WORDS = "Three parts of the sign-up page.";
 const SIGNED_IN_WORDS = "Two parts of the signed-in page.";
 
@@ -158,6 +162,7 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       `(() => {
         document.getElementById("password").value = ${JSON.stringify(TYPED.password)};
         document.getElementById("notes").textContent = ${JSON.stringify(TYPED.notes)};
+        document.getElementById("notes").setAttribute("title", ${JSON.stringify(SECRET_TITLE)});
         document.getElementById("team").setAttribute("onmouseover", "steal()");
         window.__reached = { keys: 0, presses: 0 };
         addEventListener("keydown", () => { window.__reached.keys += 1; }, true);
@@ -196,6 +201,9 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       (launched.mockProvider?.requestBodies() ?? []).filter((body) =>
         lastSaid(body).includes(CREW_WORDS),
       );
+    /** Every request to a model so far that carries these words, the crewmate's and the first mate's alike. */
+    const carrying = (words: string) =>
+      (launched.mockProvider?.requestBodies() ?? []).filter((body) => body.includes(words));
     /** Moves the window's pointer over a part of the page, by its box in the page's own pixels. */
     const pointAtPart = async (id: string) => {
       const box = await boxOnPage(id);
@@ -290,6 +298,11 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       await expect(layer).toHaveAttribute("data-browser-element-lit", "form#sign-up.sign-up");
       await page.keyboard.press("Enter");
       await writeNote(FORM_NOTE, 5);
+      // The editable notes, picked directly by the pointer: the whole editing host lights.
+      await pointAtPart("notes");
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "div#notes");
+      await surface.click({ position: await surfacePoint(surface, await boxOnPage("notes")) });
+      await writeNote(NOTES_NOTE, 6);
       await shoot(page, "part-queued-dark.png");
       // No key and no press of Point at's reached the page.
       expect(await reached()).toBe(JSON.stringify({ keys: 0, presses: 0 }));
@@ -297,7 +310,9 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
     });
 
     await test.step("nothing leaves before the send; sent from the crewmate's box, the crewmate reads what each part is, with one picture cut round the marks", async () => {
-      expect(crewRequests()).toHaveLength(0);
+      // No request so far carries a word of the queued notes, to the crewmate or anyone.
+      for (const note of [TEAM_NOTE, CHOOSE_NOTE, SEND_NOTE, NAME_NOTE, FORM_NOTE, NOTES_NOTE])
+        expect(carrying(note)).toHaveLength(0);
       const field = crewComposer(browser.locator("[data-browser-crew]"));
       await writeIn(field, CREW_WORDS);
       await pressKey(field, "Enter");
@@ -320,23 +335,60 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       // A field and the form round the fields carry no typed value, and no value the HTML set.
       expect(said).toContain('element <input>, selector "input#name"');
       expect(said).toContain('<input id=\\"promo\\" name=\\"promo\\">');
+      // The editable notes, picked directly: none of its words, and its title redacted.
+      expect(said).toContain('element <div>, selector "div#notes"');
+      expect(said).toContain(`title=\\"${REDACTED}\\"`);
+      expect(said).not.toContain("api_key");
       for (const typed of [TYPED.password, TYPED.notes, TYPED.promo, TYPED_KEY, "Gate code"])
         expect(said).not.toContain(typed);
       expect(said).not.toMatch(/value=/);
       expect(said).not.toContain(`"${TYPED.name}"`);
-      // One held picture, cut round its five marks rather than the whole page.
+      // One held picture, cut round its six marks rather than the whole page.
       const pictures = newestPictures(request);
       expect(pictures).toHaveLength(1);
+      // In that picture every field the page shows is covered whole, typed into or not, so the
+      // words the page shows there reach no one: each one's inside is a single color.
+      const picture = pictureBytes(pictures[0]);
+      if (evidence) {
+        mkdirSync(evidence, { recursive: true });
+        writeFileSync(join(evidence, "part-crewmate-picture.png"), picture);
+      }
+      const inPicture = pictureMapOf(said, "input#name");
+      const fields = await Promise.all(["name", "password", "promo", "notes"].map(boxOnPage));
+      expect(await colorsInside(page, picture, fields.map(inPicture))).toEqual([1, 1, 1, 1]);
       const size = pictureSize(pictures[0]);
       const frame = (await canvasReading(page)).size.split("x").map(Number);
       const wholeArea = (frame[0] ?? 0) * (frame[1] ?? 0);
       expect(wholeArea).toBeGreaterThan(0);
       expect(size.width * size.height).toBeLessThan(wholeArea);
-      if (evidence) {
-        mkdirSync(evidence, { recursive: true });
-        writeFileSync(join(evidence, "part-crewmate-picture.png"), pictureBytes(pictures[0]));
-      }
       await expect(queued).toHaveAttribute("data-crew-notes", "0");
+    });
+
+    await test.step("once the page loads another document under the held picture, nothing there lights or is picked, and Point at again picks from the new one", async () => {
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await expect(partTool).toHaveAttribute("aria-pressed", "true");
+      await pointAtPart("send");
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "button#send.primary");
+      const moved = `${url}?moved`;
+      await onPage(app, url, `location.href = ${JSON.stringify(moved)}`);
+      await expect
+        .poll(() => onPage(app, moved, "document.getElementById('send')?.textContent ?? null"))
+        .toBe("Send");
+      // The same part is on the new document, but the picture held shows the earlier one.
+      await pointAtPart("name");
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "");
+      await surface.click({ position: await surfacePoint(surface, await boxOnPage("send")) });
+      await leavePointAt(page, browser);
+      await expect(pop).toHaveCount(0);
+      await expect(queued).toHaveAttribute("data-crew-notes", "0");
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await pointAtPart("send");
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "button#send.primary");
+      await leavePointAt(page, browser);
     });
 
     await test.step("on a page the captain held, whose address carries a token, a pick bares the address and the link and hides the key, and Copy copies those words", async () => {
@@ -374,6 +426,7 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       await comment.click();
       await writeNote(BILLING_NOTE, 2);
       await leavePointAt(page, browser);
+      for (const note of [KEY_NOTE, BILLING_NOTE]) expect(carrying(note)).toHaveLength(0);
       const field = crewComposer(browser.locator("[data-browser-crew]"));
       await writeIn(field, SIGNED_IN_WORDS);
       await pressKey(field, "Enter");
@@ -401,18 +454,17 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       await expect(pop).toBeVisible();
       await untilFocused(comment);
       await typeInto(comment, FIRST_MATE_NOTE);
-      const before = (launched.mockProvider?.requestBodies() ?? []).length;
       await pop.locator("[data-note-tell-first-mate]").click();
       await expect(pop).toHaveCount(0);
       await expect(layer).toHaveCount(0);
       await expect(queued).toHaveAttribute("data-crew-notes", "0");
       await untilFocused(promptInput(page));
       await shoot(page, "part-first-mate-box-dark.png");
-      expect(
-        (launched.mockProvider?.requestBodies() ?? [])
-          .slice(before)
-          .filter((body) => lastSaid(body).includes(FIRST_MATE_NOTE)),
-      ).toHaveLength(0);
+      // Staged whole in the first mate's box: the pick's words and its one picture.
+      const dock = page.locator("[data-prompt-dock]");
+      await expect(dock.locator("[data-voice-input-paste]")).toHaveCount(1);
+      await expect(dock.locator("[data-voice-input-attachment]")).toHaveCount(1);
+      expect(carrying(FIRST_MATE_NOTE)).toHaveLength(0);
       await promptInput(page).fill("Look at this part of the page.");
       await promptInput(page).press("Enter");
       const toFirstMate = () =>
@@ -427,7 +479,13 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       expect(said).toContain('element <p>, selector "p#key"');
       expect(said).toContain(KEY_HIDDEN);
       expect(request).not.toContain(KEY);
-      expect(newestPictures(request).length).toBeGreaterThan(0);
+      // Its picture covers the key the part shows.
+      const pictures = newestPictures(request);
+      expect(pictures).toHaveLength(1);
+      const picture = pictureBytes(pictures[0]);
+      if (evidence) writeFileSync(join(evidence, "part-first-mate-picture.png"), picture);
+      const inPicture = pictureMapOf(said, "p#key");
+      expect(await colorsInside(page, picture, [inPicture(await boxOnPage("key"))])).toEqual([1]);
     });
   } finally {
     ready = true;
@@ -488,17 +546,16 @@ test("a part picked beside a crewmate's card waits with the card's notes and goe
     await surface.click({ position: await surfacePoint(surface, send) });
     await expect(pop).toBeVisible();
     await untilFocused(comment);
-    await typeInto(comment, SEND_NOTE);
+    await typeInto(comment, CARD_NOTE);
     await pressKey(comment, "Enter");
     await expect(pop).toHaveCount(0);
     await expect(beside).toContainText(queuedNotesWords(1));
     await leavePointAt(page, browser);
 
-    const replies = () =>
-      (launched.mockProvider?.requestBodies() ?? []).filter(
-        (body) => body.includes(SEND_NOTE) && body.includes(MOCK_BROWSER_CARD_QUESTION),
-      );
-    expect(replies()).toHaveLength(0);
+    const carrying = () =>
+      (launched.mockProvider?.requestBodies() ?? []).filter((body) => body.includes(CARD_NOTE));
+    expect(carrying()).toHaveLength(0);
+    const replies = () => carrying().filter((body) => body.includes(MOCK_BROWSER_CARD_QUESTION));
     const field = beside.locator("[data-card-reply] textarea");
     await writeIn(field, MOCK_BROWSER_CARD_QUESTION);
     await field.press("Enter");
@@ -551,6 +608,69 @@ async function surfacePoint(surface: Locator, box: Rect): Promise<{ x: number; y
     x: ((box.x + box.width / 2) * drawn.width) / 1280,
     y: ((box.y + box.height / 2) * drawn.height) / 800,
   };
+}
+
+/**
+ * Where a part's page pixels sit in the picture its note went with, read from the note's words:
+ * its box there, the picture's size and its box in the page's own pixels. A box comes back as the
+ * inside of what the picture shows of it, 6 pixels in from each edge, clear of the marks' frames
+ * and badges: a part running past the window's edge, as the key does, shows only up to it.
+ */
+function pictureMapOf(said: string, selector: string): (box: Rect) => Rect {
+  const quoted = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const found = said.match(
+    new RegExp(
+      `box (\\d+),(\\d+) (\\d+)×(\\d+) in the (\\d+)×(\\d+) picture[^\\n]*\\n\\s+element <[a-z0-9]+>, selector "${quoted}", at (\\d+),(\\d+) (\\d+)×(\\d+) in the page's own pixels`,
+    ),
+  );
+  if (!found) throw new Error(`no note names ${selector} with its place`);
+  const [
+    x = 0,
+    y = 0,
+    width = 0,
+    ,
+    pictureWidth = 0,
+    pictureHeight = 0,
+    pageX = 0,
+    pageY = 0,
+    pageWidth = 1,
+  ] = found.slice(1).map(Number);
+  const scale = width / pageWidth;
+  return (box) => {
+    const left = Math.max(0, x + (box.x - pageX) * scale);
+    const top = Math.max(0, y + (box.y - pageY) * scale);
+    const right = Math.min(pictureWidth, x + (box.x + box.width - pageX) * scale);
+    const bottom = Math.min(pictureHeight, y + (box.y + box.height - pageY) * scale);
+    return {
+      x: Math.ceil(left) + 6,
+      y: Math.ceil(top) + 6,
+      width: Math.max(1, Math.floor(right) - Math.ceil(left) - 12),
+      height: Math.max(1, Math.floor(bottom) - Math.ceil(top) - 12),
+    };
+  };
+}
+
+/** How many colors a PNG shows inside each box, decoded by the app's own Chromium: a cover shows one. */
+function colorsInside(page: Page, picture: Buffer, boxes: readonly Rect[]): Promise<number[]> {
+  if (picture.readUInt32BE(0) !== 0x89504e47) throw new Error("the picture is not a PNG");
+  return page.evaluate(
+    async ({ data, boxes }) => {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes]));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("No canvas to decode the picture");
+      context.drawImage(bitmap, 0, 0);
+      return boxes.map((box) => {
+        const pixels = context.getImageData(box.x, box.y, box.width, box.height).data;
+        const seen = new Set<string>();
+        for (let at = 0; at < pixels.length; at += 4)
+          seen.add(`${pixels[at]},${pixels[at + 1]},${pixels[at + 2]}`);
+        return seen.size;
+      });
+    },
+    { data: picture.toString("base64"), boxes },
+  );
 }
 
 /** A picture part of a provider request, as the bytes it carries. */

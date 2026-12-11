@@ -1,5 +1,6 @@
 import {
   TASK_BROWSER_PLACES_MAX,
+  type TaskBrowserCover,
   type TaskBrowserPlace,
   type TaskBrowserSize,
 } from "@shared/taskBrowser";
@@ -94,6 +95,57 @@ export function pagePlaces(
   };
   for (const node of nodes) if (!children.has(node.id)) visit(node, false, "");
   return places;
+}
+
+/**
+ * Where the page shows what a picked part's picture never carries (docs/task-browser.md,
+ * "Picking an element"): each typed field and editable part, whatever it holds, since what
+ * fills it may be what the captain typed, and each thing whose name or value shows a key.
+ * Read from the same nodes as the places, so the boxes are the page the picture was held on.
+ *
+ * Nothing when one of them shows with no box the host could read, or when there are more than
+ * an answer carries: such a page's picture cannot be made safe, and goes nowhere with a pick.
+ */
+export function pageCovers(
+  nodes: readonly BrowserNode[],
+  viewport: TaskBrowserSize,
+): TaskBrowserCover[] | undefined {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const children = new Set(nodes.flatMap((node) => node.childIds));
+  const covers: TaskBrowserCover[] = [];
+  let whole = true;
+  /** `within`: the node is inside a typed field or editable part, so all of it is covered. */
+  const visit = (node: BrowserNode, within: boolean): void => {
+    if (!whole) return;
+    // A choice list shows the choice made in it as a field shows its words.
+    const typed =
+      within ||
+      TYPED.has(node.role) ||
+      node.role === "combobox" ||
+      Boolean(node.properties.editable);
+    const key = [node.name, node.value ?? ""].some((words) => words && hideKeys(words) !== words);
+    // A part the window does not show needs no cover of its own, but what it holds is still
+    // read: a part the page positions shows where the box round it, of no size, does not.
+    if ((typed || key) && node.onScreen !== false) {
+      if (node.box) {
+        const box = shown(node.box, viewport);
+        if (box && covers.length >= TASK_BROWSER_PLACES_MAX) whole = false;
+        else if (box) covers.push(box);
+        // A field covered whole covers what it holds.
+        if (typed) return;
+      } else if (node.onScreen === true) {
+        whole = false;
+        return;
+      }
+    }
+    // A field the page does not lay out is covered by what inside it shows.
+    for (const id of node.childIds) {
+      const child = byId.get(id);
+      if (child) visit(child, typed);
+    }
+  };
+  for (const node of nodes) if (!children.has(node.id)) visit(node, false);
+  return whole ? covers : undefined;
 }
 
 /** The part of a box the window shows, in whole pixels; nothing for a part too small to point at. */

@@ -148,13 +148,13 @@ test("the viewer marks a drawing by keys, keeps the queued mark on it and opens 
  * flat grey, so a pixel a mark covers and a pixel it leaves alone can be told apart.
  */
 const GREY = [128, 128, 128];
-function inlinePicture(alt: string, width: number, height: number) {
+function inlinePicture(alt: string, width: number, height: number, fill = GREY) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("no drawing surface");
-  context.fillStyle = `rgb(${GREY.join(", ")})`;
+  context.fillStyle = `rgb(${fill.join(", ")})`;
   context.fillRect(0, 0, width, height);
   return { src: canvas.toDataURL("image/png"), alt, width, height };
 }
@@ -181,7 +181,7 @@ async function decodedPicture(picture: { mimeType: string; data: string }) {
  * reads the pictures the window makes for a reply, from pictures it can read and one it cannot.
  */
 test("a reply's marks ride one picture per marked picture, each at its own size with its marks drawn in", async () => {
-  const { markedPictures, rememberMarked } = await import(
+  const { markedSend, rememberMarked } = await import(
     "../../src/renderer/src/cards/markedPictures"
   );
   const settings = inlinePicture("The settings screen", 320, 200);
@@ -226,7 +226,7 @@ test("a reply's marks ride one picture per marked picture, each at its own size 
   rememberMarked("card-1", line, settings);
   rememberMarked("card-1", lost, gone);
 
-  const sent = await markedPictures("card-1", [box, whole, spot, line, lost]);
+  const { pictures: sent } = await markedSend("card-1", [box, whole, spot, line, lost]);
   expect(sent.map((picture) => picture.mimeType)).toEqual(["image/png", "image/png"]);
   const [first, second] = await Promise.all(sent.map(decodedPicture));
   if (!first || !second) throw new Error("missing marked picture");
@@ -241,4 +241,72 @@ test("a reply's marks ride one picture per marked picture, each at its own size 
   // The second picture carries only its own mark: the spot.
   expect(second.at(100, 60)).not.toEqual(GREY);
   expect(second.at(10, 110)).toEqual(GREY);
+});
+
+/**
+ * Intent: the approved element-grab plan - a pick carries no typed value or editable content,
+ * its picture included - and the review's rule that the picture a pick's note previews is the
+ * one its send carries. The page is a white sign-up page 1280 by 800 whose name field the
+ * outline's read placed; the pick is its Create account button.
+ */
+test("a picked part's picture goes cut with its fields covered, as previewed, and nowhere where they could not be placed", async () => {
+  const { markedPictureCount, markedSend, rememberMarked, sentPicture } = await import(
+    "../../src/renderer/src/cards/markedPictures"
+  );
+  const WHITE = [255, 255, 255];
+  const signUp = inlinePicture("Sign up", 1280, 800, WHITE);
+  const nameField = { x: 40, y: 154, width: 240, height: 28 };
+  const pick: CardNote = {
+    start: 0,
+    key: "page",
+    kind: "page",
+    excerpt: "Sign up",
+    comment: "Say what happens next",
+    line: 1,
+    place: { width: 1280, height: 800, box: { x: 40, y: 212, width: 132, height: 36 } },
+    page: {
+      url: "http://localhost:5173/sign-up",
+      title: "Sign up",
+      element: {
+        tag: "button",
+        selector: "#create-account",
+        path: "main > form#sign-up > button#create-account",
+        html: '<button id="create-account" type="submit">Create account</button>',
+        text: "Create account",
+        role: "button",
+        name: "Create account",
+        box: { x: 40, y: 212, width: 132, height: 36 },
+        styles: {},
+      },
+    },
+  };
+  rememberMarked("card-2", pick, { ...signUp, covers: [nameField] });
+  const sent = await markedSend("card-2", [pick]);
+  expect(sent.pictures).toHaveLength(1);
+  const [picture] = sent.pictures;
+  if (!picture) throw new Error("missing picked picture");
+  const cut = await decodedPicture(picture);
+  // Cut to 320 by 200 round the button, from the page's top left corner 0,130.
+  expect(cut.size).toEqual({ width: 320, height: 200 });
+  expect(sent.notes[0]?.place).toEqual({
+    width: 320,
+    height: 200,
+    box: { x: 40, y: 82, width: 132, height: 36 },
+  });
+  // The name field, at 40,24 to 280,52 in the cut, is filled one flat color; the page beside it is as it was.
+  const covered = cut.at(150, 38);
+  expect(covered).not.toEqual(WHITE);
+  expect(cut.at(45, 27)).toEqual(covered);
+  expect(cut.at(275, 49)).toEqual(covered);
+  expect(cut.at(300, 10)).toEqual(WHITE);
+  expect(cut.at(300, 190)).toEqual(WHITE);
+  // The note's preview is that very picture.
+  const preview = await sentPicture("card-2", [], pick);
+  expect(preview !== "withheld" && preview?.data).toBe(picture.data);
+
+  // A page whose fields the read could not place: the pick goes as words alone.
+  rememberMarked("card-3", pick, signUp);
+  expect(markedPictureCount("card-3", [pick])).toBe(0);
+  expect(await markedSend("card-3", [pick])).toEqual({ notes: [pick], pictures: [] });
+  expect(await sentPicture("card-3", [], pick)).toBe("withheld");
 });

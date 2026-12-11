@@ -223,6 +223,21 @@ export const PROBES = [
     files: ["src/main/host/chrome/chromeEngine.integration.test.ts"],
     paths: ["src/main/host/chrome/", "src/main/host/pageProtocol.ts", "src/core/browser/connectionGuard.ts"],
   },
+  {
+    why: "a part of a work computer's page picked from the home, in the installed Google Chrome, which updates itself",
+    files: ["src/main/host/chrome/placedPick.integration.test.ts"],
+    paths: [
+      "src/main/host/chrome/",
+      "src/main/host/pageGrab.ts",
+      "src/main/host/pageProtocol.ts",
+      "src/core/browser/",
+      "src/core/helper/browsers.ts",
+      "src/core/placed/placedBrowsers.ts",
+      "src/shared/pageElement.ts",
+      "src/shared/cardNotes.ts",
+      "tests/helpers/placedWorld.ts",
+    ],
+  },
 ] as const;
 
 export const PROBE_FILES: readonly string[] = PROBES.flatMap((row) => row.files);

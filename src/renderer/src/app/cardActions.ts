@@ -43,8 +43,7 @@ import type { BrowserColumnTo } from "../cards/browserRequest";
 import {
   forgetMarked,
   markedPictureCount,
-  markedPictures,
-  sentNotes,
+  markedSend,
 } from "../cards/markedPictures";
 import { clearSecretValues, readSecretValues } from "../cards/SecretAskFields";
 import { readBringPicks } from "../cards/SecretBringPicks";
@@ -305,8 +304,11 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     if (!messagePicturesGo(images.length, picturesBytes(images), sets))
       throw new Error(COMPOSER_NOTICE_WORDS[picturesRefusal(sets)]);
   };
-  /** The value's part beside the answers: marked pictures drawn now, before the queue clears. */
-  const carriedOf = async (marked: Promise<TurnImage[]>, held: FieldHeld) => {
+  /**
+   * The value's part beside the answers: the marked pictures and each note as they carry it,
+   * read before the queue cleared (`markedSend`).
+   */
+  const carriedOf = async (marked: ReturnType<typeof markedSend>, held: FieldHeld) => {
     const drawn = await marked;
     const images = [
       ...held.images.map((image) => ({
@@ -314,7 +316,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         data: image.data,
         ...(image.name ? { name: image.name } : {}),
       })),
-      ...drawn,
+      ...drawn.pictures,
     ];
     drawnFit(images);
     const mac = get().thisMac;
@@ -324,7 +326,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     const files = held.pastes.map(({ text, name }) => ({ text, ...(name ? { name } : {}) }));
     const attachedFiles = held.files.map(toTurnFile);
     return {
-      ...(held.notes.length ? { notes: held.notes } : {}),
+      ...(drawn.notes.length ? { notes: drawn.notes } : {}),
       ...(files.length ? { files } : {}),
       ...(attachedFiles.length ? { attachedFiles } : {}),
       ...(images.length ? { images } : {}),
@@ -464,9 +466,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         cardActionErrors: withoutKey(s.cardActionErrors, cardId),
       }));
       if (held && !homeCarries()) held = undefined;
-      const marked = held ? markedPictures(cardId, held.notes) : undefined;
-      // Each note as the reply carries it, read with its picture before the queue clears.
-      const sending = held && { ...held, notes: sentNotes(cardId, held.notes) };
+      // Each picture and note as the reply carries it, read before the queue clears.
+      const marked = held ? markedSend(cardId, held.notes) : undefined;
       if (held) takeHeld(cardId);
       let sentHeld = false;
       try {
@@ -510,7 +511,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
           // never holding one up (INF-680, INF-924).
           const answers = withAnythingElse(asked?.answers ?? [], get().replyDrafts[cardId] ?? "");
           // Its notes, files and pictures go in the same request.
-          const carried = sending && marked ? await carriedOf(marked, sending) : undefined;
+          const carried = held && marked ? await carriedOf(marked, held) : undefined;
           if (asked || answers.length > 0 || carried) {
             if (cardAnswersBytes(answers) > CARD_ANSWERS_MAX_BYTES) {
               throw new Error(CARD_ANSWERS_TOO_LONG);
@@ -692,9 +693,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         cardActionErrors: withoutKey(s.cardActionErrors, cardId),
       }));
       if (held && !homeCarries()) held = undefined;
-      const marked = held ? markedPictures(cardId, held.notes) : undefined;
-      // Each note as the reply carries it, read with its picture before the queue clears.
-      const sending = held && { ...held, notes: sentNotes(cardId, held.notes) };
+      // Each picture and note as the reply carries it, read before the queue clears.
+      const marked = held ? markedSend(cardId, held.notes) : undefined;
       if (held) takeHeld(cardId);
       try {
         // The words in the card's one field ride the note's own button as they
@@ -703,7 +703,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         if (cardAnswersBytes(answers) > CARD_ANSWERS_MAX_BYTES) {
           throw new Error(CARD_ANSWERS_TOO_LONG);
         }
-        const carried = sending && marked ? await carriedOf(marked, sending) : undefined;
+        const carried = held && marked ? await carriedOf(marked, held) : undefined;
         const words = answers.length > 0 || carried ? { answers, ...carried } : undefined;
         await window.infinitary.cards.noteDone(cardId, submissionFor(mounted, input), words);
         if (held) forgetMarked(cardId, []);
@@ -873,9 +873,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         set((s) => ({ replyNotices: { ...s.replyNotices, [cardId]: "file-other-mac" as const } }));
         return;
       }
-      // Drawn now, from each picture as it was marked, before the queue is cleared.
-      const marked = markedPictures(cardId, notes);
-      const sent = sentNotes(cardId, notes);
+      // Read now, from each picture as it was marked, before the queue is cleared.
+      const marked = markedSend(cardId, notes);
       set((s) => ({
         // Clear before collecting settings or crossing the core boundary.
         replyDrafts: withoutKey(s.replyDrafts, cardId),
@@ -895,7 +894,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         if (answers && cardAnswersBytes(answers) > CARD_ANSWERS_MAX_BYTES) {
           throw new Error(CARD_ANSWERS_TOO_LONG);
         }
-        const drawn = await marked;
+        const { notes: sent, pictures: drawn } = await marked;
         drawnFit([...images, ...drawn]);
         // The window's project filter rides a reply too: the first mate hears
         // it under its own card, a crewmate's ignores it (docs/project-focus.md).

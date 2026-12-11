@@ -4,7 +4,7 @@ import {
   ELEMENT_SAFE_ATTRIBUTE_NAMES,
   ELEMENT_SECRET_PATTERNS,
   ELEMENT_STYLES,
-  type PageElementAsk,
+  type PageElementQuestion,
   type PageElementRef,
 } from "@shared/pageElement";
 import type { SessionSend } from "./taskBrowserFrames";
@@ -19,8 +19,9 @@ import type { SessionSend } from "./taskBrowserFrames";
  * it only reads.
  *
  * Nothing typed is read: a field, a list's choice or an editable part of the page is never
- * walked into, its value never read, and an element that holds one is named only by its
- * own attributes, since a name read from its content would carry what was typed.
+ * walked into, its value never read, and an element that holds one, or whose name the page
+ * reads from one elsewhere, is named only by its own attributes, since a name read from
+ * that content would carry what was typed.
  *
  * The selector, path and React read are ported from Orca's element grab (stablyai/orca,
  * `src/main/browser/element-grab/grab-guest-element-context-script.ts` and
@@ -54,12 +55,16 @@ const HELPERS = `
     return false;
   }
   function cut(text, max) { return text.length > max ? text.slice(0, max) : text; }
+  var TYPED_SELECTOR = 'input, textarea, select, [contenteditable], [role="textbox"], [role="searchbox"], [role="spinbutton"], [role="combobox"]';
   function typed(el) {
     if (!el || el.nodeType !== 1) return false;
     if (FIELDS.has(el.tagName.toLowerCase())) return true;
     if (el.isContentEditable) return true;
     var role = el.getAttribute('role');
     return Boolean(role && TYPED_ROLES.has(role.toLowerCase()));
+  }
+  function holdsTyped(el) {
+    return typed(el) || Boolean(el.querySelector && el.querySelector(TYPED_SELECTOR));
   }
   function parentOf(el) {
     if (el.parentElement) return el.parentElement;
@@ -155,8 +160,16 @@ const READ = `function (styleNames, budget) {
     var classes = steady(node, 2);
     return tag + classes.map(function (c) { return '.' + esc(c); }).join('');
   }
+  // A part inside a shadow tree is found from that tree's root, which a selector cannot cross.
+  var tree = el.getRootNode ? el.getRootNode() : doc;
   function unique(selector) {
-    try { return doc.querySelectorAll(selector).length === 1; } catch (e) { return false; }
+    try { return tree.querySelectorAll(selector).length === 1; } catch (e) { return false; }
+  }
+  function finds(selector) {
+    try {
+      var found = tree.querySelectorAll(selector);
+      return found.length === 1 && found[0] === el;
+    } catch (e) { return false; }
   }
   function nth(node) {
     var index = 1;
@@ -167,13 +180,14 @@ const READ = `function (styleNames, budget) {
   }
   function selectorOf(node) {
     var parts = [];
-    for (var at = node; at && at.nodeType === 1 && at !== doc.body && parts.length < 10; at = parentOf(at)) {
+    for (var at = node; at && at.nodeType === 1 && at !== doc.body && parts.length < 10; at = at.parentElement) {
       var p = part(at);
-      if (parentOf(at) && !unique([p].concat(parts).join(' > '))) p += nth(at);
+      if (at.parentNode && !unique([p].concat(parts).join(' > '))) p += nth(at);
       parts.unshift(p);
       var whole = parts.join(' > ');
-      if (unique(whole)) return whole;
+      if (finds(whole)) return whole;
     }
+    // No selector finds it alone: the scoped path down to it is the nearest the page allows.
     return parts.join(' > ') || node.tagName.toLowerCase();
   }
   function pathOf(node) {
@@ -198,6 +212,8 @@ const READ = `function (styleNames, budget) {
       var url = new URL(value, doc.baseURI);
       if (url.protocol === 'about:') return url.href === 'about:blank' ? 'about:blank' : '';
       if (url.protocol !== 'http:' && url.protocol !== 'https:' && url.protocol !== 'file:') return '';
+      url.username = '';
+      url.password = '';
       url.search = '';
       url.hash = '';
       return url.href;
@@ -210,7 +226,7 @@ const READ = `function (styleNames, budget) {
       var name = a.name.toLowerCase();
       if (!SAFE.has(name) && name.indexOf('aria-') !== 0) continue;
       var value = a.value;
-      // An address loses its query and fragment first, where a token usually rides.
+      // An address loses its user, password, query and fragment first, where a token usually rides.
       if ((name === 'href' || name === 'src' || name === 'action') && value) value = bare(value);
       if (secret(value)) value = '[redacted]';
       out += ' ' + name + '="' + cut(value, 500).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '"';
@@ -266,7 +282,25 @@ const READ = `function (styleNames, budget) {
     var value = computed.getPropertyValue(styleNames[s]);
     if (value) styles[styleNames[s]] = cut(value, budget.style + 1);
   }
-  var holds = Boolean(el.querySelector('input, textarea, select, [contenteditable], [role="textbox"], [role="searchbox"], [role="spinbutton"], [role="combobox"]'));
+  // Its name may be read from elsewhere in the page: what its own or an inner part's
+  // aria-labelledby names, and its labels, each of which may hold typed content.
+  function labelledByTyped() {
+    var named = [el];
+    var inner = el.querySelectorAll('[aria-labelledby]');
+    for (var n = 0; n < inner.length && named.length < 50; n++) named.push(inner[n]);
+    for (var i = 0; i < named.length; i++) {
+      var ids = (named[i].getAttribute('aria-labelledby') || '').split(/\s+/);
+      var scope = named[i].getRootNode ? named[i].getRootNode() : doc;
+      for (var j = 0; j < ids.length && j < 20; j++) {
+        var labelling = ids[j] && scope.getElementById ? scope.getElementById(ids[j]) : null;
+        if (labelling && holdsTyped(labelling)) return true;
+      }
+    }
+    var labels = el.labels || [];
+    for (var k = 0; k < labels.length; k++) if (holdsTyped(labels[k])) return true;
+    return false;
+  }
+  var holds = Boolean(el.querySelector(TYPED_SELECTOR)) || labelledByTyped();
   var own = ['aria-label', 'title', 'alt'].map(function (n) { return el.getAttribute(n) || ''; }).filter(function (v) { return v && !secret(v); })[0] || '';
   return {
     tag: el.tagName.toLowerCase(),
@@ -282,28 +316,39 @@ const READ = `function (styleNames, budget) {
 }`;
 
 /**
- * Called on an element in the page's own world, where React keeps its components: their
- * names outermost first, and the source file and line that drew it where the build says,
- * from React 18's \`_debugSource\` or React 19's \`_debugStack\`. Reads only.
+ * Called on an element in the page's own world, where React keeps its components, always under
+ * the browser's side-effect check (`throwOnSideEffect`), which stops the call at the first thing
+ * it would change, the page's own functions included. Each property is read only where the
+ * object holds it as a plain value, so no getter of the page's runs; a proxy fails the check.
+ *
+ * `read` answers the components' names outermost first and React 18's `_debugSource` where the
+ * build keeps one; `stack` answers React 19's `_debugStack` itself, an error whose stack the
+ * protocol describes without calling into the page (`stackSource`).
  */
-const REACT = `function () {
+const REACT = `function (want) {
   ${HELPERS}
+  function own(holder, key) {
+    if (holder === null || (typeof holder !== 'object' && typeof holder !== 'function')) return undefined;
+    var found = Object.getOwnPropertyDescriptor(holder, key);
+    return found && 'value' in found ? found.value : undefined;
+  }
   function fiberOf(el) {
     var keys = Object.keys(el);
     for (var i = 0; i < keys.length; i++) {
       if (keys[i].indexOf('__reactFiber$') === 0 || keys[i].indexOf('__reactInternalInstance$') === 0) {
-        try { return el[keys[i]] || null; } catch (e) { return null; }
+        return own(el, keys[i]) || null;
       }
     }
     return null;
   }
+  function named(of) {
+    var name = own(of, 'displayName') || own(of, 'name');
+    return typeof name === 'string' && name ? name : null;
+  }
   function nameOf(fiber) {
-    var type = fiber.type || fiber.elementType;
+    var type = own(fiber, 'type') || own(fiber, 'elementType');
     if (!type || typeof type === 'string') return null;
-    if (type.displayName || type.name) return type.displayName || type.name;
-    if (type.render && (type.render.displayName || type.render.name)) return type.render.displayName || type.render.name;
-    if (type.type && (type.type.displayName || type.type.name)) return type.type.displayName || type.type.name;
-    return null;
+    return named(type) || named(own(type, 'render')) || named(own(type, 'type'));
   }
   function skipped(name) {
     if (!name || name.length <= 2) return true;
@@ -311,61 +356,76 @@ const REACT = `function () {
       /(?:Boundary|BoundaryHandler|Router|Provider|Consumer|Context|Wrapper)$/.test(name) ||
       /^(Inner|Outer|Client|Server|RSC|Dev|React|Hot)/.test(name);
   }
-  function clean(file) {
-    return String(file)
-      .replace(/[?#].*$/, '')
-      .replace(/^turbopack:\\/\\/\\/\\[project\\]\\//, '')
-      .replace(/^webpack-internal:\\/\\/\\/\\.\\//, '')
-      .replace(/^webpack-internal:\\/\\/\\//, '')
-      .replace(/^webpack:\\/\\/\\/\\.\\//, '')
-      .replace(/^webpack:\\/\\/\\//, '')
-      .replace(/^turbopack:\\/\\/\\//, '')
-      .replace(/^https?:\\/\\/[^/]+\\//, '')
-      .replace(/^file:\\/\\/\\//, '/')
-      .replace(/^\\([^)]+\\)\\/\\.\\//, '')
-      .replace(/^\\.\\//, '');
-  }
-  function fromStack(stack) {
-    var lines = String(stack || '').split('\\n');
-    for (var i = 0; i < lines.length; i++) {
-      var found = /\\(?([^()\\s]+):(\\d+):(\\d+)\\)?\\s*$/.exec(lines[i].trim());
-      if (!found || !/^\\s*at /.test(lines[i])) continue;
-      var file = found[1];
-      if (/node_modules|\\/\\.vite\\/deps\\/|react-dom|react_jsx|jsx-dev-runtime|react-stack/.test(file)) continue;
-      return clean(file) + ':' + found[2] + ':' + found[3];
-    }
-    return '';
-  }
-  try {
-    var fiber = fiberOf(this);
-    var names = [];
-    var source = '';
-    for (var depth = 0; fiber && depth < 35; depth++) {
-      var name = nameOf(fiber);
-      if (name && !skipped(name) && names.indexOf(name) === -1 && names.length < 6) names.push(name);
-      if (!source) {
-        var debug = fiber._debugSource || (fiber._debugOwner && fiber._debugOwner._debugSource);
-        if (debug && debug.fileName && debug.lineNumber) {
-          source = clean(debug.fileName) + ':' + debug.lineNumber + (debug.columnNumber !== undefined ? ':' + debug.columnNumber : '');
-        } else if (fiber._debugStack) {
-          source = fromStack(fiber._debugStack.stack);
-        }
-        if (secret(source)) source = '';
+  var fiber = fiberOf(this);
+  var names = [];
+  var file = '';
+  var line = 0;
+  var column = 0;
+  var stack = null;
+  for (var depth = 0; fiber && depth < 35; depth++) {
+    var name = nameOf(fiber);
+    if (name && !skipped(name) && names.indexOf(name) === -1 && names.length < 6) names.push(name);
+    if (!file && !stack) {
+      var debug = own(fiber, '_debugSource') || own(own(fiber, '_debugOwner'), '_debugSource');
+      var debugFile = own(debug, 'fileName');
+      var debugLine = own(debug, 'lineNumber');
+      if (typeof debugFile === 'string' && debugFile && typeof debugLine === 'number') {
+        file = debugFile;
+        line = debugLine;
+        var debugColumn = own(debug, 'columnNumber');
+        column = typeof debugColumn === 'number' ? debugColumn : 0;
+      } else {
+        stack = own(fiber, '_debugStack') || null;
       }
-      fiber = fiber.return;
     }
-    return {
-      react: names.slice().reverse().map(function (n) { return '<' + n + '>'; }).join(' '),
-      source: source
-    };
-  } catch (e) {
-    return { react: '', source: '' };
+    fiber = own(fiber, 'return');
   }
+  if (want === 'stack') return stack;
+  return {
+    react: names.slice().reverse().map(function (n) { return '<' + n + '>'; }).join(' '),
+    file: file,
+    line: line,
+    column: column,
+    stack: Boolean(stack)
+  };
 }`;
+
+/** A source file as its project names it: without the dev server's address, its query, or a bundler's prefix. */
+function sourceFile(file: string): string {
+  return file
+    .replace(/[?#].*$/, "")
+    .replace(/^turbopack:\/\/\/\[project\]\//, "")
+    .replace(/^webpack-internal:\/\/\/\.\//, "")
+    .replace(/^webpack-internal:\/\/\//, "")
+    .replace(/^webpack:\/\/\/\.\//, "")
+    .replace(/^webpack:\/\/\//, "")
+    .replace(/^turbopack:\/\/\//, "")
+    .replace(/^https?:\/\/[^/]+\//, "")
+    .replace(/^file:\/\/\//, "/")
+    .replace(/^\([^)]+\)\/\.\//, "")
+    .replace(/^\.\//, "");
+}
+
+/** The first frame of a React 19 `_debugStack` in the page's own code, past React's and the bundler's. */
+export function stackSource(stack: string): string {
+  for (const line of stack.split("\n")) {
+    const found = /\(?([^()\s]+):(\d+):(\d+)\)?\s*$/.exec(line.trim());
+    if (!found || !/^\s*at /.test(line)) continue;
+    const [, file = "", row, column] = found;
+    if (/node_modules|\/\.vite\/deps\/|react-dom|react_jsx|jsx-dev-runtime|react-stack/.test(file))
+      continue;
+    return `${sourceFile(file)}:${row}:${column}`;
+  }
+  return "";
+}
+
+/** Whether a value holds a credential-shaped name (`ELEMENT_SECRET_PATTERNS`), which a pick never carries. */
+const holdsSecret = (value: string): boolean =>
+  ELEMENT_SECRET_PATTERNS.some((pattern) => value.toLowerCase().includes(pattern));
 
 type Box = { x: number; y: number; width: number; height: number };
 type CallAnswer<T> = {
-  result?: { objectId?: string; value?: T; subtype?: string };
+  result?: { objectId?: string; value?: T; subtype?: string; description?: string };
   exceptionDetails?: unknown;
 };
 
@@ -378,7 +438,7 @@ export function pageElements(
   sendTo: SessionSend,
   size: () => HostBrowserViewport,
   alive: () => boolean,
-): (ask: PageElementAsk) => Promise<HostPageElement | null> {
+): (ask: PageElementQuestion) => Promise<HostPageElement | null> {
   /** The host's world in each frame: made once, made again after the frame's document changed. */
   const worlds = new Map<string, number>();
 
@@ -417,6 +477,7 @@ export function pageElements(
     declaration: string,
     args: unknown[] = [],
     byValue = true,
+    checked = false,
   ): Promise<CallAnswer<T>["result"]> => {
     const answer = await sendTo<CallAnswer<T>>("Runtime.callFunctionOn", {
       objectId,
@@ -425,6 +486,7 @@ export function pageElements(
       returnByValue: byValue,
       objectGroup: group,
       silent: true,
+      ...(checked ? { throwOnSideEffect: true } : {}),
     });
     return answer.exceptionDetails ? undefined : answer.result;
   };
@@ -482,7 +544,10 @@ export function pageElements(
     }
   };
 
-  /** The React read in the page's own world, given up after a short wait. */
+  /**
+   * The React read in the page's own world (`REACT`), given up after a short wait: a page whose
+   * read the side-effect check stops, or that never answers, gets its pick without the React part.
+   */
   const reactOf = async (
     node: number,
     group: string,
@@ -493,12 +558,26 @@ export function pageElements(
         objectGroup: group,
       });
       if (!object?.objectId) return {};
-      const result = await call<{ react?: unknown; source?: unknown }>(
-        group,
-        object.objectId,
-        REACT,
-      );
-      return result?.value ?? {};
+      const found = (
+        await call<{ react?: unknown; file?: unknown; line?: unknown; column?: unknown; stack?: unknown }>(
+          group,
+          object.objectId,
+          REACT,
+          ["read"],
+          true,
+          true,
+        )
+      )?.value;
+      if (!found) return {};
+      let source = "";
+      if (typeof found.file === "string" && found.file && typeof found.line === "number") {
+        source = `${sourceFile(found.file)}:${found.line}${typeof found.column === "number" && found.column > 0 ? `:${found.column}` : ""}`;
+      } else if (found.stack === true) {
+        const error = await call<never>(group, object.objectId, REACT, ["stack"], false, true);
+        if (error?.subtype === "error" && typeof error.description === "string")
+          source = stackSource(error.description);
+      }
+      return { react: found.react, source: holdsSecret(source) ? "" : source };
     })().catch(() => ({}));
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<Record<string, never>>((done) => {
@@ -511,7 +590,7 @@ export function pageElements(
     }
   };
 
-  const ask = async (asked: PageElementAsk, group: string): Promise<HostPageElement | null> => {
+  const ask = async (asked: PageElementQuestion, group: string): Promise<HostPageElement | null> => {
     let ref: PageElementRef | undefined;
     if ("at" in asked) {
       const at = await sendTo<{ backendNodeId?: number; frameId?: string }>(

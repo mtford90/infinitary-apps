@@ -10,6 +10,7 @@ import {
   type TaskBrowserAskAnswer,
   type TaskBrowserBlock,
   type TaskBrowserCommandResult,
+  type TaskBrowserCover,
   type TaskBrowserFact,
   type TaskBrowserHandle,
   type TaskBrowserInput,
@@ -55,7 +56,7 @@ import { PageEvents } from "./pageEvents";
 import { PageNotices, refusalWords } from "./pageNotices";
 import { PageOutages } from "./pageOutages";
 import { startAfterOpen, startBeforeOpen, startMissing } from "./pageStartSteps";
-import { pagePlaces } from "./places";
+import { pageCovers, pagePlaces } from "./places";
 import { type ProjectServer, serveProjectFolder } from "./projectServer";
 import { SavedSignInGrants } from "./savedSignInGrants";
 import { SiteAsks } from "./siteAsks";
@@ -156,6 +157,9 @@ const defaultTimer = (ms: number, fn: () => void): (() => void) => {
   return () => clearTimeout(handle);
 };
 
+/** The covers a places answer carries, or none where they cannot be read (`pageCovers`). */
+const withCovers = (covers: TaskBrowserCover[] | undefined) => (covers ? { covers } : {});
+
 /**
  * Whether a browser's crewmate opened a loopback origin at this host and
  * port, or a page's own move reached it: the guard asks this for any page's
@@ -211,6 +215,8 @@ export class TaskBrowsers {
    * other page or an earlier browser never names an element on this one.
    */
   private readonly books = new Map<string, number>();
+  /** The last number a page's document took for Point at's asks in this run (`documentOf`). */
+  private documents = 0;
   /**
    * This run of the task browsers, new each time the app starts: with a
    * generation it names one browser, so a card emitted before a restart
@@ -687,8 +693,15 @@ export class TaskBrowsers {
         url: shown(browser, addressOf(browser, browser.current), held).slice(0, 2_048),
         title: titleOf(browser, browser.current, held).slice(0, 240),
         places: pagePlaces(nodes, size, { hideKeys: held || signedIn(browser) }),
-        // Only a host that reads a page's parts offers Part of the page; an older one leaves it out.
-        ...(browser.current.page.element ? { elements: true as const } : {}),
+        // Only a host that reads a page's parts offers Part of the page, with where a pick's
+        // picture is covered; an older one leaves it out.
+        ...(browser.current.page.element
+          ? {
+              elements: true as const,
+              document: this.documentOf(browser.current),
+              ...withCovers(pageCovers(nodes, size)),
+            }
+          : {}),
       };
     } catch {
       return { ok: false };
@@ -702,14 +715,26 @@ export class TaskBrowsers {
    */
   async element(taskId: string, ask: PageElementAsk): Promise<PageElementAnswer> {
     const browser = this.browsers.get(taskId);
-    const read = browser?.current.page.element;
-    if (!browser || !read || this.disabled()) return { ok: false };
+    const entry = browser?.current;
+    const read = entry?.page.element;
+    if (!browser || !entry || !read || this.disabled()) return { ok: false };
+    // The page answers only while it shows the document whose picture the captain holds.
+    const held = () => browser.current === entry && this.documentOf(entry) === ask.document;
+    if (!held()) return { ok: false };
     try {
       const size = { width: browser.size.width, height: browser.size.height };
-      return checkedAnswer(await read(ask), size, "pick" in ask);
+      const { document: _held, ...question } = ask;
+      const answer = checkedAnswer(await read(question), size, "pick" in ask);
+      return held() ? answer : { ok: false };
     } catch {
       return { ok: false };
     }
+  }
+
+  /** The document a page shows, as Point at's asks name it (`PageEntry.document`). */
+  private documentOf(entry: PageEntry): string {
+    entry.document ??= ++this.documents;
+    return `d${entry.document}`;
   }
 
   /** Whether the captain's window is on the computer the task's browser runs on. */

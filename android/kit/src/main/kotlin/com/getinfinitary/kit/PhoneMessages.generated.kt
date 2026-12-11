@@ -850,6 +850,7 @@ object PhoneMessages {
     fun `cardNotePageHint`(): String = PhoneWords.format("cardNotePageHint", listOf())
     fun `cardNotePagePicture`(): String = PhoneWords.format("cardNotePagePicture", listOf())
     fun `cardNotePageShows`(): String = PhoneWords.format("cardNotePageShows", listOf())
+    fun `cardNotePageWithheld`(): String = PhoneWords.format("cardNotePageWithheld", listOf())
     fun `cardNotePartHint`(): String = PhoneWords.format("cardNotePartHint", listOf())
     fun `cardNotePickedPart`(): String = PhoneWords.format("cardNotePickedPart", listOf())
     fun `cardNotePicturesFull`(`max`: String): String = PhoneWords.format("cardNotePicturesFull", listOf(`max`))

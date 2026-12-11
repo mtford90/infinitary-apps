@@ -1067,6 +1067,7 @@
     <string name="cardNotePageHint">Страница остановлена · нажмите на место, растяните рамку или рисуйте · стрелки листают страницу, Enter — написать пометку</string>
     <string name="cardNotePagePicture">Изображение, которое будет отправлено</string>
     <string name="cardNotePageShows">При отправке член экипажа увидит это изображение страницы.</string>
+    <string name="cardNotePageWithheld">Выбранная часть уйдёт без изображения: на нём не удалось найти поля ввода, чтобы скрыть их.</string>
     <string name="cardNotePartHint">Страница остановлена · нажмите на часть страницы, чтобы выбрать её · стрелки ведут наружу, внутрь и в сторону, Enter — написать пометку</string>
     <string name="cardNotePickedPart">Выбранная часть страницы</string>
     <string name="cardNotePicturesFull">Максимум изображений в одном сообщении: %1$s. Сначала отправьте пометки или уберите одно изображение.</string>

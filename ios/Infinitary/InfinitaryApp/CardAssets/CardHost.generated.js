@@ -30858,6 +30858,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Sending shows this picture of the page to the crewmate.`;
   }
+  function cardNotePageWithheld() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لن تُرسل صورة مع هذا الجزء المختار: تعذّر العثور على حقول الإدخال فيها لإخفائها.`;
+      case "de":
+        return `Mit diesem gewählten Teil wird kein Bild gesendet: Die Eingabefelder darauf ließen sich nicht finden, um sie zu verdecken.`;
+      case "es":
+        return `Con esta parte elegida no se envía ninguna imagen: no se pudieron encontrar sus campos de texto para ocultarlos.`;
+      case "fr":
+        return `Aucune image ne part avec cette partie choisie : ses champs de saisie n’ont pas pu être trouvés pour être masqués.`;
+      case "ja":
+        return `この選んだ部分には画像が付きません。画像の入力欄を見つけて隠せませんでした。`;
+      case "ko":
+        return `고른 이 부분에는 사진이 함께 가지 않아요. 사진 속 입력란을 찾아 가릴 수 없었어요.`;
+      case "pt-BR":
+        return `Nenhuma imagem vai com esta parte escolhida: não foi possível encontrar os campos de texto nela para ocultá-los.`;
+      case "ru":
+        return `Выбранная часть уйдёт без изображения: на нём не удалось найти поля ввода, чтобы скрыть их.`;
+      case "vi":
+        return `Phần đã chọn này được gửi không kèm ảnh: không tìm được các ô nhập trên ảnh để che đi.`;
+      case "zh-Hans":
+        return `这个选中的部分不附带图片：找不到图片上的输入框来遮住。`;
+      case "zh-Hant":
+        return `這個選取的部分不附帶圖片：找不到圖片上的輸入框來遮住。`;
+      case "en-XA":
+        return `[Ñö þîçţûŕé ĝöéš ŵîţĥ ţĥîš þîçķéð þáŕţ: ţĥé ţýþéð ƒîéļðš öñ îţ çöûļð ñöţ ƀé ƒöûñð ţö ĥîðé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No picture goes with this picked part: the typed fields on it could not be found to hide.‬`;
+    }
+    return `No picture goes with this picked part: the typed fields on it could not be found to hide.`;
+  }
   function cardNotePartHint() {
     switch (currentLanguage()) {
       case "ar":
@@ -196208,6 +196239,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardNotePageHint,
     cardNotePagePicture,
     cardNotePageShows,
+    cardNotePageWithheld,
     cardNotePartHint,
     cardNotePickedPart,
     cardNotePicturesFull,
@@ -201816,6 +201848,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardNotePageHint": [],
     "cardNotePagePicture": [],
     "cardNotePageShows": [],
+    "cardNotePageWithheld": [],
     "cardNotePartHint": [],
     "cardNotePickedPart": [],
     "cardNotePicturesFull": ["max"],
@@ -207255,7 +207288,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     role: string().max(64),
     name: string().max(240),
     box: pageBoxSchema,
-    styles: partialRecord(_enum(ELEMENT_STYLES), string().max(ELEMENT_BUDGET.style)),
+    styles: partialRecord(_enum(ELEMENT_STYLES), cut(ELEMENT_BUDGET.style)),
     /** The React components around it, outermost first, where the page is a React development build. */
     react: cut(ELEMENT_BUDGET.react).optional(),
     /** The source file and line that drew it, where the page's build says. */
@@ -207266,15 +207299,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     frame: string().min(1).max(64)
   });
   const PAGE_ELEMENT_STEPS = ["parent", "child", "previous", "next"];
+  const heldDocument = { document: string().min(1).max(64) };
   const pageElementAskSchema = union([
     object({
+      ...heldDocument,
       at: object({
         x: number().finite().nonnegative().max(1e4),
         y: number().finite().nonnegative().max(1e4)
       })
     }),
-    object({ from: pageElementRefSchema, step: _enum(PAGE_ELEMENT_STEPS) }),
-    object({ pick: pageElementRefSchema })
+    object({ ...heldDocument, from: pageElementRefSchema, step: _enum(PAGE_ELEMENT_STEPS) }),
+    object({ ...heldDocument, pick: pageElementRefSchema })
   ]);
   union([
     object({
@@ -227784,6 +227819,12 @@ ${startersHtml()}`;
     width: number().int().positive(),
     height: number().int().positive()
   });
+  const taskBrowserCoverSchema = object({
+    x: number().int().nonnegative(),
+    y: number().int().nonnegative(),
+    width: number().int().positive(),
+    height: number().int().positive()
+  });
   union([
     object({
       ok: literal(true),
@@ -227797,7 +227838,19 @@ ${startersHtml()}`;
        * `browser-element-pick.md`): its browser, and the computer it runs on, answer
        * `inf:browser:element`.
        */
-      elements: literal(true).optional()
+      elements: literal(true).optional(),
+      /**
+       * The page's document the outline was read on, which each element ask names: a new
+       * document, or a move within it, answers no ask that names an earlier one.
+       */
+      document: string().min(1).max(64).optional(),
+      /**
+       * Where the page shows what a picked part's picture never carries, in the page's own
+       * pixels: each typed field and editable part, whatever it holds, and each thing whose
+       * words show a key. Absent where the outline could not place one of them, so no picture
+       * with a picked part on it goes anywhere.
+       */
+      covers: array(taskBrowserCoverSchema).max(TASK_BROWSER_PLACES_MAX).optional()
     }),
     object({ ok: literal(false) })
   ]);

@@ -2,7 +2,7 @@ import { TASK_BROWSER_PLACES_MAX } from "@shared/taskBrowser";
 import { describe, expect, it } from "vitest";
 import { KEY_HIDDEN } from "../keyFormats";
 import type { BrowserNode } from "./outline";
-import { pagePlaces } from "./places";
+import { pageCovers, pagePlaces } from "./places";
 
 /**
  * What Point at reads of a running page (docs/task-browser.md, "Pointing at a
@@ -235,5 +235,81 @@ describe("what a page's outline names on screen", () => {
     expect(places).toHaveLength(TASK_BROWSER_PLACES_MAX);
     expect(places[0]?.name).toBe("Order 1");
     expect(places.at(-1)?.name).toBe(`Order ${TASK_BROWSER_PLACES_MAX}`);
+  });
+});
+
+/**
+ * Intent: the approved element-grab plan - a pick carries no typed value or editable content
+ * and no key, its picture included (docs/task-browser.md, "Picking an element").
+ */
+describe("where a picked part's picture is covered", () => {
+  it("covers each field and choice list whole, whatever it holds, and nothing else of a page without keys", () => {
+    // The name field is covered once, with what is typed inside it; the button and words are not.
+    expect(pageCovers(signUp(), viewport)).toEqual([
+      { x: 40, y: 154, width: 240, height: 28 },
+      { x: 40, y: 204, width: 160, height: 28 },
+    ]);
+  });
+
+  it("covers what a key shows in, and the parts of a field the page lays out inside it", () => {
+    const key = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
+    const made = tree({
+      role: "RootWebArea",
+      name: "New token",
+      children: [
+        { role: "button", name: `Copy ${key}`, ...shown(480, 116, 64, 28) },
+        {
+          // A rich editor whose holder the page does not lay out: what shows inside it is covered.
+          role: "textbox",
+          name: "Notes",
+          properties: { editable: "richtext" },
+          children: [{ role: "paragraph", ...shown(40, 200, 600, 60) }],
+        },
+      ],
+    });
+    expect(pageCovers(made, viewport)).toEqual([
+      { x: 480, y: 116, width: 64, height: 28 },
+      { x: 40, y: 200, width: 600, height: 60 },
+    ]);
+  });
+
+  it("covers the fields and keys a page positions inside boxes of no size the window does not show", () => {
+    // As the React sign-up page reads in the built-in engine: every part is placed absolutely,
+    // so the parts round them are laid out with no size and read as off the screen.
+    const key = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
+    const made = tree({
+      role: "RootWebArea",
+      name: "Sign up",
+      ...shown(0, 0, 1280, 800),
+      children: [
+        {
+          role: "generic",
+          onScreen: false,
+          children: [
+            {
+              role: "main",
+              onScreen: false,
+              children: [
+                { role: "textbox", name: "Name", ...shown(40, 115, 260, 21) },
+                text(key, shown(980, 106, 300, 18)),
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(pageCovers(made, viewport)).toEqual([
+      { x: 40, y: 115, width: 260, height: 21 },
+      { x: 980, y: 106, width: 300, height: 18 },
+    ]);
+  });
+
+  it("covers nothing, so the picture goes nowhere, where a shown field has no box to cover", () => {
+    const made = tree({
+      role: "RootWebArea",
+      name: "Sign in",
+      children: [{ role: "textbox", name: "Password", onScreen: true }],
+    });
+    expect(pageCovers(made, viewport)).toBeUndefined();
   });
 });

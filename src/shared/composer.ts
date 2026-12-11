@@ -97,9 +97,11 @@ export const COMPOSER_NOTICE_WORDS: Record<ComposerNotice, string> = {
 /**
  * A long paste, or a dropped or chosen text file, held as a chip in the
  * composer until the turn leaves (never persisted). `name` is the file's
- * display name; a paste has none.
+ * display name; a paste has none. `task` is the task whose page a part
+ * picked with Point at came from, which the send names as its hint where
+ * the shown view names none (`attachPick`).
  */
-export type PastedText = { id: string; text: string; name?: string };
+export type PastedText = { id: string; text: string; name?: string; task?: string };
 
 /** A paste over this many lines becomes a chip instead of inline text. */
 export const PASTE_CHIP_LINES = 20;

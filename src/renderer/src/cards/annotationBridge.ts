@@ -1,4 +1,4 @@
-import { type CardNote, placeKey } from "@shared/cardNotes";
+import { type CardNote, markKey } from "@shared/cardNotes";
 import { notePartIn, noteTarget, pickedNote, sameNoteTarget } from "@shared/cardNoteTargets";
 import { cardNavigationParts } from "@shared/cardParts";
 import { CARD_REPLY_MAX_CHARS } from "@shared/cards";
@@ -28,13 +28,13 @@ export function syncAnnotation(cardId?: string): void {
   if (cardId) bridges.get(cardId)?.sync();
 }
 
-/** One note, by what it points at: two places marked in one picture are two notes. */
+/** One note, by what it points at: two places marked in one picture are two notes, and so are two parts picked in one box. */
 export function sameNote(a: CardNote, b: CardNote): boolean {
   return (
     a.key === b.key &&
     a.start === b.start &&
     JSON.stringify(a.span) === JSON.stringify(b.span) &&
-    placeKey(a.place) === placeKey(b.place)
+    markKey(a) === markKey(b)
   );
 }
 

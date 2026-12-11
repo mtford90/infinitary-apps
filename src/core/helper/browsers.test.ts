@@ -337,8 +337,12 @@ describe('Part of the page on a work computer\'s page, asked from the home (docs
 
   it("lights the part under a point and steps from it there, and brings a pick back checked there", async () => {
     const { home, asked } = await workComputer(["card-note-places", "browser-element-pick"]);
-    expect(await home.places("t1")).toMatchObject({ ok: true, elements: true });
-    expect(await home.element("t1", { at: { x: 40, y: 310 } })).toEqual({
+    const places = await home.places("t1");
+    expect(places).toMatchObject({ ok: true, elements: true });
+    // The document there is named by that computer, and every ask names it back.
+    const document = places.ok ? (places.document ?? "") : "";
+    expect(document).not.toBe("");
+    expect(await home.element("t1", { at: { x: 40, y: 310 }, document })).toEqual({
       ok: true,
       width: 1280,
       height: 800,
@@ -346,11 +350,11 @@ describe('Part of the page on a work computer\'s page, asked from the home (docs
       box,
       label: "button#send",
     });
-    expect(await home.element("t1", { from: ref, step: "parent" })).toMatchObject({
+    expect(await home.element("t1", { from: ref, step: "parent", document })).toMatchObject({
       ok: true,
       ref,
     });
-    const picked = await home.element("t1", { pick: ref });
+    const picked = await home.element("t1", { pick: ref, document });
     // The computer's own core checked the read: the unsafe attribute and the key in it are gone.
     expect(picked).toMatchObject({
       ok: true,
@@ -370,7 +374,7 @@ describe('Part of the page on a work computer\'s page, asked from the home (docs
     const read = await home.places("t1");
     expect(read).toMatchObject({ ok: true });
     expect(read).not.toHaveProperty("elements");
-    expect(await home.element("t1", { pick: ref })).toEqual({ ok: false });
+    expect(await home.element("t1", { pick: ref, document: "d1" })).toEqual({ ok: false });
     expect(asked).toEqual([]);
   });
 });

@@ -114,10 +114,19 @@ describe("what Part of the page reads of a task's page", () => {
     },
   };
 
+  /** The document whose picture Point at holds, as the outline's read names it. */
+  const held = async (browsers: Awaited<ReturnType<typeof opened>>["browsers"]) => {
+    const places = await browsers.places("t1");
+    if (!places.ok || !places.document) throw new Error("the page offers no parts to pick");
+    return places.document;
+  };
+
   it("offers the tool only on a page whose host reads its parts", async () => {
     const { browsers, page } = await opened("http://localhost:5173/sign-up");
     expect(await browsers.places("t1")).not.toHaveProperty("elements");
-    expect(await browsers.element("t1", { at: { x: 40, y: 310 } })).toEqual({ ok: false });
+    expect(await browsers.element("t1", { at: { x: 40, y: 310 }, document: "d1" })).toEqual({
+      ok: false,
+    });
     page.element = async () => read;
     expect(await browsers.places("t1")).toMatchObject({ ok: true, elements: true });
   });
@@ -130,7 +139,8 @@ describe("what Part of the page reads of a task's page", () => {
       return read;
     };
     const before = [...notes];
-    const picked = await browsers.element("t1", { pick: read.ref });
+    const document = await held(browsers);
+    const picked = await browsers.element("t1", { pick: read.ref, document });
     expect(asked).toEqual([{ pick: read.ref }]);
     expect(picked).toMatchObject({
       ok: true,
@@ -143,7 +153,9 @@ describe("what Part of the page reads of a task's page", () => {
     });
     expect(JSON.stringify(picked)).not.toContain(key);
     // Lighting a part up carries no read, even when the host gave one.
-    expect(await browsers.element("t1", { at: { x: 40, y: 310 } })).not.toHaveProperty("element");
+    expect(
+      await browsers.element("t1", { at: { x: 40, y: 310 }, document }),
+    ).not.toHaveProperty("element");
     expect(notes).toEqual(before);
     expect(page.effects).not.toContain("capture");
   });
@@ -151,11 +163,51 @@ describe("what Part of the page reads of a task's page", () => {
   it("answers that nothing is there for a task with no browser, a pick the host could not read, or a page that is gone", async () => {
     const { browsers, page } = await opened("http://localhost:5173/sign-up");
     page.element = async () => null;
-    expect(await browsers.element("t2", { pick: read.ref })).toEqual({ ok: false });
-    expect(await browsers.element("t1", { pick: read.ref })).toEqual({ ok: false });
+    const document = await held(browsers);
+    expect(await browsers.element("t2", { pick: read.ref, document })).toEqual({ ok: false });
+    expect(await browsers.element("t1", { pick: read.ref, document })).toEqual({ ok: false });
     page.element = async () => {
       throw new Error("the page's connection closed");
     };
-    expect(await browsers.element("t1", { from: read.ref, step: "parent" })).toEqual({ ok: false });
+    expect(await browsers.element("t1", { from: read.ref, step: "parent", document })).toEqual({
+      ok: false,
+    });
+  });
+
+  // Intent: a pick lands only on the picture of the page it was read from (review of the
+  // element-grab change: bind outline, hover, step and pick to the held page).
+  it("answers only while the page shows the document whose picture the captain holds", async () => {
+    const { browsers, browser, page } = await opened("http://localhost:5173/sign-up");
+    page.element = async () => read;
+    const first = await held(browsers);
+    expect(await browsers.element("t1", { pick: read.ref, document: first })).toMatchObject({
+      ok: true,
+    });
+    // The page moves on, here to its next step: the held picture shows a document it left.
+    await browser.navigate({ url: "http://localhost:5173/sign-up/seat" });
+    expect(await browsers.element("t1", { pick: read.ref, document: first })).toEqual({
+      ok: false,
+    });
+    const next = await held(browsers);
+    expect(next).not.toBe(first);
+    // A read the page answers once it already moved within the document lands nowhere either.
+    page.element = async () => {
+      await page.load("http://localhost:5173/sign-up/seat#aisle");
+      return read;
+    };
+    expect(await browsers.element("t1", { pick: read.ref, document: next })).toEqual({
+      ok: false,
+    });
+  });
+
+  it("names where a pick's picture is covered: the fields the page shows", async () => {
+    const { browsers, page } = await opened("http://localhost:5173/sign-up");
+    page.element = async () => read;
+    expect(await browsers.places("t1")).toMatchObject({
+      covers: [
+        { x: 100, y: 200, width: 200, height: 20 },
+        { x: 100, y: 240, width: 120, height: 20 },
+      ],
+    });
   });
 });

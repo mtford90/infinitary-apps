@@ -111,6 +111,7 @@ From the keyboard, the up and down arrows step out to the part around it and in 
 **Point at** stays on after each pick, so you can pick several parts, and the picture sent is cut close around the parts you picked.
 Besides the picture, the crewmate gets what the part is: its place in the page, its words, its role and name, its size and look, and, on a page built with React in development mode, the component that drew it.
 It never gets what you typed: a field you typed into picks as a field, without its words.
+In its picture every field is covered, and where the fields cannot all be found, the part goes without a picture and its note says so.
 A picked part's note also offers **Copy**, which copies what the note says, and **Tell your first mate**, which puts the note and its picture in your first mate's message box.
 
 Escape leaves **Point at** without a note.

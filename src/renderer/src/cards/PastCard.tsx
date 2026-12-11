@@ -1,4 +1,4 @@
-import { markNumbers, placeKey } from "@shared/cardNotes";
+import { markKey, markNumbers } from "@shared/cardNotes";
 import { anythingElseOf, type CardWidth, type PastCard } from "@shared/cards";
 import { formatDateTime, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
@@ -270,7 +270,7 @@ export function PastCardColumn({
             </p>
             {carried?.notes?.map((note, at) => (
               <div
-                key={JSON.stringify([note.key, note.start, note.span, placeKey(note.place)])}
+                key={JSON.stringify([note.key, note.start, note.span, markKey(note)])}
                 className="inf-sent-note"
                 data-past-card-note=""
               >

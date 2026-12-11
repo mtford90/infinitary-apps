@@ -1,5 +1,5 @@
 import type { AttachedFile } from "@shared/attachments";
-import { markNumbers, placeKey, queuedNotesWords, sendNotesLabel } from "@shared/cardNotes";
+import { markKey, markNumbers, queuedNotesWords, sendNotesLabel } from "@shared/cardNotes";
 import {
   CARD_REPLY_MAX_CHARS,
   type Card,
@@ -1324,7 +1324,7 @@ function Message({ message }: { message: CardMessage }) {
         ) : null}
         {message.notes?.map((note, at) => (
           <div
-            key={JSON.stringify([note.key, note.start, note.span, placeKey(note.place)])}
+            key={JSON.stringify([note.key, note.start, note.span, markKey(note)])}
             className="inf-sent-note"
           >
             <NoteAnchor

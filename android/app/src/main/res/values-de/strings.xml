@@ -979,6 +979,7 @@
     <string name="cardNotePageHint">Die Seite steht still · Stelle drücken, Rahmen ziehen oder zeichnen · Pfeile gehen durch die Seite, Enter schreibt die Notiz</string>
     <string name="cardNotePagePicture">Das Bild, das gesendet wird</string>
     <string name="cardNotePageShows">Beim Senden sieht das Crewmitglied dieses Bild der Seite.</string>
+    <string name="cardNotePageWithheld">Mit diesem gewählten Teil wird kein Bild gesendet: Die Eingabefelder darauf ließen sich nicht finden, um sie zu verdecken.</string>
     <string name="cardNotePartHint">Die Seite steht still · einen Teil der Seite drücken, um ihn zu wählen · Pfeile gehen nach außen, nach innen und daneben, Enter schreibt die Notiz</string>
     <string name="cardNotePickedPart">Gewählter Teil der Seite</string>
     <string name="cardNotePicturesFull">Eine Nachricht trägt bis zu %1$s Bilder. Sende zuerst deine Notizen oder entferne eine.</string>

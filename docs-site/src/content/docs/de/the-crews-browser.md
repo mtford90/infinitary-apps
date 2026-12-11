@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "c022f58f5dd82c3d"
+    "be3a42ccc7c23f4d"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -136,6 +136,7 @@ Mit der Tastatur gehen die Pfeiltasten nach oben und unten hinaus zum umgebenden
 **Zeigen auf** bleibt nach jeder Wahl an, sodass du mehrere Teile wählen kannst, und das gesendete Bild ist eng um die gewählten Teile zugeschnitten.
 Neben dem Bild bekommt das Crewmitglied, was der Teil ist: seinen Platz in der Seite, seine Wörter, seine Rolle und seinen Namen, seine Größe und sein Aussehen und auf einer mit React im Entwicklungsmodus gebauten Seite die Komponente, die ihn gezeichnet hat.
 Was du eingegeben hast, bekommt es nie: Ein Feld, in das du geschrieben hast, wird als Feld gewählt, ohne seine Wörter.
+Auf seinem Bild ist jedes Feld verdeckt, und wo sich nicht alle Felder finden lassen, geht der Teil ohne Bild, und seine Notiz sagt das.
 Die Notiz eines gewählten Teils bietet außerdem **Kopieren**, das kopiert, was die Notiz sagt, und **Sag es deinem ersten Offizier**, das die Notiz mit ihrem Bild in das Nachrichtenfeld deines ersten Offiziers legt.
 
 Esc verlässt **Zeigen auf** ohne Notiz.

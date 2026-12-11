@@ -1,4 +1,9 @@
-import { ELEMENT_BUDGET, REDACTED, TRUNCATED } from "@shared/pageElement";
+import {
+  ELEMENT_BUDGET,
+  pageElementAnswerSchema,
+  REDACTED,
+  TRUNCATED,
+} from "@shared/pageElement";
 import { describe, expect, it } from "vitest";
 import { KEY_HIDDEN } from "../keyFormats";
 import { checkedAnswer } from "./elementChecks";
@@ -124,6 +129,31 @@ describe("what a picked part of the page carries (approved element-grab plan)", 
         `<span title="${REDACTED}">Help</span>`,
         "</form>",
       ].join(""),
+    );
+  });
+
+  it("drops the user and password an address in the HTML holds", () => {
+    const html =
+      '<nav><a href="https://sam:hunter2-7731@app.example.com/billing?tab=cards#top">Billing</a>' +
+      '<img src="https://deploy:tok-5f2a9c@cdn.example.com/logo.png" alt="Logo"></nav>';
+    const answer = checkedAnswer(keyRowRead({ tag: "nav", html }), LAID_OUT, true);
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.element.html).toBe(
+      '<nav><a href="https://app.example.com/billing">Billing</a>' +
+        '<img src="https://cdn.example.com/logo.png" alt="Logo"></nav>',
+    );
+  });
+
+  // Intent: a pick is never lost to its own check - what the core cuts, a view's IPC check takes.
+  it("keeps a pick whose style runs past its budget, cut to what a view takes", () => {
+    // A long font stack, as a page with many fallbacks computes one.
+    const family = Array.from({ length: 40 }, (_, at) => `"Brand Sans ${at}"`).join(", ");
+    expect(family.length).toBeGreaterThan(ELEMENT_BUDGET.style);
+    const answer = checkedAnswer(keyRowRead({ styles: { "font-family": family } }), LAID_OUT, true);
+    expect(pageElementAnswerSchema.safeParse(answer).success).toBe(true);
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.element.styles["font-family"]).toBe(
+      `${family.slice(0, ELEMENT_BUDGET.style)}${TRUNCATED}`,
     );
   });
 

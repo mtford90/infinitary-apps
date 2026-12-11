@@ -788,6 +788,7 @@
   {"said":{"m":"cardNotePageHint"},"words":"The page is held still · press a spot, drag a box or draw · arrows step through the page, Enter writes the note"},
   {"said":{"m":"cardNotePagePicture"},"words":"The picture that will be sent"},
   {"said":{"m":"cardNotePageShows"},"words":"Sending shows this picture of the page to the crewmate."},
+  {"said":{"m":"cardNotePageWithheld"},"words":"No picture goes with this picked part: the typed fields on it could not be found to hide."},
   {"said":{"m":"cardNotePartHint"},"words":"The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note"},
   {"said":{"m":"cardNotePickedPart"},"words":"Picked part of the page"},
   {"said":{"m":"cardNotePicturesFull","a":{"max":"‹max›"}},"words":"A message carries up to ‹max› pictures. Send your notes or remove one first."},
