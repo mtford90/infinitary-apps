@@ -247,7 +247,9 @@ export function recordValidation(
         fail(
           "Code findings needs a finding that blocks (error, warning or ask-user); report code clear and keep the notes as findings.",
         );
-      const judged = state.runs.find((run) => run.revision === input.revision);
+      const judged = state.runs.find(
+        (run) => run.head === assigned.head && run.revision === assigned.revision,
+      );
       if (judged) {
         const problem = reviewVerdictProblem(state, judged, input.verdict);
         if (problem) fail(problem);
@@ -722,10 +724,11 @@ function currentReview(
   state: LiveValidation | undefined,
   head: string,
 ): ValidationReview | undefined {
+  const revision = validationRevision(state, head);
   return state?.reviews.findLast(
     (review) =>
       review.head === head &&
-      review.revision === validationRevision(state) &&
+      review.revision === revision &&
       review.scenarioRevision === state.scenarioRevision,
   );
 }

@@ -65,7 +65,10 @@ export class ReviewReads {
       ...(builder.delivery?.liveValidation
         ? {
             evidenceRevision: open.delivery?.validationAssignment?.revision ?? 0,
-            currentEvidenceRevision: validationRevision(builder.delivery.liveValidation),
+            currentEvidenceRevision: validationRevision(
+              builder.delivery.liveValidation,
+              builder.delivery.validationHead ?? head,
+            ),
             stateRevision: open.delivery?.validationAssignment?.stateRevision ?? 0,
             currentStateRevision: validationStateRevision(builder.delivery.liveValidation),
           }
@@ -113,10 +116,16 @@ export class ReviewReads {
     });
     if (!facts)
       return restarted ? renderKeptAppToolMentions(review.prompt) || undefined : undefined;
-    if (firstAssignment && !restarted && facts.headSha === review.delivery?.headSha)
+    const assignment = validationAssignment(builder.delivery?.liveValidation, facts.headSha);
+    if (
+      firstAssignment &&
+      !restarted &&
+      facts.headSha === review.delivery?.headSha &&
+      assignment.revision === (review.delivery?.validationAssignment?.revision ?? 0)
+    )
       return undefined;
     this.host.options.tasks.delivery.recordChangeEvidence(review.id, {
-      validationAssignment: validationAssignment(builder.delivery?.liveValidation, facts.headSha),
+      validationAssignment: assignment,
     });
     const previousHead = review.delivery?.headSha;
     if (!review.intent) throw new Error("The review has no recorded brief to refresh.");

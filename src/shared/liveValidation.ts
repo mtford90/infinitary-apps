@@ -368,15 +368,16 @@ export const emptyValidation = (): LiveValidation => ({
   reviews: [],
   permissions: [],
 });
-export const latestValidationRun = (state: LiveValidation | undefined) => state?.runs.at(-1);
-export const validationRevision = (state: LiveValidation | undefined) =>
-  latestValidationRun(state)?.revision ?? 0;
+export const latestValidationRun = (state: LiveValidation | undefined, head?: string) =>
+  head === undefined ? state?.runs.at(-1) : state?.runs.findLast((run) => run.head === head);
+export const validationRevision = (state: LiveValidation | undefined, head?: string) =>
+  latestValidationRun(state, head)?.revision ?? 0;
 export const validationStateRevision = (state: LiveValidation | undefined) =>
   state?.stateRevision ?? 0;
 export function validationAssignment(state: LiveValidation | undefined, head: string) {
   return {
     head,
-    revision: validationRevision(state),
+    revision: validationRevision(state, head),
     scenarioRevision: state?.scenarioRevision ?? 0,
     stateRevision: validationStateRevision(state),
     effects:
@@ -713,12 +714,10 @@ const exactVersion: SameFiles = (a, b) => a === b;
 
 /**
  * Proof accepted at a version (INF-2672): the latest run of the current
- * scenarios, judged by an independent review at that version. The run may
- * sit at an earlier version: a review at this version that judged it is
- * the reviewer's typed word that the difference since reaches none of its
- * scenarios, so a wording commit keeps the proof already run. A version
- * with the same files as the reviewed one (INF-7520) reads that review as
- * its own: nothing a scenario runs differs between them.
+ * scenarios, judged by an independent review at that version. A saved review
+ * that already accepted an earlier version's run still reads as accepted.
+ * A version with the same files as the reviewed one (INF-7520) reads that
+ * review as its own: nothing a scenario runs differs between them.
  */
 export function acceptedValidation(
   state: LiveValidation | undefined,
@@ -747,10 +746,9 @@ export function acceptedValidation(
   if (!review && !sameFiles(run.head, head))
     return {
       ready: false,
-      reason:
-        "This version needs live validation of the current scenarios, or an independent review that the earlier run still reaches it.",
+      reason: "This version needs live validation of the current scenarios.",
       missing:
-        "The latest run is at another version and no review at this version judged it; the crewmate runs the scenarios again, or the reviewer reviews that the earlier run still reaches this version.",
+        "The latest run is at another version. Record a run for this version, carrying earlier observations and kept evidence only for scenarios the difference does not reach.",
       by: "crewmate",
     };
   if (
