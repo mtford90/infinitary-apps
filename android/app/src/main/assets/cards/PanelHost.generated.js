@@ -214602,33 +214602,39 @@ ${FRAME_KEYBOARD_SCRIPT}
   var ClickEvent = MouseEvent;
   var sourceOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "source").get;
   var dataOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get;
-  // The click the bridge is making for a real finger or the captain's cursor key.
+  // The click the bridge is making for a real finger or the captain's cursor key, only while it dispatches.
   var ownClick = null;
-  // The real click now being dispatched on a link, and the address it had then.
-  var activated = null;
+  // The address each real click had on a link when it began, by the click, so another click's does not replace it.
+  var activated = new WeakMap();
+  var activatedSet = WeakMap.prototype.set;
+  var activatedGet = WeakMap.prototype.get;
+  var activatedDelete = WeakMap.prototype.delete;
   function pressOn(element, init) {
     ownClick = new ClickEvent("click", init);
-    apply(dispatchOf, element, [ownClick]);
+    try {
+      apply(dispatchOf, element, [ownClick]);
+    } finally {
+      ownClick = null;
+    }
   }
   window.addEventListener("click", function (event) {
     var real = event.isTrusted || event === ownClick;
-    ownClick = null;
     var link = real ? apply(closestOf, apply(targetOf, event, []), ["a[href]"]) : null;
-    activated = link ? { event: event, href: apply(attributeOf, link, ["href"]) } : null;
+    if (link) apply(activatedSet, activated, [event, apply(attributeOf, link, ["href"])]);
+    else apply(activatedDelete, activated, [event]);
   }, true);
   // A click the body cancelled, or whose link it changed on the way, is no press.
   // Sent as one literal: a property set afterwards could run a script's setter, which would read the key.
   function postLink(event, link) {
-    var press = activated;
-    activated = null;
+    var began = apply(activatedGet, activated, [event]);
     var href = apply(attributeOf, link, ["href"]);
-    var pressed = press !== null && press.event === event && press.href === href && !apply(preventedOf, event, []);
+    var pressed = began === href && !apply(preventedOf, event, []);
     event.preventDefault();
     host.postMessage({ fm: VERSION, type: "link", document: documentId, href: href, press: pressed ? pressKey : undefined }, "*");
   }
   post({ type: "ready", reuseReads: true, press: pressKey });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-icMBIdSlZRjOybD9Q4vfDP0JP+/xcMhpOP6HqYbWjR8=";
+  const FRAME_BRIDGE_SHA256 = "sha256-GtlVTJzkJ4DSRLs3ay9Q/OrUb36nvBSxIt5AKcv/dZI=";
   const APP_FRAME_SCHEME = "app-frame";
   const FILE_VIEW_KEYS = [
     "Escape",

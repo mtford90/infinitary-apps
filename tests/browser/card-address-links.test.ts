@@ -233,6 +233,7 @@ test("a plain-text body's trusted address keeps its exact words and address", as
 });
 
 const PRESSED = `<p><a id="go" href="${DECK}">Go</a></p>
+  <a id="aux" href="https://openrouter.ai/aux">Aux</a>
   <button id="other" type="button">Other</button><p id="late"></p>`;
 
 /** Mounts one link and answers, for each `link` message so far, whether it carried the bridge's key. */
@@ -302,6 +303,15 @@ test("only a real press on a link sends it under the bridge's key", async () => 
   });
   await expect.poll(pressed).toEqual([true, true, false, false, false, false]);
 
+  // A real press whose handler clicks another link before the bridge hears it: each click stands alone.
+  await inFrame("presses", () => {
+    document
+      .getElementById("go")
+      ?.addEventListener("click", () => document.getElementById("aux")?.click(), { once: true });
+  });
+  await go();
+  await expect.poll(pressed).toEqual([true, true, false, false, false, false, false, true]);
+
   // A real press whose address the body changes on the way.
   await inFrame("presses", () => {
     const link = document.getElementById("go");
@@ -310,7 +320,7 @@ test("only a real press on a link sends it under the bridge's key", async () => 
     });
   });
   await go();
-  await expect.poll(pressed).toEqual([true, true, false, false, false, false, false]);
+  await expect.poll(pressed).toEqual([true, true, false, false, false, false, false, true, false]);
 });
 
 /** The same rule for the keyboard cursor's Enter, which reaches the frame as the window's message. */
