@@ -40,6 +40,7 @@ import {
 import { themeFrameStyle } from "../app/colorTheme";
 import { available } from "../app/focusRecovery";
 import { fontFrameStyle, useFontsDrawn } from "../app/fonts";
+import { trustedOrigins } from "../app/trustedOriginsState";
 import { Button } from "../design";
 import type { ViewerLog } from "../design/cards/LogReader";
 import type { ViewerDemo } from "../design/cards/PictureViewer";
@@ -638,7 +639,8 @@ function cardFrameSpec(
         whenFocused: (then, otherwise) =>
           whenFrameHoldsFocus(() => frameRef.current, then, GESTURE_FOCUS_FRAMES, otherwise),
         focusedOn: () => describeFocus(document.activeElement),
-        open: (address) => window.infinitary.app.openExternal(address),
+        trusted: trustedOrigins,
+        open: (address) => window.infinitary.app.openCardLink(address),
         onRefused: props.onRefusedLink,
         onOpened: props.onOpenedLink,
       }),

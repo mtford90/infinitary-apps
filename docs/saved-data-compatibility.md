@@ -288,6 +288,13 @@ A file saved before `protocol` existed reads as OTLP/HTTP, and only a connection
 A build without it ignores the field and posts OTLP/HTTP to the gRPC collector's origin, which turns it away, so its Settings → Usage warns that the crew's usage is not reaching that host; its next save drops the field, so going back to a newer build reads the connection as OTLP/HTTP until the person chooses OTLP/gRPC again.
 The format revision therefore stays at 1.
 
+## Trusted card-link addresses
+
+`<userData>/trusted-origins.json` is a list of the http origins this computer's card links may open (`docs/ui-plugins.md`, "Trusted addresses").
+An older build never reads it, so it refuses those links as before; going back to a newer build opens them again.
+A file that cannot be read, or an entry that is not a whole origin, trusts nothing.
+The format revision stays at 1.
+
 ## An ask's how-to in waiting asks
 
 A waiting ask in `<userData>/secret-asks.json` may carry `how`, the how-to its card draws, already checked and drawn again (`docs/secrets.md`, "How to get it").

@@ -226,6 +226,7 @@ Sie funktioniert genauso in einer früheren Karte, in [der ganzen Unterhaltung](
 Eine Webadresse in einer Karte öffnet sich in deinem Standardbrowser, wenn du sie anklickst, antippst oder auf ihr Enter drückst.
 Das gilt auch für eine Adresse, die ein Crewmitglied als einfachen Text geschrieben hat, etwa in einem Schritt, der eine Anmeldeseite nennt, auf deinem Computer und auf deinem iPhone oder iPad.
 Das betrifft Adressen, die mit https:// beginnen, und http://-Adressen auf deinem eigenen Computer.
+Auf deinem Computer gilt das auch für eine http://-Adresse, die du in [Einstellungen → Allgemein](/de/settings/#general) unter **Vertrauenswürdige Webadressen** eingetragen hast.
 Eine lange Adresse bricht innerhalb der Karte um.
 Eine Adresse im Verlauf einer Karte, in deinen Antworten und in denen der Crew, öffnet sich genauso.
 

@@ -9,7 +9,8 @@
  * its own twins of the trimming and opener logic (the bridge's `addressIn`,
  * `unmatched` and `opens`; the phone's `PhoneLinkedWords`), which a change to
  * `trimTrailingUrlPunctuation` or `isSafeCardHref` must mirror. The phone's
- * kit tests read this file's own split of the same replies.
+ * kit tests read this file's own split of the same replies. The trusted
+ * origins are a desktop computer's own list, which the phone does not have.
  */
 
 export type CardBodyPart = { type: "text"; value: string } | { type: "url"; value: string };
@@ -58,18 +59,21 @@ export function trimTrailingUrlPunctuation(raw: string): { url: string; trailing
 }
 
 /**
- * Card-link allowlist shared by the markdown renderer and main's
- * open-external gate: any https, plus http loopback and genuine
- * dot-delimited `.localhost` subdomains. javascript:, file:, and other
- * schemes stay closed.
+ * Card-link allowlist shared by the markdown renderer and main's openers:
+ * any https, plus http loopback and genuine dot-delimited `.localhost`
+ * subdomains. javascript:, file:, and other schemes stay closed.
+ * `trusted` adds the http origins this computer's person listed
+ * (./trustedOrigins.ts), which only desktop card links pass; an address
+ * carrying a user name or password never matches one.
  */
-export function isSafeCardHref(value: string): boolean {
+export function isSafeCardHref(value: string, trusted: readonly string[] = []): boolean {
   try {
     const url = new URL(value);
     if (url.protocol === "https:") return true;
     if (url.protocol === "http:") {
       const host = url.hostname.toLowerCase();
-      return LOOPBACK_HOSTS.includes(host) || host.endsWith(LOCALHOST_SUFFIX);
+      if (LOOPBACK_HOSTS.includes(host) || host.endsWith(LOCALHOST_SUFFIX)) return true;
+      return !url.username && !url.password && trusted.includes(url.origin);
     }
     return false;
   } catch {
@@ -83,13 +87,13 @@ export function isSafeCardHref(value: string): boolean {
  * would open nothing. A plain-text body and a thread message use it, and the
  * phone's kit tests replay its split.
  */
-export function splitCardBodyUrls(body: string): CardBodyPart[] {
+export function splitCardBodyUrls(body: string, trusted: readonly string[] = []): CardBodyPart[] {
   const parts: CardBodyPart[] = [];
   let cursor = 0;
   for (const match of body.matchAll(URL_RE)) {
     const start = match.index ?? 0;
     const { url } = trimTrailingUrlPunctuation(match[0]);
-    if (!url || !isSafeCardHref(url)) continue;
+    if (!url || !isSafeCardHref(url, trusted)) continue;
     if (start > cursor) {
       parts.push({ type: "text", value: body.slice(cursor, start) });
     }

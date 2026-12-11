@@ -4345,6 +4345,18 @@ settingsBudgetSpentWeek	amount,spent
 settingsBudgetTitle	account	
 settingsBudgetWeek		
 settingsBudgetWindow		
+settingsCardLinksAdd		
+settingsCardLinksCancel		
+settingsCardLinksEmpty		
+settingsCardLinksFailed		
+settingsCardLinksField		
+settingsCardLinksHint		
+settingsCardLinksLead		
+settingsCardLinksOpen		
+settingsCardLinksOpenLabel		
+settingsCardLinksRefused		
+settingsCardLinksRemove		
+settingsCardLinksTitle		
 settingsClaudePolicyAutoMode		
 settingsClaudePolicyCrew		
 settingsClaudePolicyCrewAuto		

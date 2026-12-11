@@ -603,6 +603,15 @@ export class FrameController {
     }
   }
 
+  private trustedOrigins: readonly string[] = [];
+
+  /** Pushes the trusted origins to a card body's mount; a document not yet born gets them on its `ready`. */
+  setTrustedOrigins(origins: readonly string[]): void {
+    if (!this.spec.addresses || origins === this.trustedOrigins) return;
+    this.trustedOrigins = origins;
+    if (this.ready) this.port.post({ fm: V, type: "trusted", origins: [...origins] });
+  }
+
   /** Pushes the keys a card body links; a document not yet born gets them on its `ready`. */
   setTaskKeys(keys: readonly string[] | undefined): void {
     this.spec = { ...this.spec, taskKeys: keys };
@@ -700,6 +709,9 @@ export class FrameController {
         if (this.spec.inset) this.port.post({ fm: V, type: "inset", ...this.spec.inset });
         if (this.spec.markup !== undefined)
           this.port.post({ fm: V, type: "markup", html: this.spec.markup });
+        // Before `keys`, whose `addresses` links the words at once.
+        if (this.trustedOrigins.length > 0)
+          this.port.post({ fm: V, type: "trusted", origins: [...this.trustedOrigins] });
         // The keys the host hears from this document: a picture's, for a
         // mount that opens pictures, and an Escape that leaves it. Before the
         // task keys and references: a card's addresses link first, so a key

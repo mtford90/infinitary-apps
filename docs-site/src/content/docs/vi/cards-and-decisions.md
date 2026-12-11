@@ -226,6 +226,7 @@ Tìm kiếm hoạt động giống vậy trong một thẻ đã qua, trong [toà
 Một địa chỉ web trong thẻ sẽ mở trong trình duyệt mặc định của bạn khi bạn nhấp, chạm hoặc nhấn Enter vào nó.
 Điều đó bao gồm cả địa chỉ mà một thủy thủ viết dưới dạng chữ thường, chẳng hạn một bước bảo mở trang đăng nhập, trên máy tính của bạn và trên iPhone hoặc iPad của bạn.
 Nó nhận các địa chỉ bắt đầu bằng https://, và các địa chỉ http:// trên chính máy tính của bạn.
+Trên máy tính, nó cũng nhận địa chỉ http:// bạn đã thêm vào **Địa chỉ web tin cậy** trong [Cài đặt → Chung](/vi/settings/#general).
 Một địa chỉ dài sẽ xuống dòng bên trong thẻ.
 Một địa chỉ trong chuỗi trao đổi của thẻ, trong câu trả lời của bạn và của thủy thủ đoàn, cũng mở theo cách đó.
 

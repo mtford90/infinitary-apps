@@ -233,7 +233,7 @@ export const FRAME_BRIDGE_SCRIPT = `(function () {
   var LOCALHOST_SUFFIX = ${JSON.stringify(LOCALHOST_SUFFIX)};
   var keys = { known: null, rested: null, quiet: null, lit: null };
   var entries = { known: null };
-  var addresses = { on: false };
+  var addresses = { on: false, trusted: [] };
   var caps = { pictures: false, escape: false, expand: false, sound: false };
   var held = { element: null, start: null, end: null, direction: null };
   var listen = EventTarget.prototype.addEventListener;
@@ -504,6 +504,9 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
         refreshEntries();
         linkWords();
       }
+    } else if (data.type === "trusted") {
+      addresses.trusted = Array.isArray(data.origins) ? data.origins : [];
+      if (addresses.on && document.readyState !== "loading") linkWords();
     } else if (data.type === "keys") {
       caps.pictures = data.pictures === true;
       caps.escape = data.escape === true;
@@ -966,4 +969,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-nYUzQ76kKfgZ0FT3kaUN7KlhaVRYCDetJFGk5Eg+ETM=";
+export const FRAME_BRIDGE_SHA256 = "sha256-uPKYBgnY3/M5WDg/ANNkk1JtpByLz99nUQj5JCv1O/Q=";

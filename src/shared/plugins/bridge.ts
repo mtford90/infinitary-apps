@@ -805,6 +805,8 @@ export type HostMessage =
       sound?: true;
       addresses?: true;
     }
+  /** A card body's mount: the http origins this computer's person trusts, whose addresses are linked too. */
+  | { fm: typeof FRAME_BRIDGE_VERSION; type: "trusted"; origins: string[] }
   /** A part that opened full screen is back: its state as the full-screen copy left it, as JSON. */
   | { fm: typeof FRAME_BRIDGE_VERSION; type: "expanded"; index: number; state: string }
   /** The host just gave the frame focus back: the element that last had it takes it again. */

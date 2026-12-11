@@ -728,6 +728,18 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
     "window",
     "Opens a page in the browser of the computer whose window asked; the first mate puts a link on a card",
   ],
+  "inf:app:open-card-link": [
+    "window",
+    "Opens the link a person pressed on a card, in the browser of the computer whose window asked",
+  ],
+  "inf:links:trusted:add": [
+    "window",
+    "Widens which links this computer's browser opens, which only the person at it decides",
+  ],
+  "inf:links:trusted:remove": [
+    "window",
+    "This computer's own list of trusted addresses, kept by the person at it",
+  ],
   "inf:app:open-kept-files": [
     "window",
     "Shows the Kept working files folder on the first mate's computer whose window asked",

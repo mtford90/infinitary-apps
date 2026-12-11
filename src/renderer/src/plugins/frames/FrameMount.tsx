@@ -14,6 +14,7 @@ import { themeFrameStyle, useThemeColorsDrawn } from "../../app/colorTheme";
 import { offerNotTypingKey } from "../../app/focusLanding";
 import { fontFrameStyle, useFontsDrawn } from "../../app/fonts";
 import { useShellStore } from "../../app/store";
+import { useTrustedOrigins } from "../../app/trustedOriginsState";
 import { reportFrameTyping } from "../../app/typingMarkState";
 import { Button } from "../../design";
 import { hasShellPainted } from "../../design/reveals";
@@ -343,6 +344,13 @@ export function useFrameController(
   useEffect(() => {
     controllerRef.current?.setLitKey(litKey);
   }, [litKey]);
+
+  // A card's mount links the addresses this computer's person trusts too, and
+  // follows the list while it is up.
+  const trusted = useTrustedOrigins();
+  useEffect(() => {
+    controllerRef.current?.setTrustedOrigins(trusted);
+  }, [trusted]);
 
   // Compared by content too: the references and the words each is read by.
   const entryRefs = spec.entryRefs ? JSON.stringify(spec.entryRefs) : undefined;

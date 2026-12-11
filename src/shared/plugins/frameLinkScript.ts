@@ -44,10 +44,10 @@
  *
  * Its ADDRESSES written as words are linked on a card's mount alone, once the
  * host's `keys` message says `addresses` (INF-7045): each https address, and
- * each http one to this computer, that src/shared/linkify.ts counts and the
- * safe opener takes, becomes `<a href data-inf-address>` with the address as
- * written for its words, its trailing punctuation left outside. Addresses
- * link first, so a key inside an address stays part of it, and where keys do
+ * each http one to this computer or to an origin the host's `trusted` message
+ * names, that src/shared/linkify.ts counts and the safe opener takes, becomes
+ * `<a href data-inf-address>` with the address as written for its words, its
+ * trailing punctuation left outside. Addresses link first, so a key inside an address stays part of it, and where keys do
  * (the same skip list, a choice's label included), at load and again whenever
  * the document changes. A press on one is any link's: the bridge's click
  * handler posts `link`, and the host opens it only from the captain's own
@@ -86,7 +86,8 @@ export const FRAME_LINK_SCRIPT = `  function keyLink(target) {
     if (url.protocol === "https:") return true;
     if (url.protocol !== "http:") return false;
     var host = url.hostname.toLowerCase();
-    return LOOPBACK_HOSTS.indexOf(host) >= 0 || host.slice(-LOCALHOST_SUFFIX.length) === LOCALHOST_SUFFIX;
+    if (LOOPBACK_HOSTS.indexOf(host) >= 0 || host.slice(-LOCALHOST_SUFFIX.length) === LOCALHOST_SUFFIX) return true;
+    return !url.username && !url.password && addresses.trusted.indexOf(url.origin) >= 0;
   }
   // Links the addresses in a text node; answers the text nodes left around them.
   function linkAddresses(node) {

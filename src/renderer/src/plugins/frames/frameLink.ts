@@ -30,7 +30,9 @@ export type FrameLinkSteps = {
   /** Runs `then` once the frame holds the window's focus, else `otherwise` (`whenFrameHoldsFocus`). */
   whenFocused: (then: () => void, otherwise: () => void) => void;
   focusedOn: () => string;
-  /** The browser: `inf:app:open-external`. */
+  /** The http origins this computer's person trusts, read at the press. */
+  trusted?: () => readonly string[];
+  /** The browser: `inf:app:open-card-link`. */
   open: (href: string) => Promise<unknown>;
   /** Called when the captain pressed a link whose address a card or the app refuses to open. */
   onRefused?: (href: string) => void;
@@ -57,7 +59,7 @@ function isRefusedOpenResult(result: unknown): boolean {
  * also notifies `onRefused` so the card can surface the address with Copy.
  */
 export function openFrameLink(href: string, steps: FrameLinkSteps): void {
-  if (!isSafeCardHref(href)) {
+  if (!isSafeCardHref(href, steps.trusted?.())) {
     // i18n-exempt: not shown (a console line)
     noteFrameLink(href, "not opened, it is not an address a card may open");
     if (steps.onRefused && steps.admitted()) {

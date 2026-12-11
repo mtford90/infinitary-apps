@@ -117,3 +117,45 @@ describe("isSafeCardHref", () => {
     expect(isSafeCardHref("file:///etc/passwd")).toBe(false);
   });
 });
+
+/** The ask for a trusted-address setting: only the exact trusted scheme, hostname and port open. */
+describe("a trusted origin", () => {
+  const trusted = ["http://deck.example.test:8473"];
+
+  it("opens any page at that origin, however its hostname is capitalized", () => {
+    expect(isSafeCardHref("http://deck.example.test:8473/picks.html?board=Demo", trusted)).toBe(
+      true,
+    );
+    expect(isSafeCardHref("http://DECK.example.test:8473", trusted)).toBe(true);
+  });
+
+  it.each([
+    "http://deck.example.test/",
+    "http://deck.example.test:8474/",
+    "http://other.example.test:8473/",
+    "http://sub.deck.example.test:8473/",
+    "http://deck.example.test.evil.test:8473/",
+    "http://evildeck.example.test:8473/",
+    "http://deck.example.test.:8473/",
+    "http://someone@deck.example.test:8473/",
+    "http://:secret@deck.example.test:8473/",
+    "http://deck.example.test:8473@evil.test/",
+    "ws://deck.example.test:8473/",
+    "ftp://deck.example.test:8473/",
+  ])("refuses %s", (href) => {
+    expect(isSafeCardHref(href, trusted)).toBe(false);
+  });
+
+  it("links the trusted address in words and leaves another port as words", () => {
+    expect(
+      splitCardBodyUrls(
+        "See http://deck.example.test:8473/a, not http://deck.example.test:9/a.",
+        trusted,
+      ),
+    ).toEqual([
+      { type: "text", value: "See " },
+      { type: "url", value: "http://deck.example.test:8473/a" },
+      { type: "text", value: ", not http://deck.example.test:9/a." },
+    ]);
+  });
+});

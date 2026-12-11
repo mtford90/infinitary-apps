@@ -9,7 +9,7 @@ import {
   saveIntoDownloads,
 } from "@core/files/downloadsSave";
 import type { HostCapabilities } from "@core/index";
-import { isAllowedOpenExternalUrl } from "@core/openExternal";
+import { isAllowedCardLinkUrl, isAllowedOpenExternalUrl } from "@core/openExternal";
 import { hostPlatform } from "@core/platform";
 import { recordStarPageOpened } from "@core/releaseNotes/starAsk";
 import { writePrivateFile } from "@core/secrets/custody";
@@ -46,6 +46,7 @@ import { presenceWatch } from "../presence";
 import type { ResetAsk } from "../reset/inApp";
 import type { RendererSourceOptions } from "../security/rendererSource";
 import type { Shell } from "../shell";
+import type { TrustedOriginStore } from "../trustedOrigins";
 import { micAccess, micSettingsUrl } from "../voice/micAccess";
 import { controlWindow, windowState } from "../windowControls";
 import { pushWindows } from "../windows";
@@ -90,6 +91,8 @@ export type IpcOptions = {
   keyReminders: KeyReminderStore;
   /** The card overlay's switch, key and panel (docs/card-overlay.md). */
   cardOverlay: CardOverlayHost;
+  /** The http addresses card links may open here (docs/ui-plugins.md, "Trusted addresses"). */
+  trustedOrigins: TrustedOriginStore;
   host: HostCapabilities;
   frameMounts: FrameMountRegistry;
   /** The file viewer's open views (`../frames/fileViews`). */
@@ -107,6 +110,7 @@ export function registerIpc(options: IpcOptions): void {
     shell,
     keyReminders,
     cardOverlay,
+    trustedOrigins,
     host,
     frameMounts,
     fileViews,
@@ -295,8 +299,8 @@ export function registerIpc(options: IpcOptions): void {
   // A refusal or a failure leaves a quiet line (docs/ui-plugins.md, "A
   // frame's links"); refusal returns `{ ok: false, refused: true }` so the
   // window can surface it.
-  handleInvoke("inf:app:open-external", rendererSource, async (_event, url) => {
-    if (!isAllowedOpenExternalUrl(url)) {
+  const openInBrowser = async (url: string, allowed: boolean) => {
+    if (!allowed) {
       console.warn(`[infinitary] link ${url}: not opened, it is not an address the app opens`);
       return { ok: false as const, refused: true as const };
     }
@@ -315,7 +319,20 @@ export function registerIpc(options: IpcOptions): void {
       if (settings) recordStarPageOpened(settings, Date.now());
     }
     return { ok: true as const };
-  });
+  };
+  handleInvoke("inf:app:open-external", rendererSource, (_event, url) =>
+    openInBrowser(url, isAllowedOpenExternalUrl(url)),
+  );
+  handleInvoke("inf:app:open-card-link", rendererSource, (_event, url) =>
+    openInBrowser(url, isAllowedCardLinkUrl(url, trustedOrigins.current())),
+  );
+  handleInvoke("inf:links:trusted", rendererSource, () => trustedOrigins.current());
+  handleInvoke("inf:links:trusted:add", rendererSource, (_event, entry) =>
+    trustedOrigins.add(entry),
+  );
+  handleInvoke("inf:links:trusted:remove", rendererSource, (_event, origin) =>
+    trustedOrigins.remove(origin),
+  );
 
   handleInvoke("inf:app:open-runbook-folder", rendererSource, async (_event, request) => {
     // The folder is on the first mate's computer, so only a window there opens it:

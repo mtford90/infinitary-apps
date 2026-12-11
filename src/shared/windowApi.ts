@@ -271,6 +271,13 @@ export type FirstmateApi = {
     noteCrewWord: (word: CrewWord) => Promise<FirstRunView>;
     /** Open an https (or http loopback) URL in the system browser; reports refusal when the gate declines the address. */
     openExternal: (url: string) => Promise<OpenExternalResult>;
+    /** A link a person pressed on a card or in its thread, which may also be a trusted address. */
+    openCardLink: (url: string) => Promise<OpenExternalResult>;
+    /** The http origins card links may open on this computer (docs/ui-plugins.md, "Trusted addresses"). */
+    trustedOrigins: () => Promise<string[]>;
+    onTrustedOrigins: (listener: (origins: string[]) => void) => () => void;
+    addTrustedOrigin: (entry: string) => Promise<import("./trustedOrigins").TrustedOriginAdd>;
+    removeTrustedOrigin: (origin: string) => Promise<string[]>;
     /** The system's folder picker: the chosen folder, or null when cancelled. */
     chooseFolder: (startAt?: string) => Promise<string | null>;
     /** The system's picker for one file: its path, or null when cancelled. */

@@ -44,13 +44,20 @@ async function scriptHash(script: string): Promise<string> {
 
 type Heard = { type: string; href?: string };
 
-/** Mounts the body in a frame named `name`, the host saying `addresses` or not, and answers what the frame posts. */
-async function mount(name: string, addresses: boolean): Promise<Heard[]> {
+/**
+ * Mounts the body in a frame named `name`, the host saying `addresses` or not,
+ * and the origins it trusts when given, and answers what the frame posts.
+ */
+async function mount(
+  name: string,
+  addresses: boolean,
+  { body = BODY, trusted }: { body?: string; trusted?: string[] } = {},
+): Promise<Heard[]> {
   const frameDocument = buildFrameDocument({
     csp: frameCsp([await scriptHash(LATE_WORDS)]),
     theme: "dark",
     style: "body{font:14px sans-serif;color:#ddd;background:#111}",
-    html: BODY,
+    html: body,
     script: LATE_WORDS,
   });
   const frame = document.createElement("iframe");
@@ -63,6 +70,11 @@ async function mount(name: string, addresses: boolean): Promise<Heard[]> {
     const data = event.data as Heard & { document?: unknown };
     heard.push(data);
     if (data.type !== "ready") return;
+    if (trusted)
+      frame.contentWindow?.postMessage(
+        { fm: FRAME_BRIDGE_VERSION, type: "trusted", origins: trusted },
+        "*",
+      );
     frame.contentWindow?.postMessage(
       {
         fm: FRAME_BRIDGE_VERSION,
@@ -155,4 +167,21 @@ test("a panel's mount, which says no addresses, leaves its addresses as words", 
     )
     .toContain("https://openrouter.ai/activity");
   expect(await linked("addresses-panel")).toEqual([]);
+});
+
+/** The ask for a trusted-address setting: its addresses written as words are links too, and no others. */
+test("an address at a trusted origin becomes a link, and no look-alike does", async () => {
+  const body = `
+    <p>Deck: http://deck.example.test:8473/picks.html?board=Demo</p>
+    <p>Not it: http://deck.example.test:9000/ http://other.example.test:8473/
+      http://someone@deck.example.test:8473/ http://sub.deck.example.test:8473/</p>
+    <p id="late"></p>`;
+  await mount("addresses-trusted", true, { body, trusted: ["http://deck.example.test:8473"] });
+  const deck = "http://deck.example.test:8473/picks.html?board=Demo";
+  await expect
+    .poll(() => linked("addresses-trusted"))
+    .toEqual([
+      { href: deck, words: deck },
+      { href: "https://openrouter.ai/activity", words: "https://openrouter.ai/activity" },
+    ]);
 });

@@ -123,6 +123,7 @@ import { defaultRendererSourceOptions } from "./security/rendererSource";
 import { Shell } from "./shell";
 import { ownStartEntry } from "./startAtBootContext";
 import { showTrayIcon } from "./trayIcon";
+import { TrustedOriginStore } from "./trustedOrigins";
 import {
   chooseUserDataDir,
   folderSpellingFor,
@@ -1274,6 +1275,10 @@ export async function startApp(
       const reminders = new KeyReminderStore(join(app.getPath("userData"), "key-reminders.json"));
       keyReminders = reminders;
       reminders.subscribe((value) => broadcast("inf:keyboard:reminders", value));
+      const trustedOrigins = new TrustedOriginStore(
+        join(app.getPath("userData"), "trusted-origins.json"),
+      );
+      trustedOrigins.subscribe((origins) => broadcast("inf:links:trusted", origins));
       // The card overlay (docs/card-overlay.md): a Mac's and a Windows PC's, and never a run's, which has no window.
       const overlayMarks = settingFrom(process.env, "OVERLAY_MARKS");
       const cardOverlay: CardOverlayHost = startCardOverlay({
@@ -1298,6 +1303,7 @@ export async function startApp(
         dataDir,
         shell,
         keyReminders: reminders,
+        trustedOrigins,
         cardOverlay,
         host,
         frameMounts,

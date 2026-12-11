@@ -14,6 +14,7 @@ import { keyReminderChangeSchema, keyRemindersSchema } from "../keyReminders";
 import { keptDraftSchema, lentDraftSchema } from "../overlayDraft";
 import { resetAnswerSchema } from "../reset";
 import { browserMenuPickSchema } from "../taskBrowser";
+import { trustedOriginAddSchema, trustedOriginsSchema } from "../trustedOrigins";
 import {
   micAccessSchema,
   recognizerPlaceSchema,
@@ -77,13 +78,40 @@ export const shellChannels = {
     request: z.tuple([crewWordSchema]),
     response: firstRunViewSchema,
   },
-  // Card-body links and similar: https anywhere, http loopback only.
+  // The app's own links: https anywhere, http loopback only.
   // Does not widen the window-open github allowlist.
   "inf:app:open-external": {
     effect: "change",
     surface: "host",
     request: z.tuple([z.string().min(1).max(4096)]),
     response: openExternalResultSchema,
+  },
+  // A link a person pressed on a card or in its thread: the rule above, plus
+  // the http origins this computer's person trusts (docs/ui-plugins.md,
+  // "Trusted addresses").
+  "inf:app:open-card-link": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(4096)]),
+    response: openExternalResultSchema,
+  },
+  "inf:links:trusted": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([]),
+    response: trustedOriginsSchema,
+  },
+  "inf:links:trusted:add": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(4096)]),
+    response: trustedOriginAddSchema,
+  },
+  "inf:links:trusted:remove": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(4096)]),
+    response: trustedOriginsSchema,
   },
   // Local folders only, chosen by identity rather than an arbitrary renderer path.
   "inf:app:open-runbook-folder": {

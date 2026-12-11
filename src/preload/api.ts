@@ -143,6 +143,11 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       firstRun: () => invoke("inf:app:first-run"),
       noteCrewWord: (word) => invoke("inf:app:first-run:crew-word", word),
       openExternal: (url) => invoke("inf:app:open-external", url),
+      openCardLink: (url) => invoke("inf:app:open-card-link", url),
+      trustedOrigins: () => invoke("inf:links:trusted"),
+      onTrustedOrigins: (listener) => subscribe("inf:links:trusted", listener),
+      addTrustedOrigin: (entry) => invoke("inf:links:trusted:add", entry),
+      removeTrustedOrigin: (origin) => invoke("inf:links:trusted:remove", origin),
       chooseFolder: (startAt) =>
         startAt === undefined
           ? invoke("inf:app:choose-folder")
