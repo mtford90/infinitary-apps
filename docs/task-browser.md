@@ -215,7 +215,8 @@ The host also answers that no passkey this device holds can be used (`isUserVeri
 A quiet request that only offers saved passkeys in a sign-in field (`mediation: "conditional"`) is never offered: the page guard answers that the browser has none (`isConditionalMediationAvailable` is false, as are `conditionalGet` and `conditionalCreate` in `getClientCapabilities`), so a site asks through its own passkey button, which the host sees.
 A site that makes the quiet request anyway has it left to wait as the page made it; in the Chrome engine a person who picks a passkey it offers meets the system's own prompt in Chrome's window, the one passkey path the host does not ask about.
 The crewmate is told once, by site (`HostBrowserRefusal` `passkey`): the site asked for a passkey, the browser said none is available, to look on the page for another way, and that a sign-in is still the captain's to make.
-While the captain holds the page, a passkey request is the captain's ("A site's asks").
+While the captain holds the page, a passkey request in the built-in browser still ends as not allowed.
+Only an internal Chrome trial can offer a system passkey ("A site's asks").
 
 ## A site's asks
 
@@ -232,14 +233,17 @@ While the captain holds the page (`SiteAsks.pageAsked`, `src/core/browser/siteAs
 - an ask goes, answered no, when the page's call ends or its document goes;
 - Allow once lasts while the captain holds the browser: Return control answers a waiting ask no and takes back every permission the captain allowed, so the crewmate never drives a page with the camera on.
 
-A passkey in Chrome can use the computer's own passkeys, which only a person at that computer can use, in Chrome's own window there.
+The built-in engine has no passkeys.
+A passkey request there ends at once as not allowed, even while the captain holds the page.
+The row tells the captain why (`told` on the fact), and the site can offer another way to sign in.
+In an internal Chrome trial, a passkey can use the computer's own passkeys, which only a person at that computer can use, in Chrome's own window there.
 So a passkey request is the captain's only where the captain's window is on the computer the browser runs on, and Chrome is the engine (`TaskBrowsers.captainAt`, from the window that asked: at the home, a request no paired view made; for a browser on another computer, one from that computer's own window, sent as `here` with each take, input and ask, `browser-asks` in `src/shared/contract-changes/`).
 The system draws its passkey prompt only on a real Chrome window on that computer's screen, so a passkey brings Chrome's window out; it is asked first.
 There the device check says yes, and the request waits in the row `<site> asks for a passkey. Using it brings Chrome's window onto your screen.` with Use passkey and Not now.
 Not now ends it as not allowed, as anywhere else, so the site offers a password or a code, and Chrome never sees it.
 Use passkey lets the page's call run in Chrome and brings Chrome's window to the front (`HostBrowserPage.showWindow`) for the system's prompt; the row then reads `<site> asks for a passkey. Chrome shows its prompt in its own window.` with Show Chrome window, which brings the window forward again when it went behind another (the fact's `ask` carries `allowed`).
 When the request ends, answered or not, Chrome's window goes back to the Dock, whatever brought it out; Return control puts every Chrome window of the browser back to the Dock too, so one that came out by itself never stays on screen.
-Anywhere else, and on the built-in engine, the passkey request ends at once as not allowed, so the site offers a password or a code, and the row tells the captain why (`told` on the fact): this browser has no passkeys, or Chrome shows a passkey only on the computer it runs on.
+Away from the computer that runs Chrome, its passkey request ends at once as not allowed, and the row tells the captain that Chrome shows a passkey only on the computer it runs on.
 A page's move to another app the browser refused while the captain holds the page, on either engine ("A move to another app"), sets the fact's `toldApp` with the page's site, and the same line reads `<site> tried to open another app, which this browser never does. Sign in another way, such as a code.` (`cardBrowserToldApp` in the catalog); a passkey told later takes its place (`browser-told-app` in `src/shared/contract-changes/`).
 The line shows while that site is on the page; another ask takes its place.
 What the captain was told goes with control.
@@ -907,8 +911,11 @@ The host makes each page (`src/main/host/taskBrowser.ts`, behind `HostTaskBrowse
   The rule is added to each new document in a layer and marked important, so a site's own styles do not win it back, and a dropdown can look different from the same site in another browser.
 - A certificate error, a site's sign-in box and a request for a client certificate are refused and told to the core (`HostBrowserRefusal`); a passkey request is a site's ask ("A site's asks").
 - Every page and frame believes it is in front (`Emulation.setFocusEmulationEnabled`), since its hidden window never is: a site that waits until it is looked at, or reads the clipboard only in front, works as it does in a person's browser.
-- Every page uses an ordinary Chrome user agent, without Infinitary's name and version or Electron's token; reloading and navigating keep it.
+- Pages use an ordinary Chrome user agent, without Infinitary's name and version or Electron's token; reloading and navigating keep it.
   The host sets it on each page through Electron, and makes it Electron's fallback (`app.userAgentFallback`) when the task browser is made, before any page opens.
+  Google sign-in can reject that identity, so the built-in engine sends Electron's original `User-Agent` header to `https://accounts.google.com` and `https://accounts.youtube.com`.
+  Subresource requests referred by either sign-in host use that header too; a top-level navigation to a different host does not.
+  The header rule runs in the in-memory and kept sessions after the request guard decides whether it may leave, without changing the document's `navigator.userAgent` or replaying navigation.
   A page a website opens loads its first document with the identity its renderer and session start from, since native popup navigation ignores Electron's per-page override (`electron/electron#45897`), so the fallback is what that page shows.
   The page's protocol does not carry the identity: a command to a page opened without an opener reaches its renderer only after the first document commits, when its first script may already have run.
   Holding that document until the command answers stalls the page whenever another protocol client, such as Playwright in the journeys, attached to it first.
@@ -929,12 +936,16 @@ These windows are not the app's.
 
 ## Installed browser engines
 
-When a task opens a browser, the computer running the task tries its own Google Chrome first, then Microsoft Edge, then the built-in engine.
-Neither browser is downloaded by Infinitary, and no app setting chooses one.
-An installed browser is skipped if it is missing, too old to draw the in-page dropdown, or cannot start or answer, including when a company policy prevents it.
-The app logs each refusal and the built-in page records the last reason as a typed fact (`HostBrowserEngine`, `src/core/host.ts`).
-`findInstalledBrowser` checks the browsers’ standard stable installation paths on macOS, Windows and Linux.
-Automated journeys explicitly pin the built-in engine unless an internal trial requests Chrome, which does not try Edge.
+A task browser uses the built-in Electron engine on every computer by default.
+It does not look for or start Google Chrome or Microsoft Edge.
+Each engine keeps its own profile, so sign-ins kept in Chrome or Edge do not carry over to the built-in engine.
+No app setting chooses an installed browser.
+Internal trials can set `INFINITARY_TASK_BROWSER_ENGINE` to `chrome` or `edge` to try just that engine.
+Infinitary does not download either browser.
+A trial falls back to the built-in engine if the chosen browser is missing, too old to draw the in-page dropdown, or cannot start or answer, including when a company policy prevents it.
+The app logs the refusal and the built-in page records the reason as a typed fact (`HostBrowserEngine`, `src/core/host.ts`).
+`findInstalledBrowser` checks the chosen browser’s standard stable installation paths on macOS, Windows and Linux.
+Automated journeys exercise the app's default unless an internal trial requests Chrome.
 
 Edge uses the same guarded host as Chrome, with its own empty and kept profile directories.
 It uses its installed browser identity and does not suppress its automation indicator.

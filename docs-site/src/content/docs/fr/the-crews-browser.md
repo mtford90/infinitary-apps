@@ -3,7 +3,7 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "a69dcb7242a9f48c"
+    "3806a907f76a0eba"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
@@ -44,9 +44,7 @@ Si l’ordinateur de travail est déconnecté quand l’ordinateur principal dé
 
 Le navigateur s’exécute sur l’ordinateur où s’exécute la tâche, et appartient à cette seule tâche.
 Il démarre vide et déconnecté de tout, séparé de votre propre navigateur, si bien qu’il n’utilise jamais les connexions, l’historique ni les mots de passe enregistrés de votre navigateur.
-Quand Google Chrome ou Microsoft Edge est installé sur cet ordinateur, le navigateur de la tâche s’exécute dedans, séparé de la même façon ; sinon, il utilise celui d’Infinitary.
-Sa fenêtre reste réduite, et les images que l’équipier prend de la page ne l’amènent jamais sur votre écran.
-Elle peut apparaître un instant quand un site ouvre une deuxième page, et sous Linux aussi quand le navigateur s’ouvre.
+La tâche utilise le navigateur intégré d’Infinitary. Il ne s’affiche pas sur votre écran, même lorsque l’équipier prend une image de la page.
 Rien de ce que demande une page ne s’ouvre dans votre propre navigateur ni dans une autre app.
 Une connexion qui tente d’ouvrir une app de votre ordinateur, comme un authentificateur, est refusée elle aussi.
 Quand vous avez le contrôle, la ligne sous la barre d’adresse le dit : connectez-vous autrement, par exemple avec un code.

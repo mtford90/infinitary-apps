@@ -5,17 +5,17 @@ import type {
   InstalledBrowser,
 } from "@core/host";
 
-/** Internal launch override: ordinary journeys pin built-in; Chrome trials pin Chrome. */
+/** Installed browsers are opt-in for internal trials only. */
 export const ENGINE_SWITCH = "INFINITARY_TASK_BROWSER_ENGINE";
 
 export function installedEngineOrder(env: NodeJS.ProcessEnv): readonly InstalledBrowser[] {
   switch (env[ENGINE_SWITCH]) {
-    case "built-in":
-      return [];
     case "chrome":
       return ["chrome"];
+    case "edge":
+      return ["edge"];
     default:
-      return ["chrome", "edge"];
+      return [];
   }
 }
 

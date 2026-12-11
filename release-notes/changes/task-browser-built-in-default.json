@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "task-browser-built-in-default",
+      "kind": "fix",
+      "title": "Task browsers no longer start Chrome or Edge in the background",
+      "body": "Task browsers use Infinitary’s built-in browser. Sign-ins kept in Chrome or Edge don’t carry over because each browser keeps its own profile. The built-in browser has no passkeys, so it tells sites that passkey requests are not allowed. Use another sign-in method if the site offers one. For Google and YouTube sign-in requests, the built-in browser identifies itself as Electron.",
+      "area": "tasks",
+      "noPicture": "The browser view is unchanged; the engine running behind it changes.",
+      "docsSite": ["the-crews-browser"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

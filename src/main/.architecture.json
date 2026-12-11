@@ -69,7 +69,7 @@
     },
     {
       "name": "Installed browsers",
-      "about": "Google Chrome first, then Microsoft Edge, before the built-in engine"
+      "about": "Google Chrome or Microsoft Edge only in explicit trials; otherwise the built-in engine"
     }
   ],
   "links": [

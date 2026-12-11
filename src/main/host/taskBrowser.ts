@@ -50,6 +50,7 @@ import {
   restream,
   screencast,
 } from "./pageProtocol";
+import { googleSignInHeaders } from "./taskBrowserRequestIdentity";
 
 /**
  * The task browser's pages (docs/task-browser.md; docs/architecture.md
@@ -154,6 +155,16 @@ function ordinaryUserAgent(userAgent: string): string {
     .split(" ")
     .filter((part) => !/^(Electron|firstmate|infinitary)/i.test(part))
     .join(" ");
+}
+
+let nativeUserAgent: string | undefined;
+
+function installSignInIdentity(ses: Session, electronAgent: string): void {
+  // A per-session hook sees the first request of popups and redirects without replaying navigation.
+  ses.webRequest.onBeforeSendHeaders((details, callback) => {
+    const requestHeaders = googleSignInHeaders(details, electronAgent);
+    callback(requestHeaders ? { requestHeaders } : {});
+  });
 }
 
 /**
@@ -293,10 +304,14 @@ function keptOpenOf(contents: WebContents | undefined | null): HostBrowserOpen |
 }
 
 /** The kept profile's session, its hooks set and its proxy the kept guard's. */
-async function keptProfileSession(proxy: HostBrowserOpen["proxy"]): Promise<Session> {
+async function keptProfileSession(
+  proxy: HostBrowserOpen["proxy"],
+  electronAgent: string,
+): Promise<Session> {
   if (!keptSession) {
     const ses = electronSession.fromPartition(KEPT_PARTITION);
     refuseEveryPermission(ses);
+    installSignInIdentity(ses, electronAgent);
     ses.on("will-download", (event, item, contents) => {
       const open = keptOpenOf(contents);
       const target = open?.onDownload({
@@ -444,8 +459,11 @@ async function forgetInKeptProfile(
   }
 }
 
-async function openKeptPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
-  await keptProfileSession(input.proxy);
+async function openKeptPage(
+  input: HostBrowserOpen,
+  electronAgent: string,
+): Promise<HostBrowserPage> {
+  await keptProfileSession(input.proxy, electronAgent);
   const win = new BrowserWindow({
     ...windowOptions(input.viewport.width, input.viewport.height),
     webPreferences: { partition: KEPT_PARTITION, ...PAGE_PREFERENCES },
@@ -472,12 +490,16 @@ async function openKeptPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
   }
 }
 
-async function openTaskPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
-  if (input.kept) return openKeptPage(input);
+async function openTaskPage(
+  input: HostBrowserOpen,
+  electronAgent: string,
+): Promise<HostBrowserPage> {
+  if (input.kept) return openKeptPage(input, electronAgent);
   const { width, height } = input.viewport;
   const partition = `${PARTITION_PREFIX}${randomUUID()}`;
   const ses = electronSession.fromPartition(partition);
   refuseEveryPermission(ses);
+  installSignInIdentity(ses, electronAgent);
   // A download goes where the core says, in the task's evidence folder, or
   // nowhere (docs/task-browser.md, "A download"); one still running when
   // the browser goes is cancelled.
@@ -532,6 +554,7 @@ async function openTaskPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
     guardSignIns.delete(port);
     for (const item of [...downloads]) item.cancel();
     ses.webRequest.onBeforeRequest(null);
+    ses.webRequest.onBeforeSendHeaders(null);
     void ses.clearStorageData().catch(() => undefined);
     void ses.clearCache().catch(() => undefined);
     void ses.clearAuthCache().catch(() => undefined);
@@ -834,8 +857,8 @@ function cookieJar(ses: Session): HostBrowserCookies {
 /**
  * The desktop's task browser: a fresh page per open, in the engine this
  * computer chooses for it ("./engineChoice.ts"): the built-in engine's
- * hidden window, or Google Chrome's when the switch asks for it and Chrome
- * can open it. `chooseFiles` is the captain's own picker, over the app's
+ * hidden window, or an installed browser's when an internal trial selects it
+ * and it can open. `chooseFiles` is the captain's own picker, over the app's
  * window; a computer that runs work with no window of the app's has none.
  */
 export function createTaskBrowserHost(
@@ -847,7 +870,9 @@ export function createTaskBrowserHost(
   // page with no opener only after that document commits. So the ordinary
   // identity is Electron's fallback, set before any page opens. The app's
   // own windows show only its own files, which do not read it.
-  app.userAgentFallback = ordinaryUserAgent(app.userAgentFallback);
+  nativeUserAgent ??= app.userAgentFallback;
+  const electronAgent = nativeUserAgent;
+  app.userAgentFallback = ordinaryUserAgent(electronAgent);
   const installed = installedEngineOrder(process.env).map((kind) => ({
     kind,
     empty: chromeEngine(kind),
@@ -861,7 +886,7 @@ export function createTaskBrowserHost(
           kind,
           open: (input.kept ? kept : empty).open,
         })),
-        builtIn: openTaskPage,
+        builtIn: (page) => openTaskPage(page, electronAgent),
         declined: (error) =>
           error instanceof ChromeUnavailable ? { reason: error.reason } : undefined,
         log: (line) => console.info(line),
