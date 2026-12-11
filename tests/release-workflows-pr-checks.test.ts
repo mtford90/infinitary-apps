@@ -227,6 +227,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     // INF-10224's weekly audit: the status that holds a branch until its journeys pass.
     const journeyStatus = gate.find((step) => step.name === "Journeys the change requests");
     expect(ci.jobs["code-checks"]?.steps).toContain(journeyStatus);
+    const pullJourneyStatus = gate.find((step) => step.id === "pull-journeys");
+    expect(ci.jobs["code-checks"]?.steps).toContain(pullJourneyStatus);
     const testTools = gate.filter((step) => step.uses === "./.github/actions/linux-test-tools");
     expect(testTools).toHaveLength(3);
     for (const [tools, reader] of [
@@ -279,6 +281,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       ...pathSteps,
       count,
       journeyStatus,
+      pullJourneyStatus,
       partCount,
       reach,
       later,
