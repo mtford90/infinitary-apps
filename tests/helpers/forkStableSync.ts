@@ -57,10 +57,14 @@ export function cleanGitEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEn
 }
 
 export function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", ["-C", cwd, ...args], {
-    encoding: "utf8",
-    env: cleanGitEnv(),
-  }).trim();
+  return execFileSync(
+    "git",
+    ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-C", cwd, ...args],
+    {
+      encoding: "utf8",
+      env: cleanGitEnv(),
+    },
+  ).trim();
 }
 
 export function commit(cwd: string, message: string, path: string, contents: string): string {
