@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "home-move-resume-test-file-handle",
+      "reason": "The home-move resume test now ends its interrupted move so the file it was sending closes explicitly, instead of leaving it to the garbage collector, which Node 26 reports as an unhandled error; only how the project is tested changes."
+    }
+  ]
+}
