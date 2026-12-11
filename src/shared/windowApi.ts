@@ -117,6 +117,7 @@ import type { NearbyMacsView } from "./nearbyMacs";
 import type { ObserveSessionDetail, ObserveSessionSummary } from "./observe";
 import type { OwnList, OwnListRemoval } from "./ownList";
 import type { UpdateAsked } from "./ownWindow";
+import type { PageElementAnswer, PageElementAsk } from "./pageElement";
 import type {
   PanelIntegrationsRequest,
   PanelIntegrationsResponse,
@@ -950,6 +951,8 @@ export type FirstmateApi = {
     reopen: (taskId: string) => Promise<TaskBrowserCommandResult>;
     /** What the page's outline names on screen now, for Point at; read once and nothing is recorded. */
     places: (taskId: string) => Promise<TaskBrowserPlaces>;
+    /** Point at's Part of the page on the task's page (docs/task-browser.md, "Picking an element"). */
+    element: (taskId: string, ask: PageElementAsk) => Promise<PageElementAnswer>;
     /** Take control of the browser the view shows, once the crewmate's command finishes. */
     take: (taskId: string, handle: TaskBrowserHandle) => Promise<TaskBrowserCommandResult>;
     /** The captain's answer to what the page asks: Allow once or Use passkey, Not now, or Show Chrome window for a passkey let run. */

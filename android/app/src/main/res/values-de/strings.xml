@@ -979,6 +979,8 @@
     <string name="cardNotePageHint">Die Seite steht still · Stelle drücken, Rahmen ziehen oder zeichnen · Pfeile gehen durch die Seite, Enter schreibt die Notiz</string>
     <string name="cardNotePagePicture">Das Bild, das gesendet wird</string>
     <string name="cardNotePageShows">Beim Senden sieht das Crewmitglied dieses Bild der Seite.</string>
+    <string name="cardNotePartHint">Die Seite steht still · einen Teil der Seite drücken, um ihn zu wählen · Pfeile gehen nach außen, nach innen und daneben, Enter schreibt die Notiz</string>
+    <string name="cardNotePickedPart">Gewählter Teil der Seite</string>
     <string name="cardNotePicturesFull">Eine Nachricht trägt bis zu %1$s Bilder. Sende zuerst deine Notizen oder entferne eine.</string>
     <string name="cardNotePlaceholder">Kommentar hinzufügen oder unverändert vormerken</string>
     <string name="cardNotePointAt">Zeigen auf</string>
@@ -994,8 +996,10 @@
         <item quantity="other">%1$s Notizen senden</item>
     </plurals>
     <string name="cardNoteStale">Dieser Teil ist nicht mehr in der Karte</string>
+    <string name="cardNoteTellFirstMate">Sag es deinem ersten Offizier</string>
     <string name="cardNoteToolBox">Rahmen oder Stelle</string>
     <string name="cardNoteToolLine">Freihandlinie</string>
+    <string name="cardNoteToolPart">Teil der Seite</string>
     <string name="cardNoteUnavailable">Dieser Teil kann in dieser Ansicht nicht angezeigt werden</string>
     <string name="cardOverlayHide">Karten ausblenden</string>
     <string name="cardOverlayNothing">Keine Karten warten</string>

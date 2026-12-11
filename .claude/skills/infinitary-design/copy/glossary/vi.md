@@ -133,6 +133,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | pace (the crew's work, to a budget) | điều chỉnh nhịp làm việc | "điều chỉnh nhịp làm việc theo số tiền bạn chọn". |
 | panel | bảng | |
 | part (of a task) | phần | "tất cả các phần". |
+| part of the page (Point at's pick) | phần của trang | What Point at lights and picks on a page; the same "phần" as a task's part, never the web word "phần tử". |
 | passcode (iOS) | mật mã | As Vietnamese iOS says "Face ID & Mật mã". |
 | personal context (Knowledge) | ngữ cảnh cá nhân | |
 | phone | điện thoại | |

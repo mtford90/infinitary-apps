@@ -1002,6 +1002,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     GLANCE_CARD_LIMIT: record("the push's open count says how many more wait; the widget says +N more and the app shows them all"),
     GLANCE_TASK_LIMIT: record("the push's working count says how many work; the app's Tasks shows them all"),
   },
+  "src/shared/pageElement.ts": {
+    ELEMENT_BUDGET: physical(
+      "a longer part of a pick is cut, ending in (truncated); the crewmate reads the rest from the page in its own browser",
+    ),
+  },
   "src/shared/placement.ts": {
     RESOLVED_TOOL_LIMIT: record("none needed: no resolved set can exceed it"),
     FLOOR_REJECTIONS: record("the start is held until that level's reset, then placed again"),

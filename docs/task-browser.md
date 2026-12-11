@@ -564,7 +564,7 @@ The read is a core request every view may ask (`inf:browser:places`), and a view
 
 A note on a page is a card note whose `page` holds the page's address and title and, as `under`, the role and name of the smallest thing the outline names around the mark's middle; its `place` is the mark and its excerpt the page's title.
 The popover shows the exact picture that will be sent, the held picture with the mark's number, and Queue keeps the note; while the captain has control it also says that sending shows this picture of the page to the crewmate.
-Point at ends when the popover closes, queued or put away, and the live pictures resume.
+Point at ends when the popover closes, queued or put away, and the live pictures resume, except with Part of the page ("Picking an element").
 A mark made while the column is folded opens it, so the note is written and waits where it will leave from.
 
 The note leaves through the lane the column's To shows.
@@ -577,6 +577,40 @@ Nothing reaches the crewmate or the task's record before the captain sends, and 
 A note beside a card is kept with that card's draft, as the card's other notes are (`docs/card-authoring.md`, "Unsent picks follow you"): its words, place and page follow to every window that shows the card and across a restart, and no agent reads a draft.
 The held picture is never part of a draft, so only the window that marked the page sends it (`docs/card-threads.md`, "Pointing at a place").
 A note with no card beside the page waits in its own window alone.
+
+### Picking an element
+
+Point at's third tool, Part of the page, picks an element of the page itself, as Orca's element grab does (stablyai/orca, MIT; its notice is in `NOTICE`).
+It is offered once the outline's read says the page's elements can be picked (`elements` on `inf:browser:places`'s answer): its browser answers the element read, and so does the computer it runs on, which lists the `browser-element-pick` change.
+Box stays the tool Point at starts with.
+
+With the tool on, the element under the pointer lights with its box and a short label of its tag, id and steady classes, and a press picks it.
+By keys, the first arrow lights the element under where the pointer last was, or in the middle of the page; Up steps to its parent, Down to its first shown child, Left and Right to its previous and next shown sibling, and Enter picks it.
+Shift with an arrow still makes a box of the captain's own, which switches to the box tool.
+Point at stays on after each pick, queued or put away, for the next one, with the keys back on the held picture; Escape or Point at's own button ends it.
+
+Every read goes to the page as it is now, through the read every view may ask (`inf:browser:element`): the element under a point, the one a step away, or a pick's whole read, by the browser's own number for the element and its frame.
+The host reads it over the page protocol (`pageElements`, `src/main/host/pageGrab.ts`), shared by both engines: `DOM.getNodeForLocation` finds the node, and the host's own functions, called on it in a world of the host's own that the page's script cannot see, settle it, step from it and read it.
+Nothing writes to the page, the crewmate runs no script there, and nothing is recorded; an element inside a frame from another site picks as that frame.
+Each read holds the page's objects it uses in a group of its own and lets them go when it answers, so a light-up the pointer asks while a pick is read never frees what the pick reads.
+A pick's read is the element's tag, a selector the page makes unique, its path among its ancestors, its HTML, its words, its role and name from the page's accessibility tree, its box, sixteen computed styles, and the React components around it and the source file and line that drew it where the page is a React development build.
+The React part is the one read in the page's own world, where React keeps it, given up after half a second; it reads `_debugSource` where React 18 keeps one and the first frame of `_debugStack` outside React where React 19 does.
+
+Nothing typed is read.
+The HTML is built fresh with safe attributes only (`ELEMENT_SAFE_ATTRIBUTE_NAMES` and `aria-*`, `src/shared/pageElement.ts`), never the page's own markup: no value, and nothing inside a field, a list's choice or an editable part.
+A point inside an editable part picks its whole editing host, which steps to no child.
+An element that holds a field, and an editable part that is no field, are named by their own label, title or alt alone, since a name read from their content would carry what was typed.
+The core checks every read again before any view sees it (`checkedAnswer`, `src/core/browser/elementChecks.ts`, ported from Orca's payload checks): each part cut to its budget with ` (truncated)`, a value naming a credential (`ELEMENT_SECRET_PATTERNS`) replaced by `[redacted]` in the selector, path, label and React parts, an address in the HTML without its query or fragment, taken off before the credential check so a link keeps its address, and a key in a format a service issues hidden everywhere.
+The note's address and title are the outline read's, so they follow its rules for a page that may hold a sign-in.
+
+A pick's note is a page note whose `page.element` holds the checked read, whose `under` is the element's role and name and whose `place` is its box on the held picture.
+The crewmate's Pointed at line for it is followed by the element's own lines: its tag, selector and box in the page's own pixels, then its path, words, React components and source, styles and HTML, each quoted.
+A held picture whose marks are all picks rides cut to the area round them (`cutOf`, `src/shared/cardNoteMarks.ts`), with room on every side and at least 320 by 200 pixels where the picture is, and each pick's place is sent in the cut picture's pixels (`sentNotes`, `src/renderer/src/cards/markedPictures.ts`), so the words and the picture agree; the cut never shows more of the page than the popover's picture did, and the queue keeps the place on the whole picture.
+A part just picked stays lit for the arrows to step from and is drawn once, as its own numbered mark.
+
+A pick's popover adds two more ways out beside Queue.
+Copy puts the pick's words on the clipboard, without the mark's place.
+Tell your first mate puts the pick in the first mate's message box, as a pasted text naming the task and the marked picture beside it, and gives that box the keys, which ends Point at; the task rides the send as its hint while its view is shown, and nothing is sent until the captain sends.
 
 ## A page from the project
 

@@ -7,6 +7,7 @@ import {
 } from "../crewTranscript";
 import { crewCountsSchema } from "../events";
 import { feedLineSchema } from "../feed";
+import { pageElementAnswerSchema, pageElementAskSchema } from "../pageElement";
 import {
   privateSiteChangeSchema,
   privateSiteSchema,
@@ -218,6 +219,16 @@ export const taskChannels = {
     reach: "views",
     request: z.tuple([z.string().min(1).max(64)]),
     response: taskBrowserPlacesSchema,
+  },
+  // Point at's Part of the page on a task's page (docs/task-browser.md, "Picking an element";
+  // `browser-element-pick.md`): the element under a point of the page, one a step away,
+  // or a pick's whole read, from any view. Read-only; nothing is recorded.
+  "inf:browser:element": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64), pageElementAskSchema]),
+    response: pageElementAnswerSchema,
   },
   // A task's own browser, from the captain's view of it (docs/task-browser.md,
   // "The view"): Stop browser, and Open again on a stopped one, from any

@@ -1,4 +1,5 @@
 import type { KeymapSnapshot } from "@shared/keymap";
+import type { PageElementAsk } from "@shared/pageElement";
 import type { FrameLibPins } from "@shared/plugins/frameLib";
 import type { ResourceMemory } from "@shared/resources";
 import type { TaskBrowserInput } from "@shared/taskBrowser";
@@ -188,6 +189,19 @@ export const FORM_RESEND = "form-resend";
 
 /** An element's place on the page, in the page's own viewport pixels. */
 export type HostBrowserBox = { x: number; y: number; width: number; height: number };
+
+/**
+ * What a page answered for Point at's Part of the page (docs/task-browser.md, "Picking an
+ * element"): the browser's own number for the element and its frame, the part of it the
+ * viewport shows, a short label and, for a pick, its whole read. The read is the page's own
+ * words, which the core checks before anything else sees them (`browser/elementChecks.ts`).
+ */
+export type HostPageElement = {
+  ref: { node: number; frame: string };
+  box: HostBrowserBox;
+  label: string;
+  element?: Record<string, unknown>;
+};
 
 export type HostConsoleLevel = "log" | "debug" | "info" | "warning" | "error";
 /** Only diagnostic metadata crosses the host seam, never payloads or headers. */
@@ -432,6 +446,12 @@ export type HostBrowserPage = {
   ) => Promise<
     { kind: "chosen" } | { kind: "no-match"; options: string[] } | { kind: "not-a-list" }
   >;
+  /**
+   * Point at's Part of the page: the element of the page's own document at a point of the
+   * viewport, the one a step from another leads to, or a pick's whole read; null when
+   * there is none. Read-only, through the host's own functions (`pageGrab.ts`).
+   */
+  element?: (ask: PageElementAsk) => Promise<HostPageElement | null>;
   capture: (options: {
     fullPage: boolean;
     /** Photograph only this element; null when it has no visible box. */

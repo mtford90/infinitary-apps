@@ -27,6 +27,9 @@
 .inf-annotation-actions > span {
   margin-inline-end: auto;
 }
+.inf-annotation-actions[data-note-pick-elsewhere] {
+  justify-content: flex-start;
+}
 .inf-note-anchor {
   display: flex;
   flex-direction: column;

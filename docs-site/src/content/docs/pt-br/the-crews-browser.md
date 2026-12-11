@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "fde27eb345b0c4e1"
+    "c022f58f5dd82c3d"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -129,6 +129,14 @@ Para falar com o tripulante sobre um lugar da página, aponte para ele.
    Pelo teclado, percorra os itens da página com as setas e pressione Enter.
 3. Digite um comentário, ou deixe-o vazio, e pressione **Pôr na fila**.
    A nota mostra a imagem exata que será enviada.
+
+Para apontar para uma parte da página, como um botão, um título ou uma linha, escolha **Parte da página**.
+A parte sob o ponteiro se acende com o nome dela, e pressioná-la a escolhe.
+No teclado, as setas para cima e para baixo saem para a parte ao redor e entram na primeira parte dentro dela, as setas para a esquerda e para a direita passam para as partes ao lado, e Enter escolhe a parte acesa.
+**Apontar para** continua ativo depois de cada escolha, então você pode escolher várias partes, e a imagem enviada é recortada bem perto das partes escolhidas.
+Além da imagem, o tripulante recebe o que a parte é: o lugar dela na página, as palavras, o papel e o nome, o tamanho e a aparência e, numa página feita com React em modo de desenvolvimento, o componente que a desenhou.
+Ele nunca recebe o que você digitou: um campo em que você escreveu é escolhido como campo, sem as palavras.
+A nota de uma parte escolhida também oferece **Copiar**, que copia o que a nota diz, e **Conte ao seu imediato**, que coloca a nota e a imagem dela na caixa de mensagem do seu imediato.
 
 Escape sai de **Apontar para** sem deixar uma nota.
 

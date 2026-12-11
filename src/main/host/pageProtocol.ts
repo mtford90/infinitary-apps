@@ -24,6 +24,7 @@ import {
   type HostPageStorage,
 } from "@core/host";
 import { TASK_BROWSER_PASTE_MAX } from "@shared/taskBrowser";
+import { pageElements } from "./pageGrab";
 import { cropPng } from "./pngCrop";
 import { PageFrames, type SessionSend } from "./taskBrowserFrames";
 import { type ProtocolSend, wheelScroll } from "./wheelScroll";
@@ -972,6 +973,7 @@ export type ProtocolCommands = Pick<
   | "choose"
   | "capture"
   | "input"
+  | "element"
 >;
 
 export function protocolCommands(page: ProtocolPage, state: ProtocolState): ProtocolCommands {
@@ -1218,6 +1220,11 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       const png = Buffer.from(shot.data, "base64");
       return { png, ...pngSize(png) };
     },
+    element: pageElements(
+      (method, params) => sendTo(method, params),
+      () => state.size,
+      page.alive,
+    ),
     input: async (input, options) => {
       const copying = state.copying;
       const pressed = (input.kind === "pointer" || input.kind === "key") && input.type === "down";

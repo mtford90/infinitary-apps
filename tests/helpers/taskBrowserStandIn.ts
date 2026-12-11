@@ -285,6 +285,8 @@ export class FakePage implements HostBrowserPage {
       ? { kind: "chosen" as const }
       : { kind: "no-match" as const, options: ["Aisle", "Window"] };
   };
+  /** The host's read of a page's parts, which an older host lacks: a test that picks one gives it. */
+  element?: HostBrowserPage["element"];
   capture = async ({ fullPage, target }: { fullPage: boolean; target?: number }) => {
     if (target !== undefined && !this.boxes.has(target)) return null;
     this.effects.push(

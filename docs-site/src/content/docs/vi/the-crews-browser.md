@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "fde27eb345b0c4e1"
+    "c022f58f5dd82c3d"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -129,6 +129,14 @@ Thủy thủ chỉ chụp ảnh trang khi có lý do mà nó nêu ra, lý do đ�
    Từ bàn phím, đi qua các thành phần trên trang bằng các phím mũi tên, và nhấn Enter.
 3. Gõ một nhận xét, hoặc để trống, và nhấn **Xếp hàng**.
    Ghi chú hiển thị chính xác ảnh sẽ được gửi.
+
+Để chỉ vào một phần của trang, như một nút, một tiêu đề hay một hàng, hãy chọn **Phần của trang**.
+Phần nằm dưới con trỏ sáng lên cùng tên của nó, và nhấn vào đó sẽ chọn nó.
+Từ bàn phím, phím mũi tên lên và xuống đi ra phần bao quanh và đi vào phần đầu tiên bên trong, phím mũi tên trái và phải chuyển sang các phần bên cạnh, và Enter chọn phần đang sáng.
+**Chỉ vào** vẫn bật sau mỗi lần chọn, nên bạn có thể chọn nhiều phần, và ảnh được gửi đi được cắt sát quanh các phần đã chọn.
+Ngoài ảnh, thủy thủ nhận được phần đó là gì: vị trí của nó trong trang, chữ của nó, vai trò và tên, kích thước và vẻ ngoài, và trên một trang làm bằng React ở chế độ phát triển, thành phần đã vẽ ra nó.
+Thủy thủ không bao giờ nhận được những gì bạn đã nhập: một ô bạn đã gõ vào được chọn như một ô, không kèm chữ của nó.
+Ghi chú của một phần đã chọn còn có **Sao chép**, để sao chép nội dung ghi chú, và **Báo cho thuyền phó**, để đặt ghi chú cùng ảnh của nó vào ô tin nhắn của thuyền phó.
 
 Escape thoát khỏi **Chỉ vào** mà không tạo ghi chú.
 

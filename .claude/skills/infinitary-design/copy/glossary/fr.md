@@ -124,6 +124,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | Overruled (the Wrapped number) | Corrigées | |
 | panel | panneau | |
 | part (of a task) | partie | Feminine: "toutes les parties". |
+| part of the page (Point at's pick) | partie de la page | What Point at lights and picks on a page; feminine, as a task's part, never the web word "élément". |
 | passcode (iOS) | code | As French iOS says "Face ID et code". |
 | phone | téléphone | |
 | plan | forfait | The word on a French bill. |

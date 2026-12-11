@@ -1,5 +1,5 @@
-import { type DrawnMark, marksSource } from "@shared/cardNoteMarks";
-import { type CardNote, markNumbers, placeKey } from "@shared/cardNotes";
+import { cutOf, type DrawnMark, marksSource, placeInCut } from "@shared/cardNoteMarks";
+import { type CardNote, markNumbers, type PlaceBox, placeKey } from "@shared/cardNotes";
 import { CARD_PICTURE_HOST, parseCardPictureFileName } from "@shared/cardPictures";
 import { TURN_IMAGE_MAX_BYTES, type TurnImage } from "@shared/cards";
 import { APP_FRAME_SCHEME } from "@shared/csp";
@@ -24,6 +24,8 @@ export type MarkedSource = {
   width: number;
   height: number;
   shows?: true;
+  /** The task whose page it is, which a pick told to the first mate names (`TellFirstMate`). */
+  task?: string;
 };
 
 const sources = new Map<string, MarkedSource>();
@@ -62,22 +64,52 @@ export function forgetMarked(owner: string, kept: readonly CardNote[]): void {
   }
 }
 
+type MarkedGroup = {
+  source: MarkedSource;
+  marks: DrawnMark[];
+  /** The part of the picture a reply carries, where every mark on it is a picked element (`cutOf`). */
+  cut?: PlaceBox;
+};
+
 /** The queued marks of one queue, picture by picture, in the order each picture was first marked. */
-export function markedGroups(
-  owner: string,
-  notes: readonly CardNote[],
-): { source: MarkedSource; marks: DrawnMark[] }[] {
+export function markedGroups(owner: string, notes: readonly CardNote[]): MarkedGroup[] {
   const numbers = markNumbers(notes);
-  const groups = new Map<string, { source: MarkedSource; marks: DrawnMark[] }>();
+  const groups = new Map<string, MarkedGroup & { picked: boolean }>();
   notes.forEach((note, at) => {
     const source = markedSource(owner, note);
     const number = numbers[at];
     if (!source || !note.place || number === undefined) return;
-    const group = groups.get(source.src) ?? { source, marks: [] };
+    const group = groups.get(source.src) ?? { source, marks: [], picked: true };
     group.marks.push({ number, place: note.place });
+    group.picked &&= note.page?.element !== undefined;
     groups.set(source.src, group);
   });
-  return [...groups.values()];
+  return [...groups.values()].map(({ picked, ...group }) => {
+    const cut = picked
+      ? cutOf(
+          group.source,
+          group.marks.map((mark) => mark.place),
+        )
+      : undefined;
+    return cut ? { ...group, cut } : group;
+  });
+}
+
+/**
+ * The notes as a reply carries them: a note on a picture the reply carries cut (`cutOf`) has
+ * its place in the cut picture, so its words and the picture agree. The queue keeps each place
+ * on the whole picture, which a refused send puts back.
+ */
+export function sentNotes(owner: string, notes: readonly CardNote[]): CardNote[] {
+  const cuts = new Map<string, PlaceBox>();
+  for (const group of markedGroups(owner, notes)) {
+    if (group.cut) cuts.set(group.source.src, group.cut);
+  }
+  if (cuts.size === 0) return [...notes];
+  return notes.map((note) => {
+    const cut = note.place ? cuts.get(markedSource(owner, note)?.src ?? "") : undefined;
+    return cut && note.place ? { ...note, place: placeInCut(note.place, cut) } : note;
+  });
 }
 
 /** How many pictures the queue's marks will add to its message. */
@@ -126,18 +158,37 @@ async function markedPicture(
   source: MarkedSource,
   marks: readonly DrawnMark[],
   name: string,
+  cut?: PlaceBox,
 ): Promise<TurnImage> {
-  const size = { width: source.width, height: source.height };
+  const whole = { x: 0, y: 0, width: source.width, height: source.height };
+  const part = cut ?? whole;
+  const size = { width: part.width, height: part.height };
+  const shown = cut
+    ? marks.map((mark) => ({ ...mark, place: placeInCut(mark.place, cut) }))
+    : marks;
   const [picture, drawn] = await Promise.all([
     readable(source.src),
-    decoded(marksSource(size, marks, markLook())),
+    decoded(marksSource(size, shown, markLook())),
   ]);
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
   canvas.height = size.height;
   const context = canvas.getContext("2d");
   if (!context) throw new Error();
-  context.drawImage(picture, 0, 0, size.width, size.height);
+  // A picture decoded at another size than it was marked at is cut in proportion.
+  const scaleX = picture.naturalWidth / source.width || 1;
+  const scaleY = picture.naturalHeight / source.height || 1;
+  context.drawImage(
+    picture,
+    part.x * scaleX,
+    part.y * scaleY,
+    part.width * scaleX,
+    part.height * scaleY,
+    0,
+    0,
+    size.width,
+    size.height,
+  );
   context.drawImage(drawn, 0, 0, size.width, size.height);
   const write = (type: string, quality?: number) =>
     new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
@@ -163,7 +214,9 @@ export async function markedPictures(
 ): Promise<TurnImage[]> {
   const pictures = await Promise.all(
     markedGroups(owner, notes).map((group, at) =>
-      markedPicture(group.source, group.marks, `marked-${at + 1}`).catch(() => undefined),
+      markedPicture(group.source, group.marks, `marked-${at + 1}`, group.cut).catch(
+        () => undefined,
+      ),
     ),
   );
   return pictures.filter((picture): picture is TurnImage => picture !== undefined);

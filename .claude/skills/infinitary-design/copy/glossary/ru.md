@@ -151,6 +151,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | packages (software an update installs) | зависимости | "Пакет" names a batch; Infinitary's Ubuntu package is "пакет Infinitary для Ubuntu". |
 | panel | панель | Feminine. |
 | part (of a task) | часть | Plural "части", as in "Свернуть все части". |
+| part of the page (Point at's pick) | часть страницы | What Point at lights and picks on a page; the same "часть" as a task's part, never the web word "элемент". |
 | passcode (iOS) | код-пароль | iOS Russian says "Face ID и код-пароль". |
 | phone | телефон | |
 | picture | изображение | |

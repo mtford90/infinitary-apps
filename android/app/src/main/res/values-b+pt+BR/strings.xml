@@ -1023,6 +1023,8 @@
     <string name="cardNotePageHint">A página está parada · pressione um ponto, arraste uma caixa ou desenhe · as setas percorrem a página, Enter escreve a nota</string>
     <string name="cardNotePagePicture">A imagem que será enviada</string>
     <string name="cardNotePageShows">Ao enviar, o tripulante vê esta imagem da página.</string>
+    <string name="cardNotePartHint">A página está parada · pressione uma parte da página para escolhê-la · as setas vão para fora, para dentro e para o lado, Enter escreve a nota</string>
+    <string name="cardNotePickedPart">Parte da página escolhida</string>
     <string name="cardNotePicturesFull">Uma mensagem leva até %1$s imagens. Envie suas notas ou remova uma primeiro.</string>
     <string name="cardNotePlaceholder">Adicione um comentário ou ponha na fila como está</string>
     <string name="cardNotePointAt">Apontar para</string>
@@ -1040,8 +1042,10 @@
         <item quantity="other">Enviar %1$s notas</item>
     </plurals>
     <string name="cardNoteStale">Esta parte não está mais no cartão</string>
+    <string name="cardNoteTellFirstMate">Conte ao seu imediato</string>
     <string name="cardNoteToolBox">Caixa ou ponto</string>
     <string name="cardNoteToolLine">Linha à mão livre</string>
+    <string name="cardNoteToolPart">Parte da página</string>
     <string name="cardNoteUnavailable">Esta parte não pode ser mostrada nesta visualização</string>
     <string name="cardOverlayHide">Ocultar os cartões</string>
     <string name="cardOverlayNothing">Nenhum cartão esperando</string>

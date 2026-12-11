@@ -30858,6 +30858,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Sending shows this picture of the page to the crewmate.`;
   }
+  function cardNotePartHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصفحة مثبّتة · اضغط على جزء من الصفحة لاختياره · الأسهم تنتقل إلى الخارج والداخل وإلى الجوار، Enter يكتب الملاحظة`;
+      case "de":
+        return `Die Seite steht still · einen Teil der Seite drücken, um ihn zu wählen · Pfeile gehen nach außen, nach innen und daneben, Enter schreibt die Notiz`;
+      case "es":
+        return `La página está detenida · pulsa una parte de la página para elegirla · las flechas van hacia fuera, hacia dentro y al lado, Enter escribe la nota`;
+      case "fr":
+        return `La page est figée · appuyez sur une partie de la page pour la choisir · les flèches vont vers l’extérieur, l’intérieur et à côté, Enter écrit la note`;
+      case "ja":
+        return `ページは静止中 · クリックでページの部分を選ぶ · 矢印キーで外側・内側・隣へ移動、Enter でメモを書く`;
+      case "ko":
+        return `페이지가 멈춰 있어요 · 페이지의 부분을 눌러 고르기 · 화살표로 바깥, 안쪽, 옆으로 이동, Enter로 메모 쓰기`;
+      case "pt-BR":
+        return `A página está parada · pressione uma parte da página para escolhê-la · as setas vão para fora, para dentro e para o lado, Enter escreve a nota`;
+      case "ru":
+        return `Страница остановлена · нажмите на часть страницы, чтобы выбрать её · стрелки ведут наружу, внутрь и в сторону, Enter — написать пометку`;
+      case "vi":
+        return `Trang đang được giữ đứng yên · nhấn vào một phần của trang để chọn · phím mũi tên đi ra ngoài, vào trong hoặc sang bên, Enter viết ghi chú`;
+      case "zh-Hans":
+        return `页面已定格 · 点按页面的一部分来选中 · 方向键移到外层、内层或相邻部分，Enter 写备注`;
+      case "zh-Hant":
+        return `頁面已定格 · 按一下頁面的一部分來選取 · 方向鍵移到外層、內層或相鄰部分，Enter 寫備註`;
+      case "en-XA":
+        return `[Ţĥé þáĝé îš ĥéļð šţîļļ · þŕéšš á þáŕţ öƒ ţĥé þáĝé ţö þîçķ îţ · áŕŕöŵš šţéþ öûţ, îñ áñð áçŕöšš, Éñţéŕ ŵŕîţéš ţĥé ñöţé ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note‬`;
+    }
+    return `The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note`;
+  }
+  function cardNotePickedPart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الجزء المختار من الصفحة`;
+      case "de":
+        return `Gewählter Teil der Seite`;
+      case "es":
+        return `Parte de la página elegida`;
+      case "fr":
+        return `Partie de la page choisie`;
+      case "ja":
+        return `選んだページの部分`;
+      case "ko":
+        return `고른 페이지 부분`;
+      case "pt-BR":
+        return `Parte da página escolhida`;
+      case "ru":
+        return `Выбранная часть страницы`;
+      case "vi":
+        return `Phần trang đã chọn`;
+      case "zh-Hans":
+        return `选中的页面部分`;
+      case "zh-Hant":
+        return `選取的頁面部分`;
+      case "en-XA":
+        return `[Þîçķéð þáŕţ öƒ ţĥé þáĝé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Picked part of the page‬`;
+    }
+    return `Picked part of the page`;
+  }
   function cardNotePicturesFull(input2) {
     const max = input2.max;
     switch (currentLanguage()) {
@@ -31296,6 +31358,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This part is no longer in the card`;
   }
+  function cardNoteTellFirstMate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أخبر نائب القبطان`;
+      case "de":
+        return `Sag es deinem ersten Offizier`;
+      case "es":
+        return `Díselo a tu primer oficial`;
+      case "fr":
+        return `Dites-le à votre second`;
+      case "ja":
+        return `一等航海士に伝える`;
+      case "ko":
+        return `일등항해사에게 전하기`;
+      case "pt-BR":
+        return `Conte ao seu imediato`;
+      case "ru":
+        return `Сообщить старпому`;
+      case "vi":
+        return `Báo cho thuyền phó`;
+      case "zh-Hans":
+        return `告诉你的大副`;
+      case "zh-Hant":
+        return `告訴你的大副`;
+      case "en-XA":
+        return `[Ţéļļ ýöûŕ ƒîŕšţ ɱáţé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tell your first mate‬`;
+    }
+    return `Tell your first mate`;
+  }
   function cardNoteToolBox() {
     switch (currentLanguage()) {
       case "ar":
@@ -31357,6 +31450,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Freehand line‬`;
     }
     return `Freehand line`;
+  }
+  function cardNoteToolPart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جزء من الصفحة`;
+      case "de":
+        return `Teil der Seite`;
+      case "es":
+        return `Parte de la página`;
+      case "fr":
+        return `Partie de la page`;
+      case "ja":
+        return `ページの部分`;
+      case "ko":
+        return `페이지의 부분`;
+      case "pt-BR":
+        return `Parte da página`;
+      case "ru":
+        return `Часть страницы`;
+      case "vi":
+        return `Phần của trang`;
+      case "zh-Hans":
+        return `页面的一部分`;
+      case "zh-Hant":
+        return `頁面的一部分`;
+      case "en-XA":
+        return `[Þáŕţ öƒ ţĥé þáĝé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Part of the page‬`;
+    }
+    return `Part of the page`;
   }
   function cardNoteUnavailable() {
     switch (currentLanguage()) {
@@ -196084,6 +196208,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardNotePageHint,
     cardNotePagePicture,
     cardNotePageShows,
+    cardNotePartHint,
+    cardNotePickedPart,
     cardNotePicturesFull,
     cardNotePlaceholder,
     cardNotePointAt,
@@ -196093,8 +196219,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardNoteRemove,
     cardNoteSend,
     cardNoteStale,
+    cardNoteTellFirstMate,
     cardNoteToolBox,
     cardNoteToolLine,
+    cardNoteToolPart,
     cardNoteUnavailable,
     cardOverlayHide,
     cardOverlayNothing,
@@ -201688,6 +201816,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardNotePageHint": [],
     "cardNotePagePicture": [],
     "cardNotePageShows": [],
+    "cardNotePartHint": [],
+    "cardNotePickedPart": [],
     "cardNotePicturesFull": ["max"],
     "cardNotePlaceholder": [],
     "cardNotePointAt": [],
@@ -201697,8 +201827,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardNoteRemove": [],
     "cardNoteSend": ["count"],
     "cardNoteStale": [],
+    "cardNoteTellFirstMate": [],
     "cardNoteToolBox": [],
     "cardNoteToolLine": [],
+    "cardNoteToolPart": [],
     "cardNoteUnavailable": [],
     "cardOverlayHide": [],
     "cardOverlayNothing": [],
@@ -207072,6 +207204,90 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function answerWaitWords(since, now) {
     return `Answer ready · waiting ${formatDurationShort(Math.max(0, now - since))}`;
   }
+  const ELEMENT_BUDGET = {
+    text: 200,
+    html: 4096,
+    selector: 700,
+    path: 900,
+    react: 500,
+    source: 500,
+    label: 160,
+    style: 200
+  };
+  const TRUNCATED = " (truncated)";
+  const ELEMENT_STYLES = [
+    "display",
+    "position",
+    "width",
+    "height",
+    "margin",
+    "padding",
+    "color",
+    "background-color",
+    "border",
+    "border-radius",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "line-height",
+    "text-align",
+    "z-index"
+  ];
+  const cut = (max) => string().max(max + TRUNCATED.length);
+  const pageBoxSchema = object({
+    x: number().int().nonnegative(),
+    y: number().int().nonnegative(),
+    width: number().int().nonnegative(),
+    height: number().int().nonnegative()
+  });
+  const pageElementSchema = object({
+    /** The element's tag, lowercase. */
+    tag: string().max(50),
+    /** A CSS selector that finds it on the page, the shortest the page makes unique. */
+    selector: cut(ELEMENT_BUDGET.selector),
+    /** Its place among its ancestors, by each one's id, label, role or class. */
+    path: cut(ELEMENT_BUDGET.path),
+    /** Its HTML with safe attributes only, and nothing typed into a field or an editable part. */
+    html: cut(ELEMENT_BUDGET.html),
+    /** The words it shows, outside any field or editable part. */
+    text: cut(ELEMENT_BUDGET.text),
+    /** Its role and name as the page's outline reads them. */
+    role: string().max(64),
+    name: string().max(240),
+    box: pageBoxSchema,
+    styles: partialRecord(_enum(ELEMENT_STYLES), string().max(ELEMENT_BUDGET.style)),
+    /** The React components around it, outermost first, where the page is a React development build. */
+    react: cut(ELEMENT_BUDGET.react).optional(),
+    /** The source file and line that drew it, where the page's build says. */
+    source: cut(ELEMENT_BUDGET.source).optional()
+  });
+  const pageElementRefSchema = object({
+    node: number().int().positive(),
+    frame: string().min(1).max(64)
+  });
+  const PAGE_ELEMENT_STEPS = ["parent", "child", "previous", "next"];
+  const pageElementAskSchema = union([
+    object({
+      at: object({
+        x: number().finite().nonnegative().max(1e4),
+        y: number().finite().nonnegative().max(1e4)
+      })
+    }),
+    object({ from: pageElementRefSchema, step: _enum(PAGE_ELEMENT_STEPS) }),
+    object({ pick: pageElementRefSchema })
+  ]);
+  union([
+    object({
+      ok: literal(true),
+      width: number().int().positive(),
+      height: number().int().positive(),
+      ref: pageElementRefSchema,
+      box: pageBoxSchema,
+      label: cut(ELEMENT_BUDGET.label),
+      element: pageElementSchema.optional()
+    }),
+    object({ ok: literal(false) })
+  ]);
   const NOTE_LINE_POINTS_MAX = 256;
   const NOTE_PLACE_LINES_MAX = 8;
   const pixel = number().int().nonnegative();
@@ -207092,7 +207308,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const notePageSchema = object({
     url: string().max(2048),
     title: string().max(240),
-    under: object({ role: string().max(64), name: string().max(240) }).optional()
+    under: object({ role: string().max(64), name: string().max(240) }).optional(),
+    /**
+     * The element the captain picked with Point at's Part of the page (docs/task-browser.md,
+     * "Picking an element"; `browser-element-pick.md`), as the core checked it.
+     */
+    element: pageElementSchema.optional()
   });
   const cardNoteSchema = object({
     start: number().int().nonnegative(),
@@ -227570,7 +227791,13 @@ ${startersHtml()}`;
       height: number().int().positive(),
       url: string().max(2048),
       title: string().max(240),
-      places: array(taskBrowserPlaceSchema).max(TASK_BROWSER_PLACES_MAX)
+      places: array(taskBrowserPlaceSchema).max(TASK_BROWSER_PLACES_MAX),
+      /**
+       * The page's elements can be picked (docs/task-browser.md, "Picking an element";
+       * `browser-element-pick.md`): its browser, and the computer it runs on, answer
+       * `inf:browser:element`.
+       */
+      elements: literal(true).optional()
     }),
     object({ ok: literal(false) })
   ]);
@@ -228962,6 +229189,12 @@ ${startersHtml()}`;
     // when the captain's Point at holds the page's picture, from any view. Names only.
     "inf:browser:places": {
       request: tuple([string().min(1).max(64)])
+    },
+    // Point at's Part of the page on a task's page (docs/task-browser.md, "Picking an element";
+    // `browser-element-pick.md`): the element under a point of the page, one a step away,
+    // or a pick's whole read, from any view. Read-only; nothing is recorded.
+    "inf:browser:element": {
+      request: tuple([string().min(1).max(64), pageElementAskSchema])
     },
     // A task's own browser, from the captain's view of it (docs/task-browser.md,
     // "The view"): Stop browser, and Open again on a stopped one, from any

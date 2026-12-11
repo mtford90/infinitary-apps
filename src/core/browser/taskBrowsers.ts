@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { HERE } from "@shared/deviceNames";
+import type { PageElementAnswer, PageElementAsk } from "@shared/pageElement";
 import { listsPrivateSite } from "@shared/privateSites";
 import {
   type OfferedSignIn,
@@ -46,6 +47,7 @@ import { type ConnectionGuardHandle, startConnectionGuard } from "./connectionGu
 import { CrewmateCommands, refused } from "./crewmateCommands";
 import { checkOpenable, decidePageRequest, originKey, pageBlock } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
+import { checkedAnswer } from "./elementChecks";
 import { saveDownload } from "./evidenceFiles";
 import { RefBook } from "./outline";
 import { PageActions } from "./pageActions";
@@ -685,7 +687,26 @@ export class TaskBrowsers {
         url: shown(browser, addressOf(browser, browser.current), held).slice(0, 2_048),
         title: titleOf(browser, browser.current, held).slice(0, 240),
         places: pagePlaces(nodes, size, { hideKeys: held || signedIn(browser) }),
+        // Only a host that reads a page's parts offers Part of the page; an older one leaves it out.
+        ...(browser.current.page.element ? { elements: true as const } : {}),
       };
+    } catch {
+      return { ok: false };
+    }
+  }
+
+  /**
+   * Point at's Part of the page on the task's page (docs/task-browser.md, "Picking an element"):
+   * the element under a point, one a step away, or a pick's whole read, read by the host
+   * without writing to the page and checked here (`elementChecks.ts`); nothing is recorded.
+   */
+  async element(taskId: string, ask: PageElementAsk): Promise<PageElementAnswer> {
+    const browser = this.browsers.get(taskId);
+    const read = browser?.current.page.element;
+    if (!browser || !read || this.disabled()) return { ok: false };
+    try {
+      const size = { width: browser.size.width, height: browser.size.height };
+      return checkedAnswer(await read(ask), size, "pick" in ask);
     } catch {
       return { ok: false };
     }

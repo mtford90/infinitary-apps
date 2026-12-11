@@ -483,6 +483,12 @@ export const taskBrowserPlacesSchema = z.union([
     url: z.string().max(2_048),
     title: z.string().max(240),
     places: z.array(taskBrowserPlaceSchema).max(TASK_BROWSER_PLACES_MAX),
+    /**
+     * The page's elements can be picked (docs/task-browser.md, "Picking an element";
+     * `browser-element-pick.md`): its browser, and the computer it runs on, answer
+     * `inf:browser:element`.
+     */
+    elements: z.literal(true).optional(),
   }),
   z.object({ ok: z.literal(false) }),
 ]);

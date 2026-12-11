@@ -1,0 +1,155 @@
+import { ELEMENT_BUDGET, REDACTED, TRUNCATED } from "@shared/pageElement";
+import { describe, expect, it } from "vitest";
+import { KEY_HIDDEN } from "../keyFormats";
+import { checkedAnswer } from "./elementChecks";
+
+/**
+ * The core's check of a part of the page Point at picked (docs/task-browser.md, "Picking an
+ * element"). Intent: the approved element-grab plan - keep every Point at rule (keys hidden, an
+ * address without its query or fragment) and port Orca's payload checks - before a pick reaches
+ * a view, a note or a crewmate.
+ */
+
+const LAID_OUT = { width: 1280, height: 800 };
+// Assembled so no scanner reads this file as holding a key, as places.test.ts does.
+const KEY = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
+
+/** What the host's read answers for the key row of a settings page, as pageGrab.ts writes it. */
+function keyRowRead(element: Record<string, unknown> = {}) {
+  return {
+    ref: { node: 412, frame: "8A1F6C0E5B2D4F7A9C3E1B0D2F4A6C8E" },
+    box: { x: 312.4, y: 188.6, width: 96, height: 32.5 },
+    label: "button#copy-key.primary",
+    element: {
+      tag: "button",
+      selector: "#copy-key",
+      path: "main > section.keys > div.key-row > button#copy-key",
+      html: `<button id="copy-key" class="primary" type="button">Copy ${KEY}</button>`,
+      text: `Copy ${KEY}`,
+      role: "button",
+      name: `Copy ${KEY}`,
+      box: { x: 312.4, y: 188.6, width: 96, height: 32.5 },
+      styles: { display: "inline-flex", color: "rgb(255, 255, 255)", "font-size": "13px" },
+      react: "KeyRow > CopyButton",
+      source: "src/settings/KeyRow.tsx:41:7",
+      ...element,
+    },
+  };
+}
+
+describe("what a picked part of the page carries (approved element-grab plan)", () => {
+  it("keeps the pick's place, label and read, with the page's own pixels rounded", () => {
+    const answer = checkedAnswer(
+      keyRowRead({ text: "Copy", name: "Copy", html: "<button>Copy</button>" }),
+      LAID_OUT,
+      true,
+    );
+    expect(answer).toEqual({
+      ok: true,
+      width: 1280,
+      height: 800,
+      ref: { node: 412, frame: "8A1F6C0E5B2D4F7A9C3E1B0D2F4A6C8E" },
+      box: { x: 312, y: 189, width: 96, height: 33 },
+      label: "button#copy-key.primary",
+      element: {
+        tag: "button",
+        selector: "#copy-key",
+        path: "main > section.keys > div.key-row > button#copy-key",
+        html: "<button>Copy</button>",
+        text: "Copy",
+        role: "button",
+        name: "Copy",
+        box: { x: 312, y: 189, width: 96, height: 33 },
+        styles: { display: "inline-flex", color: "rgb(255, 255, 255)", "font-size": "13px" },
+        react: "KeyRow > CopyButton",
+        source: "src/settings/KeyRow.tsx:41:7",
+      },
+    });
+  });
+
+  it("hides a key the page shows in the pick's words, its HTML and its name", () => {
+    const answer = checkedAnswer(keyRowRead(), LAID_OUT, true);
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.element.text).toBe(`Copy ${KEY_HIDDEN}`);
+    expect(answer.element.name).toBe(`Copy ${KEY_HIDDEN}`);
+    expect(answer.element.html).toBe(
+      `<button id="copy-key" class="primary" type="button">Copy ${KEY_HIDDEN}</button>`,
+    );
+    expect(JSON.stringify(answer)).not.toContain(KEY);
+  });
+
+  it("reads a name or path naming a credential as redacted, and keeps the page's own words", () => {
+    const answer = checkedAnswer(
+      {
+        ...keyRowRead({
+          selector: 'input[name="client_secret"]',
+          path: "form#sign-in > input#password",
+          text: "Forgot your password?",
+        }),
+        label: "input#password",
+      },
+      LAID_OUT,
+      true,
+    );
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.label).toBe(REDACTED);
+    expect(answer.element.selector).toBe(REDACTED);
+    expect(answer.element.path).toBe(REDACTED);
+    // Orca keeps the page's words: only names and paths read off the markup are redacted.
+    expect(answer.element.text).toBe("Forgot your password?");
+  });
+
+  it("drops attributes that are not safe to carry and bares every address in the HTML", () => {
+    const html = [
+      '<form action="https://app.example.com/session?return_to=%2Fbilling#top" method="post">',
+      '<a href="https://app.example.com/callback?code=4/0AY0e-g7&amp;state=xyz#done" data-token="9f8e7d" class="link">Back</a>',
+      '<a href="javascript:alert(1)">Run</a>',
+      // A token in the query goes with the query, so the address itself stays.
+      '<a href="https://app.example.com/billing?access_token=tok-5f2a9c">Billing</a>',
+      '<input type="email" name="email" value="sam@example.com" placeholder="Email" aria-label="Email">',
+      '<img src="https://cdn.example.com/avatar.png?sig=abc123" alt="Sam" onerror="steal()">',
+      '<span title="api_key help">Help</span>',
+      "</form>",
+    ].join("");
+    const answer = checkedAnswer(keyRowRead({ tag: "form", html }), LAID_OUT, true);
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.element.html).toBe(
+      [
+        '<form action="https://app.example.com/session" method="post">',
+        '<a href="https://app.example.com/callback" class="link">Back</a>',
+        '<a href="">Run</a>',
+        '<a href="https://app.example.com/billing">Billing</a>',
+        '<input type="email" name="email" placeholder="Email" aria-label="Email">',
+        '<img src="https://cdn.example.com/avatar.png" alt="Sam">',
+        `<span title="${REDACTED}">Help</span>`,
+        "</form>",
+      ].join(""),
+    );
+  });
+
+  it("cuts each part to its budget without splitting a character in two", () => {
+    // The budget's last character is the first half of an emoji, so the cut ends before it.
+    const text = `${"a".repeat(ELEMENT_BUDGET.text - 1)}😀 and more words`;
+    const answer = checkedAnswer(keyRowRead({ text }), LAID_OUT, true);
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.element.text).toBe(`${"a".repeat(ELEMENT_BUDGET.text - 1)}${TRUNCATED}`);
+    const long = checkedAnswer(keyRowRead({ path: "div > ".repeat(200) }), LAID_OUT, true);
+    if (!long.ok || !long.element) throw new Error("the pick was refused");
+    expect(long.element.path).toHaveLength(ELEMENT_BUDGET.path + TRUNCATED.length);
+  });
+
+  it("answers nothing for a pick whose read is missing or is not an element", () => {
+    expect(checkedAnswer({ ...keyRowRead(), element: undefined }, LAID_OUT, true)).toEqual({
+      ok: false,
+    });
+    expect(checkedAnswer(keyRowRead({ tag: "<img onerror=x>" }), LAID_OUT, true)).toEqual({
+      ok: false,
+    });
+    expect(
+      checkedAnswer({ ...keyRowRead(), ref: { node: -1, frame: "F" } }, LAID_OUT, false),
+    ).toEqual({ ok: false });
+    // A light-up is not a pick: it carries no read even when the host sent one.
+    const lit = checkedAnswer(keyRowRead(), LAID_OUT, false);
+    expect(lit.ok && "element" in lit).toBe(false);
+  });
+});

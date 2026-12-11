@@ -59,7 +59,10 @@ Hide sits in that corner on every tab of the task's card, in every state of the 
     An address that does not open says why on the line under the row, in the same size and colour as a blocked page's line: `Type a web address, such as example.com or localhost:5173.` for words, or `Infinitary did not open 192.168.1.1, an address on a private network. …`, naming the host alone.
     A public website the field read as https that did not answer there reads `example.com did not answer over https. Over plain http, anyone on the network between can read or change the page.` with the same `Open over http` Button.
 - Point at, an IconButton after the address field, the card's own control and key (`PointAtButton`, the same arrow glyph, ⇧⌘A), offered where a note has somewhere to leave from: a card docked beside the page or the Crewmate column.
-  While it is on, its two tools sit before it as in the picture viewer (`PictureViewer.prompt.md`): the box and the freehand line, the chosen one pressed.
+  While it is on, its tools sit before it as in the picture viewer (`PictureViewer.prompt.md`): the box and the freehand line, the chosen one pressed, and on a page whose parts can be picked a third, Part of the page, drawn as corner brackets round a small square.
+  With Part of the page, the part under the pointer or the arrows lights as the lit mark does, with its label under its box, or over it near the picture's foot: mono 11px `--fg-1` on `--bg-1`, a 1px `--line-2` border, radius 4, cut with an ellipsis at 60% of the picture's width.
+  The cursor over the picture is the pointer's own hand, and the foot line reads `The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note`.
+  A pick's popover adds a row of two ghost Buttons above its own actions, at the row's start: Copy, which reads Copied once it copied, and Tell your first mate.
 - More, a small ghost Button, last in the row.
 
 **What the crewmate just did** is one short line at a time, replaced by the next, never a list: `opened /signup`, `read the page`, `waited for "Thanks"`, `typed into "Email"`, `typed into "Email" and pressed Enter`, `clicked "Create account"`, `chose "Economy" in "Class"`, `pressed Tab`, `scrolled down`, `went back`, `reloaded the page`, `photographed the page`.

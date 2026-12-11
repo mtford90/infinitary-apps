@@ -801,6 +801,8 @@
 "cardNotePageHint" = "Die Seite steht still · Stelle drücken, Rahmen ziehen oder zeichnen · Pfeile gehen durch die Seite, Enter schreibt die Notiz";
 "cardNotePagePicture" = "Das Bild, das gesendet wird";
 "cardNotePageShows" = "Beim Senden sieht das Crewmitglied dieses Bild der Seite.";
+"cardNotePartHint" = "Die Seite steht still · einen Teil der Seite drücken, um ihn zu wählen · Pfeile gehen nach außen, nach innen und daneben, Enter schreibt die Notiz";
+"cardNotePickedPart" = "Gewählter Teil der Seite";
 "cardNotePicturesFull" = "Eine Nachricht trägt bis zu %1$@ Bilder. Sende zuerst deine Notizen oder entferne eine.";
 "cardNotePlaceholder" = "Kommentar hinzufügen oder unverändert vormerken";
 "cardNotePointAt" = "Zeigen auf";
@@ -808,8 +810,10 @@
 "cardNoteQueue" = "Vormerken";
 "cardNoteRemove" = "Entfernen";
 "cardNoteStale" = "Dieser Teil ist nicht mehr in der Karte";
+"cardNoteTellFirstMate" = "Sag es deinem ersten Offizier";
 "cardNoteToolBox" = "Rahmen oder Stelle";
 "cardNoteToolLine" = "Freihandlinie";
+"cardNoteToolPart" = "Teil der Seite";
 "cardNoteUnavailable" = "Dieser Teil kann in dieser Ansicht nicht angezeigt werden";
 "cardOverlayHide" = "Karten ausblenden";
 "cardOverlayNothing" = "Keine Karten warten";

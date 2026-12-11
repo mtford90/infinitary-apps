@@ -801,6 +801,8 @@
 "cardNotePageHint" = "页面已定格 · 点按一处、拖出一个框或画线 · 方向键在页面各部分之间移动，Enter 写备注";
 "cardNotePagePicture" = "将要发送的图片";
 "cardNotePageShows" = "发送后，船员会看到这张页面图片。";
+"cardNotePartHint" = "页面已定格 · 点按页面的一部分来选中 · 方向键移到外层、内层或相邻部分，Enter 写备注";
+"cardNotePickedPart" = "选中的页面部分";
 "cardNotePicturesFull" = "一条消息最多带 %1$@ 张图片。请先发送备注或移除一条。";
 "cardNotePlaceholder" = "添加评论，或直接加入队列";
 "cardNotePointAt" = "指向";
@@ -808,8 +810,10 @@
 "cardNoteQueue" = "加入队列";
 "cardNoteRemove" = "移除";
 "cardNoteStale" = "卡片中已没有这个部分";
+"cardNoteTellFirstMate" = "告诉你的大副";
 "cardNoteToolBox" = "框或点";
 "cardNoteToolLine" = "手绘线";
+"cardNoteToolPart" = "页面的一部分";
 "cardNoteUnavailable" = "此视图无法显示这个部分";
 "cardOverlayHide" = "隐藏卡片";
 "cardOverlayNothing" = "没有等待中的卡片";

@@ -801,6 +801,8 @@
 "cardNotePageHint" = "ページは静止中 · クリックで一点、ドラッグで枠、または線を描く · 矢印キーでページ内を移動、Enter でメモを書く";
 "cardNotePagePicture" = "送信される画像";
 "cardNotePageShows" = "送信すると、このページの画像が乗組員に見えます。";
+"cardNotePartHint" = "ページは静止中 · クリックでページの部分を選ぶ · 矢印キーで外側・内側・隣へ移動、Enter でメモを書く";
+"cardNotePickedPart" = "選んだページの部分";
 "cardNotePicturesFull" = "1 件のメッセージに付けられる画像は %1$@ 枚までです。先にメモを送信するか、1 つ削除してください。";
 "cardNotePlaceholder" = "コメントを追加、またはそのまま保留";
 "cardNotePointAt" = "指し示す";
@@ -808,8 +810,10 @@
 "cardNoteQueue" = "保留にする";
 "cardNoteRemove" = "削除";
 "cardNoteStale" = "この部分はカードにありません";
+"cardNoteTellFirstMate" = "一等航海士に伝える";
 "cardNoteToolBox" = "枠または一点";
 "cardNoteToolLine" = "フリーハンドの線";
+"cardNoteToolPart" = "ページの部分";
 "cardNoteUnavailable" = "この部分はこのビューでは表示できません";
 "cardOverlayHide" = "カードを隠す";
 "cardOverlayNothing" = "待っているカードはありません";

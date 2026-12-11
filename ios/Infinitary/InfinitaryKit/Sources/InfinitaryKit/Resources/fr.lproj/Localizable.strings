@@ -801,6 +801,8 @@
 "cardNotePageHint" = "La page est figée · appuyez sur un point, tracez un cadre ou dessinez · les flèches parcourent la page, Enter écrit la note";
 "cardNotePagePicture" = "L’image qui sera envoyée";
 "cardNotePageShows" = "L’envoi montre cette image de la page à l’équipier.";
+"cardNotePartHint" = "La page est figée · appuyez sur une partie de la page pour la choisir · les flèches vont vers l’extérieur, l’intérieur et à côté, Enter écrit la note";
+"cardNotePickedPart" = "Partie de la page choisie";
 "cardNotePicturesFull" = "Un message porte jusqu’à %1$@ images. Envoyez d’abord vos notes ou retirez-en une.";
 "cardNotePlaceholder" = "Ajoutez un commentaire, ou gardez la note telle quelle";
 "cardNotePointAt" = "Désigner";
@@ -808,8 +810,10 @@
 "cardNoteQueue" = "Garder";
 "cardNoteRemove" = "Retirer";
 "cardNoteStale" = "Cette partie n’est plus dans la carte";
+"cardNoteTellFirstMate" = "Dites-le à votre second";
 "cardNoteToolBox" = "Cadre ou point";
 "cardNoteToolLine" = "Trait à main levée";
+"cardNoteToolPart" = "Partie de la page";
 "cardNoteUnavailable" = "Cette partie ne peut pas être affichée dans cette vue";
 "cardOverlayHide" = "Masquer les cartes";
 "cardOverlayNothing" = "Aucune carte en attente";

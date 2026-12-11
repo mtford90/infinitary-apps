@@ -27,6 +27,7 @@ import {
 } from "./annotationBridge";
 import { forgetMarked, markedSource } from "./markedPictures";
 import type { CollectAnswers } from "./PrototypeBody";
+import { copyPick, tellFirstMate } from "./pickDestinations";
 import { cardBodyHtml } from "./prototypeSrcdoc";
 import { useAnnotationHome } from "./useAnnotationHome";
 import "./annotations.css";
@@ -359,6 +360,12 @@ export function AnnotationPopover({
   const field = useRef<HTMLTextAreaElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const [hint, setHint] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const settle = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(settle);
+  }, [copied]);
   // The dictation key writes into the comment while it has focus (docs/composer.md, "Voice").
   const dictation = useDictationField(
     field,
@@ -504,6 +511,30 @@ export function AnnotationPopover({
         <ComposerCount length={pick.note.comment.length} max={CARD_REPLY_MAX_CHARS} />
       </p>
       <VoiceNotice width="100%" field={dictation.field} />
+      {pick.note.page?.element && (
+        // A picked part of a page also goes to the clipboard or the first mate's message box.
+        <div className="inf-annotation-actions" data-note-pick-elsewhere="">
+          <Button
+            variant="ghost"
+            data-note-copy-pick=""
+            onClick={() => {
+              void copyPick(pick.note).then(setCopied);
+            }}
+          >
+            {copied ? m.cardNoteCopied() : m.cardNoteCopy()}
+          </Button>
+          <Button
+            variant="ghost"
+            data-note-tell-first-mate=""
+            onClick={() => {
+              void tellFirstMate(cardId, pick.note);
+              useShellStore.setState({ annotationPick: null });
+            }}
+          >
+            {m.cardNoteTellFirstMate()}
+          </Button>
+        </div>
+      )}
       <div className="inf-annotation-actions">
         {queued && (
           // Remove sits apart at the row's start, away from Cancel and Queue.

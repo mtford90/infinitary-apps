@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "fde27eb345b0c4e1"
+    "c022f58f5dd82c3d"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -129,6 +129,14 @@ Para hablarle al tripulante de un lugar de la página, señálalo.
    Desde el teclado, recorre los elementos de la página con las teclas de flecha y presiona Enter.
 3. Escribe un comentario, o déjalo vacío, y presiona **Poner en cola**.
    La nota muestra la imagen exacta que se enviará.
+
+Para señalar una parte de la página, como un botón, un título o una fila, elige **Parte de la página**.
+La parte bajo el puntero se ilumina con su nombre, y al presionarla la eliges.
+Con el teclado, las flechas arriba y abajo salen a la parte que la rodea y entran a la primera parte de dentro, las flechas izquierda y derecha pasan a las partes de al lado, y Enter elige la parte iluminada.
+**Señalar** sigue activo tras cada elección, así que puedes elegir varias partes, y la imagen que se envía se recorta de cerca alrededor de las partes elegidas.
+Además de la imagen, el tripulante recibe qué es la parte: su lugar en la página, sus palabras, su rol y su nombre, su tamaño y su aspecto y, en una página hecha con React en modo de desarrollo, el componente que la dibujó.
+Nunca recibe lo que escribiste: un campo en el que escribiste se elige como campo, sin sus palabras.
+La nota de una parte elegida también ofrece **Copiar**, que copia lo que dice la nota, y **Díselo a tu primer oficial**, que pone la nota y su imagen en el cuadro de mensaje de tu primer oficial.
 
 Escape sale de **Señalar** sin dejar una nota.
 

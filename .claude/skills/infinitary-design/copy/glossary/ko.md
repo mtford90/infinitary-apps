@@ -130,6 +130,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | pace (the crew's work, to a budget) | 작업 속도를 조절하다 | "정한 금액에 맞춰 작업 속도를 조절해요". |
 | panel | 패널 | |
 | part (of a program) | 부분 | "Part of" is 상위 작업 |
+| part of the page (Point at's pick) | 페이지의 부분 | What Point at lights and picks on a page; plain 부분, never the web word 요소. |
 | passcode (iOS) | 암호 | iOS's own word. |
 | phone | 휴대폰 | |
 | pin / unpin (a task) | 고정 / 고정 해제 | |

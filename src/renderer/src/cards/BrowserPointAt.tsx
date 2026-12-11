@@ -18,6 +18,13 @@ import {
 import { TURN_IMAGES_MAX } from "@shared/cards";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import type {
+  PageElement,
+  PageElementAnswer,
+  PageElementAsk,
+  PageElementRef,
+  PageElementStep,
+} from "@shared/pageElement";
 import type { TaskBrowserFrame, TaskBrowserPlace } from "@shared/taskBrowser";
 import type React from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -47,7 +54,15 @@ import { markedGroups, markedSource, rememberMarked } from "./markedPictures";
  * Nothing leaves the window before the captain sends: the held picture is one
  * this window already has, and the page's outline is read once, when the
  * picture is held, through the read every view may ask (`inf:browser:places`).
+ *
+ * Its Part of the page tool (docs/task-browser.md, "Picking an element") lights the
+ * page's element under the pointer or the arrow keys' step, read by the host
+ * from the page itself (`inf:browser:element`), and a pick's note carries what
+ * the host read of it. It stays on after each pick, for several.
  */
+
+/** Point at's tools: a box or spot, a freehand line, or an element of the page. */
+export type PageTool = MarkTool | "element";
 
 /** The page's pictures as the view paints them, and the hold Point at puts on them. */
 export type WatchedPage = {
@@ -67,13 +82,18 @@ export type HeldPage = {
    * answers those, so where it cannot the note names the page's site alone.
    */
   page: { url: string; title: string };
+  /** The size the page is laid out at, which the host's element reads are measured in. */
+  laidOut?: PictureSize;
+  /** Its elements can be picked: the host answers `inf:browser:element` for it. */
+  elements?: true;
 };
 
 export type PagePointAt = {
+  taskId: string;
   held: HeldPage | null;
   on: boolean;
-  tool: MarkTool;
-  setTool: (tool: MarkTool) => void;
+  tool: PageTool;
+  setTool: (tool: PageTool) => void;
   /** Holds the picture shown now, of the page on this site; false when the view has none yet. */
   start: (site: string) => boolean;
   end: () => void;
@@ -83,7 +103,7 @@ export type PagePointAt = {
 
 export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt {
   const [held, setHeld] = useState<HeldPage | null>(null);
-  const [tool, setTool] = useState<MarkTool>("box");
+  const [tool, setTool] = useState<PageTool>("box");
   const reading = useRef<Promise<HeldPage> | null>(null);
 
   const end = useCallback(() => {
@@ -115,6 +135,8 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
           return {
             ...first,
             page: { url: answer.url, title: answer.title },
+            laidOut: { width: answer.width, height: answer.height },
+            ...(answer.elements ? { elements: true as const } : {}),
             places: answer.places.map((place) => ({
               ...place,
               x: Math.round(place.x * x),
@@ -145,7 +167,9 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
     return reading.current === asked ? whole : null;
   }, []);
 
-  return { held, on: held !== null, tool, setTool, start, end, read };
+  // A page whose elements cannot be picked marks with a box.
+  const shown: PageTool = tool === "element" && held && !held.elements ? "box" : tool;
+  return { taskId, held, on: held !== null, tool: shown, setTool, start, end, read };
 }
 
 /** Whether the queue's message has no room for the held picture: each marked picture rides it as one. */
@@ -172,7 +196,7 @@ const ICON = {
 const PRESSED: React.CSSProperties = { flexShrink: 0, background: "var(--accent-dim)" };
 const RESTING: React.CSSProperties = { flexShrink: 0 };
 
-/** Point at in the Browser tab's row, with its two tools while it is on. */
+/** Point at in the Browser tab's row, with its tools while it is on. */
 export function PagePointAtButton({
   point,
   site,
@@ -196,6 +220,18 @@ export function PagePointAtButton({
               <rect key="box" x="4.5" y="6.5" width="15" height="11" rx="1.5" />,
             ],
             ["line", m.cardNoteToolLine(), <path key="line" d="M4 16c2.5-7 5-7 7-2s4.5 5 9-6" />],
+            ...(point.held?.elements
+              ? ([
+                  [
+                    "element",
+                    m.cardNoteToolPart(),
+                    <path
+                      key="element"
+                      d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15M9 9h6v6H9z"
+                    />,
+                  ],
+                ] as const)
+              : []),
           ] as const
         ).map(([tool, label, glyph]) => (
           <IconButton
@@ -244,7 +280,9 @@ export function PagePointAtHint({ point, owner }: { point: PagePointAt; owner: s
     ? m.cardNotePicturesFull({ max: formatNumber(TURN_IMAGES_MAX) })
     : point.tool === "line"
       ? m.cardNoteMarkHintLine()
-      : m.cardNotePageHint();
+      : point.tool === "element"
+        ? m.cardNotePartHint()
+        : m.cardNotePageHint();
   return (
     <span
       role="status"
@@ -293,6 +331,94 @@ function under(
   return found;
 }
 
+/** The element Part of the page lights: the host's number for it, its place on the held picture, and its label. */
+type LitElement = { ref: PageElementRef; place: NotePlace; label: string };
+
+const STEPS: Record<string, PageElementStep> = {
+  ArrowUp: "parent",
+  ArrowDown: "child",
+  ArrowLeft: "previous",
+  ArrowRight: "next",
+};
+
+/** An element's box, read in the page's own pixels, as a place on the held picture. */
+function elementPlace(held: HeldPage, answer: Extract<PageElementAnswer, { ok: true }>): NotePlace {
+  const { size } = held;
+  const x = size.width / answer.width;
+  const y = size.height / answer.height;
+  const left = Math.min(size.width - 1, Math.max(0, Math.round(answer.box.x * x)));
+  const top = Math.min(size.height - 1, Math.max(0, Math.round(answer.box.y * y)));
+  return {
+    width: size.width,
+    height: size.height,
+    box: {
+      x: left,
+      y: top,
+      width: Math.max(1, Math.min(size.width - left, Math.round(answer.box.width * x))),
+      height: Math.max(1, Math.min(size.height - top, Math.round(answer.box.height * y))),
+    },
+  };
+}
+
+/**
+ * Part of the page's reads of the page: one at a time, and a newer ask waiting replaces an
+ * older one, so a moving pointer never queues reads. An answer to an ask made before the
+ * picture or the tool changed lights nothing.
+ */
+function useElementReads(taskId: string, held: HeldPage | null, on: boolean) {
+  const [lit, setLit] = useState<LitElement | null>(null);
+  const flight = useRef<{ busy: boolean; next: PageElementAsk | null; round: number }>({
+    busy: false,
+    next: null,
+    round: 0,
+  });
+  const src = held?.src;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another picture or tool starts again
+  useEffect(() => {
+    flight.current.round += 1;
+    flight.current.next = null;
+    setLit(null);
+  }, [src, on]);
+
+  const answered = useCallback(
+    (answer: PageElementAnswer, asked: PageElementAsk, round: number) => {
+      if (round !== flight.current.round || !held) return;
+      if (answer.ok)
+        setLit({ ref: answer.ref, place: elementPlace(held, answer), label: answer.label });
+      // Nothing under the pointer lights nothing; a step that leads nowhere keeps what is lit.
+      else if ("at" in asked) setLit(null);
+    },
+    [held],
+  );
+
+  const ask = useCallback(
+    (asked: PageElementAsk) => {
+      const now = flight.current;
+      if (now.busy) {
+        now.next = asked;
+        return;
+      }
+      now.busy = true;
+      void (async () => {
+        let current: PageElementAsk | null = asked;
+        while (current) {
+          const round = now.round;
+          const answer = await window.infinitary.browser
+            .element(taskId, current)
+            .catch((): PageElementAnswer => ({ ok: false }));
+          answered(answer, current, round);
+          current = now.next;
+          now.next = null;
+        }
+        now.busy = false;
+      })();
+    },
+    [taskId, answered],
+  );
+
+  return { lit, setLit, ask };
+}
+
 /**
  * The held picture's marks over the page, and the surface that makes one. It sits over the
  * view's canvas, which shows the held picture, and takes the pointer and the keys while it is
@@ -329,6 +455,10 @@ export function PagePointAtLayer({
   );
   const sending = useShellStore((s) => s.sendingReplies[owner] === true);
   const full = useFull(owner, held);
+  const picking = point.tool === "element" && held?.elements === true;
+  const elements = useElementReads(point.taskId, held, picking);
+  /** Where the pointer last was over the picture, in the page's own pixels: where a first arrow lights. */
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
   const layer = useRef<HTMLDivElement | null>(null);
   /** Which of the outline's things the arrows stepped to. */
@@ -362,17 +492,29 @@ export function PagePointAtLayer({
     setStepped(null);
     setKeyBox(null);
   }, [src, drawn]);
+  // A tool chosen from the keyboard gives the keys back to the picture, for its arrows. Shift
+  // and an arrow choose the box themselves, keeping the box they sized.
+  const tool = point.tool;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only another tool asks again
+  useEffect(() => {
+    if (root.current && !root.current.contains(document.activeElement)) root.current.focus();
+  }, [tool]);
 
-  // Point at ends once its note is queued or put away, and the live pictures resume.
-  const wrote = useRef(false);
+  // Point at ends once its note is queued or put away, and the live pictures resume. Part of
+  // the page stays on for the next pick, with the keys back on the picture, unless the note
+  // went on to the first mate's message box, which then has the keys.
+  const wrote = useRef<number | null>(null);
   const { end } = point;
   useEffect(() => {
-    if (writing) wrote.current = true;
-    else if (wrote.current) {
-      wrote.current = false;
-      end();
+    const asked = useShellStore.getState().focusRequest;
+    if (writing) wrote.current ??= asked;
+    else if (wrote.current !== null) {
+      const elsewhere = asked !== wrote.current;
+      wrote.current = null;
+      if (!picking || elsewhere) end();
+      else requestAnimationFrame(() => root.current?.focus());
     }
-  }, [writing, end]);
+  }, [writing, end, picking]);
 
   if (!held || !at) return null;
   const { size, places } = held;
@@ -391,16 +533,56 @@ export function PagePointAtLayer({
       ? (numbers[queuedAt] as number)
       : numbers.filter((number) => number !== undefined).length + 1;
   const entry = stepped === null ? undefined : places[stepped];
-  const lit = writing?.place ?? keyBox ?? (entry ? boxOf(size, entry) : undefined);
-  if (lit) marks.push({ number: next, place: lit, lit: true });
+  const lit =
+    writing?.place ??
+    (picking ? elements.lit?.place : (keyBox ?? (entry ? boxOf(size, entry) : undefined)));
+  // A part just picked stays lit for the arrows to step from, drawn once, as its own mark.
+  const litMarked =
+    lit !== undefined && !writing && marks.some((mark) => placeKey(mark.place) === placeKey(lit));
+  if (lit && !litMarked) marks.push({ number: next, place: lit, lit: true });
+  const laidOut = held.laidOut ?? size;
 
-  const mark = async (drawn: NotePlace, box: ClientBox, named?: TaskBrowserPlace) => {
+  /** A point of the picture in the window, in the page's own pixels. */
+  const onPage = (clientX: number, clientY: number) => {
+    const drawnAt = layer.current?.getBoundingClientRect();
+    if (!drawnAt || drawnAt.width === 0 || drawnAt.height === 0) return undefined;
+    return {
+      x: Math.max(0, ((clientX - drawnAt.left) / drawnAt.width) * laidOut.width),
+      y: Math.max(0, ((clientY - drawnAt.top) / drawnAt.height) * laidOut.height),
+    };
+  };
+
+  /** The host's whole read of the element, then its note, written as a mark's is. */
+  const pick = async (ref: PageElementRef) => {
+    if (sending || full || !layer.current) return;
+    const answer = await window.infinitary.browser
+      .element(point.taskId, { pick: ref })
+      .catch((): PageElementAnswer => ({ ok: false }));
+    if (!answer.ok || !answer.element || !layer.current) return;
+    const place = elementPlace(held, answer);
+    elements.setLit({ ref: answer.ref, place, label: answer.label });
+    await mark(
+      place,
+      placeClientBox(place, layer.current.getBoundingClientRect()),
+      undefined,
+      answer.element,
+    );
+  };
+
+  const mark = async (
+    drawn: NotePlace,
+    box: ClientBox,
+    named?: TaskBrowserPlace,
+    element?: PageElement,
+  ) => {
     if (sending || full) return;
     // The outline's one read, which the mark's name and the page's address come from.
     const whole = await point.read();
     // Point at ended while the outline was read: the picture is no longer held.
     if (!whole) return;
-    const on = named ?? under(whole.places, drawn);
+    const on = element?.role
+      ? { role: element.role, name: element.name }
+      : (named ?? under(whole.places, drawn));
     // The same place marked again is the queued note it already is, with its words.
     const queued = useShellStore
       .getState()
@@ -416,7 +598,11 @@ export function PagePointAtLayer({
         comment: "",
       }),
       place: drawn,
-      page: { ...whole.page, ...(on ? { under: { role: on.role, name: on.name } } : {}) },
+      page: {
+        ...whole.page,
+        ...(on ? { under: { role: on.role, name: on.name } } : {}),
+        ...(element ? { element } : {}),
+      },
     };
     // A note still open is kept first; one whose words are past their limit stays open to trim.
     const open = useShellStore.getState().annotationPick;
@@ -429,6 +615,7 @@ export function PagePointAtLayer({
         width: size.width,
         height: size.height,
         ...(shows ? { shows: true as const } : {}),
+        task: point.taskId,
       });
     setStepped(null);
     setKeyBox(null);
@@ -450,6 +637,7 @@ export function PagePointAtLayer({
       data-browser-pointing={point.tool}
       data-browser-places={places.length}
       data-browser-stepped={entry ? `${entry.role} ${entry.name}`.trim() : undefined}
+      data-browser-element-lit={picking ? (elements.lit?.label ?? "") : undefined}
       // The held picture takes the arrow keys as its own, as the page does under the captain's control.
       role="application"
       aria-label={m.cardNotePointAt()}
@@ -467,6 +655,29 @@ export function PagePointAtLayer({
           return;
         }
         if (writing || full) return;
+        // Part of the page's arrows step through the page's elements from the one lit, and the
+        // first lights the one under the pointer, or in the middle of the page; Enter picks it.
+        // Shift still sizes a box of its own.
+        if (picking && !event.shiftKey) {
+          const step = STEPS[event.key];
+          if (step) {
+            event.preventDefault();
+            event.stopPropagation();
+            const from = elements.lit?.ref;
+            elements.ask(
+              from
+                ? { from, step }
+                : { at: pointer.current ?? { x: laidOut.width / 2, y: laidOut.height / 2 } },
+            );
+            return;
+          }
+          if (event.key === "Enter" && elements.lit) {
+            event.preventDefault();
+            event.stopPropagation();
+            void pick(elements.lit.ref);
+            return;
+          }
+        }
         const arrow = ARROWS[event.key];
         if (arrow) {
           event.preventDefault();
@@ -515,14 +726,73 @@ export function PagePointAtLayer({
       <PictureMarks
         size={size}
         marks={marks}
-        on={!writing && !full && !sending}
-        tool={point.tool}
+        on={!writing && !full && !sending && !picking}
+        tool={point.tool === "element" ? "box" : point.tool}
         next={next}
         onMark={(place, box) => void mark(place, box)}
         style={{ inset: 0 }}
         layerStyle={{ inset: 0 }}
         layerRef={layer}
       />
+      {picking && (
+        // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the picture's own arrows and Enter are the keyboard's way to every part.
+        <div
+          data-browser-element-surface=""
+          onPointerMove={(event) => {
+            if (writing || full || sending) return;
+            const at = onPage(event.clientX, event.clientY);
+            if (!at) return;
+            pointer.current = at;
+            elements.ask({ at });
+          }}
+          onClick={(event) => {
+            if (writing || full || sending) return;
+            const at = onPage(event.clientX, event.clientY);
+            if (!at) return;
+            pointer.current = at;
+            void window.infinitary.browser
+              .element(point.taskId, { at })
+              .then((answer) => (answer.ok ? pick(answer.ref) : undefined))
+              .catch(() => undefined);
+          }}
+          style={{ position: "absolute", inset: 0, cursor: "pointer" }}
+        />
+      )}
+      {picking && !writing && elements.lit && (
+        <ElementLabel place={elements.lit.place} label={elements.lit.label} />
+      )}
     </div>
+  );
+}
+
+/** The lit element's label, under its box, or over it where the box reaches the picture's foot. */
+function ElementLabel({ place, label }: { place: NotePlace; label: string }) {
+  const box = place.box;
+  if (!box || !label) return null;
+  const below = box.y + box.height < place.height * 0.9;
+  return (
+    <span
+      data-browser-element-label=""
+      className="inf-mono"
+      style={{
+        position: "absolute",
+        left: `${(box.x / place.width) * 100}%`,
+        top: `${((below ? box.y + box.height : box.y) / place.height) * 100}%`,
+        transform: below ? "translateY(4px)" : "translateY(calc(-100% - 4px))",
+        maxWidth: "60%",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        padding: "1px 6px",
+        borderRadius: 4,
+        fontSize: 11,
+        color: "var(--fg-1)",
+        background: "var(--bg-1)",
+        border: "1px solid var(--line-2)",
+        pointerEvents: "none",
+      }}
+    >
+      {label}
+    </span>
   );
 }

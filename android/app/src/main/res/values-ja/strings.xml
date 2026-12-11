@@ -935,6 +935,8 @@
     <string name="cardNotePageHint">ページは静止中 · クリックで一点、ドラッグで枠、または線を描く · 矢印キーでページ内を移動、Enter でメモを書く</string>
     <string name="cardNotePagePicture">送信される画像</string>
     <string name="cardNotePageShows">送信すると、このページの画像が乗組員に見えます。</string>
+    <string name="cardNotePartHint">ページは静止中 · クリックでページの部分を選ぶ · 矢印キーで外側・内側・隣へ移動、Enter でメモを書く</string>
+    <string name="cardNotePickedPart">選んだページの部分</string>
     <string name="cardNotePicturesFull">1 件のメッセージに付けられる画像は %1$s 枚までです。先にメモを送信するか、1 つ削除してください。</string>
     <string name="cardNotePlaceholder">コメントを追加、またはそのまま保留</string>
     <string name="cardNotePointAt">指し示す</string>
@@ -948,8 +950,10 @@
         <item quantity="other">%1$s件のメモを送信</item>
     </plurals>
     <string name="cardNoteStale">この部分はカードにありません</string>
+    <string name="cardNoteTellFirstMate">一等航海士に伝える</string>
     <string name="cardNoteToolBox">枠または一点</string>
     <string name="cardNoteToolLine">フリーハンドの線</string>
+    <string name="cardNoteToolPart">ページの部分</string>
     <string name="cardNoteUnavailable">この部分はこのビューでは表示できません</string>
     <string name="cardOverlayHide">カードを隠す</string>
     <string name="cardOverlayNothing">待っているカードはありません</string>

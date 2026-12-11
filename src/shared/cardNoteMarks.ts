@@ -122,6 +122,65 @@ export function sizedBox(place: NotePlace, dw: number, dh: number): NotePlace {
   };
 }
 
+/** Room kept round picked elements in the picture a reply carries, in the picture's pixels. */
+const CUT_ROOM = 48;
+/** The smallest cut picture, so a small element still shows what is round it. */
+const CUT_LEAST: PictureSize = { width: 320, height: 200 };
+
+/**
+ * The part of a marked picture a reply carries when every mark on it is an element the captain
+ * picked (docs/task-browser.md, "Picking an element"): the area round the marks with room on
+ * every side, as large as `CUT_LEAST` where the picture is, and inside the picture. Nothing when
+ * that area is the whole picture.
+ */
+export function cutOf(size: PictureSize, places: readonly NotePlace[]): PlaceBox | undefined {
+  if (places.length === 0) return undefined;
+  const boxes = places.map(placeBounds);
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.width));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  const side = (from: number, to: number, least: number, whole: number) => {
+    const length = Math.min(whole, Math.max(least, to - from + 2 * CUT_ROOM));
+    const start = clamp(Math.round((from + to - length) / 2), 0, whole - length);
+    return { start, length: Math.round(length) };
+  };
+  const across = side(left, right, CUT_LEAST.width, size.width);
+  const down = side(top, bottom, CUT_LEAST.height, size.height);
+  if (across.length >= size.width && down.length >= size.height) return undefined;
+  return { x: across.start, y: down.start, width: across.length, height: down.length };
+}
+
+/** A place as it reads in the cut picture: moved by the cut's corner, and measured in its size. */
+export function placeInCut(place: NotePlace, cut: PlaceBox): NotePlace {
+  return {
+    ...place,
+    width: cut.width,
+    height: cut.height,
+    ...(place.box
+      ? {
+          box: {
+            x: clamp(place.box.x - cut.x, 0, cut.width),
+            y: clamp(place.box.y - cut.y, 0, cut.height),
+            width: Math.min(place.box.width, cut.width),
+            height: Math.min(place.box.height, cut.height),
+          },
+        }
+      : {}),
+    ...(place.lines
+      ? {
+          lines: place.lines.map((line) =>
+            line.map((point) => ({
+              ...point,
+              x: clamp(point.x - cut.x, 0, cut.width),
+              y: clamp(point.y - cut.y, 0, cut.height),
+            })),
+          ),
+        }
+      : {}),
+  };
+}
+
 const escaped = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const n = (value: number) => String(Math.round(value * 100) / 100);

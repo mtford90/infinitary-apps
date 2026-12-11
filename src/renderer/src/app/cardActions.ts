@@ -40,7 +40,12 @@ import {
 import type { FrameAnswers, FrameBox } from "@shared/plugins/bridge";
 import { isPreparing } from "../attachments/intake";
 import type { BrowserColumnTo } from "../cards/browserRequest";
-import { forgetMarked, markedPictureCount, markedPictures } from "../cards/markedPictures";
+import {
+  forgetMarked,
+  markedPictureCount,
+  markedPictures,
+  sentNotes,
+} from "../cards/markedPictures";
 import { clearSecretValues, readSecretValues } from "../cards/SecretAskFields";
 import { readBringPicks } from "../cards/SecretBringPicks";
 import type { ImageAttachment } from "../design";
@@ -460,6 +465,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       }));
       if (held && !homeCarries()) held = undefined;
       const marked = held ? markedPictures(cardId, held.notes) : undefined;
+      // Each note as the reply carries it, read with its picture before the queue clears.
+      const sending = held && { ...held, notes: sentNotes(cardId, held.notes) };
       if (held) takeHeld(cardId);
       let sentHeld = false;
       try {
@@ -503,7 +510,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
           // never holding one up (INF-680, INF-924).
           const answers = withAnythingElse(asked?.answers ?? [], get().replyDrafts[cardId] ?? "");
           // Its notes, files and pictures go in the same request.
-          const carried = held && marked ? await carriedOf(marked, held) : undefined;
+          const carried = sending && marked ? await carriedOf(marked, sending) : undefined;
           if (asked || answers.length > 0 || carried) {
             if (cardAnswersBytes(answers) > CARD_ANSWERS_MAX_BYTES) {
               throw new Error(CARD_ANSWERS_TOO_LONG);
@@ -686,6 +693,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       }));
       if (held && !homeCarries()) held = undefined;
       const marked = held ? markedPictures(cardId, held.notes) : undefined;
+      // Each note as the reply carries it, read with its picture before the queue clears.
+      const sending = held && { ...held, notes: sentNotes(cardId, held.notes) };
       if (held) takeHeld(cardId);
       try {
         // The words in the card's one field ride the note's own button as they
@@ -694,7 +703,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         if (cardAnswersBytes(answers) > CARD_ANSWERS_MAX_BYTES) {
           throw new Error(CARD_ANSWERS_TOO_LONG);
         }
-        const carried = held && marked ? await carriedOf(marked, held) : undefined;
+        const carried = sending && marked ? await carriedOf(marked, sending) : undefined;
         const words = answers.length > 0 || carried ? { answers, ...carried } : undefined;
         await window.infinitary.cards.noteDone(cardId, submissionFor(mounted, input), words);
         if (held) forgetMarked(cardId, []);
@@ -866,6 +875,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       }
       // Drawn now, from each picture as it was marked, before the queue is cleared.
       const marked = markedPictures(cardId, notes);
+      const sent = sentNotes(cardId, notes);
       set((s) => ({
         // Clear before collecting settings or crossing the core boundary.
         replyDrafts: withoutKey(s.replyDrafts, cardId),
@@ -902,7 +912,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
             ? {
                 text: text || undefined,
                 ...filter,
-                ...(notes.length ? { notes } : {}),
+                ...(notes.length ? { notes: sent } : {}),
                 ...(files.length ? { files } : {}),
                 ...(attachedFiles.length ? { attachedFiles: attachedFiles.map(toTurnFile) } : {}),
                 ...(answers?.length ? { answers } : {}),

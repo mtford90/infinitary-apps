@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "fde27eb345b0c4e1"
+    "c022f58f5dd82c3d"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -129,6 +129,14 @@ Um dem Crewmitglied etwas zu einer Stelle der Seite zu sagen, zeig darauf.
    Mit der Tastatur gehst du mit den Pfeiltasten durch die Dinge auf der Seite und drückst Enter.
 3. Schreib einen Kommentar, oder lass ihn leer, und drück **Vormerken**.
    Die Notiz zeigt genau das Bild, das gesendet wird.
+
+Um auf einen Teil der Seite zu zeigen, etwa eine Schaltfläche, eine Überschrift oder eine Zeile, wähl **Teil der Seite**.
+Der Teil unter dem Zeiger leuchtet mit seinem Namen auf, und ein Druck darauf wählt ihn.
+Mit der Tastatur gehen die Pfeiltasten nach oben und unten hinaus zum umgebenden Teil und hinein zum ersten Teil darin, die Pfeiltasten nach links und rechts zu den Teilen daneben, und Enter wählt den leuchtenden Teil.
+**Zeigen auf** bleibt nach jeder Wahl an, sodass du mehrere Teile wählen kannst, und das gesendete Bild ist eng um die gewählten Teile zugeschnitten.
+Neben dem Bild bekommt das Crewmitglied, was der Teil ist: seinen Platz in der Seite, seine Wörter, seine Rolle und seinen Namen, seine Größe und sein Aussehen und auf einer mit React im Entwicklungsmodus gebauten Seite die Komponente, die ihn gezeichnet hat.
+Was du eingegeben hast, bekommt es nie: Ein Feld, in das du geschrieben hast, wird als Feld gewählt, ohne seine Wörter.
+Die Notiz eines gewählten Teils bietet außerdem **Kopieren**, das kopiert, was die Notiz sagt, und **Sag es deinem ersten Offizier**, das die Notiz mit ihrem Bild in das Nachrichtenfeld deines ersten Offiziers legt.
 
 Esc verlässt **Zeigen auf** ohne Notiz.
 
