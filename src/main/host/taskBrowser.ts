@@ -870,7 +870,8 @@ export function createTaskBrowserHost(
   // page with no opener only after that document commits. So the ordinary
   // identity is Electron's fallback, set before any page opens. The app's
   // own windows show only its own files, which do not read it.
-  const electronAgent = (nativeUserAgent ??= app.userAgentFallback);
+  nativeUserAgent ??= app.userAgentFallback;
+  const electronAgent = nativeUserAgent;
   app.userAgentFallback = ordinaryUserAgent(electronAgent);
   const installed = installedEngineOrder(process.env).map((kind) => ({
     kind,
