@@ -1,4 +1,6 @@
 name: fork stable-tag sync
+run-name: >-
+  ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && 'Publish stable-tag candidate' || (inputs.mode == 'merge' && 'Guarded stable-tag candidate merge') || 'Preview stable-tag candidate' }}
 
 on:
   schedule:

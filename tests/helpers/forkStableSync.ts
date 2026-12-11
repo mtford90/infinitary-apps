@@ -16,6 +16,8 @@ const SCRIPT = fileURLToPath(new URL("../../scripts/fork-stable-sync.mjs", impor
 export const CANDIDATE_CHECK = "Fork stable sync · Candidate validation";
 export const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
 export const JOURNEYS_WORKFLOW_PATH = ".github/workflows/journeys.yml";
+export const PUBLISH_RUN_TITLE = "Publish stable-tag candidate";
+export const PUBLISH_JOB_NAME = "Daily · Publish draft stable-tag candidate";
 const gitHome = scratchDir("fork-stable-sync-git-home-");
 const emptyHooks = join(gitHome, "empty-hooks");
 const emptyTemplates = join(gitHome, "empty-templates");
@@ -141,10 +143,14 @@ type SyncFixture = {
     checkRuns: Record<string, CheckRun[]>;
     workflowRuns: Record<string, WorkflowRun[]>;
     workflowJobs: Record<string, WorkflowJob[]>;
+    publisherRuns: WorkflowRun[];
+    publisherJobs: Record<string, WorkflowJob[]>;
     workflowConclusions: Record<string, string | null>;
     suppressedWorkflowDispatches: Set<string>;
     failedWorkflowDispatches: Set<string>;
     failCandidateCheckPost: boolean;
+    failCandidateMarkerPatch: boolean;
+    afterPullRead?: (pull: CandidatePull) => void;
     afterBranchRead?: (sha: string) => void | Promise<void>;
     afterWorkflowRunRead?: (run: WorkflowRun) => void | Promise<void>;
     afterJobsRead?: (runId: number, attempt: number) => void | Promise<void>;
@@ -218,10 +224,13 @@ export async function createFixture(): Promise<SyncFixture> {
     checkRuns: {},
     workflowRuns: {},
     workflowJobs: {},
+    publisherRuns: [],
+    publisherJobs: {},
     workflowConclusions: {},
     suppressedWorkflowDispatches: new Set(),
     failedWorkflowDispatches: new Set(),
     failCandidateCheckPost: false,
+    failCandidateMarkerPatch: false,
     nextPullNumber: 41,
     nextRunId: 9001,
     nextCheckRunId: 7001,
@@ -291,13 +300,29 @@ export async function createFixture(): Promise<SyncFixture> {
       const pullMatch = new RegExp(`^/repos/${FORK}/pulls/(\\d+)$`).exec(url.pathname);
       if (pullMatch && method === "GET") {
         const pull = api.pulls.find((item) => item.number === Number(pullMatch[1]));
-        return pull ? json(pull) : json({ message: "Not Found" }, 404);
+        if (!pull) return json({ message: "Not Found" }, 404);
+        api.afterPullRead?.(pull);
+        return json(pull);
       }
       if (pullMatch && method === "PATCH") {
         const pull = api.pulls.find((item) => item.number === Number(pullMatch[1]));
         if (!pull) return json({ message: "Not Found" }, 404);
+        if (api.failCandidateMarkerPatch)
+          return json({ message: "fixture candidate marker PATCH failure" }, 500);
         pull.body = String(body?.body ?? "");
         return json(pull);
+      }
+      if (
+        url.pathname === `/repos/${FORK}/actions/workflows/fork-stable-sync.yml/runs` &&
+        method === "GET"
+      ) {
+        const perPage = Number(url.searchParams.get("per_page") ?? 100);
+        const page = Number(url.searchParams.get("page") ?? 1);
+        const runs = api.publisherRuns.toSorted(
+          (left, right) =>
+            String(right.created_at).localeCompare(String(left.created_at)) || right.id - left.id,
+        );
+        return json({ workflow_runs: runs.slice((page - 1) * perPage, page * perPage) });
       }
       if (url.pathname === `/repos/${FORK}/actions/runs` && method === "GET") {
         const sha = url.searchParams.get("head_sha") ?? "";
@@ -359,9 +384,14 @@ export async function createFixture(): Promise<SyncFixture> {
       if (actionJobsMatch && method === "GET") {
         const id = Number(actionJobsMatch[1]);
         const attempt = Number(actionJobsMatch[2]);
-        const jobs = api.workflowJobs[`${id}:${attempt}`] ?? [];
+        const jobs =
+          api.publisherJobs[`${id}:${attempt}`] ?? api.workflowJobs[`${id}:${attempt}`] ?? [];
         json({ jobs });
-        if (api.afterJobsRead) {
+        if (
+          api.afterJobsRead &&
+          !api.publisherJobs[`${id}:${attempt}`] &&
+          api.workflowJobs[`${id}:${attempt}`]
+        ) {
           const afterRead = api.afterJobsRead;
           api.afterJobsRead = undefined;
           queueMicrotask(() => {
@@ -456,7 +486,7 @@ export async function createFixture(): Promise<SyncFixture> {
   servers.push(server);
   const address = server.address() as AddressInfo;
   const apiUrl = `http://127.0.0.1:${address.port}`;
-  const runWithEnv = (overrides: NodeJS.ProcessEnv, ...args: string[]) => {
+  const runWithEnv = async (overrides: NodeJS.ProcessEnv, ...args: string[]) => {
     const env = cleanGitEnv(overrides);
     if (overrides.GITHUB_REPOSITORY === undefined) env.GITHUB_REPOSITORY = FORK;
     if (overrides.GITHUB_REF === undefined) env.GITHUB_REF = "refs/heads/main";
@@ -468,7 +498,43 @@ export async function createFixture(): Promise<SyncFixture> {
     env.GIT_CONFIG_COUNT = "5";
     env.GIT_CONFIG_KEY_4 = `url.${pathToFileURL(upstreamBare).href}.insteadOf`;
     env.GIT_CONFIG_VALUE_4 = UPSTREAM_URL;
-    return new Promise<{ status: number | null; stdout: string; stderr: string }>(
+    const isPublish = args[0] === "--publish";
+    const runId = Number(env.GITHUB_RUN_ID);
+    const attempt = Number(env.GITHUB_RUN_ATTEMPT ?? 1);
+    const publisherJobName =
+      env.GITHUB_EVENT_NAME === "schedule"
+        ? PUBLISH_JOB_NAME
+        : PUBLISH_JOB_NAME.replace("Daily", "Manual request");
+    const publisherRun: WorkflowRun | undefined =
+      isPublish && Number.isSafeInteger(runId) && runId > 0
+        ? {
+            id: runId,
+            run_attempt: attempt,
+            path: ".github/workflows/fork-stable-sync.yml@refs/heads/main",
+            event: env.GITHUB_EVENT_NAME ?? "schedule",
+            head_sha: env.GITHUB_SHA ?? git(forkWork, "rev-parse", "HEAD"),
+            head_branch: "main",
+            display_title: PUBLISH_RUN_TITLE,
+            status: "in_progress",
+            conclusion: null,
+            created_at: `2026-12-10T12:${String(runId % 60).padStart(2, "0")}:00Z`,
+            html_url: `https://github.com/${FORK}/actions/runs/${runId}`,
+          }
+        : undefined;
+    if (publisherRun) {
+      api.publisherRuns = api.publisherRuns.filter((run) => run.id !== runId);
+      api.publisherRuns.push(publisherRun);
+      api.publisherJobs[`${runId}:${attempt}`] = [
+        {
+          id: runId * 10,
+          name: publisherJobName,
+          status: "in_progress",
+          conclusion: null,
+          steps: [],
+        },
+      ];
+    }
+    const result = await new Promise<{ status: number | null; stdout: string; stderr: string }>(
       (resolve, reject) => {
         const child = spawn(process.execPath, [SCRIPT, ...args], {
           cwd: forkWork,
@@ -494,6 +560,15 @@ export async function createFixture(): Promise<SyncFixture> {
         child.on("close", (status) => resolve({ status, stdout, stderr }));
       },
     );
+    if (publisherRun) {
+      const conclusion = result.status === 0 ? "success" : "failure";
+      publisherRun.status = "completed";
+      publisherRun.conclusion = conclusion;
+      api.publisherJobs[`${runId}:${attempt}`] = [
+        { id: runId * 10, name: publisherJobName, status: "completed", conclusion, steps: [] },
+      ];
+    }
+    return result;
   };
   return {
     root,

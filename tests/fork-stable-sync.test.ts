@@ -28,13 +28,15 @@ import {
   git,
   gitPushFault,
   moveCandidateHead,
+  PUBLISH_JOB_NAME,
+  PUBLISH_RUN_TITLE,
   passingChecks,
   publish,
   recordCandidateCheck,
   recordCandidateDispatchFailure,
   SELECTED_TAG,
 } from "./helpers/forkStableSync";
-import { jobStarts, loadYamlFile } from "./helpers/releaseWorkflows";
+import { jobStarts, loadYamlFile, workflowString } from "./helpers/releaseWorkflows";
 
 const sourceHandoffValidator = new Ajv2020({
   strict: true,
@@ -605,7 +607,126 @@ describe("the requested fork stable-tag sync", () => {
       fixture.baseSha,
     );
     expect(merge.status).not.toBe(0);
+    expect(merge.stderr).toContain("latest candidate publish job did not complete successfully");
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
+  });
+
+  it("rejects an older pass when a newer publish cannot update its PR marker", async () => {
+    const fixture = await createFixture();
+    const firstAttempt = await publish(fixture);
+    createPullMergeRef(fixture, firstAttempt.pull);
+    const runs = await dispatchCandidateChecks(fixture, firstAttempt.output);
+    const recorded = await recordCandidateCheck(fixture, firstAttempt.output, runs);
+    expect(recorded.status, recorded.stderr).toBe(0);
+    expect(fixture.api.checkRuns[firstAttempt.output.candidate_sha]).toHaveLength(1);
+
+    fixture.api.failCandidateMarkerPatch = true;
+    const failedPublish = await fixture.runWithEnv(
+      {
+        GITHUB_EVENT_NAME: "schedule",
+        GITHUB_RUN_ID: "1241",
+        GITHUB_RUN_ATTEMPT: "1",
+        FORK_STABLE_SYNC_PUBLISH: "true",
+      },
+      "--publish",
+    );
+    expect(failedPublish.status).not.toBe(0);
+    expect(failedPublish.stderr).toContain("fixture candidate marker PATCH failure");
+    expect(firstAttempt.pull.body).toContain("publish-run=1200 publish-attempt=1");
+    expect(fixture.api.checkRuns[firstAttempt.output.candidate_sha]).toHaveLength(1);
+
+    const merge = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(firstAttempt.pull.number),
+      firstAttempt.output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(merge.status).not.toBe(0);
+    expect(merge.stderr).toContain("does not identify GitHub's latest publish run and attempt");
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
+  });
+
+  it("rechecks candidate checks against the refreshed publisher marker", async () => {
+    const fixture = await createFixture();
+    const attempt = await publish(fixture);
+    createPullMergeRef(fixture, attempt.pull);
+    const runs = await dispatchCandidateChecks(fixture, attempt.output);
+    const recorded = await recordCandidateCheck(fixture, attempt.output, runs);
+    expect(recorded.status, recorded.stderr).toBe(0);
+    let pullReads = 0;
+    fixture.api.afterPullRead = (pull) => {
+      pullReads += 1;
+      if (pullReads === 2) {
+        pull.body = pull.body.replace(
+          "publish-run=1200 publish-attempt=1",
+          "publish-run=1201 publish-attempt=1",
+        );
+      }
+    };
+
+    const merge = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(attempt.pull.number),
+      attempt.output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(merge.status).not.toBe(0);
     expect(merge.stderr).toContain("does not match the latest candidate publish attempt");
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
+  });
+
+  it("compares publisher identity with the final pull request reread", async () => {
+    const fixture = await createFixture();
+    const attempt = await publish(fixture);
+    createPullMergeRef(fixture, attempt.pull);
+    const runs = await dispatchCandidateChecks(fixture, attempt.output);
+    const recorded = await recordCandidateCheck(fixture, attempt.output, runs);
+    expect(recorded.status, recorded.stderr).toBe(0);
+    let pullReads = 0;
+    fixture.api.afterPullRead = (pull) => {
+      pullReads += 1;
+      if (pullReads !== 3) return;
+      pull.body = pull.body.replace(
+        "publish-run=1200 publish-attempt=1",
+        "publish-run=1201 publish-attempt=1",
+      );
+      fixture.api.publisherRuns.push({
+        id: 1201,
+        run_attempt: 1,
+        path: ".github/workflows/fork-stable-sync.yml@refs/heads/main",
+        event: "schedule",
+        head_sha: git(fixture.forkWork, "rev-parse", "HEAD"),
+        head_branch: "main",
+        display_title: PUBLISH_RUN_TITLE,
+        status: "completed",
+        conclusion: "success",
+        created_at: "2026-12-10T13:00:00Z",
+        html_url: `https://github.com/${FORK}/actions/runs/1201`,
+      });
+      fixture.api.publisherJobs["1201:1"] = [
+        {
+          id: 12010,
+          name: PUBLISH_JOB_NAME,
+          status: "completed",
+          conclusion: "success",
+          steps: [],
+        },
+      ];
+    };
+
+    const merge = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(attempt.pull.number),
+      attempt.output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(merge.status).not.toBe(0);
+    expect(merge.stderr).toContain(
+      "Candidate provenance changed while its final check result was being revalidated",
+    );
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
   });
 
@@ -725,21 +846,6 @@ describe("the requested fork stable-tag sync", () => {
       tag_ancestry_verified: true,
     });
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(output.candidate_sha);
-    const laterStable = join(fixture.root, "later-stable");
-    execFileSync("git", ["clone", "--quiet", fixture.forkBare, laterStable], {
-      env: cleanGitEnv(),
-    });
-    git(laterStable, "checkout", "--quiet", "-b", "later-stable", output.candidate_sha);
-    const laterSha = commit(
-      laterStable,
-      "chore: advance stable after handoff",
-      "src/later.txt",
-      "later\n",
-    );
-    git(laterStable, "push", "origin", `${laterSha}:refs/heads/stable`);
-    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(laterSha);
-    expect(handoff.landed_stable_sha).toBe(output.candidate_sha);
-    expect(handoff.landed_stable_sha).not.toBe(laterSha);
     expect(git(fixture.forkBare, "show", "-s", "--format=%P", output.candidate_sha)).toBe(
       `${fixture.baseSha} ${fixture.tagSha}`,
     );
@@ -1418,6 +1524,7 @@ describe("the requested fork stable-tag sync", () => {
 
   it("scopes the scheduled and manual jobs and limits candidate dispatches to the exact two check workflows", () => {
     type Workflow = {
+      "run-name"?: string;
       on: Record<string, unknown>;
       jobs: Record<
         string,
@@ -1455,6 +1562,29 @@ describe("the requested fork stable-tag sync", () => {
 
     expect(Object.keys(workflow.on).sort()).toEqual(["schedule", "workflow_dispatch"]);
     expect((workflow.on as Record<string, unknown>).schedule).toEqual([{ cron: "17 3 * * *" }]);
+    const runName = workflow["run-name"];
+    if (typeof runName !== "string") throw new Error("The stable-sync workflow has no run name.");
+    expect(workflowString(runName, { github: { event_name: "schedule" }, inputs: {} })).toBe(
+      PUBLISH_RUN_TITLE,
+    );
+    expect(
+      workflowString(runName, {
+        github: { event_name: "workflow_dispatch" },
+        inputs: { mode: "publish" },
+      }),
+    ).toBe(PUBLISH_RUN_TITLE);
+    expect(
+      workflowString(runName, {
+        github: { event_name: "workflow_dispatch" },
+        inputs: { mode: "merge" },
+      }),
+    ).toBe("Guarded stable-tag candidate merge");
+    expect(
+      workflowString(runName, {
+        github: { event_name: "workflow_dispatch" },
+        inputs: { mode: "preview" },
+      }),
+    ).toBe("Preview stable-tag candidate");
     const eventShaExpression = `\${{ github.sha }}`;
     expect(workflow.jobs.preview?.steps?.[0]?.with?.ref).toBe(eventShaExpression);
     expect(workflow.jobs.publish?.steps?.[0]?.with?.ref).toBe(eventShaExpression);

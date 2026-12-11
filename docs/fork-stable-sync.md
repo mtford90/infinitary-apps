@@ -24,7 +24,8 @@ The PR-creation permission is separate from dispatching the two named check work
 The publish job opens or reuses only a draft PR from a bot-owned `fork-stable-sync/` branch into `stable`; the PR records the full base, tag, peeled tag commit, and candidate commit SHAs.
 
 Before creating the PR-visible in-progress check, each publish attempt records its run ID and attempt in the candidate PR marker.
-The merge gate requires the latest passing check to match that marker, so an earlier pass cannot authorize a reused PR if a newer publish stops before creating its check.
+The merge gate also reads GitHub Actions run history and requires the marker to name the latest non-skipped publish run and attempt, whose publish job must have succeeded.
+A newer failed or incomplete attempt blocks merging even if neither its PR marker nor candidate check was saved; an older passing check cannot authorize a reused PR.
 The publish job then creates a check bound to that attempt, candidate head, stable base, and branch before dispatching only `ci.yml` and `journeys.yml` on the candidate branch and pinned stable base.
 It asks GitHub to return each exact workflow run ID and stores those IDs with the candidate result instead of searching by title.
 The result job waits for those exact runs, checks their canonical workflow paths, `@ref`, head, branch, attempt, and conclusion, then reads the Linux build jobs for that exact CI attempt.
@@ -41,7 +42,7 @@ A confirmed update or confirmed no-op with the unchanged tag pin and verified an
 The successful `--merge-candidate` command emits one JSON result on stdout, and `scripts/fork-stable-sync-output.schema.json` defines its source-handoff fields.
 Update preparation accepts only a result with `source_handoff_eligible: true`, then reads `landed_stable_sha`, `tag`, `tag_sha`, `tag_ref_matches`, and `tag_ancestry_verified`; both provenance fields must be true, and the updater must not resolve a later `stable` tip.
 This result identifies a source commit only; signed-artifact and startup-health checks still gate deployment-pointer changes, and this workflow never creates a public release artifact.
-The local fixture checks the producer's JSON contract and confirms that later movement of `stable` does not alter the reported SHA; it does not run the actual updater.
+The local fixture checks the producer's JSON contract; it does not run the actual updater or prove that it consumes the recorded SHA after `stable` advances.
 The downstream update work must validate its real update-preparation entry point against a later disposable stable tip before staging or deployment.
 
 No workflow changes branch protection or merge rules, and no automatic merge or upstream write is available; other stable updates retain the fork's existing host rules.

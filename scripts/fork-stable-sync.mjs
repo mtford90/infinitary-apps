@@ -10,6 +10,9 @@ const FORK = "mtford90/infinitary-apps";
 const UPSTREAM_URL = `https://github.com/${UPSTREAM}.git`;
 const TARGET = "stable";
 const DEFAULT_BRANCH = "main";
+const FORK_SYNC_WORKFLOW_PATH = ".github/workflows/fork-stable-sync.yml";
+const PUBLISH_RUN_TITLE = "Publish stable-tag candidate";
+const PUBLISH_JOB_SUFFIX = " · Publish draft stable-tag candidate";
 const API = process.env.GITHUB_API_URL ?? "https://api.github.com";
 const CANDIDATE_CHECK = "Fork stable sync · Candidate validation";
 const CHECK_WORKFLOWS = {
@@ -572,6 +575,48 @@ function workflowPathMatches(path, expectedPath, branch) {
   return file === expectedPath && (ref === null || ref === branch || ref === `refs/heads/${branch}`);
 }
 
+async function latestCandidatePublishAttempt() {
+  for (let page = 1; page <= 20; page += 1) {
+    const response = await api(`/repos/${FORK}/actions/workflows/fork-stable-sync.yml/runs?branch=${DEFAULT_BRANCH}&per_page=100&page=${page}`);
+    const runs = response?.workflow_runs;
+    if (!Array.isArray(runs)) throw new Error("GitHub returned an invalid fork stable-sync workflow run list.");
+    for (const run of runs) {
+      if (run.display_title !== PUBLISH_RUN_TITLE ||
+          !new Set(["schedule", "workflow_dispatch"]).has(run.event) ||
+          run.head_branch !== DEFAULT_BRANCH ||
+          !workflowPathMatches(run.path, FORK_SYNC_WORKFLOW_PATH, DEFAULT_BRANCH)) continue;
+      const runKey = workflowRunKey(run);
+      const [id, attempt] = runKey.split(":").map(Number);
+      const jobsResponse = await api(`/repos/${FORK}/actions/runs/${id}/attempts/${attempt}/jobs?per_page=100`);
+      const jobs = jobsResponse?.jobs;
+      if (!Array.isArray(jobs)) throw new Error("GitHub returned an invalid publish workflow job list.");
+      const publishJob = jobs.find((job) => typeof job.name === "string" && job.name.endsWith(PUBLISH_JOB_SUFFIX));
+      if (!publishJob) throw new Error("GitHub did not return the publish job for the latest publish attempt.");
+      if (run.status === "completed" && publishJob.status === "completed" && publishJob.conclusion === "skipped") continue;
+      return { run, publishJob, id, attempt };
+    }
+    if (runs.length < 100) return null;
+  }
+  throw new Error("Fork stable-sync workflow history exceeded 2,000 runs; refusing a partial publish-attempt check.");
+}
+
+async function assertLatestCandidatePublishAttempt(marker) {
+  const latest = await latestCandidatePublishAttempt();
+  if (!latest) throw new Error("GitHub did not return a publish attempt for this candidate.");
+  if (latest.id !== marker.publisherRunId || latest.attempt !== marker.publisherAttempt) {
+    throw new Error("Candidate pull request does not identify GitHub's latest publish run and attempt.");
+  }
+  if (latest.publishJob.status !== "completed" || latest.publishJob.conclusion !== "success") {
+    throw new Error("GitHub's latest candidate publish job did not complete successfully.");
+  }
+}
+
+function sameCandidateProvenance(left, right) {
+  return left.tag === right.tag && left.tagSha === right.tagSha && left.baseSha === right.baseSha &&
+    left.candidateSha === right.candidateSha && left.publisherRunId === right.publisherRunId &&
+    left.publisherAttempt === right.publisherAttempt;
+}
+
 function candidateRunName(runKey) {
   return `Fork stable candidate · ${runKey}`;
 }
@@ -769,19 +814,19 @@ async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
   if (parents !== `${expectedBase} ${marker.tagSha}`) throw new Error("Candidate commit does not preserve the tested stable and upstream-tag parents.");
   if (!isAncestor(expectedBase, expectedHead) || !isAncestor(marker.tagSha, expectedHead)) throw new Error("Candidate lost its stable or upstream-tag ancestry.");
   assertTagUnmoved(marker.tagSha, fetchAndVerifyTag(marker.tag));
+  await assertLatestCandidatePublishAttempt(marker);
   await assertCandidateChecksPassed(pull, marker);
 
   const checkedCandidate = await validateCandidate(number, expectedHead);
-  if (checkedCandidate.marker.tag !== marker.tag || checkedCandidate.marker.tagSha !== marker.tagSha ||
-      checkedCandidate.marker.baseSha !== marker.baseSha) {
+  await assertCandidateChecksPassed(checkedCandidate.pull, checkedCandidate.marker);
+  if (!sameCandidateProvenance(marker, checkedCandidate.marker)) {
     throw new Error("Candidate provenance changed while its exact checks were being rechecked.");
   }
-  await assertCandidateChecksPassed(pull, marker);
   const finalCandidate = await validateCandidate(number, expectedHead);
-  if (finalCandidate.marker.tag !== marker.tag || finalCandidate.marker.tagSha !== marker.tagSha ||
-      finalCandidate.marker.baseSha !== marker.baseSha) {
+  if (!sameCandidateProvenance(checkedCandidate.marker, finalCandidate.marker)) {
     throw new Error("Candidate provenance changed while its final check result was being revalidated.");
   }
+  await assertLatestCandidatePublishAttempt(finalCandidate.marker);
   assertTagUnmoved(marker.tagSha, fetchAndVerifyTag(marker.tag));
   const push = git(["push", "--porcelain", `--force-with-lease=refs/heads/${TARGET}:${expectedBase}`, "origin", `${expectedHead}:refs/heads/${TARGET}`], process.cwd(), true);
   let writeOutcome;
