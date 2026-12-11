@@ -882,13 +882,19 @@ describe("runbooks over existing prompt and skill doors", () => {
   });
   // Intent: INF-4718's approved plan, piece 2, and the captain's words "make sure the guidance
   // is not read on every session. it should be loaded only when the user actually wants to move
-  // secrets". The fixtures are the real bundle and the real served prompts: a served section that
-  // carried the move guidance, or a recipe whose example the bring refuses, fails here.
+  // secrets". Issue #983 adds a 1Password recipe to that bundle, not to every session's prompt.
+  // The real bundle and served prompts expose a missing recipe or guidance that leaks into a prompt.
   it("serves no session the move guidance, stages it whole as a skill, and keeps its recipes usable", async () => {
     const { books } = fixture();
     const skillRoot = join(root, "bring-secrets/skills/bring-secrets");
     const files = readdirSync(skillRoot).sort();
-    expect(files).toEqual(["SKILL.md", "automic-vault.md", "dotenv.md", "keychain.md"]);
+    expect(files).toEqual([
+      "SKILL.md",
+      "automic-vault.md",
+      "dotenv.md",
+      "keychain.md",
+      "one-password.md",
+    ]);
     // Every sentence of the guidance, past the skill's listed name and description.
     const guidance = files.flatMap((file) =>
       readFileSync(join(skillRoot, file), "utf8")
