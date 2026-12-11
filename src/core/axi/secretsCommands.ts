@@ -237,6 +237,7 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
     },
   },
   "bring-1password": {
+    // i18n-exempt: exact command syntax and flag names
     usage: "bring-1password --fields '<JSON list>' --reason '<why>' --id <bring>",
     // i18n-exempt: task tool description served to the model in English
     description:
