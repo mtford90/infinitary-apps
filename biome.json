@@ -661,6 +661,7 @@
         "!tests/failure-annotations.test.ts",
         "!tests/fork-stable-sync-publisher-guard.test.ts",
         "!tests/fork-stable-sync.test.ts",
+        "!tests/fork-update-source.test.ts",
         "!tests/batch-read.test.ts",
         "!tests/batch-confirm-action.test.ts",
         "!tests/batch-regenerate.test.ts",

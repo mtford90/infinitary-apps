@@ -45,8 +45,13 @@ A confirmed update or confirmed no-op with the unchanged tag pin and verified an
 The successful `--merge-candidate` command emits one JSON result on stdout, and `scripts/fork-stable-sync-output.schema.json` defines its source-handoff fields.
 Update preparation accepts only a result with `source_handoff_eligible: true`, then reads `landed_stable_sha`, `tag`, `tag_sha`, `tag_ref_matches`, and `tag_ancestry_verified`; both provenance fields must be true, and the updater must not resolve a later `stable` tip.
 This result identifies a source commit only; signed-artifact and startup-health checks still gate deployment-pointer changes, and this workflow never creates a public release artifact.
-The local fixture checks the producer's JSON contract; it does not run the actual updater or prove that it consumes the recorded SHA after `stable` advances.
-The downstream update work must validate its real update-preparation entry point against a later disposable stable tip before staging or deployment.
+The fork update source-preparation command is `node scripts/prepare-fork-update.ts HANDOFF_JSON LOCAL_MIRROR SCRATCH_PARENT`.
+It takes the saved successful producer output and a trusted local Git mirror, never a branch name or a remote URL.
+It fetches only the recorded commit, verifies its stable base and peeled tag parents, and returns the detached scratch checkout and source pins as JSON.
+If validation or checkout fails, it removes any incomplete checkout and returns no build source; the caller removes a successful checkout when finished.
+The preparation command neither verifies a signed app nor stages or deploys one.
+The disposable producer-to-preparation check advances local `stable` after saving the real merge command’s stdout and verifies the prepared checkout still contains the saved commit.
+That check proves the local consumer contract, not live forge provenance or readiness to deploy.
 
 No workflow changes branch protection or merge rules, and no automatic merge or upstream write is available; other stable updates retain the fork's existing host rules.
 
