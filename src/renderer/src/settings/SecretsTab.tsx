@@ -16,6 +16,7 @@ import {
   type SecretAction,
   type SecretEntryInput,
   type SecretsView,
+  type StandingSuggestionInput,
   secretEntryInputSchema,
   secretsCrewOff,
   secretsRecoveryCannotConfirm,
@@ -31,7 +32,7 @@ import {
 } from "react";
 import { openIntegrations, openUsageConnection } from "../app/shellCommands";
 import { useShellStore } from "../app/store";
-import { Badge, Button, Input, SecretField } from "../design";
+import { Badge, Button, Input, SecretField, Switch } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
 import { KeyringPasswordForm } from "./KeyringPasswordForm";
@@ -44,7 +45,9 @@ import "./secrets.css";
 type Entry = SecretsView["entries"][number];
 type Rule = SecretsView["rules"][number];
 type Area = (typeof SECRETS_AREAS)[number]["value"];
-type Act = (action: SecretAction) => Promise<void>;
+type Act = (
+  action: SecretAction | ({ kind: "standing-suggestion" } & StandingSuggestionInput),
+) => Promise<void>;
 /** Where a question was asked from, so it opens beside the button clicked: a secret's row, or the area under the list. */
 type Asked = { at: string };
 /**
@@ -214,7 +217,14 @@ function SecretsPage() {
     setPairedCopyMessage(null);
     setBusy(true);
     try {
-      const next = await window.infinitary.secrets.action(input);
+      const next =
+        input.kind === "standing-suggestion"
+          ? await window.infinitary.secrets.standingSuggestion({
+              ref: input.ref,
+              revision: input.revision,
+              enabled: input.enabled,
+            })
+          : await window.infinitary.secrets.action(input);
       // A home refresh knows the authorization, not the paired clipboard's outcome.
       if (there !== null && view?.pairedCopyHere && input.kind === "copy")
         setPairedCopyMessage(next.message);
@@ -788,6 +798,7 @@ function SecretRow({
               entryNote={entryNote}
               onReplace={onReplace}
               rules={rules}
+              act={act}
               copy={<CopyValue entry={entry} view={view} act={act} busy={asking.busy} />}
             />
           )}
@@ -836,6 +847,7 @@ function OwnSecret({
   entryNote,
   onReplace,
   rules,
+  act,
   copy,
 }: {
   entry: Entry;
@@ -844,9 +856,11 @@ function OwnSecret({
   entryNote: string | undefined;
   onReplace: (trigger: HTMLButtonElement) => void;
   rules: SecretsView["rules"];
+  act: Act;
   copy: React.ReactNode;
 }) {
   const { view, busy } = asking;
+  const there = useThere();
   const at = `row:${entry.ref}`;
   const question =
     view.question?.about.kind === "forget" && view.question.about.ref === entry.ref
@@ -885,6 +899,27 @@ function OwnSecret({
               {SECRETS_WORDS.forget}
             </Button>
           </span>
+        </div>
+      )}
+      {there === null && (
+        <div className="fm-secrets-standing-preference">
+          <div>
+            <div>{m.settingsSecretsSuggestStanding()}</div>
+            <p>{m.settingsSecretsSuggestStandingHint()}</p>
+          </div>
+          <Switch
+            aria-label={m.settingsSecretsSuggestStanding()}
+            checked={entry.standingSuggestion === true}
+            disabled={!canWrite || busy}
+            onChange={(enabled) =>
+              void act({
+                kind: "standing-suggestion",
+                ref: entry.ref,
+                revision: entry.revision,
+                enabled,
+              })
+            }
+          />
         </div>
       )}
       {rules.length > 0 && <Decisions rules={rules} at={at} asking={asking} />}
@@ -1419,7 +1454,11 @@ function History({ asking, refresh }: { asking: Asking; refresh: () => Promise<v
               ) : (
                 <span className="fm-secrets-mono">{item.program}</span>
               )}
-              {item.approval ? ` · ${SECRET_APPROVAL_WORDS[item.approval]}` : ""}
+              {item.standing
+                ? ` · ${m.secretsStandingTitle()}`
+                : item.approval
+                  ? ` · ${SECRET_APPROVAL_WORDS[item.approval]}`
+                  : ""}
               {item.signIn ? ` · ${SECRETS_WORDS.yourSignIn}` : ""}
               {item.given ? ` · ${m.settingsSecretsAddedWithProgram()}` : ""}
               {item.forTask

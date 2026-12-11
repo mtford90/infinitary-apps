@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "e44e53b4cc2703df"
+    "d83049a93bf0ec27"
   "#when-several-runs-wait":
     "91f56ece7698f8c7"
   "#saved-decisions":
@@ -144,6 +144,12 @@ Fragt ein Crewmitglied erneut nach demselben Programm mit denselben Geheimnissen
 Schließt sich Infinitary, während eine Anfrage wartet oder ihr Programm läuft, erfährt das Crewmitglied beim nächsten Öffnen von Infinitary, wie es ausgegangen ist.
 
 Solange eine Anfrage wartet, zeigt Einstellungen → Geheimnisse sie ganz oben, mit **Anfrage prüfen**, um ihre Karte zu öffnen.
+
+Du kannst auch ausdrücklich eine dauerhafte Freigabe für ein Geheimnis im anfragenden Projekt oder in allen Projekten speichern.
+Aktiviere in der Zeile des Geheimnisses in den Einstellungen die Vorschlagseinstellung, um bei einer geeigneten Anfrage die Projektwahl zu empfehlen; nichts wird automatisch ausgewählt oder freigegeben.
+Eine dauerhafte Freigabe erlaubt unterstützten Programmen in ihrem Geltungsbereich, dieses Geheimnis zu erhalten; ein Projekt ist keine Sandbox.
+Bestätige die gewählte Freigabe und lasse die Aufgabe eine neue Anfrage stellen; entferne sie unter gespeicherten Entscheidungen, wenn sie nicht mehr benötigt wird.
+Das Ersetzen des Geheimnisses beendet seine dauerhafte Freigabe und übernimmt die Vorschlagseinstellung nicht; das Ausschalten der Einstellung entfernt keine Freigabe.
 
 ### Wenn mehrere Läufe warten {#when-several-runs-wait}
 

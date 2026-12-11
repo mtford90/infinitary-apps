@@ -4391,6 +4391,19 @@
     <plurals name="secretsRowsTitle">
         <item quantity="other">將機密交給 %1$s 個程式？</item>
     </plurals>
+    <string name="secretsStandingAll">所有專案，包括 Scratch</string>
+    <string name="secretsStandingChoose">選擇</string>
+    <string name="secretsStandingConfirm">確認在 %1$s 中長期存取 %2$s。</string>
+    <string name="secretsStandingProject">一個專案</string>
+    <string name="secretsStandingProjectName">一個專案：%1$s</string>
+    <string name="secretsStandingRecommended">推薦用於已標記的憑證</string>
+    <string name="secretsStandingRisk">範圍內任何受支援的命令都可以接收並保留此密鑰。</string>
+    <string name="secretsStandingSave">儲存長期核准</string>
+    <string name="secretsStandingSaved">長期核准已儲存。請提交新請求以使用它。</string>
+    <string name="secretsStandingScope">範圍</string>
+    <string name="secretsStandingSecret">密鑰和請求</string>
+    <string name="secretsStandingSelect">請選擇一個密鑰和範圍。</string>
+    <string name="secretsStandingTitle">長期核准</string>
     <string name="secretsWindowAdded">%1$s 在機密中新增了 %2$s。</string>
     <string name="secretsWindowApprover">%1$s 確認了 %2$s 可以核准機密的使用。</string>
     <string name="secretsWindowCancelled">%1$s 取消了對 %2$s 的待處理請求。</string>
@@ -6074,6 +6087,8 @@
     <string name="settingsSecretsStorageNoStore">沒有機密儲存區</string>
     <string name="settingsSecretsStorageThere">在 %1$s 上保存了 %2$s</string>
     <string name="settingsSecretsStorageUnavailable">無法使用儲存空間</string>
+    <string name="settingsSecretsSuggestStanding">為此憑證建議長期核准</string>
+    <string name="settingsSecretsSuggestStandingHint">在符合條件的請求中推薦一個專案。關閉此選項不會刪除已儲存的決定。</string>
     <string name="settingsSecretsTitle">機密</string>
     <string name="settingsSecretsUnlockAgain">解鎖或再檢查一次</string>
     <string name="settingsSecretsUnlockBeforeRestore">還原前請先解鎖受保護的儲存空間。</string>

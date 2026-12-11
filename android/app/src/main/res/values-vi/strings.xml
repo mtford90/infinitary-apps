@@ -4391,6 +4391,19 @@
     <plurals name="secretsRowsTitle">
         <item quantity="other">Cấp bí mật cho %1$s chương trình?</item>
     </plurals>
+    <string name="secretsStandingAll">Tất cả dự án, bao gồm Scratch</string>
+    <string name="secretsStandingChoose">Chọn</string>
+    <string name="secretsStandingConfirm">Xác nhận quyền truy cập thường trực vào %2$s trong %1$s.</string>
+    <string name="secretsStandingProject">Một dự án</string>
+    <string name="secretsStandingProjectName">Một dự án: %1$s</string>
+    <string name="secretsStandingRecommended">Đề xuất cho thông tin xác thực đã đánh dấu</string>
+    <string name="secretsStandingRisk">Mọi lệnh được hỗ trợ trong phạm vi đều có thể nhận và giữ bí mật này.</string>
+    <string name="secretsStandingSave">Lưu phê duyệt thường trực</string>
+    <string name="secretsStandingSaved">Đã lưu phê duyệt thường trực. Gửi yêu cầu mới để sử dụng.</string>
+    <string name="secretsStandingScope">Phạm vi</string>
+    <string name="secretsStandingSecret">Bí mật và yêu cầu</string>
+    <string name="secretsStandingSelect">Chọn một bí mật và phạm vi.</string>
+    <string name="secretsStandingTitle">Phê duyệt thường trực</string>
     <string name="secretsWindowAdded">%1$s đã thêm %2$s vào Bí mật.</string>
     <string name="secretsWindowApprover">%1$s đã xác nhận %2$s được duyệt các lần dùng Bí mật.</string>
     <string name="secretsWindowCancelled">%1$s đã hủy yêu cầu đang chờ cho %2$s.</string>
@@ -6074,6 +6087,8 @@
     <string name="settingsSecretsStorageNoStore">Không có kho bí mật</string>
     <string name="settingsSecretsStorageThere">%2$s được lưu trên %1$s</string>
     <string name="settingsSecretsStorageUnavailable">Kho lưu trữ không khả dụng</string>
+    <string name="settingsSecretsSuggestStanding">Đề xuất phê duyệt thường trực cho thông tin xác thực này</string>
+    <string name="settingsSecretsSuggestStandingHint">Đề xuất một dự án trên các yêu cầu đủ điều kiện. Tắt tùy chọn không xóa các quyết định đã lưu.</string>
     <string name="settingsSecretsTitle">Bí mật</string>
     <string name="settingsSecretsUnlockAgain">Mở khóa hoặc kiểm tra lại</string>
     <string name="settingsSecretsUnlockBeforeRestore">Mở khóa kho lưu trữ được bảo vệ trước khi khôi phục.</string>

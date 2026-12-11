@@ -4733,6 +4733,19 @@
         <item quantity="many">Donner des secrets à %1$s programmes ?</item>
         <item quantity="other">Donner des secrets à %1$s programmes ?</item>
     </plurals>
+    <string name="secretsStandingAll">Tous les projets, y compris Scratch</string>
+    <string name="secretsStandingChoose">Choisir</string>
+    <string name="secretsStandingConfirm">Confirmer l’accès permanent à %2$s dans %1$s.</string>
+    <string name="secretsStandingProject">Un projet</string>
+    <string name="secretsStandingProjectName">Un projet : %1$s</string>
+    <string name="secretsStandingRecommended">Recommandé pour un identifiant marqué</string>
+    <string name="secretsStandingRisk">Toute commande prise en charge dans cette portée peut recevoir et conserver ce secret.</string>
+    <string name="secretsStandingSave">Enregistrer l’autorisation permanente</string>
+    <string name="secretsStandingSaved">Autorisation permanente enregistrée. Envoyez une nouvelle demande pour l’utiliser.</string>
+    <string name="secretsStandingScope">Portée</string>
+    <string name="secretsStandingSecret">Secret et demande</string>
+    <string name="secretsStandingSelect">Sélectionnez un secret et une portée.</string>
+    <string name="secretsStandingTitle">Autorisation permanente</string>
     <string name="secretsWindowAdded">%1$s a ajouté %2$s à Secrets.</string>
     <string name="secretsWindowApprover">%1$s a confirmé que %2$s approuve les utilisations de Secrets.</string>
     <string name="secretsWindowCancelled">%1$s a annulé la demande en attente pour %2$s.</string>
@@ -6484,6 +6497,8 @@
     <string name="settingsSecretsStorageNoStore">Aucun stockage des secrets</string>
     <string name="settingsSecretsStorageThere">%2$s conservés sur %1$s</string>
     <string name="settingsSecretsStorageUnavailable">Stockage indisponible</string>
+    <string name="settingsSecretsSuggestStanding">Suggérer une autorisation permanente pour cet identifiant</string>
+    <string name="settingsSecretsSuggestStandingHint">Recommande un projet pour les demandes éligibles. Désactiver cette option ne supprime pas les décisions enregistrées.</string>
     <string name="settingsSecretsTitle">Secrets</string>
     <string name="settingsSecretsUnlockAgain">Déverrouiller ou revérifier</string>
     <string name="settingsSecretsUnlockBeforeRestore">Déverrouillez le stockage protégé avant de restaurer.</string>

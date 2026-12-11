@@ -216,7 +216,9 @@ test("secure entry and an exact command meet at the app's trusted approval", asy
     const body = cardBody(page, title);
     await expect(body.locator("body")).toContainText(REASON);
     await expect(body.locator("body")).not.toContainText(TOKEN);
-    const checked = body.locator("details");
+    const checked = body.locator("details").filter({
+      has: body.locator("summary").getByText(SECRET_APPROVAL_CARD_WORDS.checked, { exact: true }),
+    });
     await expect(checked.locator("summary")).toHaveText(SECRET_APPROVAL_CARD_WORDS.checked);
     // A line is found by its exact name: the Not checked line mentions the program too.
     const line = (name: string) =>
@@ -232,7 +234,10 @@ test("secure entry and an exact command meet at the app's trusted approval", asy
     await expect(line(SECRET_CHECKED_WORDS.secrets)).toContainText(
       `SERVICE_TOKEN ${SECRET_CHECKED_WORDS.gets} ${LABEL}`,
     );
-    await expect(body.locator("input, textarea, select")).toHaveCount(0);
+    await expect(body.locator('input, textarea, select:not([name="standing-choice"])')).toHaveCount(
+      0,
+    );
+    await expect(body.locator('select[name="standing-choice"]')).toHaveValue("");
     // INF-4087's rows: one labelled row per fact in the open, the secret with the
     // variable it goes in as, and the command as a shell reads it.
     // e2e-typed-words: the open rows' region is named for the request the captain reads.

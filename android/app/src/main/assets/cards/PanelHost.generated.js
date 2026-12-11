@@ -101973,6 +101973,412 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Give secrets to ${count} programs?`;
     }
   }
+  function secretsStandingAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل المشاريع، بما فيها Scratch`;
+      case "de":
+        return `Alle Projekte, einschließlich Scratch`;
+      case "es":
+        return `Todos los proyectos, incluido Scratch`;
+      case "fr":
+        return `Tous les projets, y compris Scratch`;
+      case "ja":
+        return `Scratch を含むすべてのプロジェクト`;
+      case "ko":
+        return `Scratch를 포함한 모든 프로젝트`;
+      case "pt-BR":
+        return `Todos os projetos, incluindo Scratch`;
+      case "ru":
+        return `Все проекты, включая Scratch`;
+      case "vi":
+        return `Tất cả dự án, bao gồm Scratch`;
+      case "zh-Hans":
+        return `所有项目，包括 Scratch`;
+      case "zh-Hant":
+        return `所有專案，包括 Scratch`;
+      case "en-XA":
+        return `[Åļļ þŕöĵéçţš, îñçļûðîñĝ Šçŕáţçĥ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮All projects, including Scratch‬`;
+    }
+    return `All projects, including Scratch`;
+  }
+  function secretsStandingChoose() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر`;
+      case "de":
+        return `Auswählen`;
+      case "es":
+        return `Elegir`;
+      case "fr":
+        return `Choisir`;
+      case "ja":
+        return `選択`;
+      case "ko":
+        return `선택`;
+      case "pt-BR":
+        return `Escolher`;
+      case "ru":
+        return `Выбрать`;
+      case "vi":
+        return `Chọn`;
+      case "zh-Hans":
+        return `选择`;
+      case "zh-Hant":
+        return `選擇`;
+      case "en-XA":
+        return `[Çĥööšé ~~]`;
+      case "ar-XB":
+        return `‮Choose‬`;
+    }
+    return `Choose`;
+  }
+  function secretsStandingConfirm(input2) {
+    const scope = input2.scope;
+    const secret = input2.secret;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أكد الوصول الدائم إلى ${secret} في ${scope}.`;
+      case "de":
+        return `Dauerhaften Zugriff auf ${secret} in ${scope} bestätigen.`;
+      case "es":
+        return `Confirma el acceso permanente a ${secret} en ${scope}.`;
+      case "fr":
+        return `Confirmer l’accès permanent à ${secret} dans ${scope}.`;
+      case "ja":
+        return `${scope} での ${secret} への継続的なアクセスを確認します。`;
+      case "ko":
+        return `${scope}에서 ${secret}에 대한 지속 접근을 확인합니다.`;
+      case "pt-BR":
+        return `Confirmar acesso permanente a ${secret} em ${scope}.`;
+      case "ru":
+        return `Подтвердите постоянный доступ к ${secret} в ${scope}.`;
+      case "vi":
+        return `Xác nhận quyền truy cập thường trực vào ${secret} trong ${scope}.`;
+      case "zh-Hans":
+        return `确认在 ${scope} 中长期访问 ${secret}。`;
+      case "zh-Hant":
+        return `確認在 ${scope} 中長期存取 ${secret}。`;
+      case "en-XA":
+        return `[Çöñƒîŕɱ šţáñðîñĝ áççéšš ţö ${secret} îñ ${scope}. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Confirm standing access to ‬${secret}‮ in ‬${scope}‮.‬`;
+    }
+    return `Confirm standing access to ${secret} in ${scope}.`;
+  }
+  function secretsStandingProject() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مشروع واحد`;
+      case "de":
+        return `Ein Projekt`;
+      case "es":
+        return `Un proyecto`;
+      case "fr":
+        return `Un projet`;
+      case "ja":
+        return `一つのプロジェクト`;
+      case "ko":
+        return `프로젝트 하나`;
+      case "pt-BR":
+        return `Um projeto`;
+      case "ru":
+        return `Один проект`;
+      case "vi":
+        return `Một dự án`;
+      case "zh-Hans":
+        return `一个项目`;
+      case "zh-Hant":
+        return `一個專案`;
+      case "en-XA":
+        return `[Öñé þŕöĵéçţ ~~~~]`;
+      case "ar-XB":
+        return `‮One project‬`;
+    }
+    return `One project`;
+  }
+  function secretsStandingProjectName(input2) {
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مشروع واحد: ${project}`;
+      case "de":
+        return `Ein Projekt: ${project}`;
+      case "es":
+        return `Un proyecto: ${project}`;
+      case "fr":
+        return `Un projet : ${project}`;
+      case "ja":
+        return `一つのプロジェクト: ${project}`;
+      case "ko":
+        return `프로젝트 하나: ${project}`;
+      case "pt-BR":
+        return `Um projeto: ${project}`;
+      case "ru":
+        return `Один проект: ${project}`;
+      case "vi":
+        return `Một dự án: ${project}`;
+      case "zh-Hans":
+        return `一个项目：${project}`;
+      case "zh-Hant":
+        return `一個專案：${project}`;
+      case "en-XA":
+        return `[Öñé þŕöĵéçţ: ${project} ~~~~~]`;
+      case "ar-XB":
+        return `‮One project: ‬${project}`;
+    }
+    return `One project: ${project}`;
+  }
+  function secretsStandingRecommended() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موصى به لبيانات اعتماد محددة`;
+      case "de":
+        return `Für einen markierten Zugang empfohlen`;
+      case "es":
+        return `Recomendado para una credencial marcada`;
+      case "fr":
+        return `Recommandé pour un identifiant marqué`;
+      case "ja":
+        return `指定された認証情報に推奨`;
+      case "ko":
+        return `표시한 자격 증명에 권장`;
+      case "pt-BR":
+        return `Recomendado para uma credencial marcada`;
+      case "ru":
+        return `Рекомендуется для отмеченных учётных данных`;
+      case "vi":
+        return `Đề xuất cho thông tin xác thực đã đánh dấu`;
+      case "zh-Hans":
+        return `推荐用于已标记的凭据`;
+      case "zh-Hant":
+        return `推薦用於已標記的憑證`;
+      case "en-XA":
+        return `[Ŕéçöɱɱéñðéð ƒöŕ á ɱáŕķéð çŕéðéñţîáļ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Recommended for a marked credential‬`;
+    }
+    return `Recommended for a marked credential`;
+  }
+  function secretsStandingRisk() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن لأي أمر مدعوم ضمن النطاق استلام هذا السر والاحتفاظ به.`;
+      case "de":
+        return `Jeder unterstützte Befehl im Geltungsbereich kann dieses Geheimnis erhalten und behalten.`;
+      case "es":
+        return `Cualquier comando compatible dentro del alcance puede recibir y conservar este secreto.`;
+      case "fr":
+        return `Toute commande prise en charge dans cette portée peut recevoir et conserver ce secret.`;
+      case "ja":
+        return `範囲内の対応コマンドは、このシークレットを受け取り保持できます。`;
+      case "ko":
+        return `범위 안의 지원되는 모든 명령이 이 비밀을 받아 보관할 수 있습니다.`;
+      case "pt-BR":
+        return `Qualquer comando compatível no escopo pode receber e manter este segredo.`;
+      case "ru":
+        return `Любая поддерживаемая команда в этой области может получить и сохранить секрет.`;
+      case "vi":
+        return `Mọi lệnh được hỗ trợ trong phạm vi đều có thể nhận và giữ bí mật này.`;
+      case "zh-Hans":
+        return `范围内任何受支持的命令都可以接收并保留此密钥。`;
+      case "zh-Hant":
+        return `範圍內任何受支援的命令都可以接收並保留此密鑰。`;
+      case "en-XA":
+        return `[Åñý šûþþöŕţéð çöɱɱáñð îñ šçöþé çáñ ŕéçéîṽé áñð ķééþ ţĥîš šéçŕéţ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Any supported command in scope can receive and keep this secret.‬`;
+    }
+    return `Any supported command in scope can receive and keep this secret.`;
+  }
+  function secretsStandingSave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حفظ الموافقة الدائمة`;
+      case "de":
+        return `Dauerhafte Freigabe speichern`;
+      case "es":
+        return `Guardar aprobación permanente`;
+      case "fr":
+        return `Enregistrer l’autorisation permanente`;
+      case "ja":
+        return `継続的な承認を保存`;
+      case "ko":
+        return `지속 승인 저장`;
+      case "pt-BR":
+        return `Salvar aprovação permanente`;
+      case "ru":
+        return `Сохранить постоянное разрешение`;
+      case "vi":
+        return `Lưu phê duyệt thường trực`;
+      case "zh-Hans":
+        return `保存长期批准`;
+      case "zh-Hant":
+        return `儲存長期核准`;
+      case "en-XA":
+        return `[Šáṽé šţáñðîñĝ áþþŕöṽáļ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Save standing approval‬`;
+    }
+    return `Save standing approval`;
+  }
+  function secretsStandingSaved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حُفظت الموافقة الدائمة. أرسل طلباً جديداً لاستخدامها.`;
+      case "de":
+        return `Dauerhafte Freigabe gespeichert. Zum Verwenden eine neue Anfrage senden.`;
+      case "es":
+        return `Aprobación permanente guardada. Envía una solicitud nueva para usarla.`;
+      case "fr":
+        return `Autorisation permanente enregistrée. Envoyez une nouvelle demande pour l’utiliser.`;
+      case "ja":
+        return `継続的な承認を保存しました。使用するには新しい要求を送信してください。`;
+      case "ko":
+        return `지속 승인을 저장했습니다. 사용하려면 새 요청을 보내세요.`;
+      case "pt-BR":
+        return `Aprovação permanente salva. Envie uma nova solicitação para usá-la.`;
+      case "ru":
+        return `Постоянное разрешение сохранено. Отправьте новый запрос для его использования.`;
+      case "vi":
+        return `Đã lưu phê duyệt thường trực. Gửi yêu cầu mới để sử dụng.`;
+      case "zh-Hans":
+        return `长期批准已保存。请提交新请求以使用它。`;
+      case "zh-Hant":
+        return `長期核准已儲存。請提交新請求以使用它。`;
+      case "en-XA":
+        return `[Šţáñðîñĝ áþþŕöṽáļ šáṽéð. Šûƀɱîţ á ñéŵ ŕéǫûéšţ ţö ûšé îţ. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Standing approval saved. Submit a new request to use it.‬`;
+    }
+    return `Standing approval saved. Submit a new request to use it.`;
+  }
+  function secretsStandingScope() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `النطاق`;
+      case "de":
+        return `Geltungsbereich`;
+      case "es":
+        return `Alcance`;
+      case "fr":
+        return `Portée`;
+      case "ja":
+        return `範囲`;
+      case "ko":
+        return `범위`;
+      case "pt-BR":
+        return `Escopo`;
+      case "ru":
+        return `Область`;
+      case "vi":
+        return `Phạm vi`;
+      case "zh-Hans":
+        return `范围`;
+      case "zh-Hant":
+        return `範圍`;
+      case "en-XA":
+        return `[Šçöþé ~~]`;
+      case "ar-XB":
+        return `‮Scope‬`;
+    }
+    return `Scope`;
+  }
+  function secretsStandingSecret() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `السر والطلب`;
+      case "de":
+        return `Geheimnis und Anfrage`;
+      case "es":
+        return `Secreto y solicitud`;
+      case "fr":
+        return `Secret et demande`;
+      case "ja":
+        return `シークレットと要求`;
+      case "ko":
+        return `비밀과 요청`;
+      case "pt-BR":
+        return `Segredo e solicitação`;
+      case "ru":
+        return `Секрет и запрос`;
+      case "vi":
+        return `Bí mật và yêu cầu`;
+      case "zh-Hans":
+        return `密钥和请求`;
+      case "zh-Hant":
+        return `密鑰和請求`;
+      case "en-XA":
+        return `[Šéçŕéţ áñð ŕéǫûéšţ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Secret and request‬`;
+    }
+    return `Secret and request`;
+  }
+  function secretsStandingSelect() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر سراً ونطاقاً واحداً.`;
+      case "de":
+        return `Ein Geheimnis und einen Geltungsbereich auswählen.`;
+      case "es":
+        return `Selecciona un secreto y un alcance.`;
+      case "fr":
+        return `Sélectionnez un secret et une portée.`;
+      case "ja":
+        return `シークレットと範囲を一つずつ選択してください。`;
+      case "ko":
+        return `비밀과 범위를 하나씩 선택하세요.`;
+      case "pt-BR":
+        return `Selecione um segredo e um escopo.`;
+      case "ru":
+        return `Выберите один секрет и область.`;
+      case "vi":
+        return `Chọn một bí mật và phạm vi.`;
+      case "zh-Hans":
+        return `请选择一个密钥和范围。`;
+      case "zh-Hant":
+        return `請選擇一個密鑰和範圍。`;
+      case "en-XA":
+        return `[Šéļéçţ öñé šéçŕéţ áñð šçöþé. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Select one secret and scope.‬`;
+    }
+    return `Select one secret and scope.`;
+  }
+  function secretsStandingTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موافقة دائمة`;
+      case "de":
+        return `Dauerhafte Freigabe`;
+      case "es":
+        return `Aprobación permanente`;
+      case "fr":
+        return `Autorisation permanente`;
+      case "ja":
+        return `継続的な承認`;
+      case "ko":
+        return `지속 승인`;
+      case "pt-BR":
+        return `Aprovação permanente`;
+      case "ru":
+        return `Постоянное разрешение`;
+      case "vi":
+        return `Phê duyệt thường trực`;
+      case "zh-Hans":
+        return `长期批准`;
+      case "zh-Hant":
+        return `長期核准`;
+      case "en-XA":
+        return `[Šţáñðîñĝ áþþŕöṽáļ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Standing approval‬`;
+    }
+    return `Standing approval`;
+  }
   function secretsWindowAdded(input2) {
     const computer = input2.computer;
     const secret = input2.secret;
@@ -155319,6 +155725,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Storage unavailable`;
   }
+  function settingsSecretsSuggestStanding() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اقتراح موافقة دائمة لبيانات الاعتماد هذه`;
+      case "de":
+        return `Dauerhafte Freigabe für diesen Zugang vorschlagen`;
+      case "es":
+        return `Sugerir aprobación permanente para esta credencial`;
+      case "fr":
+        return `Suggérer une autorisation permanente pour cet identifiant`;
+      case "ja":
+        return `この認証情報の継続的な承認を提案`;
+      case "ko":
+        return `이 자격 증명의 지속 승인을 제안`;
+      case "pt-BR":
+        return `Sugerir aprovação permanente para esta credencial`;
+      case "ru":
+        return `Предлагать постоянное разрешение для этих учётных данных`;
+      case "vi":
+        return `Đề xuất phê duyệt thường trực cho thông tin xác thực này`;
+      case "zh-Hans":
+        return `为此凭据建议长期批准`;
+      case "zh-Hant":
+        return `為此憑證建議長期核准`;
+      case "en-XA":
+        return `[Šûĝĝéšţ šţáñðîñĝ áþþŕöṽáļ ƒöŕ ţĥîš çŕéðéñţîáļ ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Suggest standing approval for this credential‬`;
+    }
+    return `Suggest standing approval for this credential`;
+  }
+  function settingsSecretsSuggestStandingHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يوصي بمشروع واحد للطلبات المؤهلة. إيقاف الخيار لا يزيل القرارات المحفوظة.`;
+      case "de":
+        return `Empfiehlt bei geeigneten Anfragen ein Projekt. Das Ausschalten entfernt keine gespeicherten Entscheidungen.`;
+      case "es":
+        return `Recomienda un proyecto en solicitudes aptas. Desactivar esta opción no elimina decisiones guardadas.`;
+      case "fr":
+        return `Recommande un projet pour les demandes éligibles. Désactiver cette option ne supprime pas les décisions enregistrées.`;
+      case "ja":
+        return `対象の要求で一つのプロジェクトを推奨します。オフにしても保存済みの決定は削除されません。`;
+      case "ko":
+        return `적격 요청에서 프로젝트 하나를 권장합니다. 끄더라도 저장된 결정은 삭제되지 않습니다.`;
+      case "pt-BR":
+        return `Recomenda um projeto em solicitações elegíveis. Desativar não remove decisões salvas.`;
+      case "ru":
+        return `Рекомендует один проект для подходящих запросов. Отключение не удаляет сохранённые решения.`;
+      case "vi":
+        return `Đề xuất một dự án trên các yêu cầu đủ điều kiện. Tắt tùy chọn không xóa các quyết định đã lưu.`;
+      case "zh-Hans":
+        return `在符合条件的请求中推荐一个项目。关闭此选项不会删除已保存的决定。`;
+      case "zh-Hant":
+        return `在符合條件的請求中推薦一個專案。關閉此選項不會刪除已儲存的決定。`;
+      case "en-XA":
+        return `[Ŕéçöɱɱéñð öñé þŕöĵéçţ öñ éļîĝîƀļé ŕéǫûéšţš. Ţûŕñîñĝ ţĥîš öƒƒ ðöéš ñöţ ŕéɱöṽé šáṽéð ðéçîšîöñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Recommend one project on eligible requests. Turning this off does not remove saved decisions.‬`;
+    }
+    return `Recommend one project on eligible requests. Turning this off does not remove saved decisions.`;
+  }
   function settingsSecretsTitle() {
     switch (currentLanguage()) {
       case "ar":
@@ -196954,6 +197422,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsRowsOnce,
     secretsRowsTicked,
     secretsRowsTitle,
+    secretsStandingAll,
+    secretsStandingChoose,
+    secretsStandingConfirm,
+    secretsStandingProject,
+    secretsStandingProjectName,
+    secretsStandingRecommended,
+    secretsStandingRisk,
+    secretsStandingSave,
+    secretsStandingSaved,
+    secretsStandingScope,
+    secretsStandingSecret,
+    secretsStandingSelect,
+    secretsStandingTitle,
     secretsWindowAdded,
     secretsWindowApprover,
     secretsWindowCancelled,
@@ -198569,6 +199050,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsStorageNoStore,
     settingsSecretsStorageThere,
     settingsSecretsStorageUnavailable,
+    settingsSecretsSuggestStanding,
+    settingsSecretsSuggestStandingHint,
     settingsSecretsTitle,
     settingsSecretsUnlockAgain,
     settingsSecretsUnlockBeforeRestore,
@@ -202512,6 +202995,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsRowsOnce": [],
     "secretsRowsTicked": [],
     "secretsRowsTitle": ["count"],
+    "secretsStandingAll": [],
+    "secretsStandingChoose": [],
+    "secretsStandingConfirm": ["scope", "secret"],
+    "secretsStandingProject": [],
+    "secretsStandingProjectName": ["project"],
+    "secretsStandingRecommended": [],
+    "secretsStandingRisk": [],
+    "secretsStandingSave": [],
+    "secretsStandingSaved": [],
+    "secretsStandingScope": [],
+    "secretsStandingSecret": [],
+    "secretsStandingSelect": [],
+    "secretsStandingTitle": [],
     "secretsWindowAdded": ["computer", "secret"],
     "secretsWindowApprover": ["computer", "device"],
     "secretsWindowCancelled": ["computer", "secret"],
@@ -204127,6 +204623,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsStorageNoStore": [],
     "settingsSecretsStorageThere": ["mac", "size"],
     "settingsSecretsStorageUnavailable": [],
+    "settingsSecretsSuggestStanding": [],
+    "settingsSecretsSuggestStandingHint": [],
     "settingsSecretsTitle": [],
     "settingsSecretsUnlockAgain": [],
     "settingsSecretsUnlockBeforeRestore": [],

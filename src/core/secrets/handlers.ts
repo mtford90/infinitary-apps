@@ -20,6 +20,7 @@ export function secretsHandlers(
     "inf:secrets:entry": (input) => services.secrets.put(input),
     "inf:secrets:paired-copy": (input) => services.secrets.pairedCopy(input),
     "inf:secrets:action": (input) => services.secrets.action(input),
+    "inf:secrets:standing-suggestion": (input) => services.secrets.standingSuggestion(input),
     "inf:secrets:rehearse": (input) => services.secrets.rehearse(input),
     "inf:secrets:history": async () => (await services.secrets.exportHistory()) ?? null,
     "inf:secrets:approvals": ({ device }) => services.secrets.approvals(device),

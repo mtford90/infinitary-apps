@@ -1773,6 +1773,8 @@
   "settingsSecretsStorageNoStore": "Sin almacén de secretos",
   "settingsSecretsStorageThere": "{size} guardados en {mac}",
   "settingsSecretsStorageUnavailable": "Almacenamiento no disponible",
+  "settingsSecretsSuggestStanding": "Sugerir aprobación permanente para esta credencial",
+  "settingsSecretsSuggestStandingHint": "Recomienda un proyecto en solicitudes aptas. Desactivar esta opción no elimina decisiones guardadas.",
   "settingsSecretsTitle": "Secretos",
   "settingsSecretsUnlockAgain": "Desbloquear o volver a revisar",
   "settingsSecretsUnlockBeforeRestore": "Desbloquea el almacenamiento protegido antes de restaurar.",

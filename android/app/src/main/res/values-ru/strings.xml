@@ -4904,6 +4904,19 @@
         <item quantity="many">Передать секреты %1$s программам?</item>
         <item quantity="other">Передать секреты %1$s программам?</item>
     </plurals>
+    <string name="secretsStandingAll">Все проекты, включая Scratch</string>
+    <string name="secretsStandingChoose">Выбрать</string>
+    <string name="secretsStandingConfirm">Подтвердите постоянный доступ к %2$s в %1$s.</string>
+    <string name="secretsStandingProject">Один проект</string>
+    <string name="secretsStandingProjectName">Один проект: %1$s</string>
+    <string name="secretsStandingRecommended">Рекомендуется для отмеченных учётных данных</string>
+    <string name="secretsStandingRisk">Любая поддерживаемая команда в этой области может получить и сохранить секрет.</string>
+    <string name="secretsStandingSave">Сохранить постоянное разрешение</string>
+    <string name="secretsStandingSaved">Постоянное разрешение сохранено. Отправьте новый запрос для его использования.</string>
+    <string name="secretsStandingScope">Область</string>
+    <string name="secretsStandingSecret">Секрет и запрос</string>
+    <string name="secretsStandingSelect">Выберите один секрет и область.</string>
+    <string name="secretsStandingTitle">Постоянное разрешение</string>
     <string name="secretsWindowAdded">Компьютер %1$s добавил %2$s в Секреты.</string>
     <string name="secretsWindowApprover">Компьютер %1$s подтвердил, что %2$s одобряет использование Секретов.</string>
     <string name="secretsWindowCancelled">Компьютер %1$s отменил ожидающий запрос для %2$s.</string>
@@ -6689,6 +6702,8 @@
     <string name="settingsSecretsStorageNoStore">Нет хранилища секретов</string>
     <string name="settingsSecretsStorageThere">%2$s на компьютере %1$s</string>
     <string name="settingsSecretsStorageUnavailable">Хранилище недоступно</string>
+    <string name="settingsSecretsSuggestStanding">Предлагать постоянное разрешение для этих учётных данных</string>
+    <string name="settingsSecretsSuggestStandingHint">Рекомендует один проект для подходящих запросов. Отключение не удаляет сохранённые решения.</string>
     <string name="settingsSecretsTitle">Секреты</string>
     <string name="settingsSecretsUnlockAgain">Разблокировать или проверить снова</string>
     <string name="settingsSecretsUnlockBeforeRestore">Перед восстановлением разблокируйте защищённое хранилище.</string>

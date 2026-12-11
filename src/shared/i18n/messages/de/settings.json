@@ -1739,6 +1739,8 @@
   "settingsSecretsStorageNoStore": "Kein Geheimnisspeicher",
   "settingsSecretsStorageThere": "{size} auf {mac} aufbewahrt",
   "settingsSecretsStorageUnavailable": "Speicher nicht verfügbar",
+  "settingsSecretsSuggestStanding": "Dauerhafte Freigabe für diesen Zugang vorschlagen",
+  "settingsSecretsSuggestStandingHint": "Empfiehlt bei geeigneten Anfragen ein Projekt. Das Ausschalten entfernt keine gespeicherten Entscheidungen.",
   "settingsSecretsTitle": "Geheimnisse",
   "settingsSecretsUnlockAgain": "Entsperren oder erneut prüfen",
   "settingsSecretsUnlockBeforeRestore": "Entsperre den geschützten Speicher vor dem Wiederherstellen.",

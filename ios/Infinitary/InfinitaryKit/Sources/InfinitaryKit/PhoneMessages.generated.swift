@@ -4052,6 +4052,19 @@ public enum PhoneMessages {
     public static func `secretsRowsOnce`() -> String { PhoneWords.format("secretsRowsOnce", []) }
     public static func `secretsRowsTicked`() -> String { PhoneWords.format("secretsRowsTicked", []) }
     public static func `secretsRowsTitle`(`count`: Int) -> String { PhoneWords.format("secretsRowsTitle", [`count`]) }
+    public static func `secretsStandingAll`() -> String { PhoneWords.format("secretsStandingAll", []) }
+    public static func `secretsStandingChoose`() -> String { PhoneWords.format("secretsStandingChoose", []) }
+    public static func `secretsStandingConfirm`(`scope`: String, `secret`: String) -> String { PhoneWords.format("secretsStandingConfirm", [`scope`, `secret`]) }
+    public static func `secretsStandingProject`() -> String { PhoneWords.format("secretsStandingProject", []) }
+    public static func `secretsStandingProjectName`(`project`: String) -> String { PhoneWords.format("secretsStandingProjectName", [`project`]) }
+    public static func `secretsStandingRecommended`() -> String { PhoneWords.format("secretsStandingRecommended", []) }
+    public static func `secretsStandingRisk`() -> String { PhoneWords.format("secretsStandingRisk", []) }
+    public static func `secretsStandingSave`() -> String { PhoneWords.format("secretsStandingSave", []) }
+    public static func `secretsStandingSaved`() -> String { PhoneWords.format("secretsStandingSaved", []) }
+    public static func `secretsStandingScope`() -> String { PhoneWords.format("secretsStandingScope", []) }
+    public static func `secretsStandingSecret`() -> String { PhoneWords.format("secretsStandingSecret", []) }
+    public static func `secretsStandingSelect`() -> String { PhoneWords.format("secretsStandingSelect", []) }
+    public static func `secretsStandingTitle`() -> String { PhoneWords.format("secretsStandingTitle", []) }
     public static func `secretsWindowAdded`(`computer`: String, `secret`: String) -> String { PhoneWords.format("secretsWindowAdded", [`computer`, `secret`]) }
     public static func `secretsWindowApprover`(`computer`: String, `device`: String) -> String { PhoneWords.format("secretsWindowApprover", [`computer`, `device`]) }
     public static func `secretsWindowCancelled`(`computer`: String, `secret`: String) -> String { PhoneWords.format("secretsWindowCancelled", [`computer`, `secret`]) }
@@ -5667,6 +5680,8 @@ public enum PhoneMessages {
     public static func `settingsSecretsStorageNoStore`() -> String { PhoneWords.format("settingsSecretsStorageNoStore", []) }
     public static func `settingsSecretsStorageThere`(`mac`: String, `size`: String) -> String { PhoneWords.format("settingsSecretsStorageThere", [`mac`, `size`]) }
     public static func `settingsSecretsStorageUnavailable`() -> String { PhoneWords.format("settingsSecretsStorageUnavailable", []) }
+    public static func `settingsSecretsSuggestStanding`() -> String { PhoneWords.format("settingsSecretsSuggestStanding", []) }
+    public static func `settingsSecretsSuggestStandingHint`() -> String { PhoneWords.format("settingsSecretsSuggestStandingHint", []) }
     public static func `settingsSecretsTitle`() -> String { PhoneWords.format("settingsSecretsTitle", []) }
     public static func `settingsSecretsUnlockAgain`() -> String { PhoneWords.format("settingsSecretsUnlockAgain", []) }
     public static func `settingsSecretsUnlockBeforeRestore`() -> String { PhoneWords.format("settingsSecretsUnlockBeforeRestore", []) }
@@ -10889,6 +10904,19 @@ extension PhoneWords {
         "secretsRowsOnce": [],
         "secretsRowsTicked": [],
         "secretsRowsTitle": ["count"],
+        "secretsStandingAll": [],
+        "secretsStandingChoose": [],
+        "secretsStandingConfirm": ["scope", "secret"],
+        "secretsStandingProject": [],
+        "secretsStandingProjectName": ["project"],
+        "secretsStandingRecommended": [],
+        "secretsStandingRisk": [],
+        "secretsStandingSave": [],
+        "secretsStandingSaved": [],
+        "secretsStandingScope": [],
+        "secretsStandingSecret": [],
+        "secretsStandingSelect": [],
+        "secretsStandingTitle": [],
         "secretsWindowAdded": ["computer", "secret"],
         "secretsWindowApprover": ["computer", "device"],
         "secretsWindowCancelled": ["computer", "secret"],
@@ -12504,6 +12532,8 @@ extension PhoneWords {
         "settingsSecretsStorageNoStore": [],
         "settingsSecretsStorageThere": ["mac", "size"],
         "settingsSecretsStorageUnavailable": [],
+        "settingsSecretsSuggestStanding": [],
+        "settingsSecretsSuggestStandingHint": [],
         "settingsSecretsTitle": [],
         "settingsSecretsUnlockAgain": [],
         "settingsSecretsUnlockBeforeRestore": [],

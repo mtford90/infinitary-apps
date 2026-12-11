@@ -253,7 +253,6 @@ describe("trusted Secrets settings", () => {
       await earlier;
     }
   });
-
   it("an earlier metadata refresh cannot replace the restored home's view", async () => {
     // INF-1109 recovery: queued views must not republish the retired owner.
     const f = fixture();
@@ -299,7 +298,6 @@ describe("trusted Secrets settings", () => {
     expect(latest.entries).toEqual(restored.entries);
     expect(latest.message).toBe(restored.message);
   });
-
   it("saves and restores through private file choices, retires earlier offers and clears selected buffers", async () => {
     const f = fixture();
     let backup: RecoveryFiles | undefined;
@@ -335,7 +333,6 @@ describe("trusted Secrets settings", () => {
     await f.answer(SECRET_QUESTION_WORDS.forget, oldQuestion, settings);
     expect((await settings.view()).entries).toHaveLength(1);
   });
-
   it("cancelled file selection changes neither entries nor native authority", async () => {
     const f = fixture();
     const settings = f.make(true, {
@@ -352,7 +349,6 @@ describe("trusted Secrets settings", () => {
     expect(cancelled.entries).toEqual(original.entries);
     expect(cancelled.home).toBe(original.home);
   });
-
   it("Start over turns a removed data folder's leftover custody into an empty list the captain can add to", async () => {
     // INF-3865: a data folder removed while custody kept its items opened as
     // tampered, with only a restore from recovery files. Starting over asks the
@@ -383,7 +379,6 @@ describe("trusted Secrets settings", () => {
     expect(f.confirms()).toBe(asked + 2);
     expect((await settings.put(INPUT)).entries.map((entry) => entry.label)).toEqual([INPUT.label]);
   });
-
   it("where storage needs recovery and nothing can confirm the person, Restore and Start over answer so and ask nothing", async () => {
     // INF-10063, from outside issue #451: on a Linux home polkit cannot ask, both
     // asked the system for a certain no and answered "Confirmation was not accepted".
@@ -418,7 +413,6 @@ describe("trusted Secrets settings", () => {
     expect(started.message).toBe(SECRETS_RECOVERY_WORDS.startOver.started);
     expect(f.confirms()).toBe(asked + 1);
   });
-
   it("a data folder that comes back while Settings is open is used, never started over", async () => {
     // INF-3865's careful review: the controller kept the owner that opened
     // without its records, so Start over acted on that old tampered reading and
@@ -647,12 +641,15 @@ describe("trusted Secrets settings", () => {
 
     // A rule kept for a forgotten secret never comes to name a new one.
     const owner = await f.owner();
-    const proposal = owner.proposeAuthority({
-      rules: [
-        { id: "kept", effect: "allow", secret: "planning-calendar", operation: "a".repeat(64) },
-      ],
-      devices: [],
-    });
+    const proposal = owner.proposeAuthority(
+      {
+        rules: [
+          { id: "kept", effect: "allow", secret: "planning-calendar", operation: "a".repeat(64) },
+        ],
+        devices: [],
+      },
+      owner.authority(),
+    );
     if (!proposal) throw new Error("No rule proposal.");
     const proof = await owner.confirmAuthority(proposal.digest, 1_000_000, "Save the kept rule.");
     expect(await owner.saveAuthority(proposal.authority, proof)).toBe("stored");
@@ -810,7 +807,7 @@ describe("trusted Secrets settings", () => {
       { id: "renewals", effect: "allow" as const, secret: kept, operation: "a".repeat(64) },
       { id: "calendar", effect: "never" as const, secret: INPUT.ref },
     ];
-    const proposal = owner.proposeAuthority({ rules: earlier, devices: [] });
+    const proposal = owner.proposeAuthority({ rules: earlier, devices: [] }, owner.authority());
     if (!proposal) throw new Error("No rule proposal.");
     const proof = await owner.confirmAuthority(proposal.digest, 1_000_000, "Save earlier rules.");
     expect(await owner.saveAuthority(proposal.authority, proof)).toBe("stored");
@@ -1318,10 +1315,13 @@ describe("trusted Secrets settings", () => {
     const f = fixture();
     const { run } = await deployRun(f);
     const owner = await f.owner();
-    const proposal = owner.proposeAuthority({
-      rules: [{ id: "never-staging", effect: "never", secret: "website-staging" }],
-      devices: owner.authority()?.devices ?? [],
-    });
+    const proposal = owner.proposeAuthority(
+      {
+        rules: [{ id: "never-staging", effect: "never", secret: "website-staging" }],
+        devices: owner.authority()?.devices ?? [],
+      },
+      owner.authority(),
+    );
     if (!proposal) throw new Error("no authority");
     const proof = await owner.confirmAuthority(proposal.digest, 1000 + 300_000, "Save rule");
     expect(await owner.saveAuthority(proposal.authority, proof)).toBe("stored");

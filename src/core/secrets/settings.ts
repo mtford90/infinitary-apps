@@ -57,10 +57,10 @@ import { approvalCode, type ChallengeNonce, type RemoteDecision } from "./approv
 import { type HiddenEntryInput, SecretAppServices } from "./appServices";
 import type { SecretAskAnswer, SecretAskEnded, SecretAskInput } from "./asks";
 import { SecretAsks } from "./askToKeep";
-import { SecretAuthorityChanges } from "./authorityChanges";
+import { legacyStandingRule, SecretAuthorityChanges } from "./authorityChanges";
 import type { BrokeredUse, SecretBroker } from "./brokers";
 import { copyView, type SecretClipboard } from "./clipboard";
-import type { KeyringPassword } from "./custody";
+import { canonical, type KeyringPassword } from "./custody";
 import { SecretUsesElsewhere } from "./elsewhere";
 import { SecretEnrollments } from "./enrollments";
 import {
@@ -98,6 +98,8 @@ import {
 } from "./requests";
 import { SecretsRecovery } from "./settingsRecovery";
 import { identitiesOf, savedIdentities, withUse } from "./settingsUseView";
+import { saveStandingApproval } from "./standingApproval";
+import { standingChoices, standingControls } from "./standingCard";
 import { cardGroupOf, UseCards } from "./useCards";
 
 /** Why a use card leaves when its last row stopped waiting, as a window reads it. */
@@ -528,6 +530,11 @@ export class SecretsSettings {
           revision,
           updatedAt,
           environment: environment ?? "",
+          ...(discoverable &&
+          !fromAnotherWindow() &&
+          owner.protected.standingSuggested(ref, revision)
+            ? { standingSuggestion: true as const }
+            : {}),
           ...this.lastUse(history.filter((item) => item.secrets.includes(ref)).at(-1)),
           ...(discoverable
             ? {}
@@ -544,8 +551,12 @@ export class SecretsSettings {
       uses: owner.requests
         .receipts()
         .map((receipt) => receiptView(owner, receipt, historyByRequest)),
-      rules: withoutKept(authority?.rules ?? [], metadata),
-      history,
+      rules: withoutKept(authority?.rules ?? [], metadata).map((rule) =>
+        fromAnotherWindow() ? legacyStandingRule(rule) : rule,
+      ),
+      history: fromAnotherWindow()
+        ? history.map(({ standing: _standing, ...item }) => item)
+        : history,
       historyBytes: await owner.protected.storageUse(),
       reads: owner.protected.readPermissions(),
       allowances: owner.protected.taskAllowances().map((kept) => ({
@@ -973,18 +984,52 @@ export class SecretsSettings {
         const authority = owner.protected.authority();
         if (!authority) break;
         const entries = await owner.protected.metadata();
-        await this.authorityChanges.offerDecisions(
-          owner,
-          withoutKept(authority.rules, entries),
-          structuredClone(action.rules),
-          entries,
-        );
+        const current = withoutKept(authority.rules, entries);
+        const next = structuredClone(action.rules).map((rule) => {
+          if (!fromAnotherWindow()) return rule;
+          const original = current.find((one) => one.id === rule.id);
+          return original && canonical(legacyStandingRule(original)) === canonical(rule)
+            ? original
+            : rule;
+        });
+        await this.authorityChanges.offerDecisions(owner, authority, current, next, entries);
         break;
       }
     }
     this.options.changed();
     const view = await this.view();
     return offered ? { ...view, offeredCard: offered } : view;
+  }
+
+  async standingSuggestion(input: {
+    ref: string;
+    revision: string;
+    enabled: boolean;
+  }): Promise<SecretsView> {
+    if (fromAnotherWindow()) return this.view();
+    const owner = await this.ready();
+    if (
+      owner &&
+      (await owner.protected.setStandingSuggestion(input.ref, input.revision, input.enabled))
+    ) {
+      const cards = new Set(
+        owner.requests
+          .receipts()
+          .filter(
+            (receipt) =>
+              owner.requests.pending(receipt.request) &&
+              owner.protected
+                .describe(receipt.request)
+                ?.secrets.some((entry) => entry.ref === input.ref),
+          )
+          .filter((receipt) => this.useCards.has(receipt.request))
+          .map((receipt) => this.useCards.card(receipt.request)),
+      );
+      for (const card of cards)
+        if (!this.deciding.has(cardGroupOf(card))) await this.drawCard(owner, card);
+    }
+    this.options.changed();
+    return this.view();
   }
 
   sealedState(): Promise<{ home: string; revisions: string[] } | undefined> {
@@ -1153,6 +1198,51 @@ export class SecretsSettings {
     };
     const tasks = new Set(rows.map((one) => this.requesters.first(one)));
     const taskId = tasks.size === 1 ? [...tasks][0] : undefined;
+    const standing =
+      where === "here"
+        ? await standingChoices(owner.protected, rows, saved, (request) => {
+            const ask = this.ask(owner, request);
+            return (
+              ask.task ?? (ask.run.kind === "program" ? secretProgramName(ask.run.program) : "")
+            );
+          })
+        : [];
+    const standingAction = {
+      label: m.secretsStandingSave(),
+      kind: "allow-standing" as const,
+      run: async (
+        _proof?: unknown,
+        answers?: readonly { name: string; values: readonly string[] }[],
+      ) => {
+        if (fromAnotherWindow()) return;
+        const fields = answers?.filter((answer) => answer.name === "standing-choice") ?? [];
+        const value =
+          fields.length === 1 && fields[0]?.values.length === 1 ? fields[0].values[0] : undefined;
+        const selected = standing.find((choice) => choice.value === value);
+        if (!selected) return this.drawCard(owner, card, m.secretsStandingSelect());
+        const result = await saveStandingApproval({
+          owner,
+          request: selected.request,
+          ref: selected.ref,
+          scope: selected.scope,
+          now: this.now,
+          reason: m.secretsStandingConfirm({ secret: selected.secret, scope: selected.scopeName }),
+        });
+        const words = SECRET_APPROVAL_CARD_WORDS;
+        await this.settleCard(
+          owner,
+          card,
+          rows,
+          result === "saved"
+            ? m.secretsStandingSaved()
+            : result === "changed"
+              ? words.changed
+              : result === "unconfirmed"
+                ? words.unconfirmed
+                : words.notKept,
+        );
+      },
+    };
     if (rows.length > 1) {
       const drawn = rows.map((one) => ({
         use: receiptView(owner, { request: one, state: "waiting" }),
@@ -1181,11 +1271,19 @@ export class SecretsSettings {
       this.offer(
         group,
         SECRET_ROWS_WORDS.title(rows.length),
-        secretRowsBody(drawn, identities, notice, where, secretApprovers(owner.protected), {
-          task: offers.forTask,
-          always: offers.always,
-        }),
-        actions,
+        secretRowsBody(
+          drawn,
+          identities,
+          notice,
+          where,
+          secretApprovers(owner.protected),
+          {
+            task: offers.forTask,
+            always: offers.always,
+          },
+          standingControls(standing),
+        ),
+        [...actions, ...(standing.length ? [standingAction] : [])],
         taskId,
         card,
       );
@@ -1228,8 +1326,9 @@ export class SecretsSettings {
         forTask,
         where,
         secretApprovers(owner.protected),
+        standingControls(standing),
       ),
-      actions,
+      [...actions, ...(standing.length ? [standingAction] : [])],
       this.requesters.first(request),
       card,
     );

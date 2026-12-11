@@ -6,6 +6,7 @@ import type { CoreEventSink } from "../events";
 import type { HostCapabilities } from "../host";
 import { hostEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
+import { markStandingSecretFormat } from "../storage/savedDataCompatibility";
 import { TaskService } from "../tasks/taskService";
 import { readLinuxInstallation } from "../update/linuxInstall";
 import type { LinuxPackage } from "../update/releaseBuilds";
@@ -116,7 +117,8 @@ export function startSecrets(options: {
   placedCopyFolder?: (computer: string, task: string) => string | undefined;
   beforeUse: () => Promise<void>;
   supervisor: SecretsSupervisor;
-  tasks: Pick<TaskService, "get" | "onChange" | "listedTasks">;
+  tasks: Pick<TaskService, "get" | "onChange" | "listedTasks"> &
+    Partial<Pick<TaskService, "projects">>;
   emit: CoreEventSink;
   /** This computer's name, which a refusal sent to another window names. */
   homeName?: () => string | undefined;
@@ -146,7 +148,27 @@ export function startSecrets(options: {
               custody: host.custody,
               ...(host.authentication ? { authentication: host.authentication } : {}),
               environment: hostEnv,
+              beforeStandingRules: () => markStandingSecretFormat(userData),
               workingCopy: (task) => workingCopyOf(tasks.get(task), options.worktreesDir),
+              projectForUse: (id, computer) => {
+                const task = tasks.get(id);
+                if (
+                  !task ||
+                  TaskService.isClosed(task) ||
+                  (task.deviceId ?? undefined) !== computer
+                )
+                  return undefined;
+                const project = tasks.projects?.get(task.projectId);
+                if (!project || project.archivedAt !== null) return undefined;
+                if (
+                  task.repoId &&
+                  !tasks.projects
+                    ?.repositoriesOf(project.id)
+                    .some((repo) => repo.id === task.repoId)
+                )
+                  return undefined;
+                return { id: project.id, name: project.name, key: project.key };
+              },
               ...(options.approves ? { approves: options.approves } : {}),
               placedCopy: (task, computer) =>
                 placedCopyOf(tasks.get(task), computer, options.placedCopyFolder?.(computer, task)),

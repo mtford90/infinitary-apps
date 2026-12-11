@@ -1699,6 +1699,8 @@
   "settingsSecretsStorageNoStore": "비밀 저장소 없음",
   "settingsSecretsStorageThere": "{mac}에 {size} 보관됨",
   "settingsSecretsStorageUnavailable": "저장소 사용 불가",
+  "settingsSecretsSuggestStanding": "이 자격 증명의 지속 승인을 제안",
+  "settingsSecretsSuggestStandingHint": "적격 요청에서 프로젝트 하나를 권장합니다. 끄더라도 저장된 결정은 삭제되지 않습니다.",
   "settingsSecretsTitle": "비밀 정보",
   "settingsSecretsUnlockAgain": "잠금 해제 또는 다시 확인",
   "settingsSecretsUnlockBeforeRestore": "복원하기 전에 보호된 저장소를 잠금 해제하세요.",

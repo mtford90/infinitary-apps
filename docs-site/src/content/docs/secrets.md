@@ -112,6 +112,12 @@ If Infinitary closes while a request waits or its program runs, the crewmate hea
 
 While a request waits, Settings → Secrets shows it at the top, with **Review request** to open its card.
 
+You can also explicitly save a standing approval for one secret in the requesting project or in all projects.
+In the secret's Settings row, turn on its suggestion preference to recommend the project choice on an eligible request; nothing is selected or granted automatically.
+A standing approval lets supported programs in its scope receive that secret, so a project is not a sandbox.
+Confirm the chosen approval, then let the task submit a new request; remove it in Saved decisions when it is no longer needed.
+Replacing the secret ends its standing approval and does not carry over the suggestion preference; turning the preference off does not remove an approval.
+
 ### When several runs wait
 
 When crewmates ask for several runs at the same time, from one task or from many, one card lists each run as a row, with the task that asked.

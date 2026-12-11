@@ -240,12 +240,20 @@ describe("Secrets bounded JSON result channel", () => {
 
     // Saving an Always allow for the NO-result run must NOT allow the result-returning run
     const proposal = must(
-      owner.proposeAuthority({
-        rules: [
-          { id: "allow-no-result", effect: "allow", secret: "posthog-key", operation: noResultOp },
-        ],
-        devices: owner.authority()?.devices ?? [],
-      }),
+      owner.proposeAuthority(
+        {
+          rules: [
+            {
+              id: "allow-no-result",
+              effect: "allow",
+              secret: "posthog-key",
+              operation: noResultOp,
+            },
+          ],
+          devices: owner.authority()?.devices ?? [],
+        },
+        owner.authority(),
+      ),
       "authority proposal",
     );
     const ruleProof = await owner.confirmAuthority(

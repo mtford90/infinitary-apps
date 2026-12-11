@@ -120,17 +120,20 @@ async function approveLocally(
 async function allow(backend: ProtectedSecrets, input: Injection) {
   const rehearsal = await backend.rehearse(input);
   if (!rehearsal) throw new Error("rehearsal refused");
-  const proposal = backend.proposeAuthority({
-    rules: [
-      {
-        id: "allow-deploy",
-        effect: "allow",
-        secret: "staging-deploy",
-        operation: rehearsal.operation,
-      },
-    ],
-    devices: backend.authority()?.devices ?? [],
-  });
+  const proposal = backend.proposeAuthority(
+    {
+      rules: [
+        {
+          id: "allow-deploy",
+          effect: "allow",
+          secret: "staging-deploy",
+          operation: rehearsal.operation,
+        },
+      ],
+      devices: backend.authority()?.devices ?? [],
+    },
+    backend.authority(),
+  );
   if (!proposal) throw new Error("no authority");
   const proof = await backend.confirmAuthority(proposal.digest, Date.now() + 300_000, "Save rule");
   expect(await backend.saveAuthority(proposal.authority, proof)).toBe("stored");
@@ -263,7 +266,7 @@ describe("protected Secrets owner", () => {
     const { dir, custody, backend, requests } = await owner();
     const receipt = await requests.inject(deploy(cwd));
     const useProof = await approveLocally(backend, requests, receipt.request);
-    const proposal = backend.proposeAuthority({ rules: [], devices: [] });
+    const proposal = backend.proposeAuthority({ rules: [], devices: [] }, backend.authority());
     if (!proposal) throw new Error("No fixture authority.");
     const proof = await backend.confirmAuthority(
       proposal.digest,
@@ -394,10 +397,13 @@ describe("protected Secrets owner", () => {
     if (change === "rules") {
       // INF-7339's plan, piece 4, the captain's answer: only a saved decision
       // that meets this run stops it; one for another run leaves it waiting.
-      const proposal = backend.proposeAuthority({
-        rules: [{ id: "ask-deploy", secret: "staging-deploy", effect: "ask" }],
-        devices: [],
-      });
+      const proposal = backend.proposeAuthority(
+        {
+          rules: [{ id: "ask-deploy", secret: "staging-deploy", effect: "ask" }],
+          devices: [],
+        },
+        backend.authority(),
+      );
       if (!proposal) throw new Error("no authority");
       const save = await backend.confirmAuthority(
         proposal.digest,
@@ -473,10 +479,13 @@ describe("protected Secrets owner", () => {
         chmodSync(copy, 0o700);
         writeFileSync(copy, '#!/bin/sh\necho changed >> "$PWD/runs.log"\n');
       } else {
-        const proposal = backend.proposeAuthority({
-          rules: [{ id: "stop", secret: "staging-deploy", effect: "never" }],
-          devices: [],
-        });
+        const proposal = backend.proposeAuthority(
+          {
+            rules: [{ id: "stop", secret: "staging-deploy", effect: "never" }],
+            devices: [],
+          },
+          backend.authority(),
+        );
         if (!proposal) throw new Error("No policy proposal.");
         const confirmation = await backend.confirmAuthority(
           proposal.digest,
@@ -500,7 +509,7 @@ describe("protected Secrets owner", () => {
   it("runs a saved reviewed script without asking, asks again once it changes, and saves rules only with fresh authentication", async () => {
     const cwd = project();
     const { backend, requests } = await owner();
-    const unconfirmed = backend.proposeAuthority({ rules: [], devices: [] });
+    const unconfirmed = backend.proposeAuthority({ rules: [], devices: [] }, backend.authority());
     if (!unconfirmed) throw new Error("no authority");
     expect(await backend.saveAuthority(unconfirmed.authority, { kind: "local" })).toBe("refused");
 
@@ -549,17 +558,20 @@ describe("protected Secrets owner", () => {
     const cwd = project();
     const { dir, custody, backend } = await owner();
     const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
-    const proposal = backend.proposeAuthority({
-      rules: [],
-      devices: [
-        {
-          device: "phone-1",
-          label: "Kun's iPhone",
-          generation: 1,
-          publicKey: publicKey.export({ format: "der", type: "spki" }).toString("base64"),
-        },
-      ],
-    });
+    const proposal = backend.proposeAuthority(
+      {
+        rules: [],
+        devices: [
+          {
+            device: "phone-1",
+            label: "Kun's iPhone",
+            generation: 1,
+            publicKey: publicKey.export({ format: "der", type: "spki" }).toString("base64"),
+          },
+        ],
+      },
+      backend.authority(),
+    );
     if (!proposal) throw new Error("no authority");
     const proof = await backend.confirmAuthority(
       proposal.digest,

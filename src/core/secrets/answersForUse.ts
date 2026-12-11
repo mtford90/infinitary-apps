@@ -76,22 +76,36 @@ export function answersForUse(context: {
     const keys = ask.operations ?? [ask.operation];
     const covers = (rule: Rule) =>
       refs.includes(rule.secret) && (rule.operation === undefined || keys.includes(rule.operation));
-    // An Ask that covers this run would outrank the new Allow; the person just answered it.
     const rules: Rule[] = [
-      ...authority.rules.filter((rule) => !(rule.effect === "ask" && covers(rule))),
-      ...refs.map((secret) => ({
-        id: randomUUID(),
-        effect: "allow" as const,
-        secret,
-        operation: ask.operation,
-        note: runWords(ask.run),
-      })),
+      ...authority.rules,
+      ...refs.map((secret) => {
+        const answeredAsks = authority.rules
+          .filter((rule) => rule.secret === secret && rule.effect === "ask" && covers(rule))
+          .map((rule) => rule.id);
+        return {
+          id: randomUUID(),
+          effect: "allow" as const,
+          secret,
+          operation: ask.operation,
+          ...(answeredAsks.length ? { answeredAsks } : {}),
+          note: runWords(ask.run),
+        };
+      }),
     ];
-    const proposal = owner.protected.proposeAuthority({
-      rules: withoutKept(rules, await owner.protected.metadata()),
-      devices: authority.devices,
-    });
-    if (!proposal) return;
+    const proposal = owner.protected.proposeAuthority(
+      {
+        rules: withoutKept(rules, await owner.protected.metadata()),
+        devices: authority.devices,
+      },
+      authority,
+    );
+    if (!proposal) {
+      if (owner.requests.status(request)?.state === "waiting") {
+        context.say(words.changed);
+        await context.reoffer(words.changed);
+      }
+      return;
+    }
     const proofs = await owner.protected.confirmUseAndAuthority(
       { request, digest, expires: expires() },
       { digest: proposal.digest, expires: context.now() + SECRET_REQUEST_LIFETIME_MS },
@@ -137,12 +151,20 @@ export function answersForUse(context: {
  * The saved decisions without those naming a hidden entry (docs/secrets.md,
  * "App sign-ins", "Programs that keep running"): signing in, or giving a key
  * with a program, is its consent, so such a decision no longer applies, is
- * not shown, and the next confirmed save leaves it out.
+ * not shown, and the next confirmed save leaves it out. A standing decision
+ * bound to a replaced or forgotten record is likewise no longer active.
  */
 export function withoutKept(
   rules: readonly Rule[],
-  entries: readonly { ref: string; discoverable?: boolean }[],
+  entries: readonly { ref: string; discoverable?: boolean; revision?: string }[],
 ): Rule[] {
   const kept = new Set(entries.filter((entry) => !entry.discoverable).map((entry) => entry.ref));
-  return rules.filter((rule) => !kept.has(rule.secret));
+  return rules.filter(
+    (rule) =>
+      !kept.has(rule.secret) &&
+      (!rule.scope ||
+        entries.some(
+          (entry) => entry.ref === rule.secret && entry.revision === rule.scope?.revision,
+        )),
+  );
 }

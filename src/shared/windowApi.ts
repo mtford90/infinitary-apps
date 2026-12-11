@@ -240,6 +240,9 @@ export type FirstmateApi = {
     view: () => Promise<SecretsView>;
     entry: (input: SecretEntryInput) => Promise<SecretsView>;
     action: (input: SecretAction) => Promise<SecretsView>;
+    standingSuggestion: (
+      input: import("./secrets").StandingSuggestionInput,
+    ) => Promise<SecretsView>;
     rehearse: (input: SecretRehearsalInput) => Promise<SecretRehearsal>;
     /** Keep on an ask card: its one-time pass and the values typed into its masked fields. */
     keep: (input: SecretKeepInput) => Promise<SecretKeep>;
