@@ -238,6 +238,7 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
   },
   "bring-1password": {
     usage: "bring-1password --fields '<JSON list>' --reason '<why>' --id <bring>",
+    // i18n-exempt: task tool description served to the model in English
     description:
       'Ask to bring chosen 1Password fields into Secrets in one approval. Pass --fields as [{"reference":"op://vault/item/field","name":"Deployment key","place":"Staging"}]; place is optional. Use references the captain named or shared, never their values. The computer that keeps Secrets reads only the fields the captain ticks through its own 1Password CLI and keeps sealed copies. Existing Secrets use approvals still apply. Never run op read yourself. Use status <bring> for the outcome or cancel <bring> to withdraw it.',
     flags: { "--fields": "value", "--reason": "value", "--id": "value" },

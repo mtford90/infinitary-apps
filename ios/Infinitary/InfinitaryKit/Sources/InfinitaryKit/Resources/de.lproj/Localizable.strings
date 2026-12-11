@@ -3837,6 +3837,8 @@
 "secretsBringCannotNotText" = "Kein Text, daher kann es nicht behalten werden.";
 "secretsBringCannotTooLarge" = "Größer als 1 MB, daher kann es nicht behalten werden.";
 "secretsBringNote" = "Infinitary führt den Befehl selbst aus oder liest die Datei selbst und behält nur, was du anhakst. Hier wird kein Wert angezeigt.";
+"secretsBringOnePassword" = "Infinitary liest nur die Felder, die du auswählst. Es speichert Kopien, die bei Änderungen in 1Password nicht aktualisiert werden.";
+"secretsBringPickOne" = "Wähle mindestens ein Feld zum Übernehmen aus.";
 "secretsBringPicks" = "Hake jedes Geheimnis an, das übernommen werden soll";
 "secretsBringReplaces" = "Schon in Geheimnisse, Version %1$@. Anhaken, um es zu ersetzen.";
 "secretsCheckedOutputJson" = "Begrenzte JSON-Ausgabe aus der Standardausgabe (bis zu %1$@). Die Fehlerausgabe bleibt privat.";

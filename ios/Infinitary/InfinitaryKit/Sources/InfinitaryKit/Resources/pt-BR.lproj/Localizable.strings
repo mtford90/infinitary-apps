@@ -3837,6 +3837,8 @@
 "secretsBringCannotNotText" = "Não é texto, então não pode ser guardado.";
 "secretsBringCannotTooLarge" = "Tem mais de 1 MB, então não pode ser guardado.";
 "secretsBringNote" = "O Infinitary executa o comando ou lê o arquivo por conta própria e guarda só o que você marcar. Nenhum valor aparece aqui.";
+"secretsBringOnePassword" = "O Infinitary lê apenas os campos que você marca. Ele guarda cópias que não são atualizadas quando você faz mudanças no 1Password.";
+"secretsBringPickOne" = "Marque pelo menos um campo para importar.";
 "secretsBringPicks" = "Marque cada segredo que deseja trazer";
 "secretsBringReplaces" = "Já está em Segredos, versão %1$@. Marque para substituí-lo.";
 "secretsCheckedOutputJson" = "JSON limitado da saída padrão (até %1$@). A saída de erro permanece privada.";

@@ -4340,6 +4340,8 @@
     <string name="secretsBringCannotNotText">Không phải văn bản, nên không thể lưu giữ.</string>
     <string name="secretsBringCannotTooLarge">Lớn hơn 1 MB, nên không thể lưu giữ.</string>
     <string name="secretsBringNote">Infinitary tự chạy lệnh hoặc đọc tệp và chỉ lưu giữ những mục bạn đánh dấu. Không có giá trị nào được hiển thị ở đây.</string>
+    <string name="secretsBringOnePassword">Infinitary chỉ đọc các trường bạn đánh dấu. Ứng dụng lưu bản sao và không cập nhật khi bạn thay đổi trong 1Password.</string>
+    <string name="secretsBringPickOne">Đánh dấu ít nhất một trường để nhập.</string>
     <string name="secretsBringPicks">Đánh dấu từng bí mật muốn lấy</string>
     <string name="secretsBringReplaces">Đã có trong Bí mật, phiên bản %1$s. Đánh dấu để thay thế.</string>
     <string name="secretsCheckedOutputJson">JSON giới hạn từ đầu ra chuẩn (tối đa %1$s). Đầu ra lỗi vẫn riêng tư.</string>

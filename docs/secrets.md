@@ -388,7 +388,8 @@ The field reference is metadata, not the value; use an exact reference copied fr
 A section-qualified reference is allowed; an item alone, account override, query attribute or arbitrary command is not.
 Install the 1Password CLI on the computer that keeps Secrets, make it available on Infinitary's search path and enable the 1Password desktop app's [CLI integration](https://developer.1password.com/docs/cli/app-integration/) there.
 This works where the desktop integration can authenticate in the same logged-in session as Infinitary on macOS, Linux or Windows; a headless service or Linux CLI inside WSL cannot use a desktop app it cannot reach.
-Infinitary asks once for the batch. The 1Password desktop app may separately ask the person to authenticate; Infinitary never takes a 1Password password, session token or service-account token.
+Infinitary asks once for the batch.
+The 1Password desktop app may separately ask the person to authenticate; Infinitary never takes a 1Password password, session token or service-account token.
 
 The card shows the exact field references and opens with every field unticked.
 Infinitary binds the installed CLI by real path and digest before raising the card, rechecks it at each selected field, and calls `op read --no-newline` with that reference as one argument.

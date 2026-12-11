@@ -3022,6 +3022,8 @@
   {"said":{"m":"secretsBringCannotNotText"},"words":"Not text, so it cannot be kept."},
   {"said":{"m":"secretsBringCannotTooLarge"},"words":"Larger than 1 MB, so it cannot be kept."},
   {"said":{"m":"secretsBringNote"},"words":"Infinitary runs the command or reads the file itself and keeps only what you tick. No value is shown here."},
+  {"said":{"m":"secretsBringOnePassword"},"words":"Infinitary reads only the fields you tick. It keeps copies; changes in 1Password do not update them."},
+  {"said":{"m":"secretsBringPickOne"},"words":"Tick at least one field to bring."},
   {"said":{"m":"secretsBringPicks"},"words":"Tick each secret to bring"},
   {"said":{"m":"secretsBringReplaces","a":{"version":"‹version›"}},"words":"Already in Secrets, version ‹version›. Tick to replace it."},
   {"said":{"m":"secretsCheckedOutputJson","a":{"limit":"‹limit›"}},"words":"Bounded JSON from standard output (up to ‹limit›). Error output stays private."},
