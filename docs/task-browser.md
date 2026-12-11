@@ -911,8 +911,11 @@ The host makes each page (`src/main/host/taskBrowser.ts`, behind `HostTaskBrowse
   The rule is added to each new document in a layer and marked important, so a site's own styles do not win it back, and a dropdown can look different from the same site in another browser.
 - A certificate error, a site's sign-in box and a request for a client certificate are refused and told to the core (`HostBrowserRefusal`); a passkey request is a site's ask ("A site's asks").
 - Every page and frame believes it is in front (`Emulation.setFocusEmulationEnabled`), since its hidden window never is: a site that waits until it is looked at, or reads the clipboard only in front, works as it does in a person's browser.
-- Every page uses an ordinary Chrome user agent, without Infinitary's name and version or Electron's token; reloading and navigating keep it.
+- Pages use an ordinary Chrome user agent, without Infinitary's name and version or Electron's token; reloading and navigating keep it.
   The host sets it on each page through Electron, and makes it Electron's fallback (`app.userAgentFallback`) when the task browser is made, before any page opens.
+  Google sign-in can reject that identity, so the built-in engine sends Electron's original `User-Agent` header to `https://accounts.google.com` and `https://accounts.youtube.com`.
+  Subresource requests referred by either sign-in host use that header too; a top-level navigation to a different host does not.
+  The header rule runs in the in-memory and kept sessions after the request guard decides whether it may leave, without changing the document's `navigator.userAgent` or replaying navigation.
   A page a website opens loads its first document with the identity its renderer and session start from, since native popup navigation ignores Electron's per-page override (`electron/electron#45897`), so the fallback is what that page shows.
   The page's protocol does not carry the identity: a command to a page opened without an opener reaches its renderer only after the first document commits, when its first script may already have run.
   Holding that document until the command answers stalls the page whenever another protocol client, such as Playwright in the journeys, attached to it first.
