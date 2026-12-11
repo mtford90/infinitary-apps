@@ -1,8 +1,8 @@
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, expect } from "vitest";
 import { scratchDir } from "./scratchDirs";
@@ -92,6 +92,7 @@ type CandidatePull = {
   html_url: string;
 };
 type CheckRun = {
+  id?: number;
   name: string;
   head_sha: string;
   status: string;
@@ -148,6 +149,7 @@ type SyncFixture = {
     afterJobsRead?: (runId: number, attempt: number) => void | Promise<void>;
     nextPullNumber: number;
     nextRunId: number;
+    nextCheckRunId: number;
   };
   run: (...args: string[]) => Promise<{ status: number | null; stdout: string; stderr: string }>;
   runWithEnv: (
@@ -220,6 +222,7 @@ export async function createFixture(): Promise<SyncFixture> {
     failedWorkflowDispatches: new Set(),
     nextPullNumber: 41,
     nextRunId: 9001,
+    nextCheckRunId: 7001,
   };
   const releases: Release[] = [
     {
@@ -385,10 +388,10 @@ export async function createFixture(): Promise<SyncFixture> {
         }
         return;
       }
-      const checkRunMatch = new RegExp(`^/repos/${FORK}/commits/([0-9a-f]{40})/check-runs$`).exec(
+      const checkRunListMatch = new RegExp(`^/repos/${FORK}/commits/([0-9a-f]{40})/check-runs$`).exec(
         url.pathname,
       );
-      const checkSha = checkRunMatch?.[1];
+      const checkSha = checkRunListMatch?.[1];
       if (checkSha && method === "GET") {
         return json({
           total_count: api.checkRuns[checkSha]?.length ?? 0,
@@ -396,11 +399,22 @@ export async function createFixture(): Promise<SyncFixture> {
         });
       }
       if (url.pathname === `/repos/${FORK}/check-runs` && method === "POST") {
-        const check = { ...(body as unknown as CheckRun), app: { slug: "github-actions" } };
+        const check = { ...(body as unknown as CheckRun), id: api.nextCheckRunId++, app: { slug: "github-actions" } };
         const runs = api.checkRuns[check.head_sha] ?? [];
         api.checkRuns[check.head_sha] = runs;
         runs.push(check);
         return json(check, 201);
+      }
+      const checkRunMatch = new RegExp(`^/repos/${FORK}/check-runs/(\\d+)$`).exec(url.pathname);
+      if (checkRunMatch) {
+        const id = Number(checkRunMatch[1]);
+        const check = Object.values(api.checkRuns).flat().find((item) => item.id === id);
+        if (!check) return json({ message: "Not Found" }, 404);
+        if (method === "GET") return json(check);
+        if (method === "PATCH") {
+          Object.assign(check, body);
+          return json(check);
+        }
       }
       const commitPath = `/repos/${FORK}/commits/`;
       if (url.pathname.startsWith(commitPath)) {
@@ -481,6 +495,45 @@ export async function createFixture(): Promise<SyncFixture> {
   };
 }
 
+export function gitPushFault(
+  fixture: SyncFixture,
+  mode: "after-success" | "reject-workflow-file" | "move-tag-after-success",
+): { env: NodeJS.ProcessEnv; logPath: string } {
+  const bin = join(fixture.root, "git-shim-bin");
+  mkdirSync(bin, { recursive: true });
+  const realGit = execFileSync("which", ["git"], { encoding: "utf8", env: cleanGitEnv() }).trim();
+  const logPath = join(fixture.root, "git-push-attempts.log");
+  const shim = join(bin, "git");
+  writeFileSync(
+    shim,
+    `#!/bin/sh
+if [ "$1" = "push" ]; then
+  printf '%s\\n' "$*" >> "$FORK_SYNC_TEST_PUSH_LOG"
+  if [ "$FORK_SYNC_TEST_GIT_PUSH_MODE" = "reject-workflow-file" ]; then
+    printf '%s\\n' 'remote: workflow file push requires Workflows permission' >&2
+    exit 128
+  fi
+fi
+${JSON.stringify(realGit)} "$@"
+status=$?
+if [ "$1" = "push" ] && [ "$status" -eq 0 ] && [ "$FORK_SYNC_TEST_GIT_PUSH_MODE" = "after-success" ]; then exit 1; fi
+if [ "$1" = "push" ] && [ "$status" -eq 0 ] && [ "$FORK_SYNC_TEST_GIT_PUSH_MODE" = "move-tag-after-success" ]; then
+  ${JSON.stringify(realGit)} --git-dir="$FORK_SYNC_TEST_UPSTREAM_BARE" update-ref "refs/tags/$FORK_SYNC_TEST_TAG" "$FORK_SYNC_TEST_TAG_SHA"
+fi
+exit "$status"
+`,
+  );
+  chmodSync(shim, 0o755);
+  return {
+    env: {
+      PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
+      FORK_SYNC_TEST_GIT_PUSH_MODE: mode,
+      FORK_SYNC_TEST_PUSH_LOG: logPath,
+    },
+    logPath,
+  };
+}
+
 export function passingChecks(sha: string, names: readonly string[]): CheckRun[] {
   return names.map((name) => ({
     name,
@@ -502,19 +555,31 @@ export function buildJob(id: number, stepConclusion: string): WorkflowJob {
   };
 }
 
-export async function publish(fixture: SyncFixture) {
+export async function publish(fixture: SyncFixture, runId = "1200", attempt = "1") {
   const result = await fixture.runWithEnv(
-    { GITHUB_EVENT_NAME: "schedule", FORK_STABLE_SYNC_PUBLISH: "true" },
+    {
+      GITHUB_EVENT_NAME: "schedule",
+      GITHUB_RUN_ID: runId,
+      GITHUB_RUN_ATTEMPT: attempt,
+      GITHUB_SERVER_URL: "https://github.com",
+      FORK_STABLE_SYNC_PUBLISH: "true",
+    },
     "--publish",
   );
   expect(result.status, result.stderr).toBe(0);
-  const output = JSON.parse(result.stdout.trim()) as {
+  const published = JSON.parse(result.stdout.trim()) as {
     outcome: string;
     pull_number: number;
     candidate_sha: string;
     base_sha: string;
     tag_sha: string;
     branch: string;
+    candidate_check_id: number;
+  };
+  const output = {
+    ...published,
+    validation_run_id: Number(runId),
+    validation_attempt: Number(attempt),
   };
   const pull = fixture.api.pulls.find((item) => item.number === output.pull_number);
   if (!pull) throw new Error("The fixture did not record the candidate pull request.");
@@ -523,13 +588,22 @@ export async function publish(fixture: SyncFixture) {
 
 export async function dispatchCandidateChecks(
   fixture: SyncFixture,
-  output: { pull_number: number; candidate_sha: string; base_sha: string; branch: string },
+  output: {
+    pull_number: number;
+    candidate_sha: string;
+    base_sha: string;
+    branch: string;
+    validation_run_id?: number;
+    validation_attempt?: number;
+  },
+  runId = String(output.validation_run_id ?? 1200),
+  attempt = String(output.validation_attempt ?? 1),
 ) {
   const result = await fixture.runWithEnv(
     {
       GITHUB_EVENT_NAME: "schedule",
-      GITHUB_RUN_ID: "1200",
-      GITHUB_RUN_ATTEMPT: "1",
+      GITHUB_RUN_ID: runId,
+      GITHUB_RUN_ATTEMPT: attempt,
       FORK_STABLE_SYNC_PUBLISH: "true",
     },
     "--dispatch-candidate-checks",
@@ -549,20 +623,27 @@ export async function dispatchCandidateChecks(
 
 export async function recordCandidateCheck(
   fixture: SyncFixture,
-  output: { pull_number: number; candidate_sha: string; base_sha: string; branch: string },
+  output: {
+    pull_number: number;
+    candidate_sha: string;
+    base_sha: string;
+    branch: string;
+    candidate_check_id: number;
+    validation_run_id: number;
+    validation_attempt: number;
+  },
   runs: {
     ci_run_id: number;
     journeys_run_id: number;
     ci_run_key: string;
     journeys_run_key: string;
   },
-  runId = "1234",
 ) {
   return fixture.runWithEnv(
     {
       GITHUB_EVENT_NAME: "schedule",
-      GITHUB_RUN_ID: runId,
-      GITHUB_RUN_ATTEMPT: "1",
+      GITHUB_RUN_ID: String(output.validation_run_id),
+      GITHUB_RUN_ATTEMPT: String(output.validation_attempt),
       GITHUB_SERVER_URL: "https://github.com",
       FORK_STABLE_SYNC_PUBLISH: "true",
     },
@@ -575,12 +656,19 @@ export async function recordCandidateCheck(
     String(runs.journeys_run_id),
     runs.ci_run_key,
     runs.journeys_run_key,
+    String(output.candidate_check_id),
   );
 }
 
 export async function recordCandidateDispatchFailure(
   fixture: SyncFixture,
-  output: { pull_number: number; candidate_sha: string; base_sha: string; branch: string },
+  output: {
+    pull_number: number;
+    candidate_sha: string;
+    base_sha: string;
+    branch: string;
+    candidate_check_id: number;
+  },
   runId = "1200",
 ) {
   return fixture.runWithEnv(
@@ -595,6 +683,7 @@ export async function recordCandidateDispatchFailure(
     output.candidate_sha,
     output.base_sha,
     output.branch,
+    String(output.candidate_check_id),
   );
 }
 

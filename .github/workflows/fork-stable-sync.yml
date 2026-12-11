@@ -61,6 +61,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       actions: write
+      checks: write
       contents: write
       pull-requests: write
     outputs:
@@ -69,6 +70,7 @@ jobs:
       candidate_sha: ${{ steps.publish.outputs.candidate_sha }}
       base_sha: ${{ steps.publish.outputs.base_sha }}
       branch: ${{ steps.publish.outputs.branch }}
+      candidate_check_id: ${{ steps.publish.outputs.candidate_check_id }}
       ci_run_id: ${{ steps.dispatch.outputs.ci_run_id }}
       journeys_run_id: ${{ steps.dispatch.outputs.journeys_run_id }}
       ci_run_key: ${{ steps.dispatch.outputs.ci_run_key }}
@@ -89,7 +91,7 @@ jobs:
         run: |
           result="$(node scripts/fork-stable-sync.mjs --publish)"
           printf '%s\n' "$result"
-          RESULT="$result" node -e 'const result = JSON.parse(process.env.RESULT); for (const key of ["outcome", "pull_number", "candidate_sha", "base_sha", "branch"]) console.log(`${key}=${result[key] ?? ""}`);' >> "$GITHUB_OUTPUT"
+          RESULT="$result" node -e 'const result = JSON.parse(process.env.RESULT); for (const key of ["outcome", "pull_number", "candidate_sha", "base_sha", "branch", "candidate_check_id"]) console.log(`${key}=${result[key] ?? ""}`);' >> "$GITHUB_OUTPUT"
       - id: dispatch
         if: steps.publish.outputs.outcome == 'candidate-pull-request'
         name: Dispatch only candidate CI and selected journeys on its exact head
@@ -133,6 +135,7 @@ jobs:
           CANDIDATE_SHA: ${{ needs.publish.outputs.candidate_sha }}
           BASE_SHA: ${{ needs.publish.outputs.base_sha }}
           BRANCH: ${{ needs.publish.outputs.branch }}
+          CANDIDATE_CHECK_ID: ${{ needs.publish.outputs.candidate_check_id }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
           CI_RUN_ID: ${{ needs.publish.outputs.ci_run_id }}
           JOURNEYS_RUN_ID: ${{ needs.publish.outputs.journeys_run_id }}
@@ -140,9 +143,9 @@ jobs:
           JOURNEYS_RUN_KEY: ${{ needs.publish.outputs.journeys_run_key }}
         run: |
           if [ "$PUBLISH_RESULT" = "success" ]; then
-            node scripts/fork-stable-sync.mjs --record-candidate-check "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH" "$CI_RUN_ID" "$JOURNEYS_RUN_ID" "$CI_RUN_KEY" "$JOURNEYS_RUN_KEY"
+            node scripts/fork-stable-sync.mjs --record-candidate-check "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH" "$CI_RUN_ID" "$JOURNEYS_RUN_ID" "$CI_RUN_KEY" "$JOURNEYS_RUN_KEY" "$CANDIDATE_CHECK_ID"
           else
-            node scripts/fork-stable-sync.mjs --record-candidate-dispatch-failure "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH"
+            node scripts/fork-stable-sync.mjs --record-candidate-dispatch-failure "$PULL_NUMBER" "$CANDIDATE_SHA" "$BASE_SHA" "$BRANCH" "$CANDIDATE_CHECK_ID"
           fi
 
   merge:
