@@ -47,7 +47,8 @@ const docsPublisher = {
   ref: "refs/heads/main",
   actor: "kunchenguid",
 };
-const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
+type JobScenario = { file: string; trigger: string; scenario: Scenario };
+const SCENARIOS: JobScenario[] = [
   { file: "ci.yml", trigger: "Pull request", scenario: { github: { event_name: "pull_request" } } },
   {
     file: "ci.yml",
@@ -699,6 +700,35 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
       },
     },
   },
+  {
+    file: "fork-stable-sync.yml",
+    trigger: "Daily",
+    scenario: {
+      github: {
+        event_name: "schedule",
+        repository: "mtford90/infinitary-apps",
+        ref: "refs/heads/main",
+      },
+      vars: { FORK_STABLE_SYNC_PUBLISH: "true" },
+      needs: { publish: { result: "success", outputs: { outcome: "candidate-pull-request" } } },
+    },
+  },
+  ...["preview", "publish", "merge"].map((mode): JobScenario => {
+    const scenario: Scenario = {
+      github: {
+        event_name: "workflow_dispatch",
+        repository: "mtford90/infinitary-apps",
+        ref: "refs/heads/main",
+      },
+      inputs: { mode },
+      vars: { FORK_STABLE_SYNC_PUBLISH: "true" },
+      needs:
+        mode === "publish"
+          ? { publish: { result: "success", outputs: { outcome: "candidate-pull-request" } } }
+          : {},
+    };
+    return { file: "fork-stable-sync.yml", trigger: "Manual request", scenario };
+  }),
 ];
 
 describe("CI job names (INF-2410 scheme A, trigger first)", () => {
@@ -706,6 +736,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     fileURLToPath(new URL("../.github/workflows/", import.meta.url)),
   ).filter((file) => file.endsWith(".yml"));
   type Workflow = {
+    "run-name"?: string;
     on: Record<string, { inputs?: Record<string, { required?: boolean; default?: unknown }> }>;
     jobs: Record<
       string,
@@ -718,6 +749,20 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     >;
   };
   const workflow = (file: string) => loadYamlFile(`.github/workflows/${file}`) as Workflow;
+
+  it("leaves ordinary run titles to GitHub while assigning candidate titles", () => {
+    for (const [file, workflowName] of [
+      ["ci.yml", "ci"],
+      ["journeys.yml", "journeys"],
+    ] as const) {
+      const runName = workflow(file)["run-name"] ?? "";
+      const github = { workflow: workflowName };
+      expect(workflowString(runName, { inputs: { candidate_run: "candidate-123" }, github })).toBe(
+        "Fork stable candidate · candidate-123",
+      );
+      expect(workflowString(runName, { inputs: {}, github })).toBe("");
+    }
+  });
 
   it("covers every workflow", () => {
     const called = new Set([

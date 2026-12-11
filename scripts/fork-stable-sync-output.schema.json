@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Eligible source handoff in --merge-candidate stdout",
+  "description": "The downstream updater accepts only successful merge-candidate output matching this handoff contract.",
+  "type": "object",
+  "properties": {
+    "outcome": { "enum": ["merged", "already-landed"] },
+    "write_outcome": { "enum": ["confirmed-updated", "confirmed-no-op"] },
+    "stable_update_performed": { "type": "boolean" },
+    "source_handoff_eligible": { "const": true },
+    "stable_ref": { "const": "refs/heads/stable" },
+    "pull_number": { "type": "integer", "minimum": 1 },
+    "landed_stable_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "base_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "tag": { "type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+$" },
+    "tag_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "tag_ref_matches": { "const": true },
+    "tag_ancestry_verified": { "const": true }
+  },
+  "required": [
+    "outcome",
+    "write_outcome",
+    "stable_update_performed",
+    "source_handoff_eligible",
+    "stable_ref",
+    "pull_number",
+    "landed_stable_sha",
+    "base_sha",
+    "tag",
+    "tag_sha",
+    "tag_ref_matches",
+    "tag_ancestry_verified"
+  ],
+  "additionalProperties": false
+}

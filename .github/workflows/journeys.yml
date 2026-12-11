@@ -1,4 +1,5 @@
 name: journeys
+run-name: ${{ inputs.candidate_run && format('Fork stable candidate · {0}', inputs.candidate_run) || '' }}
 
 # A test runs on the Mac only when it needs a Mac (docs/principles.md,
 # 2026-10-28): every chosen journey runs on Linux, at most one job per PC
@@ -24,6 +25,10 @@ on:
     inputs:
       mac_runner:
         description: Optional Mac runner label for an isolated proof; unset keeps the project runner
+        type: string
+      candidate_run:
+        description: Candidate validation run key used to bind a fork stable sync to this exact workflow run
+        required: false
         type: string
       files:
         description: Journey files to run, by name or path, separated by spaces or commas
