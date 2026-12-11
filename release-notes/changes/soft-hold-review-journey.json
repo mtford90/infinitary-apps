@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "soft-hold-review-journey",
+      "reason": "Internal: the soft-hold merge journey keeps check notices separate from review work and waits for the reviewer to close. App behavior is unchanged."
+    }
+  ]
+}
