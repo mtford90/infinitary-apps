@@ -103,6 +103,13 @@ it("prepares the saved stable-tag sync commit after disposable stable advances",
   expect(wrongParents.stderr).toContain("does not have the recorded stable base and peeled tag");
   expect(readdirSync(scratch)).toEqual(paths);
 
+  writeFileSync(handoffPath, JSON.stringify({ ...handoff, tag: "v0.8.19" }));
+  const wrongTag = prepare();
+  expect(wrongTag.status).toBe(1);
+  expect(wrongTag.stdout).toBe("");
+  expect(wrongTag.stderr).toContain("landed commit provenance does not match");
+  expect(readdirSync(scratch)).toEqual(paths);
+
   writeFileSync(handoffPath, JSON.stringify({ ...handoff, source_handoff_eligible: false }));
   const ineligible = prepare();
   expect(ineligible.status).toBe(1);

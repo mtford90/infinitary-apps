@@ -47,7 +47,8 @@ Update preparation accepts only a result with `source_handoff_eligible: true`, t
 This result identifies a source commit only; signed-artifact and startup-health checks still gate deployment-pointer changes, and this workflow never creates a public release artifact.
 The fork update source-preparation command is `node scripts/prepare-fork-update.ts HANDOFF_JSON LOCAL_MIRROR SCRATCH_PARENT`.
 It takes the saved successful producer output and a trusted local Git mirror, never a branch name or a remote URL.
-It fetches only the recorded commit, verifies its stable base and peeled tag parents, and returns the detached scratch checkout and source pins as JSON.
+It fetches only the recorded commit and checks that the tag name, stable base and peeled tag commit match the producer's provenance in that commit.
+It verifies the stable base and peeled tag commit are its parents, then returns the detached scratch checkout and source pins as JSON.
 If validation or checkout fails, it removes any incomplete checkout and returns no build source; the caller removes a successful checkout when finished.
 The preparation command neither verifies a signed app nor stages or deploys one.
 The disposable producer-to-preparation check advances local `stable` after saving the real merge command’s stdout and verifies the prepared checkout still contains the saved commit.

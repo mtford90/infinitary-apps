@@ -7,6 +7,9 @@ type StableRelease = {
 
 export declare function parseStableVersion(tag: unknown): [bigint, bigint, bigint] | null;
 export declare function compareStableVersions(left: string, right: string): number;
+export declare function parseCandidateCommitMessage(
+  message: string,
+): { tag: string; tagSha: string; baseSha: string } | null;
 export declare function selectStableReleases(releases: readonly StableRelease[]): StableRelease[];
 export declare function selectStableRelease(releases: readonly StableRelease[]): StableRelease | null;
 export declare function findStableBaseline(

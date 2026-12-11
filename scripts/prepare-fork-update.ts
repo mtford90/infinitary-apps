@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
+import { parseCandidateCommitMessage } from "./fork-stable-sync.mjs";
 import { openModuleRunner, REPO_ROOT } from "./moduleRunner.ts";
 
 interface SourceHandoff {
@@ -74,6 +75,10 @@ async function prepare(handoffPath: string, mirrorPath: string, scratchParent: s
       git("cat-file", "-t", tagSha) !== "commit"
     ) {
       throw new Error("The landed commit does not have the recorded stable base and peeled tag as its parents.");
+    }
+    const provenance = parseCandidateCommitMessage(git("show", "-s", "--format=%B", source));
+    if (provenance?.tag !== tag || provenance.tagSha !== tagSha || provenance.baseSha !== base) {
+      throw new Error("The landed commit provenance does not match the saved stable-tag handoff.");
     }
     git("checkout", "--quiet", "--detach", source);
     return { checkout, source_sha: git("rev-parse", "HEAD"), tag, tag_sha: tagSha };
