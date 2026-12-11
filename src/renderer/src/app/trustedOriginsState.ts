@@ -1,3 +1,4 @@
+import { cardBodyHtml } from "@shared/cardBodyMarkup";
 import { isSafeCardHref, splitCardBodyUrls } from "@shared/linkify";
 import { useMemo, useSyncExternalStore } from "react";
 
@@ -48,12 +49,14 @@ export function useTrustedOrigins(): readonly string[] {
 /**
  * The addresses a card's body writes that open only because their origin is
  * trusted. A card's frame is told these and never the list, which its scripts
- * could read. The parsed document is inert: it runs and loads nothing.
+ * could read. It reads the markup the card draws, so a plain-text body's
+ * words stay literal, in a template, whose contents run and load nothing.
  */
 export function trustedAddressesIn(body: string, origins: readonly string[]): string[] {
   if (origins.length === 0) return [];
-  const page = new DOMParser().parseFromString(body, "text/html");
-  const walker = page.createTreeWalker(page.body, NodeFilter.SHOW_TEXT);
+  const page = document.createElement("template");
+  page.innerHTML = cardBodyHtml(body);
+  const walker = document.createTreeWalker(page.content, NodeFilter.SHOW_TEXT);
   const found = new Set<string>();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (node.parentElement?.closest("script, style")) continue;

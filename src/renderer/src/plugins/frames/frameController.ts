@@ -130,7 +130,7 @@ export type FrameMountSpec = {
   onBorn?: () => void;
   onInteraction?: () => void;
   onLiveChange?: () => void;
-  /** `pressed`: the bridge saw a real press on this very link. */
+  /** `pressed`: a real press on this very link made the request. */
   onLink?: (href: string, pressed: boolean) => void;
   /**
    * A press on a `data-inf-draft` control in the frame's current document:
@@ -615,19 +615,11 @@ export class FrameController {
   }
 
   /**
-   * The key the shown document's bridge signs its presses with, taken from
-   * its first `ready`, which its bridge posts before any script of the body
-   * runs: a later `ready` a script writes cannot replace it.
+   * The key the shown document's bridge puts on a real press, taken from its
+   * first `ready`, which its bridge posts before any script of the body runs:
+   * a later `ready` a script writes cannot replace it.
    */
   private pressKey: { value: string | undefined } | undefined;
-  /** The link the bridge last said was pressed, until its `link` message uses it. */
-  private pressedHref: string | undefined;
-
-  /** The host is about to show another document, whose first `ready` brings its own key. */
-  private forgetPressKey(): void {
-    this.pressKey = undefined;
-    this.pressedHref = undefined;
-  }
 
   /** Pushes the keys a card body links; a document not yet born gets them on its `ready`. */
   setTaskKeys(keys: readonly string[] | undefined): void {
@@ -895,15 +887,12 @@ export class FrameController {
       case "escape":
         if (message.document === this.documentId) this.spec.onEscape?.();
         return;
-      case "link-press":
-        if (message.key === this.pressKey?.value) this.pressedHref = message.href;
+      case "link":
+        this.spec.onLink?.(
+          message.href,
+          message.press !== undefined && message.press === this.pressKey?.value,
+        );
         return;
-      case "link": {
-        const pressed = this.pressedHref === message.href;
-        this.pressedHref = undefined;
-        this.spec.onLink?.(message.href, pressed);
-        return;
-      }
       case "draft":
         this.spec.onDraft?.(message.text);
         return;
@@ -1372,7 +1361,8 @@ export class FrameController {
   expectDocument(): void {
     if (this.disposed) return;
     this.retireDocument();
-    this.forgetPressKey();
+    // The next document's first `ready` brings its own.
+    this.pressKey = undefined;
     this.storeSeen.forget();
     this.documentId = undefined;
     this.spec.form?.onDocumentChange?.();

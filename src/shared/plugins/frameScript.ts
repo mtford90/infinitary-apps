@@ -416,9 +416,12 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       post(message);
     });
   }
+  // Heard in the capture phase, before any listener of the body's, and read
+  // through what the bridge held from its start: the body shares this window
+  // and can replace \`parent\` or a message's own accessors.
   window.addEventListener("message", function (event) {
-    if (event.source !== parent) return;
-    var data = event.data;
+    if (apply(sourceOf, event, []) !== host) return;
+    var data = apply(dataOf, event, []);
     if (!data || data.fm !== VERSION || typeof data.type !== "string") return;
     if (data.type === "initialize") {
       if (data.document !== documentId) return;
@@ -648,7 +651,7 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       }
       themeListeners.slice().forEach(function (listener) { listener(theme); });
     }
-  });
+  }, true);
   var fm = {
     version: VERSION,
     get theme() { return theme; },
@@ -822,8 +825,7 @@ ${FRAME_PRESS_SCRIPT}
     }
     var link = target && target.closest ? target.closest("a[href]") : null;
     if (link) {
-      event.preventDefault();
-      post({ type: "link", href: link.getAttribute("href") });
+      postLink(event, link);
       return;
     }
     if (event.defaultPrevented || !target || !target.closest) return;
@@ -967,19 +969,42 @@ ${FRAME_KEYBOARD_SCRIPT}
   window.addEventListener("keydown", framePressed, true);
   // A trusted address opens only from a press on its own link
   // (docs/ui-plugins.md, "Trusted addresses"). The body's scripts share this
-  // window and can post any message, so the bridge says which link was
-  // pressed under a key only it and the host hold, reading the press through
-  // what it held before they ran.
+  // window and can post any message, so the one \`link\` message a real press
+  // makes carries a key only the bridge and the host hold. The press is read
+  // in the capture phase, before the body hears it, through what the bridge
+  // held from its start.
   var pressKey = Array.prototype.join.call(crypto.getRandomValues(new Uint32Array(4)), "-");
   var closestOf = Element.prototype.closest;
   var attributeOf = Element.prototype.getAttribute;
-  function sayPressed(element) {
-    var link = apply(closestOf, element, ["a[href]"]);
-    if (link) host.postMessage({ fm: VERSION, type: "link-press", document: documentId, key: pressKey, href: apply(attributeOf, link, ["href"]) }, "*");
+  var preventedOf = Object.getOwnPropertyDescriptor(Event.prototype, "defaultPrevented").get;
+  var dispatchOf = EventTarget.prototype.dispatchEvent;
+  var ClickEvent = MouseEvent;
+  var sourceOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "source").get;
+  var dataOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get;
+  // The click the bridge is making for a real finger or the captain's cursor key.
+  var ownClick = null;
+  // The real click now being dispatched on a link, and the address it had then.
+  var activated = null;
+  function pressOn(element, init) {
+    ownClick = new ClickEvent("click", init);
+    apply(dispatchOf, element, [ownClick]);
   }
   window.addEventListener("click", function (event) {
-    if (event.isTrusted) sayPressed(apply(targetOf, event, []));
+    var real = event.isTrusted || event === ownClick;
+    ownClick = null;
+    var link = real ? apply(closestOf, apply(targetOf, event, []), ["a[href]"]) : null;
+    activated = link ? { event: event, href: apply(attributeOf, link, ["href"]) } : null;
   }, true);
+  // A click the body cancelled, or whose link it changed on the way, is no press.
+  // Sent as one literal: a property set afterwards could run a script's setter, which would read the key.
+  function postLink(event, link) {
+    var press = activated;
+    activated = null;
+    var href = apply(attributeOf, link, ["href"]);
+    var pressed = press !== null && press.event === event && press.href === href && !apply(preventedOf, event, []);
+    event.preventDefault();
+    host.postMessage({ fm: VERSION, type: "link", document: documentId, href: href, press: pressed ? pressKey : undefined }, "*");
+  }
   post({ type: "ready", reuseReads: true, press: pressKey });
 })();`;
 
@@ -988,4 +1013,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-KCB7ZCL58nIPEl77rUS9m8WKnPGPHPgFeRQOdhzHeVs=";
+export const FRAME_BRIDGE_SHA256 = "sha256-icMBIdSlZRjOybD9Q4vfDP0JP+/xcMhpOP6HqYbWjR8=";

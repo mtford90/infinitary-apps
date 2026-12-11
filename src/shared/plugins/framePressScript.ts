@@ -84,18 +84,16 @@ export const FRAME_PRESS_SCRIPT = `  var press = { held: null, released: null, a
     var activation = navigator.userActivation;
     if (activation && !activation.isActive && held.target.closest("[data-inf-picture]")) return;
     press.acted = true;
-    // This click is the bridge's own, for a real finger the window heard.
-    sayPressed(held.target);
-    held.target.dispatchEvent(new MouseEvent("click", {
+    pressOn(held.target, {
       bubbles: true, cancelable: true, composed: true, view: window, detail: 1,
       screenX: at.screenX, screenY: at.screenY, clientX: at.clientX, clientY: at.clientY
-    }));
+    });
   }
   window.addEventListener("pointerdown", function (event) {
     press.acted = false;
     press.held = null;
     press.released = null;
-    var target = event.target;
+    var target = apply(targetOf, event, []);
     if (!event.isTrusted || event.pointerType === "mouse" || !event.isPrimary || !target || target.nodeType !== 1) return;
     if (target.closest(PRESS_OWN) || takesOwnTouches(target)) return;
     var control = target.closest(PRESS_CONTROL);

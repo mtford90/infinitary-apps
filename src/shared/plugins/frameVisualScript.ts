@@ -679,9 +679,9 @@ export const FRAME_VISUAL_SCRIPT = `
         if (action.matches("a[href], [data-inf-task], [data-inf-entry], [data-inf-log]")) {
           var ar = action.getBoundingClientRect();
           post({ type: "visual-moved", top: Math.max(0, ar.top + window.scrollY), height: Math.max(0, ar.height), focus: "frame" });
-          // The captain's key, which the window passed on: a press on this link.
-          if (fromHost) sayPressed(action);
-          action.click();
+          // The captain's key, which the window passed on, is a press on this link.
+          if (fromHost) pressOn(action, { bubbles: true, cancelable: true, composed: true, view: window });
+          else action.click();
           cursorDraw(words, c, { focus: "card" });
         } else {
           action.click();

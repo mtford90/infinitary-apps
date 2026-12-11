@@ -453,7 +453,7 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("ready"),
     document: z.string().optional(),
     reuseReads: z.boolean().optional(),
-    /** The key this document's bridge says its presses under (`link-press`). */
+    /** The key this document's bridge puts on a `link` message a real press made. */
     press: z.string().max(128).optional(),
   }),
   z.object({ fm: fmMarker, type: z.literal("request"), id: correlationId }).loose(),
@@ -468,14 +468,12 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     /** A held page's drawing: its scripts and animations wait for `activate`. */
     held: z.boolean().optional(),
   }),
-  z.object({ fm: fmMarker, type: z.literal("link"), href: z.string().min(1).max(2_048) }),
-  /** A real press on a link, ahead of its `link` message, under the key from `ready`. */
   z.object({
     fm: fmMarker,
-    type: z.literal("link-press"),
-    document: z.string(),
-    key: z.string().max(128),
-    href: z.string().max(2_048),
+    type: z.literal("link"),
+    href: z.string().min(1).max(2_048),
+    /** The key from `ready`, only when a real press on this link made the message. */
+    press: z.string().max(128).optional(),
   }),
   /** A press on a `data-inf-draft` control: the start of an ask, for the message box. */
   z.object({

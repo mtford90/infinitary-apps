@@ -198,10 +198,12 @@ test("a trusted address opens from a card and its thread, and only that address"
       });
       expect(await opened(launched)).toHaveLength(5);
       // What opened before the setting still does.
-      for (const url of ["https://example.test/", "http://localhost:5173/"])
+      const before = ["https://example.test/", "http://localhost:5173/"];
+      for (const url of before)
         expect(await page.evaluate((to) => window.infinitary.app.openCardLink(to), url)).toEqual({
           ok: true,
         });
+      expect((await opened(launched)).slice(5)).toEqual(before);
     });
 
     await test.step("another computer controlling this first mate trusts nothing", async () => {

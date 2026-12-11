@@ -288,7 +288,8 @@ Every other opener (`inf:app:open-external`, a task record's links, the pages th
 The click and focus checks above still apply, and a card's frame takes two more, because the body's scripts share it with the bridge.
 The frame never gets the list: the window reads the body's words, and tells the bridge only which addresses written there are at a trusted origin (`trustedAddressesIn`), so an address a script writes later stays words.
 A trusted address opens only from a real press on its own link, a click, a tap, Enter or the keyboard cursor's Enter.
-The bridge says which link was pressed (`link-press`) under a key it sends the window with its first `ready`, before any script of the body runs, so a script's own click or `link` message opens no trusted address, whatever holds focus.
+The `link` message such a press makes carries a key the bridge sends the window with its first `ready`, before any script of the body runs.
+A script's own click or `link` message, a click the body cancelled and a message a script passes off as the window's carry no key, so they open no trusted address, whatever holds focus.
 
 ### Frame scripts are their own compilation
 

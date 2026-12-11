@@ -1,8 +1,9 @@
+import { cardBodyHtml } from "@shared/cardBodyMarkup";
 import { FRAME_BRIDGE_VERSION } from "@shared/plugins/bridge";
 import { frameCsp } from "@shared/plugins/containment";
 import { buildFrameDocument } from "@shared/plugins/frameDocument";
 import { expect, test } from "vitest";
-import { commands } from "vitest/browser";
+import { commands, userEvent } from "vitest/browser";
 import { trustedAddressesIn } from "../../src/renderer/src/app/trustedOriginsState";
 
 /**
@@ -43,13 +44,22 @@ async function scriptHash(script: string): Promise<string> {
   return `sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`;
 }
 
-type Heard = { type: string; href?: string };
+type Heard = { type: string; href?: string; document?: string; press?: string };
+
+function frameNamed(name: string): HTMLIFrameElement {
+  const frame = document.querySelector<HTMLIFrameElement>(`iframe[name="${name}"]`);
+  if (!frame) throw new Error(`No frame named ${name}`);
+  return frame;
+}
+
+/** What the host says to the frame named `name`. */
+function say(name: string, message: Record<string, unknown>): void {
+  frameNamed(name).contentWindow?.postMessage({ fm: FRAME_BRIDGE_VERSION, ...message }, "*");
+}
 
 /** What the host says next to the frame named `name`: the trusted addresses of its body. */
 function sayTrusted(name: string, addresses: string[]): void {
-  document
-    .querySelector<HTMLIFrameElement>(`iframe[name="${name}"]`)
-    ?.contentWindow?.postMessage({ fm: FRAME_BRIDGE_VERSION, type: "trusted", addresses }, "*");
+  say(name, { type: "trusted", addresses });
 }
 
 /** Mounts the body in a frame named `name`, the host saying `addresses` or not, and answers what the frame posts. */
@@ -63,12 +73,13 @@ async function mount(name: string, addresses: boolean, body = BODY): Promise<Hea
   });
   const frame = document.createElement("iframe");
   frame.name = name;
+  frame.title = name;
   frame.setAttribute("sandbox", "allow-scripts");
   frame.style.cssText = "width:600px;height:400px;border:0";
   const heard: Heard[] = [];
   addEventListener("message", (event) => {
     if (event.source !== frame.contentWindow) return;
-    const data = event.data as Heard & { document?: unknown };
+    const data = event.data as Heard;
     heard.push(data);
     if (data.type !== "ready") return;
     frame.contentWindow?.postMessage(
@@ -96,8 +107,12 @@ async function mount(name: string, addresses: boolean, body = BODY): Promise<Hea
 }
 
 /** Runs `read`, which closes over nothing, inside the frame named `name`. */
-function inFrame<T>(name: string, read: () => T): Promise<T> {
-  return commands.evaluateInFrame(name, read.toString()) as Promise<T>;
+function inFrame<T, A = undefined>(
+  name: string,
+  read: (argument: A) => T,
+  argument?: A,
+): Promise<T> {
+  return commands.evaluateInFrame(name, read.toString(), argument) as Promise<T>;
 }
 
 /** Each address the bridge linked, by its href and words, in the body's order. */
@@ -201,4 +216,135 @@ test("a trusted address links whole, even where a task key had split it, and unl
   sayTrusted("addresses-trusted", []);
   await expect.poll(() => linked("addresses-trusted")).toEqual([late]);
   expect(await keys()).toEqual(["INF-12"]);
+});
+
+/** The same ask: a plain-text body's address is the one the card draws, character for character. */
+test("a plain-text body's trusted address keeps its exact words and address", async () => {
+  const address = "http://deck.example.test:8473/a?x=1&amp;y=2";
+  const body = `Deck: ${address} today`;
+  const trusted = trustedAddressesIn(body, ["http://deck.example.test:8473"]);
+  expect(trusted).toEqual([address]);
+  await mount("addresses-plain", true, `${cardBodyHtml(body)}<p id="late"></p>`);
+  await expect.poll(() => linked("addresses-plain")).toHaveLength(1);
+  sayTrusted("addresses-plain", trusted);
+  await expect
+    .poll(async () => (await linked("addresses-plain"))[0])
+    .toEqual({ href: address, words: address });
+});
+
+const PRESSED = `<p><a id="go" href="${DECK}">Go</a></p>
+  <button id="other" type="button">Other</button><p id="late"></p>`;
+
+/** Mounts one link and answers, for each `link` message so far, whether it carried the bridge's key. */
+async function pressable(name: string) {
+  const heard = await mount(name, true, PRESSED);
+  await expect.poll(() => linked(name)).toHaveLength(1);
+  const ready = heard.find((message) => message.type === "ready");
+  const pressed = () =>
+    heard
+      .filter((message) => message.type === "link")
+      .map((message) => message.press !== undefined && message.press === ready?.press);
+  return { pressed, document: ready?.document ?? "" };
+}
+
+/** The captain's click rule for a trusted address: only a real press on the link itself counts. */
+test("only a real press on a link sends it under the bridge's key", async () => {
+  const { pressed } = await pressable("presses");
+  // The browser's own mouse, which a page's script cannot make.
+  const go = () => commands.clickWordsInFrame("presses", "#go", "Go");
+
+  await go();
+  await expect.poll(pressed).toEqual([true]);
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(pressed).toEqual([true, true]);
+
+  // A script's own click.
+  await inFrame("presses", () => document.getElementById("go")?.click());
+  await expect.poll(pressed).toEqual([true, true, false]);
+
+  // A real press elsewhere whose handler clicks the link.
+  await inFrame("presses", () => {
+    const other = document.getElementById("other");
+    if (other) other.onclick = () => document.getElementById("go")?.click();
+  });
+  await commands.clickWordsInFrame("presses", "#other", "Other");
+  await expect.poll(pressed).toEqual([true, true, false, false]);
+
+  // A real press the body cancels.
+  await inFrame("presses", () => {
+    document.getElementById("go")?.addEventListener("click", (e) => e.preventDefault(), {
+      once: true,
+    });
+  });
+  await go();
+  await expect.poll(pressed).toEqual([true, true, false, false, false]);
+
+  // A real press the body stops before it opens anything, then sends again itself.
+  // The address comes off while it is stopped, so the browser follows nothing.
+  await inFrame("presses", () => {
+    const link = document.getElementById("go");
+    link?.addEventListener(
+      "click",
+      (e) => {
+        e.stopPropagation();
+        Object.assign(window, { kept: { e, href: link.getAttribute("href") } });
+        link.removeAttribute("href");
+      },
+      { once: true },
+    );
+  });
+  await go();
+  await inFrame("presses", () => {
+    const { e, href } = (window as unknown as { kept: { e: Event; href: string } }).kept;
+    const link = document.getElementById("go");
+    link?.setAttribute("href", href);
+    link?.dispatchEvent(e);
+  });
+  await expect.poll(pressed).toEqual([true, true, false, false, false, false]);
+
+  // A real press whose address the body changes on the way.
+  await inFrame("presses", () => {
+    const link = document.getElementById("go");
+    link?.addEventListener("click", () => link.setAttribute("href", "http://other.example.test/"), {
+      once: true,
+    });
+  });
+  await go();
+  await expect.poll(pressed).toEqual([true, true, false, false, false, false, false]);
+});
+
+/** The same rule for the keyboard cursor's Enter, which reaches the frame as the window's message. */
+test("the cursor's Enter counts as a press only when the window sent it", async () => {
+  const { pressed, document: id } = await pressable("cursor");
+  say("cursor", { type: "visual", document: id, on: true, mode: "cursor", top: 0, page: 300 });
+  const enter = { type: "cursor-key", document: id, key: "Enter", top: 0, page: 300 };
+  say("cursor", enter);
+  await expect.poll(pressed).toEqual([true]);
+
+  // The body's script builds the window's message itself, which the browser marks as no one's key.
+  await inFrame(
+    "cursor",
+    (message: object) =>
+      window.dispatchEvent(new MessageEvent("message", { data: message, source: window.parent })),
+    { fm: FRAME_BRIDGE_VERSION, ...enter },
+  );
+  await expect.poll(pressed).toEqual([true, false]);
+
+  // It posts the message to itself, after replacing what names the window's parent.
+  await inFrame(
+    "cursor",
+    (message: object) => {
+      Object.defineProperty(MessageEvent.prototype, "source", { get: () => window });
+      Object.assign(window, { parent: window });
+      window.postMessage(message, "*");
+    },
+    { fm: FRAME_BRIDGE_VERSION, ...enter },
+  );
+  // Time for the frame to hear it, and for what it sent to arrive.
+  await inFrame("cursor", () => new Promise((done) => setTimeout(done, 100)));
+  await new Promise((done) => setTimeout(done, 100));
+  expect(pressed()).toEqual([true, false]);
+
+  say("cursor", enter);
+  await expect.poll(pressed).toEqual([true, false, true]);
 });
