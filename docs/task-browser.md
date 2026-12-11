@@ -934,6 +934,29 @@ The host makes each page (`src/main/host/taskBrowser.ts`, behind `HostTaskBrowse
 These windows are not the app's.
 `appWindows()` (`src/main/windows.ts`) leaves them out of every app push, reload, focus, notification click and dock activation, and a development run that `pnpm dev`'s starter did not start still quits when its last own window closes.
 
+## A live page in the window
+
+The window opened beside a command can keep a task page live in its own program and draw it natively in the window, the page itself rather than its pictures (`LivePages`, `src/main/livePages/registry.ts`).
+No task's page opens there yet: only a source build's journey reaches it, through `INFINITARY_LIVE_PAGES_TRIAL` (`tests/e2e/live-pages-window.spec.ts`), and every task page still opens as "The page itself" above says.
+
+- **Its session.**
+  Each browser's pages share one session of their own, in memory only, in a partition unique to that browser (`fm-live-page-`), and nothing else does (`openLivePageSession`, `src/main/livePages/session.ts`).
+  It refuses every permission, device permission, screen capture and download, asks the browser's policy before every request, and is cleared when the browser's last page ends.
+  A page has the same preferences as a task page (`PAGE_PREFERENCES`): sandboxed, context isolation and web security on, no preload, no Node.
+- **Its owner.**
+  A page is a view kept by a hidden window of its own while it is not shown, at the page's size, so it goes on drawing and running unseen; `appWindows()` leaves these owners out (`isLivePageOwner`, `src/main/livePages/owners.ts`).
+  Shown, the view moves into the window at the bounds it was given; a window the person does not see takes no new page.
+  When the window closes, reloads its own page or loses its renderer, each page it showed moves back to its owner, the same page with what it holds.
+- **Its relay.**
+  The background program drives a page only through its relay (`startPageRelay`, `src/main/livePages/pageRelay.ts`): a socket on loopback whose path is a 256-bit key of its own, never logged.
+  It refuses an upgrade with an `Origin`, one whose `Host` is not that loopback port, one without the key, and any after its one client; it forwards only the commands the page protocol above sends, to that page's own debugger and the frames it attached, and refuses any other by name, `Page.navigate` and every browser-wide command included.
+  The page ends when its client leaves, or when none came within 30 seconds.
+- **The person's input.**
+  A shown page starts fenced: a transparent view sits above it, so the person's pointer lands on it and never the page, and the page's `before-input-event` holds back the person's keys.
+  The relay's input passes the fence: a protocol key event never reaches `before-input-event`, though a protocol mouse event does reach `before-mouse-event`, which is why the pointer fence is a view and not that hook.
+- **Its end.**
+  A page ends once, closed, crashed, gone or with its debugger taken away, and its end closes its relay, its listeners, its debugger, its views, its owner and, with its browser's last page, its session.
+
 ## Installed browser engines
 
 A task browser uses the built-in Electron engine on every computer by default.

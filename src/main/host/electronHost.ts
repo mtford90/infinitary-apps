@@ -7,6 +7,7 @@ import { app, clipboard, dialog, Notification, shell } from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { followProcessesGone } from "../processesGone";
+import { endForGood } from "../programEnd";
 import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
 import { appWindows, frontWindows } from "../windows";
 import { type AutostartEntry, readAutostart, writeAutostart } from "./autostartEntry";
@@ -164,8 +165,23 @@ export function forgetAutostart(name: string): void {
 
 /** Presence (D-17): dock on by default; off keeps the window-only presence. */
 export function applyDockVisibility(showInDock: boolean): void {
+  dockWanted = showInDock;
+  showDock();
+}
+
+/** The person's own choice, which a hold for live pages after a quit sets aside until it lets go. */
+let dockWanted = true;
+let dockHeld = false;
+
+/** Keeps the Dock icon hidden while live pages outlast a quit (../livePages/lifetime.ts). */
+export function holdDockHidden(held: boolean): void {
+  dockHeld = held;
+  showDock();
+}
+
+function showDock(): void {
   if (hostPlatform() !== "darwin" || !app.dock) return;
-  if (showInDock) {
+  if (dockWanted && !dockHeld) {
     void app.dock.show();
   } else {
     app.dock.hide();
@@ -261,12 +277,14 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     relaunch:
       options.relaunch ??
       ((execPath) => {
+        endForGood("restart");
         if (!isolatedUserDataDir) app.relaunch(execPath ? { execPath, args: [] } : undefined);
         app.quit();
       }),
     // A Windows installer's hand-over opens the new copy: a window only quits,
     // and a command ends as its own update ends it, for its starter.
     endForInstaller: () => {
+      endForGood("update");
       if (options.relaunch) options.relaunch();
       else app.quit();
     },

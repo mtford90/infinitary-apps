@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "live-pages-window-host",
+      "reason": "Adds the window program's host for live task pages, their relay and how they outlast a window-only quit, reached only by a source build's journey; no task page opens there yet, so nothing a person sees changes."
+    }
+  ]
+}

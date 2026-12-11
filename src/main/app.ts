@@ -91,9 +91,11 @@ import { KeyReminderStore } from "./keyReminders";
 import { launchMarks } from "./launchMarks";
 import { deferCoreDisposal } from "./lifecycle";
 import { answerStartupAsks, STARTUP_ASK_BUTTONS, startupAsks } from "./linuxStartup";
+import { startLivePages } from "./livePages/windowProgram";
 import { openMainWindow } from "./mainWindow";
 import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { choosePresenceReading, presenceWatch } from "./presence";
+import { endForGood } from "./programEnd";
 import { followSecondLaunches, watchRefusedLaunch } from "./refusedLaunch";
 import { resetsFor } from "./reset/wiring";
 import {
@@ -344,6 +346,7 @@ export async function startApp(
   const relaunchNote =
     isDev && isolatedUserDataDir ? settingFrom(process.env, "RELAUNCH_NOTE") : undefined;
   const relaunchWith = (args: string[], execPath?: string) => {
+    endForGood("restart");
     if (!isolatedUserDataDir) app.relaunch({ args, ...(execPath ? { execPath } : {}) });
     else if (relaunchNote) writeFileSync(relaunchNote, JSON.stringify(args));
   };
@@ -582,7 +585,10 @@ export async function startApp(
       ...{ dataDir, choice: userDataChoice, starter, work, isolated: Boolean(isolatedUserDataDir) },
       countsStarts: !windowless && !move && !besideRun && app.getPath("userData") === dataDir,
       relaunch: (args) => relaunchWith(args, besideRun ? process.env.APPIMAGE : undefined),
-      quit: () => app.quit(),
+      quit: () => {
+        endForGood("reset");
+        app.quit();
+      },
       ...(windowless ? { endRun: () => life.endForGood(RUN_WORDS.reset()) } : {}),
     });
     if (resets.couldNotStart(hideWindow, confirmationWindow)) return;
@@ -1355,7 +1361,20 @@ export async function startApp(
       reopen = opened.reopen;
       if (desktop.closeToIcon && !quitsWithWindow) showTrayIcon(reopen);
 
-      deferCoreDisposal(app, () => shell.dispose());
+      // The window beside a command keeps live pages, which a quit of only the window outlasts
+      // (./livePages/windowProgram.ts); a source build's journey alone opens one yet.
+      const livePages = besideRun
+        ? startLivePages({
+            unseenRun: hideWindow,
+            reopen: () => reopen(),
+            trial: !app.isPackaged && settingFrom(process.env, "LIVE_PAGES_TRIAL") === "1",
+          })
+        : null;
+      deferCoreDisposal(
+        app,
+        () => shell.dispose(),
+        livePages ? { held: () => livePages.lifetime.holdsQuit() } : {},
+      );
     });
     // The window's start leaves a failure to the process's own handlers
     // (./processErrors.ts); a run that could not start ends with its reason,

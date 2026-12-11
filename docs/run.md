@@ -321,6 +321,11 @@ The first mate stores each setting once and tells the window, the window applies
   Where the command can replace the program, its own updater is the only one: the window's update notice and its buttons are the first mate's, asked over the door.
   On a Mac whose installed app updates itself the window installs it for the command ("After an update" above).
   A window that finds its own program replaced when the command welcomes it again starts again on the new copy.
+- **Live pages after a quit.**
+  The window's program can keep live task pages (`docs/task-browser.md`, "A live page in the window"), and a quit of only the window keeps that program while one remains (`LivePageLifetime`, `src/main/livePages/lifetime.ts`).
+  The person's quit moves each page to its hidden owner, hides the program's windows and its Dock icon, and keeps its link to the command: `deferCoreDisposal` leaves its core alone while the quit is held (`src/main/lifecycle.ts`).
+  A launch while it waits, or the app activated, brings the same program's window back and puts back the Dock icon as Show in Dock says (`holdDockHidden`, `src/main/host/electronHost.ts`); the last live page ending ends the waiting program.
+  A quit that ends the program for good is never held: a restart, an update's install, a reset and the computer shutting down each mark it first (`endForGood`, `src/main/programEnd.ts`), so Stop, an update and a reset end it as before.
 
 ## When the command stops
 

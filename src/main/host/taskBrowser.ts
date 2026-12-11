@@ -275,7 +275,8 @@ function windowOptions(width: number, height: number): BrowserWindowConstructorO
   };
 }
 
-const PAGE_PREFERENCES = {
+/** A task page's preferences, a page the window program keeps live included (../livePages/registry.ts). */
+export const PAGE_PREFERENCES = {
   contextIsolation: true,
   nodeIntegration: false,
   nodeIntegrationInSubFrames: false,
