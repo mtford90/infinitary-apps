@@ -381,6 +381,8 @@ describe("a review bound to the version it read (INF-3141)", () => {
     const h = await commissioned();
     try {
       const proof = noSurfaceProof(OLD);
+      const [oldRun] = proof.runs;
+      if (!oldRun) throw new Error("Expected the earlier validation run.");
       seedDelivery(h.tasks, h.builderId, { liveValidation: { ...proof, reviews: [] } });
       await reportTurn(h.reviewer, h.reviewId, "I read the first version.");
 
@@ -389,7 +391,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
       await tick();
       const brief = h.reviewer.promptCalls.at(-1) ?? "";
       expect(brief).toContain(`head ${NEW} and revision 0`);
-      expect(brief).not.toContain(proof.runs[0]!.id);
+      expect(brief).not.toContain(oldRun.id);
       expect(h.tasks.get(h.reviewId)?.delivery?.validationAssignment).toMatchObject({
         head: NEW,
         revision: 0,

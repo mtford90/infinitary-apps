@@ -4,8 +4,8 @@ import {
   checkApproval,
   type KeptValidationInput,
   type LiveValidation,
-  validationAssignment,
   type ValidationScenario,
+  validationAssignment,
 } from "@shared/liveValidation";
 import { liveValidationSummary } from "@shared/liveValidationSummary";
 import { presentationValidation } from "@shared/presentationValidation";
@@ -365,7 +365,10 @@ describe("Careful's accepted live-validation contract", () => {
 
   it("INFI-40: a failed run belongs only to the commit it tested", () => {
     const passed = run(plan());
-    const { revision: _r, at: _a, deviceId: _d, ...input } = passed.runs[0]!;
+    const [first] = passed.runs;
+    const observation = first?.observations[0];
+    if (!first || !observation) throw new Error("Expected the initial keyboard check.");
+    const { revision: _r, at: _a, deviceId: _d, ...input } = first;
     const failed = recordValidation(
       passed,
       {
@@ -374,7 +377,7 @@ describe("Careful's accepted live-validation contract", () => {
         verdict: "no-go",
         reason: "The message box did not regain focus.",
         observations: [
-          { ...input.observations[0]!, result: "fail", actual: "Focus stayed on the card rail." },
+          { ...observation, result: "fail", actual: "Focus stayed on the card rail." },
         ],
       },
       ctx,
