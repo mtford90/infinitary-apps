@@ -35,7 +35,7 @@ on:
         options: [linux, mac, both]
         default: linux
       base:
-        description: Comparison ref for directly edited journey files, which run three total rounds
+        description: Comparison ref for edited journey files; for a fork pull request, pass its target branch
         type: string
         default: origin/main
       mac_all:
@@ -183,6 +183,10 @@ jobs:
     name: ${{ format('{0} · Choose and place app journeys', inputs.trigger || 'Manual request') }}
     # The PC's gate label (docs/testing.md, DOP-157): its runners take only gate jobs.
     runs-on: ${{ inputs.hosted && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').gate || vars.LINUX_RUNNER && format('{0}-gate', vars.LINUX_RUNNER) || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     defaults:
       run:
         working-directory: Application Support/firstmate
@@ -194,6 +198,9 @@ jobs:
       linux: ${{ steps.select.outputs.linux }}
       proves: ${{ steps.covers.outputs.proves }}
       journeys: ${{ steps.covers.outputs.journeys }}
+      comparison: ${{ steps.covers.outputs.comparison }}
+      pull: ${{ steps.covers.outputs.pull }}
+      pull-base: ${{ steps.covers.outputs.pull-base }}
     steps:
       # Pick the named journeys without taking a Mac runner.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -427,10 +434,13 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
         # A chooser that cannot read the list marks nothing, and the journeys still run.
         continue-on-error: true
-        run: node scripts/journey-status.ts covers --files "$NAMED" --platforms "$PLATFORMS"
+        run: node scripts/journey-status.ts covers --files "$NAMED" --platforms "$PLATFORMS" --base "$BASE" $PULL_SCOPE
         env:
           NAMED: ${{ inputs.files }}
           PLATFORMS: ${{ inputs.platforms || 'linux' }}
+          BASE: ${{ inputs.base || 'origin/main' }}
+          PULL_SCOPE: ${{ github.event.repository.fork && '--for-pull' || '' }}
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: journey-placement
@@ -597,18 +607,27 @@ jobs:
     runs-on: ${{ inputs.hosted && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').light_gate || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     permissions:
       statuses: write
+      pull-requests: read
     steps:
       - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         env:
           JOURNEYS: ${{ needs.choose-journeys.outputs.journeys }}
+          COMPARISON: ${{ needs.choose-journeys.outputs.comparison }}
+          PULL: ${{ needs.choose-journeys.outputs.pull }}
+          PULL_BASE: ${{ needs.choose-journeys.outputs.pull-base }}
         with:
           retries: 3
           script: |
+            if (process.env.PULL) {
+              const { data: pull } = await github.rest.pulls.get({ ...context.repo, pull_number: Number(process.env.PULL) });
+              if (pull.state !== 'open' || pull.head.sha !== context.sha || pull.base.ref !== process.env.PULL_BASE) return;
+            }
+            const proof = `Run ${context.runId} passed the ${process.env.JOURNEYS} journeys the change requests`;
             await github.rest.repos.createCommitStatus({
               ...context.repo,
               sha: context.sha,
               state: 'success',
               context: 'Journeys the change requests',
-              description: `Run ${context.runId} passed the ${process.env.JOURNEYS} journeys the change requests`,
+              description: process.env.COMPARISON ? `${proof} (base ${process.env.COMPARISON})` : proof,
               target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
             });

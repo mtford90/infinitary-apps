@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { affected, named, requested } from "./affected-journeys.ts";
+import { comparisonBase } from "./journey-base.ts";
 
 /**
  * The commit status that holds a pushed task branch until the journeys its
@@ -13,7 +14,7 @@ import { affected, named, requested } from "./affected-journeys.ts";
  * branch's head, and a failed one keeps the change from green
  * (docs/forge.md, "Batches of your own").
  *
- *   node scripts/journey-status.ts branch --base <change base>
+ *   node scripts/journey-status.ts branch --base <change base> [--pull <number>]
  *
  * ci.yml's code checks: when `affected-journeys.ts --request` lists journeys
  * and no earlier version's proof still holds ("A later version keeps a run's
@@ -22,7 +23,7 @@ import { affected, named, requested } from "./affected-journeys.ts";
  * check's other jobs passed; post success when an earlier proof holds, and
  * nothing when it lists none.
  *
- *   node scripts/journey-status.ts covers --files "<named>" --platforms <p>
+ *   node scripts/journey-status.ts covers --files "<named>" --platforms <p> --base <request base>
  *
  * journeys.yml's chooser: write `proves=true` to the step's outputs when the
  * request's Linux files hold every journey the change's chooser lists, so the
@@ -53,12 +54,21 @@ function git(args: string[], cwd = ROOT, env?: NodeJS.ProcessEnv): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", env, maxBuffer: 256 * 1024 * 1024 });
 }
 
-function requestList(base: string, head: string, tree = false): string[] {
-  return [...requested(affected(base, head, { tree })).keys()].sort();
+function requestList(base: string, head: string, tree = false, root?: string): string[] {
+  return [...requested(affected(base, head, { tree, root })).keys()].sort();
 }
 
 type Status = { context: string; state: string; description?: string | null; target_url?: string | null };
 type Run = { id: number; head_sha: string; conclusion: string | null; html_url: string };
+type Pull = {
+  number: number;
+  head: { sha: string; ref: string; repo: { full_name: string } | null };
+  base: { sha: string; ref: string };
+};
+
+function proofBase(status: Status | undefined): string | undefined {
+  return status?.description?.match(/\(base ([\da-f]{40})\)$/)?.[1];
+}
 
 function api() {
   const token = process.env.GITHUB_TOKEN;
@@ -108,6 +118,11 @@ function api() {
         description: description.slice(0, 140),
         ...(target ? { target_url: target } : {}),
       }),
+    openPulls: async (head: string) => {
+      const owner = repo.split("/")[0];
+      const pulls = (await call("GET", `/pulls?state=open&head=${encodeURIComponent(`${owner}:${head}`)}`)) as Pull[];
+      return pulls.filter((pull) => pull.head.repo?.full_name.toLowerCase() === repo.toLowerCase() && pull.head.ref === head);
+    },
     // The plain list, filtered here: GitHub's search by result has answered no
     // run while the plain list held passing ones (INF-850).
     passingRequests: async (branch: string) => {
@@ -120,27 +135,32 @@ function api() {
   };
 }
 
-/**
- * The list `affected-journeys.ts --request` gave at the proved version, read
- * by that version's own chooser in a worktree of it, as journeys.yml read it.
- */
-function listAt(version: string): string[] {
-  // Its real path: the chooser runs only when its own path matches the one it was started by,
-  // and a temporary folder can sit behind a link, as macOS's does.
-  const dir = realpathSync(mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "proved-")));
-  git(["worktree", "add", "-q", "--detach", dir, version]);
+async function withVersion<T>(version: string, read: (dir: string) => T | Promise<T>): Promise<T> {
+  // The historical chooser compares its absolute path with the entrypoint.
+  const dir = realpathSync(mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "journey-version-")));
   try {
+    git(["worktree", "add", "-q", "--detach", dir, version]);
+    try {
+      return await read(dir);
+    } finally {
+      git(["worktree", "remove", "--force", dir]);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Read an earlier proof with the chooser that actually made its list. */
+function listAt(version: string, base: string): Promise<string[]> {
+  return withVersion(version, (dir) => {
     symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
     const out = execFileSync(
       process.execPath,
-      [join(dir, "scripts/affected-journeys.ts"), "--request", "--base", "origin/main", "--head", "HEAD", "--json"],
+      [join(dir, "scripts/affected-journeys.ts"), "--request", "--base", base, "--head", "HEAD", "--json"],
       { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
     return Object.keys(JSON.parse(out) as Record<string, unknown>).sort();
-  } finally {
-    git(["worktree", "remove", "--force", dir]);
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
 }
 
 /** Fetch a version the branch no longer holds, such as one from before a rebase; false when GitHub no longer serves it. */
@@ -166,26 +186,53 @@ function have(version: string, token: string): boolean {
   }
 }
 
-async function branch(base: string): Promise<void> {
-  const head = git(["rev-parse", "HEAD"]).trim();
-  const listed = requestList(base, head);
+async function branch(base: string, pullNumber?: string): Promise<void> {
+  const head = git(["rev-parse", pullNumber ? "HEAD^2" : "HEAD"]).trim();
+  const branchName = (pullNumber ? process.env.GITHUB_HEAD_REF : process.env.GITHUB_REF_NAME) ??
+    git(["rev-parse", "--abbrev-ref", "HEAD"]).trim();
+  const scopedBase = pullNumber ? git(["merge-base", base, head]).trim() : undefined;
+  if (pullNumber) {
+    const pulls = await api().openPulls(branchName);
+    const pull = pulls[0];
+    if (!pull || pulls.length !== 1 || String(pull.number) !== pullNumber || pull.head.sha !== head ||
+      pull.base.ref !== process.env.GITHUB_BASE_REF) {
+      throw new Error("The journey status needs one open pull request for this branch and version; run the check again for the current target.");
+    }
+    console.log(`Reading the change against ${pull.base.ref} (comparison ${scopedBase}).`);
+  }
+  // The proof request runs the source branch, not the synthetic merge tree.
+  // Use its specs and import graph even when the target has moved ahead.
+  if (scopedBase) await withVersion(head, (root) => hold(scopedBase, head, branchName, scopedBase, root));
+  else await hold(base, head, branchName);
+}
+
+async function hold(base: string, head: string, branchName: string, scopedBase?: string, root?: string): Promise<void> {
+  const listed = requestList(base, head, false, root);
   if (listed.length === 0) {
-    console.log("The change's chooser lists no journey to request, so no status holds it.");
+    console.log("The change's chooser lists no journey to request.");
+    if (scopedBase) {
+      const github = api();
+      if ((await github.status(head))?.state === "failure")
+        await github.post(head, "success", `No journeys to request (base ${scopedBase})`);
+    }
     return;
   }
   console.log(`The change's chooser lists ${listed.length} journeys to request:\n${listed.join("\n")}`);
   const github = api();
+  const provedHere = async () => {
+    const status = await github.status(head);
+    return status?.state === "success" && (!scopedBase || proofBase(status) === scopedBase);
+  };
   // A request that finished before this step already proved this version.
-  if ((await github.status(head))?.state === "success") {
+  if (await provedHere()) {
     console.log(`"${STATUS}" already reads success on ${head}.`);
     return;
   }
-  const branchName = process.env.GITHUB_REF_NAME ?? git(["rev-parse", "--abbrev-ref", "HEAD"]).trim();
   try {
-    const kept = await keptProof(github, branchName, head, listed);
+    const kept = await keptProof(github, branchName, head, listed, Boolean(scopedBase), root);
     if (kept) {
       console.log(`${kept.description} (${kept.link}).`);
-      await github.post(head, "success", kept.description, kept.link);
+      await github.post(head, "success", scopedBase ? `${kept.description} (base ${scopedBase})` : kept.description, kept.link);
       return;
     }
   } catch (error) {
@@ -194,7 +241,7 @@ async function branch(base: string): Promise<void> {
   }
   // A covering request that passed while the earlier proof was weighed has
   // marked this version already, and holding it again would hide that.
-  if ((await github.status(head))?.state === "success") {
+  if (await provedHere()) {
     console.log(`"${STATUS}" turned success on ${head} meanwhile.`);
     return;
   }
@@ -204,8 +251,9 @@ async function branch(base: string): Promise<void> {
   // so the crewmate is woken once, when the request is due (INF-10364's
   // review, the captain's picks "Show the status red until the journeys
   // pass" and "Turn it red from a last job once checks pass").
-  console.log(`No proof holds at ${head}: the branch check's last job holds it for ${listed.length} journeys once its other jobs pass.`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `hold=${listed.length}\nhead=${head}\n`);
+  console.log(`No proof holds at ${head}: the check's last job holds it for ${listed.length} journeys once its other jobs pass.`);
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `hold=${listed.length}\nhead=${head}\n${scopedBase ? `comparison=${scopedBase}\n` : ""}`);
 }
 
 /**
@@ -218,6 +266,8 @@ async function keptProof(
   branchName: string,
   head: string,
   listed: readonly string[],
+  scoped: boolean,
+  root?: string,
 ): Promise<{ description: string; link: string } | undefined> {
   for (const run of await github.passingRequests(branchName)) {
     if (run.head_sha === head) continue;
@@ -227,10 +277,12 @@ async function keptProof(
       console.log(`The proved version ${run.head_sha} can no longer be fetched, so its proof cannot be read.`);
       return undefined;
     }
-    const proved = listAt(run.head_sha);
+    const base = scoped ? proofBase(proof) : "origin/main";
+    if (!base || (scoped && !have(base, github.token))) continue;
+    const proved = await listAt(run.head_sha, base);
     // The files that differ from the proved version, read tree to tree, so a
-    // rebase brings in only main's newer files, never the change's own edits again.
-    const since = requestList(run.head_sha, head, true);
+    // rebase brings in only the target's newer files, never the change's own edits again.
+    const since = requestList(run.head_sha, head, true, root);
     if (proofHolds(listed, proved, since))
       return {
         description: `${listed.length} journeys proved at ${run.head_sha.slice(0, 7)}; later files reach none of them`,
@@ -244,8 +296,34 @@ async function keptProof(
   return undefined;
 }
 
-function covers(files: string, platforms: string): void {
-  const listed = requestList("origin/main", "HEAD");
+async function covers(files: string, platforms: string, base: string, forPull: boolean): Promise<void> {
+  let comparison: string | undefined;
+  let pull: Pull | undefined;
+  if (forPull) {
+    const head = git(["rev-parse", "HEAD"]).trim();
+    const github = api();
+    const pulls = await github.openPulls(process.env.GITHUB_REF_NAME ?? "");
+    pull = pulls[0];
+    if (!pull || pulls.length !== 1 || pull.head.sha !== head) {
+      console.log("This run marks nothing: it needs one open pull request for this branch and version.");
+      return;
+    }
+    if (!have(pull.base.sha, github.token)) throw new Error(`Cannot read the base of pull request ${pull.number}.`);
+    comparison = git(["merge-base", pull.base.sha, head]).trim();
+    const comparisonRef = comparisonBase(base, (ref) => {
+      try {
+        git(["rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`]);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    if (git(["merge-base", "--", comparisonRef, head]).trim() !== comparison) {
+      console.log(`This run marks nothing: request the journeys with base ${pull.base.ref}.`);
+      return;
+    }
+  }
+  const listed = requestList(comparison ?? "origin/main", "HEAD");
   // A request naming only the Mac runs no journey on Linux, so it covers none.
   const ran = platforms === "mac" ? [] : [...named(files).keys()];
   const missing = uncovered(listed, ran);
@@ -253,20 +331,24 @@ function covers(files: string, platforms: string): void {
   if (listed.length === 0) console.log("The change's chooser lists no journey, so this run marks nothing.");
   else if (proves) console.log(`This request holds all ${listed.length} journeys the change's chooser lists.`);
   else console.log(`This request leaves out ${missing.length} of the ${listed.length} journeys the change's chooser lists:\n${missing.join("\n")}`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `proves=${proves}\njourneys=${listed.length}\n`);
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `proves=${proves}\njourneys=${listed.length}\n${pull ? `comparison=${comparison}\npull=${pull.number}\npull-base=${pull.base.ref}\n` : ""}`);
 }
 
 async function main(): Promise<void> {
   const [mode, ...args] = process.argv.slice(2);
-  const value = (flag: string) => {
+  const option = (flag: string) => {
     const at = args.indexOf(flag);
-    const found = at >= 0 ? args[at + 1] : undefined;
+    return at < 0 ? undefined : args[at + 1];
+  };
+  const value = (flag: string) => {
+    const found = option(flag);
     if (found === undefined) throw new Error(`${mode} needs ${flag}`);
     return found;
   };
-  if (mode === "branch") await branch(value("--base"));
-  else if (mode === "covers") covers(value("--files"), value("--platforms"));
-  else throw new Error("Name a mode: branch --base <ref>, or covers --files <named> --platforms <p>");
+  if (mode === "branch") await branch(value("--base"), option("--pull"));
+  else if (mode === "covers") await covers(value("--files"), value("--platforms"), value("--base"), args.includes("--for-pull"));
+  else throw new Error("Name a mode: branch --base <ref>, or covers --files <named> --platforms <p> --base <ref>");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

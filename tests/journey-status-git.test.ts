@@ -1,10 +1,10 @@
 import { execFileSync, spawn } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STATUS } from "../scripts/journey-status.ts";
+import { claimedPort } from "./helpers/claimedPort";
 import { root } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
 
@@ -17,6 +17,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const SCRIPTS = [
   "affected-journeys.ts",
+  "journey-base.ts",
   "journey-status.ts",
   "screen-journeys.ts",
   "window-messages.ts",
@@ -26,7 +27,14 @@ const JOURNEY = "tests/e2e/meter-reading.spec.ts";
 type Posted = { sha: string; state: string; description: string; target_url?: string };
 
 /** A GitHub that holds one passing journeys.yml request at `proved`, whose status reads success. */
-function github(proved: string) {
+function github(
+  proved: string,
+  pull?: {
+    number: number;
+    head: { sha: string; ref: string; repo: { full_name: string } };
+    base: { sha: string; ref: string };
+  },
+) {
   const posted: Posted[] = [];
   const server: Server = createServer((request, response) => {
     let body = "";
@@ -49,6 +57,7 @@ function github(proved: string) {
             },
           ],
         };
+      else if (url.startsWith("/repos/meter/app/pulls?")) answer = pull ? [pull] : [];
       else if (url.startsWith(`/repos/meter/app/commits/${proved}/status`))
         answer = {
           statuses: [
@@ -65,8 +74,9 @@ function github(proved: string) {
 
 let open: Server | undefined;
 afterEach(() => {
-  open?.close();
+  const server = open;
   open = undefined;
+  if (server) return new Promise<void>((done) => server.close(() => done()));
 });
 
 /** A project with one journey reading one product module, its main and a branch that edits the journey. */
@@ -121,36 +131,59 @@ async function stepAfterRebase(at: ReturnType<typeof project>) {
   at.git("rebase", "-q", "main");
   const head = at.git("rev-parse", "HEAD");
   const { server, posted } = github(at.proved);
+  const port = await listen(server);
+  return {
+    head,
+    posted,
+    ...(await runStatus(at.dir, port, [
+      "branch",
+      "--base",
+      at.git("merge-base", "origin/main", "HEAD"),
+    ])),
+  };
+}
+
+async function listen(server: Server): Promise<number> {
+  const port = await claimedPort();
   open = server;
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  const port = (server.address() as AddressInfo).port;
-  const outputs = join(scratchDir("journey-status-outputs-"), "outputs");
-  writeFileSync(outputs, "");
-  const code = await new Promise<number | null>((done) => {
-    const child = spawn(
-      process.execPath,
-      [
-        "scripts/journey-status.ts",
-        "branch",
-        "--base",
-        at.git("merge-base", "origin/main", "HEAD"),
-      ],
-      {
-        cwd: at.dir,
-        stdio: "ignore",
-        env: {
-          ...process.env,
-          GITHUB_TOKEN: "token",
-          GITHUB_REPOSITORY: "meter/app",
-          GITHUB_API_URL: `http://127.0.0.1:${port}`,
-          GITHUB_REF_NAME: "inf/meter",
-          GITHUB_OUTPUT: outputs,
-        },
-      },
-    );
-    child.on("exit", done);
+  await new Promise<void>((done, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", done);
   });
-  return { head, code, posted, outputs: readFileSync(outputs, "utf8") };
+  return port;
+}
+
+async function runStatus(dir: string, port: number, args: string[]) {
+  const scratch = scratchDir("journey-status-outputs-");
+  const outputs = join(scratch, "outputs");
+  writeFileSync(outputs, "");
+  let stdout = "";
+  let stderr = "";
+  const code = await new Promise<number | null>((done, reject) => {
+    const child = spawn(process.execPath, ["scripts/journey-status.ts", ...args], {
+      cwd: dir,
+      env: {
+        ...process.env,
+        GITHUB_TOKEN: "token",
+        GITHUB_REPOSITORY: "meter/app",
+        GITHUB_API_URL: `http://127.0.0.1:${port}`,
+        GITHUB_REF_NAME: "inf/meter",
+        GITHUB_HEAD_REF: "inf/meter",
+        GITHUB_BASE_REF: "stable",
+        GITHUB_OUTPUT: outputs,
+        RUNNER_TEMP: scratch,
+      },
+    });
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("error", reject);
+    child.on("close", done);
+  });
+  return { code, stdout, stderr, outputs: readFileSync(outputs, "utf8") };
 }
 
 describe("an earlier journey proof across a rebase (scripts/journey-status.ts)", () => {
@@ -181,4 +214,51 @@ describe("an earlier journey proof across a rebase (scripts/journey-status.ts)",
     expect(posted).toEqual([]);
     expect(outputs).toBe(`hold=1\nhead=${head}\n`);
   });
+});
+
+// INFI-58: a same-repository PR targets stable in a fork whose default is main.
+it("holds the pull request for its change alone and accepts a request measured against that target", async () => {
+  const at = project();
+  at.git("update-ref", "refs/remotes/origin/main", "main");
+  at.git("checkout", "-q", "-b", "stable");
+  const stable = at.write({
+    "tests/e2e/meter-history.spec.ts": 'test("opens the meter history", () => {});\n',
+  });
+  at.git("update-ref", "refs/remotes/origin/stable", stable);
+  at.git("checkout", "-q", "inf/meter");
+  at.git("rebase", "-q", "stable");
+  const head = at.git("rev-parse", "HEAD");
+  const pull = {
+    number: 11,
+    head: { sha: head, ref: "inf/meter", repo: { full_name: "meter/app" } },
+    base: { sha: stable, ref: "stable" },
+  };
+  const { server } = github(at.proved, pull);
+  const port = await listen(server);
+  at.git("checkout", "--detach", "-q", stable);
+  at.git("merge", "--no-ff", "--no-edit", "-q", head);
+
+  const hold = await runStatus(at.dir, port, [
+    "branch",
+    "--base",
+    "HEAD^1",
+    "--pull",
+    String(pull.number),
+  ]);
+  expect(hold.code, hold.stderr).toBe(0);
+  expect(hold.outputs).toBe(`hold=1\nhead=${head}\ncomparison=${stable}\n`);
+  expect(hold.stdout).toContain(`to request:\n${JOURNEY}\n`);
+
+  at.git("checkout", "-q", "inf/meter");
+  const covers = ["covers", "--files", JOURNEY, "--platforms", "linux", "--for-pull", "--base"];
+  const wrong = await runStatus(at.dir, port, [...covers, "origin/main"]);
+  expect(wrong.code, wrong.stderr).toBe(0);
+  expect(wrong.outputs).toBe("");
+  expect(wrong.stdout).toContain("request the journeys with base stable");
+
+  const right = await runStatus(at.dir, port, [...covers, "stable"]);
+  expect(right.code, right.stderr).toBe(0);
+  expect(right.outputs).toBe(
+    `proves=true\njourneys=1\ncomparison=${stable}\npull=11\npull-base=stable\n`,
+  );
 });
