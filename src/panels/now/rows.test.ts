@@ -1378,13 +1378,17 @@ describe("tasks resting at the end of Working (INF-7344)", () => {
     resting("word", "FI3-32", { state: "idle", reason: "captain", putOff: "word" }),
     resting("caterer", "FI3-33", { state: "idle", reason: "inactive", outside: "the caterer" }),
     resting("clock", "FI3-34", { state: "idle", reason: "timed-wait", putOff: "date" }),
-    resting("moving", "FI3-35", { state: "active", reason: "checks", maintainers: true }),
+    resting("checks", "FI3-35", { state: "active", reason: "checks", maintainers: true }),
   ];
-  it("lists moving work first, then waiting on others, then put off by you, each with who holds it", () => {
-    const rows = rowsOf(board({ tasks }), noFilter).get("working") ?? [];
+  it("separates tasks doing work from idle and waiting tasks in Working (issue #994)", () => {
+    const turn = resting("turn", "FI3-36", { state: "active", reason: "turn" });
+    const idle = resting("idle", "FI3-37", { state: "idle", reason: "inactive" });
+    const rows = rowsOf(board({ tasks: [...tasks, turn, idle] }), noFilter).get("working") ?? [];
     expect(rows.map((row) => [row.task.key, row.rest ?? null, wordOf(row.task)])).toEqual([
-      ["FI3-34", null, ""],
-      ["FI3-35", null, "checks"],
+      ["FI3-36", null, ""],
+      ["FI3-34", "idle", ""],
+      ["FI3-35", "idle", "checks"],
+      ["FI3-37", "idle", ""],
       ["FI3-31", "others", "maintainers"],
       ["FI3-33", "others", "the caterer"],
       ["FI3-32", "you", "put off"],

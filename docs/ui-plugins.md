@@ -317,8 +317,11 @@ It shows once the board holds an ask's record or a row it would list (`onRail` i
 Which rows it lists, and under which of its five groups (waiting on you, working, queued, backlog, done · 7d), is the one shared rule, `nowGroupsOf` in `src/shared/nowPanel.ts`, which the folder imports from `@infinitary/ui`.
 Its collapsed header counts each task by its own state (`nowGroupOf`), not the contextual tree rows the expanded Working group shows, and splits Working by each row's mark into working now and idle (`workingCountsOf`; `summaryOf` in `rows.ts`, said with `rail.summarize`).
 A started task that only someone outside the captain and crew can move, or that waits on the captain's own put-off, still lists in Working but rests at its end (`workingRestOf` in `src/shared/nowPanel.ts`): under a "waiting on others" sub-line, then a "put off by you" one, each row's word naming who holds it, and it leaves the Working counts of the collapsed header, the top bar's pills and the status command (`countsAsWorking`); the board's Working column still counts every tile it lists.
-A tree rests only when every live row in it rests the same way (`restingLast` in `rows.ts`), and a wait on a clock keeps its place and its count.
-Dropped rows and closed question/operation rows are deliberately outside the panel: an answered question is not landed work, and every plain captain turn files one (P1).
+In the expanded Working group, trees with work underway come first, then Idle, then the two named waits.
+The Idle sub-line uses the same working-now distinction as the collapsed counts: a timed wait or a check wait without other work underway lists under Idle and remains in the idle count.
+The panel keeps each tree together; a tree goes under a named wait only when every live row in it rests the same way (`restingLast` in `rows.ts`).
+Dropped rows leave Working as soon as the close is recorded, even while a start request is in flight.
+Dropped rows and closed question/operation rows are otherwise outside the panel, except for pinned rows or earlier search results.
 
 Minimal by default: a counts line, a Search tasks button in its header (a key/title search with project chips and, while one project's tags apply, tag chips, the document's own state, so the header is never rebuilt), Group tasks while it is open (By status or By tag, `docs/task-tags.md`), rows for the two open groups, the other three collapsed to a count.
 Typed text opens every group that holds a match, so a key or title the search finds is always a row in view.

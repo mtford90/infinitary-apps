@@ -604,6 +604,8 @@ export class TaskStarts {
   /** Contact was lost after the attempt was accepted. Not a confirmed failure. */
   markStartChecking(id: string): void {
     const run = this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      if (!record || TaskService.isClosed(record)) return;
       const since = this.startAttempts.get(id)?.since ?? this.writer.now();
       this.startAttempts.set(id, { phase: "checking", since });
       this.writer.touch(id);

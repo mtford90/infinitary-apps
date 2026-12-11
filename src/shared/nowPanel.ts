@@ -147,8 +147,11 @@ export type WorkingRest = "others" | "you";
 /** Each rest's sub-line under Working, in the order they list. */
 export const WORKING_RESTS = ["others", "you"] as const satisfies readonly WorkingRest[];
 
-/** A rest's sub-line words, in the process's language. */
-export const WORKING_REST_TITLES: Readonly<Record<WorkingRest, string>> = {
+/** The Working sub-line words, in the process's language. */
+export const WORKING_REST_TITLES: Readonly<Record<WorkingRest | "idle", string>> = {
+  get idle() {
+    return m.crewmateIdle();
+  },
   get others() {
     return m.taskGroupWaitingOnOthers();
   },
