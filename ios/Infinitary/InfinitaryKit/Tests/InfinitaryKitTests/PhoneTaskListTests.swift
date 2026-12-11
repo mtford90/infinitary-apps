@@ -35,7 +35,7 @@ struct PhoneTaskListTests {
     private struct Row: Decodable {
         let key: String
         let depth: Int
-        /// Where the row rests at Working's end, nil for every other row (INF-7344).
+        /// Which Working subsection contains the row, if any.
         let rest: String?
         let word: String
         let trailing: Trailing
@@ -92,14 +92,13 @@ struct PhoneTaskListTests {
         }
     }
 
-    /// INF-7344: each rest's sub-line sits above its first row in Working, waiting on others before put off by you, as
-    /// the Mac's `restStartsOf` places it.
-    @Test func eachRestsSublineSitsAboveItsFirstRow() throws {
+    /// Issue #994 separates ongoing work from idle work. INF-7344 keeps the named waits last.
+    @Test func eachWorkingSublineSitsAboveItsFirstRow() throws {
         let reading = try #require(try readings().first { $0.name == "tasks resting at Working's end" })
         let list = PhoneTaskList(board: reading.board, cards: [])
         let working = try #require(list.parts.first { $0.section == .group(.working) })
-        let starts = working.rows.compactMap { row in working.restStart(of: row).map { (row.task.key, $0) } }
-        #expect(starts.map(\.0) == ["INF-2950", "INF-2951"])
-        #expect(starts.map(\.1) == [.others, .you])
+        let starts = working.rows.compactMap { row in working.restStart(of: row).map { (row.task.key, $0.rawValue) } }
+        #expect(starts.map(\.0) == ["INF-2953", "INF-2950", "INF-2951"])
+        #expect(starts.map(\.1) == ["idle", "others", "you"])
     }
 }

@@ -41,20 +41,19 @@ public struct PhoneTaskList: Sendable {
         public var id: String { task.id }
     }
 
-    /// Where a started task rests at the end of Working (the Mac's `WorkingRest`, src/shared/nowPanel.ts): `others`
-    /// while only someone outside the captain and crew can move it, `you` while a card of it waits for the captain's
-    /// own word. Each lists under its own sub-line, in this order, and leaves the Working count.
+    /// The Mac's Working sub-lines, in their display order. Only the two named waits leave the Working counts.
     public enum Rest: String, CaseIterable, Sendable {
-        case others, you
+        case idle, others, you
         public var title: String {
             switch self {
+            case .idle: PhoneMessages.crewmateIdle()
             case .others: PhoneMessages.taskGroupWaitingOnOthers()
             case .you: PhoneMessages.taskGroupPutOffByYou()
             }
         }
     }
 
-    /// The Mac's `workingRestOf`: only an active task the host reads idle rests, never a timed wait.
+    /// The Mac's `workingRestOf`: which named wait holds the task, not whether the row draws under Idle.
     public static func rest(_ task: PhoneTask) -> Rest? {
         guard task.status == "active", let posture = task.workPosture, posture.state == "idle" else { return nil }
         if posture.maintainers == true || posture.outside != nil { return .others }
@@ -252,15 +251,21 @@ public struct PhoneTaskList: Sendable {
                     rows.append(Row(task: task, depth: min(depth, Self.maxDepth), rest: rest))
                     for child in children[task.id] ?? [] { place(child, depth + 1, rest) }
                 }
-                // The Mac's `restingLast`: Working lists the trees that rest last, each rest in `Rest` order, and a
-                // tree rests only when every live row in it rests the same way.
-                func restOfTree(_ at: Int) -> Rest? {
-                    guard let own = Self.rest(tasks[at]) else { return nil }
-                    return (children[tasks[at].id] ?? []).allSatisfy { restOfTree($0) == own } ? own : nil
+                if group == .working {
+                    // A named wait holds the tree only when it holds every row; a running part keeps its parent above Idle.
+                    func restOfTree(_ at: Int) -> Rest? {
+                        guard let own = Self.rest(tasks[at]) else { return nil }
+                        return (children[tasks[at].id] ?? []).allSatisfy { restOfTree($0) == own } ? own : nil
+                    }
+                    func hasWorkUnderway(_ at: Int) -> Bool {
+                        PhoneProjectFocus.light(tasks[at]) == .now || (children[tasks[at].id] ?? []).contains(where: hasWorkUnderway)
+                    }
+                    let rests = roots.map { at in restOfTree(at) ?? (hasWorkUnderway(at) ? nil : .idle) }
+                    for (at, rest) in zip(roots, rests) where rest == nil { place(at, 0) }
+                    for rest in Rest.allCases { for (at, its) in zip(roots, rests) where its == rest { place(at, 0, rest) } }
+                } else {
+                    for at in roots { place(at, 0) }
                 }
-                let rests = group == .working ? roots.map(restOfTree) : roots.map { _ in nil }
-                for (at, rest) in zip(roots, rests) where rest == nil { place(at, 0) }
-                for rest in Rest.allCases { for (at, its) in zip(roots, rests) where its == rest { place(at, 0, rest) } }
                 // A part whose parents only name each other has no root; it still lists, at the top level.
                 for at in members where !placed.contains(tasks[at].id) { place(at, 0) }
             }
@@ -362,11 +367,11 @@ public struct PhoneTaskList: Sendable {
             return PhoneTaskRowWords.starting
         }
         if task.startNotice != nil { return PhoneTaskRowWords.couldNotStart }
-        // A resting row names who holds its next move, as the Mac's `restWordOf` does.
+        // A named wait says who holds the task's next move, as the Mac's `restWordOf` does.
         switch rest(task) {
         case .you: return PhoneTaskRowWords.putOff
         case .others: return task.workPosture?.maintainers == true ? PhoneTaskRowWords.maintainers : task.workPosture?.outside ?? ""
-        case nil: break
+        case .idle, nil: break
         }
         if task.status == "active" {
             let reading = PhoneTaskFacts.status(task)
