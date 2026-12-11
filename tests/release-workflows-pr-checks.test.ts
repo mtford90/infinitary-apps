@@ -1420,22 +1420,32 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
     jobs: Record<string, Job>;
   };
 
-  it("posts the status from the code checks on a pushed branch or a branch check request only", () => {
-    const step = loadCi().jobs["code-checks"]?.steps.find((candidate) => candidate.name === STEP);
-    expect(step?.run).toBe('node scripts/journey-status.ts branch --base "$CHANGE_BASE"');
-    const runs = (event_name: string, branch_check: boolean, batch: string) =>
-      workflowValue(step?.if ?? "", {
-        github: { event_name },
+  it("keeps upstream branch holds and gives the fork hold only to its own pull request", () => {
+    const steps = loadCi().jobs["code-checks"]?.steps ?? [];
+    const branch = steps.find((step) => step.name === STEP);
+    const pull = steps.find((step) => step.id === "pull-journeys");
+    const runs = (event_name: string, { branch_check = false, batch = "", fork = false, outside = false } = {}) =>
+      [branch, pull].map((step) => workflowValue(step?.if ?? "", {
+        github: {
+          event_name,
+          repository: "meter/app",
+          event: {
+            repository: { fork },
+            pull_request: { head: { repo: { full_name: outside ? "other/app" : "meter/app" } } },
+          },
+        },
         inputs: { branch_check },
         steps: { base: { outputs: { batch } } },
-      });
-    expect(runs("push", false, "")).toBe(true);
-    expect(runs("workflow_dispatch", true, "")).toBe(true);
-    // A held batch's fix requests no journey, so a branch on a batch's version posts nothing.
-    expect(runs("push", false, "c".repeat(40))).toBe(false);
-    // A pull request and a plain request are no task branch's push.
-    expect(runs("pull_request", false, "")).toBe(false);
-    expect(runs("workflow_dispatch", false, "")).toBe(false);
+      }));
+    expect(runs("push")).toEqual([true, false]);
+    expect(runs("workflow_dispatch", { branch_check: true })).toEqual([true, false]);
+    expect(runs("push", { batch: "c".repeat(40) })).toEqual([false, false]);
+    expect(runs("pull_request")).toEqual([false, false]);
+    expect(runs("workflow_dispatch")).toEqual([false, false]);
+    expect(runs("push", { fork: true })).toEqual([false, false]);
+    expect(runs("workflow_dispatch", { branch_check: true, fork: true })).toEqual([false, false]);
+    expect(runs("pull_request", { fork: true })).toEqual([false, true]);
+    expect(runs("pull_request", { fork: true, outside: true })).toEqual([false, false]);
   });
 
   it("lets only the jobs that post the status write statuses", () => {
@@ -1449,14 +1459,15 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
         job.permissions?.statuses === "write" ? [id] : [],
       );
     expect(writers(ci.jobs)).toEqual(["code-checks", "hold-for-journeys"]);
-    expect(ci.jobs["hold-for-journeys"]?.permissions).toEqual({ statuses: "write" });
+    expect(ci.jobs["hold-for-journeys"]?.permissions).toEqual({ statuses: "write", "pull-requests": "read" });
     expect(ci.jobs["code-checks"]?.permissions).toEqual({
       contents: "read",
       actions: "read",
       statuses: "write",
+      "pull-requests": "read",
     });
     expect(writers(journeys.jobs)).toEqual(["mark-the-change-proved"]);
-    expect(journeys.jobs["mark-the-change-proved"]?.permissions).toEqual({ statuses: "write" });
+    expect(journeys.jobs["mark-the-change-proved"]?.permissions).toEqual({ statuses: "write", "pull-requests": "read" });
   });
 
   it("holds the change only after every other branch check job passed", () => {
@@ -1526,8 +1537,8 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
     expect(marks("true", "skipped", "skipped")).toBe(false);
     expect(marks("true", "success", "success", true)).toBe(false);
     const covers = journeys.jobs["choose-journeys"]?.steps?.find((step) => step.id === "covers");
-    expect(covers?.run).toBe(
-      'node scripts/journey-status.ts covers --files "$NAMED" --platforms "$PLATFORMS"',
-    );
+    const proofScope = (fork: boolean) => workflowValue(covers?.env?.PULL_SCOPE ?? "", { github: { event: { repository: { fork } } } });
+    expect(proofScope(true)).toBe("--for-pull");
+    expect(proofScope(false)).toBe("");
   });
 });

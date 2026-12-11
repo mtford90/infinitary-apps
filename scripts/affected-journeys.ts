@@ -1043,7 +1043,7 @@ export function requested(reasons: Reasons): Reasons {
  * again, so the journey status (./journey-status.ts) asks what the files that
  * differ from a proved version reach this way.
  */
-export function affected(base: string, head: string, { tree = false } = {}): Reasons {
+export function affected(base: string, head: string, { tree = false, root = ROOT } = {}): Reasons {
   const range = tree ? [base, head] : [`${base}...${head}`];
   const changed = git(["diff", "--name-only", ...range])
     .split("\n")
@@ -1051,13 +1051,13 @@ export function affected(base: string, head: string, { tree = false } = {}): Rea
   const sourceDiff = changed.some((file) => file.startsWith("src/"))
     ? git(["diff", "-U0", ...range, "--", "src"])
     : "";
-  const specs = readdirSync(join(ROOT, E2E))
+  const specs = readdirSync(join(root, E2E))
     .filter((file) => file.endsWith(".spec.ts"))
     .map((file) => `${E2E}/${file}`);
   const files = new Map<string, string | undefined>();
   const read = (file: string) => {
     if (!files.has(file)) {
-      const path = join(ROOT, file);
+      const path = join(root, file);
       files.set(file, existsSync(path) ? readFileSync(path, "utf8") : undefined);
     }
     return files.get(file);
