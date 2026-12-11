@@ -607,6 +607,14 @@ export const fmEventSchema = z.discriminatedUnion("type", [
    */
   z.object({ type: z.literal("task_record_shown"), taskId: z.string() }),
   /**
+   * The first mate asked for a browser the captain opens
+   * (`inf:browser:launch-ask`, docs/task-browser.md, "A browser you open"):
+   * this computer's own window answers the ask by its id with
+   * `inf:browser:launch`, or says why not; any other window ignores it. It
+   * carries no address, and nothing is stored.
+   */
+  z.object({ type: z.literal("browser_launch_asked"), ask: z.string() }),
+  /**
    * The first mate opened Settings in the captain's window on a section and
    * what it shows (`show-settings`, `inf:settings:show`), as a panel's
    * `point.openSettings` does. Nothing is stored.
@@ -814,11 +822,15 @@ export type CrewCounts = z.infer<typeof crewCountsSchema>;
 
 /**
  * The events that point the captain's window at a place (`show-task`,
- * `show-settings`): each moves the window once, as it arrives. One a
+ * `show-settings`, `open-browser`): each moves the window once, as it arrives. One a
  * welcome sends again after a drop is an old ask and moves nobody, as an
  * old page to open is never opened.
  */
-const POINTING_EVENTS: ReadonlySet<string> = new Set(["task_record_shown", "settings_shown"]);
+const POINTING_EVENTS: ReadonlySet<string> = new Set([
+  "task_record_shown",
+  "settings_shown",
+  "browser_launch_asked",
+]);
 
 /** Whether a push a welcome sent again after a drop is an old pointing event, which no window applies. */
 export function replayedPointing(channel: string, payload: unknown, replayed: boolean): boolean {

@@ -633,6 +633,21 @@
 "cardBrowserForward" = "Вперёд";
 "cardBrowserHandFailed" = "%1$@ сейчас не может передать браузер.";
 "cardBrowserHttpUpdate" = "Чтобы открывать сайты по http, нужно обновить Infinitary на компьютере, где работает этот браузер.";
+"cardBrowserLaunchAskGone" = "Просьба старпома открыть браузер истекла раньше, чем это окно ответило. Выберите «Открыть браузер» в поиске команд.";
+"cardBrowserLaunchClose" = "Закрыть браузер";
+"cardBrowserLaunchCloseHint" = "Временные входы и история удаляются";
+"cardBrowserLaunchFailed" = "Infinitary сейчас не может открыть браузер. Попробуйте снова.";
+"cardBrowserLaunchFull" = "На этом компьютере уже работает столько браузеров задач, сколько он может. Остановите один и снова откройте браузер.";
+"cardBrowserLaunchGone" = "Этот браузер закрыт.";
+"cardBrowserLaunchKeep" = "Сохранить мой вход на %1$@";
+"cardBrowserLaunchKeepHint" = "На этом компьютере останется только этот сайт";
+"cardBrowserLaunchKeeping" = "Ваш вход на %1$@ останется на этом компьютере, когда вы закроете браузер.";
+"cardBrowserLaunchNoProfile" = "Сохранённые входы этого компьютера сейчас не открываются. Попробуйте снова.";
+"cardBrowserLaunchNoSignIn" = "На этом компьютере нет сохранённого входа на %1$@.";
+"cardBrowserLaunchNoSite" = "Сначала откройте сайт, затем выберите для него вход.";
+"cardBrowserLaunchOnlyHere" = "Этим браузером может пользоваться только окно на компьютере, который его открыл.";
+"cardBrowserLaunchPrivate" = "Эту страницу видите только вы";
+"cardBrowserLaunchUse" = "Использовать мой вход на %1$@";
 "cardBrowserManage" = "Управлять";
 "cardBrowserMore" = "Ещё";
 "cardBrowserNone" = "У этой задачи нет браузера на %1$@.";
@@ -1007,6 +1022,8 @@
 "commandBrowserCardWords" = "карточка, назад, варианты, браузер";
 "commandBrowserControl" = "Взять или вернуть управление браузером";
 "commandBrowserControlWords" = "передать, взять, вернуть, браузер";
+"commandBrowserOpen" = "Открыть браузер";
+"commandBrowserOpenWords" = "браузер, веб, сайт, страница, личный, адрес, url";
 "commandBrowserPage" = "Перейти к странице в браузере";
 "commandBrowserPageWords" = "страница, браузер, назад, фокус";
 "commandBrowserToCard" = "Написать в эту карточку";
@@ -1680,6 +1697,8 @@
 "feedBatchTrialFailed" = "%3$@: пакет %2$@ остаётся приостановленным — с заявленным исправлением не пройдены проверки: %1$@. Член экипажа, который делает исправление, исправит это в новой версии.";
 "feedBatchTrialFailedUnnamed" = "%2$@: пакет %1$@ остаётся приостановленным — его проверки с заявленным исправлением не пройдены. Член экипажа, который делает исправление, исправит это в новой версии.";
 "feedBranchPushed" = "Ветка отправлена";
+"feedBrowserOpened" = "%1$@открыл браузер только для вас";
+"feedBrowserOpenedThere" = "%2$@открыл браузер только для вас на компьютере %1$@";
 "feedBuildRowKept" = "Задача «%2$@» создана как %1$@ и отложена в бэклог.";
 "feedBuildRowNotFiled" = "Задача «%1$@» не создана.";
 "feedBuildRowStarted" = "Задача «%2$@» создана как %1$@ и запущена.";
@@ -3570,6 +3589,7 @@
 "recordAgeShortHours" = "%1$@ ч";
 "recordAgeShortMinutes" = "%1$@ мин";
 "recordAgeShortNow" = "сейчас";
+"recordBrowserLaunched" = "Вы открыли собственный браузер. Его страницы не попадают в эту запись.";
 "recordCardClosed" = "Закрыта";
 "recordCardDecision" = "Решение";
 "recordCardNote" = "Заметка";

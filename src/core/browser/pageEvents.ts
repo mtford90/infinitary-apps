@@ -79,6 +79,7 @@ export class PageEvents {
         if (browser.kept && browser.control === "captain") {
           this.core.grants.passedThrough(browser, url);
           void this.core.grants.readKeepAs(taskId, browser);
+          void this.core.grants.keepLaunched(taskId, browser);
         } else if (browser.kept) this.core.grants.openedKept(browser, url);
         if (live()) this.core.options.onChange?.(taskId);
       },

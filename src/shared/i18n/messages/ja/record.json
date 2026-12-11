@@ -16,6 +16,7 @@
   "recordAgeShortHours": "{hours}時間",
   "recordAgeShortMinutes": "{minutes}分",
   "recordAgeShortNow": "今",
+  "recordBrowserLaunched": "あなた専用のブラウザを開きました。そのページはこの記録に残りません。",
   "recordCardClosed": "終了",
   "recordCardDecision": "判断",
   "recordCardNote": "お知らせ",

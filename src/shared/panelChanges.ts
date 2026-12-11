@@ -184,6 +184,10 @@ export const PANEL_CHANGES = {
   "secrets-page": ["credential", "Secrets stay in Settings → Secrets"],
   "show-task": ["crew-only", "A panel opens a task's record through its own pointing"],
   "show-settings": ["crew-only", "A panel opens Settings through its own pointing"],
+  "open-browser": [
+    "window",
+    "A private browser opens in this computer's own window, on the captain's Open browser or the first mate's ask",
+  ],
   "update-channel": true,
   "update-check": true,
   "models-check": true,

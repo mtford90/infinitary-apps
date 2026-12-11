@@ -379,6 +379,8 @@ export function harness(
     starts?: TaskBrowsersOptions["starts"];
     /** Runs as each change is told, after it is recorded, so a test can act at that moment. */
     onChange?: (taskId: string) => void;
+    /** Whether the policy turns task browsers off now; on when absent. */
+    disabled?: () => boolean;
   } = {},
 ) {
   const pages: FakePage[] = [];
@@ -387,6 +389,8 @@ export function harness(
   const returned: { taskId: string; returned: BrowserReturned }[] = [];
   const unanswered: { taskId: string; unanswered: PageUnanswered }[] = [];
   const slotFree: { taskId: string; free: BrowserSlotFree }[] = [];
+  /** The tasks whose browser the captain opened have ended, in order (`launchedEnded`). */
+  const ended: string[] = [];
   const pending: { ms: number; fn: () => void; cancelled: boolean }[] = [];
   const evidence = scratchDir("infinitary-browser-");
   /** Each browser's connection guard, as the stand-in for the real one on loopback. */
@@ -430,6 +434,8 @@ export function harness(
     onReturned: (taskId, wake) => returned.push({ taskId, returned: wake }),
     onUnanswered: (taskId, wake) => unanswered.push({ taskId, unanswered: wake }),
     onSlotFree: (taskId, wake) => slotFree.push({ taskId, free: wake }),
+    launchedEnded: (taskId) => ended.push(taskId),
+    ...(options.disabled ? { disabled: options.disabled } : {}),
     // A unit test never reaches a real port: unknown changes nothing.
     probe: options.probe ?? (async () => "unknown"),
     ...(options.keptPages ? { kept: options.keptPages } : {}),
@@ -485,6 +491,7 @@ export function harness(
     returned,
     unanswered,
     slotFree,
+    ended,
     guards,
     kept,
   };

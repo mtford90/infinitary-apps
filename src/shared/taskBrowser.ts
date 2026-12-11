@@ -259,6 +259,18 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
      */
     own: z.literal(true).optional(),
     /**
+     * Opened by the captain's Open browser, or the first mate's asked launch,
+     * as a browser of its own (docs/task-browser.md, "A browser you open"):
+     * only this computer's window reads it, over `inf:browser:launched`,
+     * and its Close ends its task.
+     */
+    launched: z.literal(true).optional(),
+    /**
+     * On a browser the captain opened, the site whose sign-in its Close keeps
+     * on this computer, from their Keep my sign-in; absent until they choose it.
+     */
+    keeping: z.string().min(1).optional(),
+    /**
      * The signed-in sites this browser may use (docs/task-browser.md,
      * "Signed-in sites"): one the captain let it use on its request card,
      * one whose rule lets tasks use it without asking, or one the captain
@@ -433,6 +445,50 @@ export const taskBrowserCommandResultSchema = z.union([
   z.object({ ok: z.literal(false), text: z.string() }),
 ]);
 export type TaskBrowserCommandResult = z.infer<typeof taskBrowserCommandResultSchema>;
+
+/**
+ * Why this computer's window did not open the browser the first mate asked
+ * for (docs/task-browser.md, "A browser you open"): `busy` while a dialog,
+ * command search or a key being recorded holds the window, `away` while the
+ * window is not on screen.
+ */
+export const BROWSER_LAUNCH_REFUSALS = ["busy", "away"] as const;
+
+/** A web address the first mate asks a browser the captain opens to go to, as they gave it. */
+export const browserLaunchAddressSchema = z.string().trim().min(1).max(TASK_BROWSER_PASTE_MAX);
+
+/**
+ * The window's Open browser (`inf:browser:launch`): the task's title in the
+ * captain's language, and `ask`, the id of the first mate's asked launch the
+ * window answers; `refused` answers that ask without opening anything.
+ */
+export const browserLaunchSchema = z.strictObject({
+  title: z.string().trim().min(1).max(120),
+  ask: z.string().min(1).max(64).optional(),
+  refused: z.enum(BROWSER_LAUNCH_REFUSALS).optional(),
+});
+export type BrowserLaunch = z.infer<typeof browserLaunchSchema>;
+
+/**
+ * What a launch answers: the task whose browser the window shows, with
+ * `again` when it was already open, and `address`, the one the first mate
+ * asked for, which the window opens through its address field as if typed;
+ * or why nothing opened, in words.
+ */
+export const browserLaunchResultSchema = z.union([
+  z.strictObject({
+    ok: z.literal(true),
+    taskId: z.string().min(1).max(64),
+    again: z.literal(true).optional(),
+    address: browserLaunchAddressSchema.optional(),
+  }),
+  z.strictObject({ ok: z.literal(false), text: z.string() }),
+]);
+export type BrowserLaunchResult = z.infer<typeof browserLaunchResultSchema>;
+
+/** The captain's sign-in choice on a browser they opened, at the site its page is on. */
+export const BROWSER_LAUNCHED_SIGN_INS = ["use", "keep"] as const;
+export type BrowserLaunchedSignIn = (typeof BROWSER_LAUNCHED_SIGN_INS)[number];
 
 /**
  * What the captain's input answers (docs/task-browser.md, "Copy"): done, with

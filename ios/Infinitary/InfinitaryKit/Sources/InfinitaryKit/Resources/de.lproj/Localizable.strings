@@ -633,6 +633,21 @@
 "cardBrowserForward" = "Vorwärts";
 "cardBrowserHandFailed" = "%1$@ konnte den Browser gerade nicht übergeben.";
 "cardBrowserHttpUpdate" = "Infinitary auf dem Computer, auf dem dieser Browser läuft, braucht ein Update, bevor es eine Seite über http öffnen kann.";
+"cardBrowserLaunchAskGone" = "Die Bitte des ersten Offiziers, einen Browser zu öffnen, ist abgelaufen, bevor dieses Fenster sie beantwortet hat. Wähle stattdessen Browser öffnen in der Befehlssuche.";
+"cardBrowserLaunchClose" = "Browser schließen";
+"cardBrowserLaunchCloseHint" = "Vorübergehende Anmeldungen und der Verlauf verschwinden";
+"cardBrowserLaunchFailed" = "Infinitary konnte gerade keinen Browser öffnen. Bitte versuche es noch einmal.";
+"cardBrowserLaunchFull" = "Dieser Computer führt schon so viele Aufgaben-Browser aus, wie er kann. Stoppe einen und öffne dann erneut einen Browser.";
+"cardBrowserLaunchGone" = "Dieser Browser wurde geschlossen.";
+"cardBrowserLaunchKeep" = "Meine Anmeldung bei %1$@ behalten";
+"cardBrowserLaunchKeepHint" = "Nur diese Website bleibt auf diesem Computer";
+"cardBrowserLaunchKeeping" = "Deine Anmeldung bei %1$@ bleibt auf diesem Computer, wenn du den Browser schließt.";
+"cardBrowserLaunchNoProfile" = "Die gespeicherten Anmeldungen dieses Computers konnten gerade nicht geöffnet werden. Bitte versuche es noch einmal.";
+"cardBrowserLaunchNoSignIn" = "Dieser Computer hat keine Anmeldung bei %1$@ gespeichert.";
+"cardBrowserLaunchNoSite" = "Öffne zuerst eine Website und wähle dann eine Anmeldung dafür.";
+"cardBrowserLaunchOnlyHere" = "Nur das Fenster auf dem Computer, der diesen Browser geöffnet hat, kann ihn nutzen.";
+"cardBrowserLaunchPrivate" = "Nur du siehst diese Seite";
+"cardBrowserLaunchUse" = "Meine Anmeldung bei %1$@ nutzen";
 "cardBrowserManage" = "Verwalten";
 "cardBrowserMore" = "Mehr";
 "cardBrowserNone" = "Diese Aufgabe hat keinen Browser auf %1$@.";
@@ -1007,6 +1022,8 @@
 "commandBrowserCardWords" = "Karte, zurück, Auswahl, Browser";
 "commandBrowserControl" = "Browser übernehmen oder zurückgeben";
 "commandBrowserControlWords" = "übergeben, übernehmen, zurückgeben, Browser";
+"commandBrowserOpen" = "Browser öffnen";
+"commandBrowserOpenWords" = "browser, web, website, seite, privat, adresse, url";
 "commandBrowserPage" = "Zur Browserseite wechseln";
 "commandBrowserPageWords" = "Seite, Browser, zurück, Fokus";
 "commandBrowserToCard" = "An diese Karte schreiben";
@@ -1680,6 +1697,8 @@
 "feedBatchTrialFailed" = "%3$@: %2$@ bleibt angehalten, weil diese Überprüfungen mit der angekündigten Korrektur fehlgeschlagen sind: %1$@. Das Crewmitglied der Korrektur repariert sie in einer neuen Version.";
 "feedBatchTrialFailedUnnamed" = "%2$@: %1$@ bleibt angehalten, weil seine Überprüfungen mit der angekündigten Korrektur fehlgeschlagen sind. Das Crewmitglied der Korrektur repariert sie in einer neuen Version.";
 "feedBranchPushed" = "Den Branch gepusht";
+"feedBrowserOpened" = "%1$@hat einen Browser nur für dich geöffnet";
+"feedBrowserOpenedThere" = "%2$@hat einen Browser nur für dich auf %1$@ geöffnet";
 "feedBuildRowKept" = "„%2$@“ als %1$@ für später abgelegt.";
 "feedBuildRowNotFiled" = "„%1$@“ nicht abgelegt.";
 "feedBuildRowStarted" = "„%2$@“ als %1$@ abgelegt und gestartet.";
@@ -3570,6 +3589,7 @@
 "recordAgeShortHours" = "%1$@ Std.";
 "recordAgeShortMinutes" = "%1$@ Min.";
 "recordAgeShortNow" = "jetzt";
+"recordBrowserLaunched" = "Du hast einen eigenen Browser geöffnet. Seine Seiten bleiben aus dieser Akte heraus.";
 "recordCardClosed" = "Geschlossen";
 "recordCardDecision" = "Entscheidung";
 "recordCardNote" = "Notiz";

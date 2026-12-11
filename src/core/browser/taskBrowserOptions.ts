@@ -110,6 +110,17 @@ export type TaskBrowsersOptions = {
     PageStarts,
     "keep" | "kept" | "starting" | "run" | "stopWithBrowser" | "turn" | "forget" | "stopAll"
   >;
+  /**
+   * A browser the captain opened ended (docs/task-browser.md, "A browser you
+   * open"): its Close, the loss of its window, the policy or the quit. Its
+   * task closes with it.
+   */
+  launchedEnded?: (taskId: string) => void;
+  /**
+   * How long a browser the captain opened waits for its window to watch it,
+   * after it opens or after its last watch ends, before it ends.
+   */
+  launchGraceMs?: number;
 };
 
 /** Nothing answers at a task's page: what its crewmate's one wake for that outage says. */

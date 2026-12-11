@@ -1,4 +1,5 @@
 import { HERE } from "@shared/deviceNames";
+import * as m from "@shared/i18n/messages.generated";
 import {
   type OfferedSignIn,
   SAVED_SIGN_IN_FAILED_WORDS,
@@ -227,9 +228,14 @@ export class SavedSignInGrants {
     return true;
   }
 
-  /** Whether the browser may open this address in the kept profile. */
+  /**
+   * Whether the browser may open this address in the kept profile. One the
+   * captain opened stays there only at the site whose sign-in it uses,
+   * unless they are signing in to keep one.
+   */
   allows(browser: Browser, url: string): boolean {
-    if (browser.control === "captain" || browser.control === "taking") return true;
+    const held = browser.control === "captain" || browser.control === "taking";
+    if (held && (!browser.launched || browser.keeping)) return true;
     if (!isWebAddress(url)) return true;
     const site = siteOf(url);
     return [...browser.saved.keys(), ...(browser.passed ?? [])].some((allowed) =>
@@ -250,7 +256,7 @@ export class SavedSignInGrants {
 
   /** The captain went to a page while signing in, in the kept profile: the task may open its site too. */
   passedThrough(browser: Browser, url: string): void {
-    if (!isWebAddress(url)) return;
+    if (!isWebAddress(url) || (browser.launched && !browser.keeping)) return;
     browser.passed ??= new Set();
     browser.passed.add(signInSite(siteOf(url)));
   }
@@ -330,6 +336,105 @@ export class SavedSignInGrants {
     }
     const ids = new Set(browser.saved.values());
     return records.filter((record) => ids.has(record.id)).flatMap((record) => record.via ?? []);
+  }
+
+  /**
+   * The sign-in kept on this computer a browser the captain opened may use at
+   * its page's site (docs/task-browser.md, "A browser you open"): offered
+   * only to them, never used until they choose it, and not while it uses it.
+   */
+  launchedOffer(browser: Browser): { offer?: OfferedSignIn } {
+    if (!browser.launched || browser.keeping) return {};
+    const address = addressOf(browser, browser.current);
+    if (!isWebAddress(address)) return {};
+    const record = this.find(browser, siteOf(address));
+    if (!record || [...browser.saved.values()].includes(record.id)) return {};
+    return { offer: { site: record.site, savedAt: record.savedAt } };
+  }
+
+  /**
+   * The captain's Use my sign-in in a browser they opened: its page opens
+   * in the kept profile, signed in to the site it is on. It stays there only
+   * at that site; any other opens signed out, in an empty context again.
+   */
+  async signInLaunched(taskId: string, browser: Browser): Promise<TaskBrowserCommandResult> {
+    const gone = { ok: false as const, text: m.cardBrowserLaunchGone() };
+    if (this.core.browsers.get(taskId) !== browser) return gone;
+    const address = addressOf(browser, browser.current);
+    if (!isWebAddress(address)) return { ok: false, text: m.cardBrowserLaunchNoSite() };
+    const record = this.find(browser, siteOf(address));
+    if (!record) {
+      return { ok: false, text: m.cardBrowserLaunchNoSignIn({ site: siteOf(address) }) };
+    }
+    browser.saved.set(record.site, record.id);
+    browser.passed = new Set([...(browser.passed ?? []), ...(record.via ?? [])]);
+    const outcome = browser.kept
+      ? await loadOwn(browser.current, browser.current.page.reload()).catch(() => undefined)
+      : await this.move(taskId, browser, true, address);
+    if (this.core.browsers.get(taskId) !== browser) return gone;
+    if (!outcome && !browser.kept) {
+      browser.saved.delete(record.site);
+      this.recomputePassed(browser);
+      return { ok: false, text: m.cardBrowserLaunchNoProfile() };
+    }
+    this.core.options.onChange?.(taskId);
+    return { ok: true };
+  }
+
+  /**
+   * The captain's Keep my sign-in in a browser they opened: its page reopens
+   * in the kept profile at the same address, where what they sign in to
+   * stays, as when they take a crewmate's browser to sign in. The site is
+   * listed once it holds a sign-in (`keepLaunched`), and Settings removes it.
+   */
+  async keepForLaunched(taskId: string, browser: Browser): Promise<TaskBrowserCommandResult> {
+    if (this.core.browsers.get(taskId) !== browser) {
+      return { ok: false, text: m.cardBrowserLaunchGone() };
+    }
+    const address = addressOf(browser, browser.current);
+    if (!isWebAddress(address)) return { ok: false, text: m.cardBrowserLaunchNoSite() };
+    if (!this.core.options.signIns) return { ok: false, text: m.cardBrowserLaunchNoProfile() };
+    browser.keeping = signInSite(siteOf(address));
+    if (!browser.kept && !(await this.move(taskId, browser, true, address))) {
+      if (this.core.browsers.get(taskId) === browser) browser.keeping = undefined;
+      return { ok: false, text: m.cardBrowserLaunchNoProfile() };
+    }
+    if (this.core.browsers.get(taskId) !== browser) {
+      return { ok: false, text: m.cardBrowserLaunchGone() };
+    }
+    this.core.options.onChange?.(taskId);
+    return { ok: true };
+  }
+
+  /**
+   * A browser the captain opened lists the sign-in they chose to keep, by the
+   * rule this computer already has for its site: as its page moves and once
+   * more as it closes, so a quit or a crash keeps what was signed in by then.
+   * A site that holds no sign-in yet lists nothing.
+   */
+  async keepLaunched(taskId: string, browser: Browser): Promise<void> {
+    const site = browser.keeping;
+    const store = this.core.options.signIns;
+    if (!browser.launched || !site || !browser.kept || !store) return;
+    if (this.core.browsers.get(taskId) !== browser) return;
+    const automatic = this.find(browser, site)?.automatic === true;
+    const page = signInSite(siteOf(addressOf(browser, browser.current)));
+    if (namesPage(site, page)) {
+      await this.keep(browser, site, automatic);
+      return;
+    }
+    // A sign-in page usually hands over to another name once it signs in (a
+    // bank's login page to its account pages), and the page never loads at
+    // the named site with the session set. The named site's own cookies
+    // decide then: it is listed under that name alone, with the pages passed
+    // through, as Keep my sign-in named it. Another origin's page storage is
+    // out of this page's reach, so a sign-in kept only there lists nothing.
+    const cookies = await browser.current.page.cookies.all().catch(() => undefined);
+    if (!cookies || cookiesOfSite(cookies, site).length === 0) return;
+    if (this.core.browsers.get(taskId) !== browser) return;
+    const via = [...(browser.passed ?? [])].filter((one) => signInSite(one) !== site);
+    const record = store.record(site, { automatic, via });
+    browser.saved.set(record.site, record.id);
   }
 
   /** The captain's rule for a signed-in site, bound to the entry Settings showed. */

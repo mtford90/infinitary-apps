@@ -40,6 +40,8 @@
   "feedBatchTrialFailed": "{project}：带着声明的修正，以下检查失败，所以 {label} 仍暂缓：{checks}。修正的船员会用新版本修好它。",
   "feedBatchTrialFailedUnnamed": "{project}：带着声明的修正，检查失败，所以 {label} 仍暂缓。修正的船员会用新版本修好它。",
   "feedBranchPushed": "已推送分支",
+  "feedBrowserOpened": "{who}打开了你专用的浏览器",
+  "feedBrowserOpenedThere": "{who}在 {computer} 上打开了你专用的浏览器",
   "feedBuildRowKept": "已将“{title}”创建为 {task}，留待以后。",
   "feedBuildRowNotFiled": "未放入“{title}”。",
   "feedBuildRowStarted": "已将“{title}”创建为 {task} 并开始。",

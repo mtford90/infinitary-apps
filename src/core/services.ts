@@ -13,6 +13,7 @@ import { createOwnAccounts } from "./accounts/ownAccounts";
 import { providerViewsOf } from "./accounts/providerViews";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
+import { BrowserLaunches } from "./browser/browserLaunches";
 import { startHomeBrowsers } from "./browser/homeBrowsers";
 import { openTaskChannel } from "./browser/homeTaskBrowsers";
 import { readClaudeWorkSettings, resolvePlacedClaudePolicyFixture } from "./claude/claudeAccess";
@@ -797,8 +798,17 @@ export async function createServices(
     saidPolicies,
     placed,
     emit,
+    launchedEnded: (taskId) => tasks.capture.closeLaunchedBrowser(taskId),
   });
   browsersThere = browserData?.there;
+  // A browser the captain opens (docs/task-browser.md, "A browser you open"):
+  // none runs yet, so a task still holding one is left from a quit or a crash.
+  const browserLaunches = new BrowserLaunches({
+    browsers: () => readBrowsers(),
+    capture: tasks.capture,
+    broadcast: broadcastEvent,
+  });
+  browserLaunches.closeLeftOvers();
   const taskCommands = await openTaskChannel({
     host,
     paths,
@@ -1594,6 +1604,7 @@ export async function createServices(
     },
     ...(browserData ? { browserData } : {}),
     browserDisabled,
+    browserLaunches,
     ...(taskCommands ? { taskCommands } : {}),
     launchWatch,
     runNote,

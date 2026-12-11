@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "карточка, назад, варианты, браузер",
   "commandBrowserControl": "Взять или вернуть управление браузером",
   "commandBrowserControlWords": "передать, взять, вернуть, браузер",
+  "commandBrowserOpen": "Открыть браузер",
+  "commandBrowserOpenWords": "браузер, веб, сайт, страница, личный, адрес, url",
   "commandBrowserPage": "Перейти к странице в браузере",
   "commandBrowserPageWords": "страница, браузер, назад, фокус",
   "commandBrowserToCard": "Написать в эту карточку",

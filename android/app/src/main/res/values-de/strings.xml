@@ -751,6 +751,21 @@
     <string name="cardBrowserForward">Vorwärts</string>
     <string name="cardBrowserHandFailed">%1$s konnte den Browser gerade nicht übergeben.</string>
     <string name="cardBrowserHttpUpdate">Infinitary auf dem Computer, auf dem dieser Browser läuft, braucht ein Update, bevor es eine Seite über http öffnen kann.</string>
+    <string name="cardBrowserLaunchAskGone">Die Bitte des ersten Offiziers, einen Browser zu öffnen, ist abgelaufen, bevor dieses Fenster sie beantwortet hat. Wähle stattdessen Browser öffnen in der Befehlssuche.</string>
+    <string name="cardBrowserLaunchClose">Browser schließen</string>
+    <string name="cardBrowserLaunchCloseHint">Vorübergehende Anmeldungen und der Verlauf verschwinden</string>
+    <string name="cardBrowserLaunchFailed">Infinitary konnte gerade keinen Browser öffnen. Bitte versuche es noch einmal.</string>
+    <string name="cardBrowserLaunchFull">Dieser Computer führt schon so viele Aufgaben-Browser aus, wie er kann. Stoppe einen und öffne dann erneut einen Browser.</string>
+    <string name="cardBrowserLaunchGone">Dieser Browser wurde geschlossen.</string>
+    <string name="cardBrowserLaunchKeep">Meine Anmeldung bei %1$s behalten</string>
+    <string name="cardBrowserLaunchKeepHint">Nur diese Website bleibt auf diesem Computer</string>
+    <string name="cardBrowserLaunchKeeping">Deine Anmeldung bei %1$s bleibt auf diesem Computer, wenn du den Browser schließt.</string>
+    <string name="cardBrowserLaunchNoProfile">Die gespeicherten Anmeldungen dieses Computers konnten gerade nicht geöffnet werden. Bitte versuche es noch einmal.</string>
+    <string name="cardBrowserLaunchNoSignIn">Dieser Computer hat keine Anmeldung bei %1$s gespeichert.</string>
+    <string name="cardBrowserLaunchNoSite">Öffne zuerst eine Website und wähle dann eine Anmeldung dafür.</string>
+    <string name="cardBrowserLaunchOnlyHere">Nur das Fenster auf dem Computer, der diesen Browser geöffnet hat, kann ihn nutzen.</string>
+    <string name="cardBrowserLaunchPrivate">Nur du siehst diese Seite</string>
+    <string name="cardBrowserLaunchUse">Meine Anmeldung bei %1$s nutzen</string>
     <string name="cardBrowserManage">Verwalten</string>
     <string name="cardBrowserMore">Mehr</string>
     <string name="cardBrowserNone">Diese Aufgabe hat keinen Browser auf %1$s.</string>
@@ -1237,6 +1252,8 @@
     <string name="commandBrowserCardWords">Karte, zurück, Auswahl, Browser</string>
     <string name="commandBrowserControl">Browser übernehmen oder zurückgeben</string>
     <string name="commandBrowserControlWords">übergeben, übernehmen, zurückgeben, Browser</string>
+    <string name="commandBrowserOpen">Browser öffnen</string>
+    <string name="commandBrowserOpenWords">browser, web, website, seite, privat, adresse, url</string>
     <string name="commandBrowserPage">Zur Browserseite wechseln</string>
     <string name="commandBrowserPageWords">Seite, Browser, zurück, Fokus</string>
     <string name="commandBrowserToCard">An diese Karte schreiben</string>
@@ -1950,6 +1967,8 @@
     <string name="feedBatchTrialFailed">%3$s: %2$s bleibt angehalten, weil diese Überprüfungen mit der angekündigten Korrektur fehlgeschlagen sind: %1$s. Das Crewmitglied der Korrektur repariert sie in einer neuen Version.</string>
     <string name="feedBatchTrialFailedUnnamed">%2$s: %1$s bleibt angehalten, weil seine Überprüfungen mit der angekündigten Korrektur fehlgeschlagen sind. Das Crewmitglied der Korrektur repariert sie in einer neuen Version.</string>
     <string name="feedBranchPushed">Den Branch gepusht</string>
+    <string name="feedBrowserOpened">%1$shat einen Browser nur für dich geöffnet</string>
+    <string name="feedBrowserOpenedThere">%2$shat einen Browser nur für dich auf %1$s geöffnet</string>
     <string name="feedBuildRowKept">„%2$s“ als %1$s für später abgelegt.</string>
     <string name="feedBuildRowNotFiled">„%1$s“ nicht abgelegt.</string>
     <string name="feedBuildRowStarted">„%2$s“ als %1$s abgelegt und gestartet.</string>
@@ -4156,6 +4175,7 @@
     <string name="recordAgeShortHours">%1$s Std.</string>
     <string name="recordAgeShortMinutes">%1$s Min.</string>
     <string name="recordAgeShortNow">jetzt</string>
+    <string name="recordBrowserLaunched">Du hast einen eigenen Browser geöffnet. Seine Seiten bleiben aus dieser Akte heraus.</string>
     <string name="recordCardClosed">Geschlossen</string>
     <string name="recordCardDecision">Entscheidung</string>
     <string name="recordCardNote">Notiz</string>

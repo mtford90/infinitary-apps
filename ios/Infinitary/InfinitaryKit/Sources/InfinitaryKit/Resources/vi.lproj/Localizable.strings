@@ -633,6 +633,21 @@
 "cardBrowserForward" = "Đi tiếp";
 "cardBrowserHandFailed" = "%1$@ không thể bàn giao trình duyệt ngay lúc này.";
 "cardBrowserHttpUpdate" = "Infinitary trên máy tính chạy trình duyệt này cần được cập nhật trước khi có thể mở trang qua http.";
+"cardBrowserLaunchAskGone" = "Yêu cầu mở trình duyệt của thuyền phó đã hết hạn trước khi cửa sổ này trả lời. Hãy chọn Mở trình duyệt trong tìm kiếm lệnh.";
+"cardBrowserLaunchClose" = "Đóng trình duyệt";
+"cardBrowserLaunchCloseHint" = "Các đăng nhập tạm thời và lịch sử sẽ bị xóa";
+"cardBrowserLaunchFailed" = "Infinitary không thể mở trình duyệt ngay lúc này. Vui lòng thử lại.";
+"cardBrowserLaunchFull" = "Máy tính này đã chạy nhiều trình duyệt tác vụ nhất có thể. Hãy dừng một trình duyệt rồi mở lại.";
+"cardBrowserLaunchGone" = "Trình duyệt này đã đóng.";
+"cardBrowserLaunchKeep" = "Giữ đăng nhập của tôi tại %1$@";
+"cardBrowserLaunchKeepHint" = "Chỉ trang đó được giữ trên máy tính này";
+"cardBrowserLaunchKeeping" = "Đăng nhập của bạn tại %1$@ được giữ trên máy tính này khi bạn đóng trình duyệt.";
+"cardBrowserLaunchNoProfile" = "Không thể mở các đăng nhập đã lưu của máy tính này ngay lúc này. Vui lòng thử lại.";
+"cardBrowserLaunchNoSignIn" = "Máy tính này không giữ đăng nhập nào tại %1$@.";
+"cardBrowserLaunchNoSite" = "Hãy mở một trang web trước, rồi chọn đăng nhập cho trang đó.";
+"cardBrowserLaunchOnlyHere" = "Chỉ cửa sổ trên máy tính đã mở trình duyệt này mới dùng được nó.";
+"cardBrowserLaunchPrivate" = "Chỉ bạn thấy được trang này";
+"cardBrowserLaunchUse" = "Dùng đăng nhập của tôi tại %1$@";
 "cardBrowserManage" = "Quản lý";
 "cardBrowserMore" = "Thêm";
 "cardBrowserNone" = "Tác vụ này không có trình duyệt trên %1$@.";
@@ -1007,6 +1022,8 @@
 "commandBrowserCardWords" = "thẻ, quay lại, lựa chọn, trình duyệt";
 "commandBrowserControl" = "Tiếp quản hoặc trả lại quyền điều khiển trình duyệt";
 "commandBrowserControlWords" = "bàn giao, tiếp quản, trả lại, trình duyệt";
+"commandBrowserOpen" = "Mở trình duyệt";
+"commandBrowserOpenWords" = "trình duyệt, web, trang web, trang, riêng tư, địa chỉ, url";
 "commandBrowserPage" = "Đi tới trang trình duyệt";
 "commandBrowserPageWords" = "trang, trình duyệt, quay lại, tiêu điểm";
 "commandBrowserToCard" = "Viết cho thẻ này";
@@ -1680,6 +1697,8 @@
 "feedBatchTrialFailed" = "%3$@: %2$@ vẫn đang tạm giữ vì %1$@ thất bại với bản sửa đã khai báo. Thủy thủ phụ trách bản sửa đang sửa lại ở một phiên bản mới.";
 "feedBatchTrialFailedUnnamed" = "%2$@: %1$@ vẫn đang tạm giữ vì các kiểm tra thất bại với bản sửa đã khai báo. Thủy thủ phụ trách bản sửa đang sửa lại ở một phiên bản mới.";
 "feedBranchPushed" = "Đã đẩy nhánh lên";
+"feedBrowserOpened" = "%1$@đã mở trình duyệt chỉ dành cho bạn";
+"feedBrowserOpenedThere" = "%2$@đã mở trình duyệt chỉ dành cho bạn trên %1$@";
 "feedBuildRowKept" = "Đã đưa “%2$@” vào kho chờ dưới tên %1$@ để làm sau.";
 "feedBuildRowNotFiled" = "Không đưa “%1$@” vào kho chờ.";
 "feedBuildRowStarted" = "Đã đưa “%2$@” vào kho chờ dưới tên %1$@ và khởi chạy.";
@@ -3570,6 +3589,7 @@
 "recordAgeShortHours" = "%1$@ g";
 "recordAgeShortMinutes" = "%1$@ ph";
 "recordAgeShortNow" = "vừa xong";
+"recordBrowserLaunched" = "Bạn đã mở một trình duyệt của riêng mình. Các trang của nó không nằm trong hồ sơ này.";
 "recordCardClosed" = "Đã đóng";
 "recordCardDecision" = "Quyết định";
 "recordCardNote" = "Ghi chú";

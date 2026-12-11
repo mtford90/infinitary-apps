@@ -633,6 +633,21 @@
 "cardBrowserForward" = "Forward";
 "cardBrowserHandFailed" = "%1$@ could not hand the browser over right now.";
 "cardBrowserHttpUpdate" = "Infinitary on the computer this browser runs on needs an update before it can open a site over http.";
+"cardBrowserLaunchAskGone" = "The first mate's ask to open a browser ended before this window answered it. Choose Open browser in command search instead.";
+"cardBrowserLaunchClose" = "Close browser";
+"cardBrowserLaunchCloseHint" = "Temporary sign-ins and history go";
+"cardBrowserLaunchFailed" = "Infinitary could not open a browser right now. Please try again.";
+"cardBrowserLaunchFull" = "This computer already runs as many task browsers as it can. Stop one, then open a browser again.";
+"cardBrowserLaunchGone" = "This browser has closed.";
+"cardBrowserLaunchKeep" = "Keep my sign-in at %1$@";
+"cardBrowserLaunchKeepHint" = "Only that site stays on this computer";
+"cardBrowserLaunchKeeping" = "Your sign-in at %1$@ stays on this computer when you close the browser.";
+"cardBrowserLaunchNoProfile" = "This computer's saved sign-ins could not be opened right now. Please try again.";
+"cardBrowserLaunchNoSignIn" = "This computer keeps no sign-in at %1$@.";
+"cardBrowserLaunchNoSite" = "Open a website first, then choose a sign-in for it.";
+"cardBrowserLaunchOnlyHere" = "Only the window on the computer that opened this browser can use it.";
+"cardBrowserLaunchPrivate" = "Only you can see this page";
+"cardBrowserLaunchUse" = "Use my sign-in at %1$@";
 "cardBrowserManage" = "Manage";
 "cardBrowserMore" = "More";
 "cardBrowserNone" = "This task has no browser on %1$@.";
@@ -1007,6 +1022,8 @@
 "commandBrowserCardWords" = "card, back, choices, browser";
 "commandBrowserControl" = "Take or return browser control";
 "commandBrowserControlWords" = "handback, take, return, browser";
+"commandBrowserOpen" = "Open browser";
+"commandBrowserOpenWords" = "browser, web, website, page, private, address, url";
 "commandBrowserPage" = "Go to the browser page";
 "commandBrowserPageWords" = "page, browser, back, focus";
 "commandBrowserToCard" = "Write to this card";
@@ -1680,6 +1697,8 @@
 "feedBatchTrialFailed" = "%3$@: %2$@ stays held because %1$@ failed with its declared fix. The fix's crewmate repairs it in a new version.";
 "feedBatchTrialFailedUnnamed" = "%2$@: %1$@ stays held because its checks failed with its declared fix. The fix's crewmate repairs it in a new version.";
 "feedBranchPushed" = "Pushed the branch";
+"feedBrowserOpened" = "%1$@opened a browser of your own";
+"feedBrowserOpenedThere" = "%2$@opened a browser of your own on %1$@";
 "feedBuildRowKept" = "Filed “%2$@” as %1$@ for later.";
 "feedBuildRowNotFiled" = "Did not file “%1$@”.";
 "feedBuildRowStarted" = "Filed “%2$@” as %1$@ and started it.";
@@ -3570,6 +3589,7 @@
 "recordAgeShortHours" = "%1$@h";
 "recordAgeShortMinutes" = "%1$@m";
 "recordAgeShortNow" = "now";
+"recordBrowserLaunched" = "You opened a browser of your own. Its pages stay out of this record.";
 "recordCardClosed" = "Closed";
 "recordCardDecision" = "Decision";
 "recordCardNote" = "Note";

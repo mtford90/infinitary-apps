@@ -44,6 +44,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | branch | ветка | Feminine; "main branch" is "основная ветка". |
 | brief (a crewmate's) | постановка задачи | Kept apart from "задание", a job. |
 | bring up to date | обновить, привести в актуальное состояние | Replaces rebase and conflict; "расходится с более новой работой" says what happened. |
+| browser of your own (one you open with Open browser) | браузер только для вас | Kept apart from "ваш собственный браузер", the person's everyday browser; opened with "Открыть браузер". |
 | built in place | собрано прямо в папке | Says where the work happened without "in place" jargon. |
 | Calendar, Drive, Docs, Sheets (Google's products) | Календарь, Диск, Документы, Таблицы | Google's own Russian names; Gmail stays Gmail. |
 | call (one request an integration action sends) | вызов | Masculine; "{place} остановил вызов". |

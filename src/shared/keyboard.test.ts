@@ -95,6 +95,7 @@ describe("the command catalog", () => {
       "cards.show-files", // INF-9315's plan: the record's Files tab, chosen by name.
       "cards.show-activity",
       "cards.show-crewmate",
+      "browser.open", // The approved private browser: Open browser, chosen by name.
       "browser.control",
       "browser.page",
       "browser.card", // INF-4578's direction A, piece 3: chosen by name.
@@ -230,6 +231,8 @@ describe("the command catalog", () => {
       "cards.show-files",
       "cards.show-activity",
       "cards.show-crewmate",
+      // The approved private browser: one of the captain's own on the stage.
+      "browser.open",
       "browser.control",
       // The captain's approved address bar: the shown browser's address field.
       "browser.address",

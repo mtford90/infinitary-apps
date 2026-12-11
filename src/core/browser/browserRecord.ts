@@ -181,6 +181,16 @@ export type Browser = {
    * stops it rather than handing a browser its crewmate never opened.
    */
   captains?: true;
+  /**
+   * Opened by the captain's Open browser, with `captains` (docs/task-browser.md,
+   * "A browser you open"): only this computer's window reads it, nothing of
+   * its pages reaches the task's record, and its end ends its task.
+   */
+  launched?: true;
+  /** The site whose sign-in this launched browser's Close keeps, from the captain's Keep my sign-in. */
+  keeping?: string;
+  /** Ends a launched browser no window watches once its grace runs out. */
+  cancelGrace?: () => void;
 };
 
 /**

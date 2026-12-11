@@ -24,6 +24,8 @@ source:
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
+  "#a-browser-of-your-own":
+    "6f05f40ae01d04f2"
 title: El navegador de la tripulación
 description: Un tripulante puede abrir sitios web en un navegador propio para su tarea. Míralo trabajar, toma el control cuando una página te necesite y decide cuáles de tus inicios de sesión pueden usar las tareas posteriores.
 ---
@@ -239,3 +241,29 @@ Lo miras y tomas el control desde cualquier ventana, como harías con un navegad
 Esa computadora conserva sus propios sitios con sesión iniciada, y la lista de [sitios privados](#private-sites) también se aplica ahí.
 Una página ahí que pide un archivo mientras tienes el control espera al tripulante, ya que el selector de archivos de Infinitary no puede alcanzar esa computadora.
 Consulta [Tus otras computadoras](/es/your-other-computers/).
+
+## Un navegador solo para ti {#a-browser-of-your-own}
+
+Puedes abrir un navegador solo para ti al lado de tu conversación, para una página que solo tú deberías ver, como tu banco o un enlace de tu correo.
+
+1. Abre la búsqueda de comandos con ⌘K (Ctrl+K en Linux y Windows) y elige **Abrir navegador**.
+   El navegador se abre al lado de tu conversación, con su campo de dirección listo para que escribas, y tu mensaje sin enviar se queda como estaba.
+2. Escribe o pega una dirección web y presiona Enter.
+
+Tu primer oficial también puede abrirte uno cuando se lo pides, con la dirección que le diste en el campo de dirección.
+Solo se abre en la ventana de Infinitary en la computadora donde vive tu primer oficial.
+
+- Solo tú ves la página, y la línea bajo el campo de dirección lo dice.
+  Tu primer oficial y tus tripulantes no pueden leerla ni usarla, nada de ella entra en el registro de una tarea, y tus otras computadoras y teléfonos no la muestran.
+- Se abre sin sesión iniciada en nada, sin nada de tu propio navegador.
+- En un sitio para el que esta computadora conserva un inicio de sesión, **Usar mi inicio de sesión** inicia la sesión en la página.
+  Eso nunca ocurre por sí solo.
+- **Conservar mi inicio de sesión** conserva en esta computadora aquello en lo que inicias sesión en ese sitio, en [Sitios con sesión iniciada](#signed-in-sites).
+  Las tareas posteriores te preguntan antes de usarlo, a menos que ya les hayas permitido usar ese sitio sin preguntar.
+- Ocultar o Escape lo guarda mientras la página sigue funcionando, y **Abrir navegador** lo trae de vuelta.
+- **Cerrar el navegador** lo cierra, y su historial y los inicios de sesión que no conservaste se van con él.
+  Cerrar la ventana de Infinitary o salir de la app también lo cierra.
+
+Para contarle a tu primer oficial sobre la página, escríbelo tú mismo en tu mensaje.
+Una computadora ejecuta un navegador solo para ti a la vez, y cuenta entre los cuatro navegadores de tareas de esa computadora.
+No guarda descargas.

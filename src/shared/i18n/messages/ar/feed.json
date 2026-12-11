@@ -50,6 +50,8 @@
   "feedBatchTrialFailed": "{project}: تبقى الدفعة {label} معلّقة لأن هذه الفحوصات فشلت مع التصحيح المعلَن: {checks}. يصلحه فرد طاقم التصحيح في إصدار جديد.",
   "feedBatchTrialFailedUnnamed": "{project}: تبقى الدفعة {label} معلّقة لأن فحوصاتها فشلت مع التصحيح المعلَن. يصلحه فرد طاقم التصحيح في إصدار جديد.",
   "feedBranchPushed": "دُفع الفرع",
+  "feedBrowserOpened": "{who}فتح متصفحًا خاصًا بك",
+  "feedBrowserOpenedThere": "{who}فتح متصفحًا خاصًا بك على {computer}",
   "feedBuildRowKept": "أُدرجت «{title}» باسم {task} لوقت لاحق.",
   "feedBuildRowNotFiled": "لم تُدرج «{title}».",
   "feedBuildRowStarted": "أُدرجت «{title}» باسم {task} وبدأت.",

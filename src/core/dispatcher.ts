@@ -43,6 +43,7 @@ import { accountHandlers } from "./dispatcher/accountHandlers";
 import { createActionTrail } from "./dispatcher/actionTrail";
 import { appearanceHandlers } from "./dispatcher/appearanceHandlers";
 import { automationHandlers } from "./dispatcher/automationHandlers";
+import { browserViewHandlers } from "./dispatcher/browserViewHandlers";
 import { cardMediaHandlers } from "./dispatcher/cardMedia";
 import { type CoreHandlers, createCatalogDispatch } from "./dispatcher/catalogDispatch";
 import { crewGroupingHandlers } from "./dispatcher/crewGroupingHandlers";
@@ -1075,50 +1076,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:browser:unwatch": () => ({ ok: true as const }),
     "inf:browser:size": () => ({ ok: true as const }),
 
-    // The captain's own input while they have control (docs/task-browser.md,
-    // "Taking control"): refused unless he holds the browser; nothing here
-    // or in the browser records it.
-    "inf:browser:input": async (taskId, input) =>
-      services.browsers
-        ? services.browsers.captainInput(taskId, input)
-        : { ok: false, text: NO_TASK_BROWSERS },
-
-    // What the task's page names on screen, read once when the captain's Point at
-    // holds its picture (docs/task-browser.md, "Pointing at a page"); nothing is recorded.
-    "inf:browser:places": async (taskId) =>
-      services.browsers ? services.browsers.places(taskId) : { ok: false as const },
-    "inf:browser:element": async (taskId, ask) =>
-      services.browsers ? services.browsers.element(taskId, ask) : { ok: false as const },
-
-    // The captain's own clicks in a task's browser view (docs/task-browser.md).
-    "inf:browser:stop": (taskId) =>
-      services.browsers?.stopByCaptain(taskId) ?? { ok: false, text: NO_TASK_BROWSERS },
-
-    "inf:browser:reopen": async (taskId) =>
-      services.browsers ? services.browsers.reopen(taskId) : { ok: false, text: NO_TASK_BROWSERS },
-
-    "inf:browser:take": async (taskId, handle) =>
-      services.browsers
-        ? services.browsers.takeControl(taskId, handle)
-        : { ok: false, text: NO_TASK_BROWSERS },
-
-    "inf:browser:ask": async (taskId, handle, id, answer) =>
-      services.browsers
-        ? services.browsers.answerAsk(taskId, handle, id, answer)
-        : { ok: false, text: NO_TASK_BROWSERS },
-
-    // Words left in the docked request's field wait for the return's one
-    // wake (docs/task-browser.md, "Asking for help"), which may come from
-    // another computer after this answers; a refused return lets them go.
-    "inf:browser:return": async (taskId, handle, options) => {
-      if (!services.browsers) return { ok: false, text: NO_TASK_BROWSERS };
-      const { words, ...rest } = options ?? {};
-      const cardActions = services.supervisor.cardActions;
-      cardActions.holdReturnWords(taskId, words ?? null);
-      const result = await services.browsers.returnControl(taskId, handle, rest);
-      if (!result.ok) cardActions.holdReturnWords(taskId, null);
-      return result;
-    },
+    ...browserViewHandlers(services, NO_TASK_BROWSERS),
 
     // The signed-in sites each computer keeps (docs/task-browser.md, "Signed-in sites").
     "inf:browser:sign-ins": async () =>
@@ -1619,9 +1577,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     channel: CoreInvokeChannel,
     rawArgs: unknown,
     viewer: BrowserViewer,
+    actor: CoreActor | undefined,
   ): Promise<unknown> => {
     if (channel === "inf:browser:watch") {
       const [taskId] = parseInvokeRequest("inf:browser:watch", rawArgs);
+      // A browser the captain opened shows in this computer's own window alone.
+      const view = actor?.kind === "captain" ? actor.view : undefined;
+      if (view && services.browsers?.launchedOpen() === taskId) return { watching: false };
       return browserViews.watch(viewer, taskId);
     }
     if (channel === "inf:browser:unwatch") {
@@ -1663,7 +1625,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
   ): Promise<InvokeResponse<C>> => {
     if (isWorkInvokeChannel(channel)) return answerWork(channel, rawArgs, actor);
     if (viewer && VIEWER_CHANNELS.has(channel) && (actor ?? { kind: "captain" }).kind === "captain")
-      return answerViewer(channel, rawArgs, viewer) as Promise<InvokeResponse<C>>;
+      return answerViewer(channel, rawArgs, viewer, actor) as Promise<InvokeResponse<C>>;
     // A paired phone's own word, handed only by that phone (`./phoneAsks.ts`).
     if (isPhoneAsk(channel))
       return answerPhoneAsk(services, channel, rawArgs, actor) as Promise<InvokeResponse<C>>;

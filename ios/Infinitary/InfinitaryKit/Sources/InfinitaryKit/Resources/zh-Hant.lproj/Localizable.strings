@@ -633,6 +633,21 @@
 "cardBrowserForward" = "下一頁";
 "cardBrowserHandFailed" = "%1$@ 現在無法交出瀏覽器。";
 "cardBrowserHttpUpdate" = "執行這個瀏覽器的電腦上的 Infinitary 需要更新，才能透過 http 開啟網站。";
+"cardBrowserLaunchAskGone" = "大副開啟瀏覽器的請求在這個視窗回應前已結束。請改在指令搜尋中選擇「開啟瀏覽器」。";
+"cardBrowserLaunchClose" = "關閉瀏覽器";
+"cardBrowserLaunchCloseHint" = "暫時的登入和瀏覽紀錄都會清除";
+"cardBrowserLaunchFailed" = "Infinitary 現在無法開啟瀏覽器。請再試一次。";
+"cardBrowserLaunchFull" = "這台電腦執行的任務瀏覽器已達上限。先停止一個，再開啟瀏覽器。";
+"cardBrowserLaunchGone" = "這個瀏覽器已關閉。";
+"cardBrowserLaunchKeep" = "保留我在 %1$@ 的登入";
+"cardBrowserLaunchKeepHint" = "只有該網站會留在這台電腦上";
+"cardBrowserLaunchKeeping" = "關閉瀏覽器後，你在 %1$@ 的登入仍會留在這台電腦上。";
+"cardBrowserLaunchNoProfile" = "現在無法開啟這台電腦儲存的登入。請再試一次。";
+"cardBrowserLaunchNoSignIn" = "這台電腦沒有保留 %1$@ 的登入。";
+"cardBrowserLaunchNoSite" = "請先開啟一個網站，再為它選擇登入。";
+"cardBrowserLaunchOnlyHere" = "只有開啟這個瀏覽器的那台電腦上的視窗可以使用它。";
+"cardBrowserLaunchPrivate" = "只有你看得到這個網頁";
+"cardBrowserLaunchUse" = "使用我在 %1$@ 的登入";
 "cardBrowserManage" = "管理";
 "cardBrowserMore" = "更多";
 "cardBrowserNone" = "這項任務在 %1$@ 上沒有瀏覽器。";
@@ -1007,6 +1022,8 @@
 "commandBrowserCardWords" = "卡片, 返回, 選項, 瀏覽器";
 "commandBrowserControl" = "接手或交還瀏覽器控制";
 "commandBrowserControlWords" = "交還, 接手, 歸還, 瀏覽器";
+"commandBrowserOpen" = "開啟瀏覽器";
+"commandBrowserOpenWords" = "瀏覽器, 網頁, 網站, 頁面, 私密, 網址, 位址, url";
 "commandBrowserPage" = "前往瀏覽器頁面";
 "commandBrowserPageWords" = "頁面, 瀏覽器, 返回, 焦點";
 "commandBrowserToCard" = "寫給這張卡片";
@@ -1680,6 +1697,8 @@
 "feedBatchTrialFailed" = "%3$@：帶著宣告的修正，以下檢查失敗，所以 %2$@ 仍暫緩：%1$@。修正的船員會用新版本修好它。";
 "feedBatchTrialFailedUnnamed" = "%2$@：帶著宣告的修正，檢查失敗，所以 %1$@ 仍暫緩。修正的船員會用新版本修好它。";
 "feedBranchPushed" = "已推送分支";
+"feedBrowserOpened" = "%1$@打開了你專屬的瀏覽器";
+"feedBrowserOpenedThere" = "%2$@在 %1$@ 上打開了你專屬的瀏覽器";
 "feedBuildRowKept" = "已將「%2$@」建立為 %1$@，留待以後。";
 "feedBuildRowNotFiled" = "未排入「%1$@」。";
 "feedBuildRowStarted" = "已將「%2$@」建立為 %1$@ 並開始。";
@@ -3570,6 +3589,7 @@
 "recordAgeShortHours" = "%1$@ 小時";
 "recordAgeShortMinutes" = "%1$@ 分鐘";
 "recordAgeShortNow" = "現在";
+"recordBrowserLaunched" = "你開啟了自己的瀏覽器。它的網頁不會出現在這份紀錄中。";
 "recordCardClosed" = "已關閉";
 "recordCardDecision" = "決定";
 "recordCardNote" = "筆記";

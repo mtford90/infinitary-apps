@@ -633,6 +633,21 @@
 "cardBrowserForward" = "Adelante";
 "cardBrowserHandFailed" = "%1$@ no pudo ceder el navegador en este momento.";
 "cardBrowserHttpUpdate" = "Infinitary en la computadora donde se ejecuta este navegador necesita una actualización antes de poder abrir un sitio por http.";
+"cardBrowserLaunchAskGone" = "La petición del primer oficial de abrir un navegador terminó antes de que esta ventana la respondiera. Elige Abrir navegador en la búsqueda de comandos.";
+"cardBrowserLaunchClose" = "Cerrar el navegador";
+"cardBrowserLaunchCloseHint" = "Los inicios de sesión temporales y el historial se borran";
+"cardBrowserLaunchFailed" = "Infinitary no pudo abrir un navegador en este momento. Inténtalo de nuevo.";
+"cardBrowserLaunchFull" = "Esta computadora ya ejecuta todos los navegadores de tareas que puede. Detén uno y vuelve a abrir un navegador.";
+"cardBrowserLaunchGone" = "Este navegador se cerró.";
+"cardBrowserLaunchKeep" = "Conservar mi inicio de sesión en %1$@";
+"cardBrowserLaunchKeepHint" = "Solo ese sitio se queda en esta computadora";
+"cardBrowserLaunchKeeping" = "Tu inicio de sesión en %1$@ se queda en esta computadora cuando cierres el navegador.";
+"cardBrowserLaunchNoProfile" = "No se pudieron abrir ahora los inicios de sesión guardados de esta computadora. Inténtalo de nuevo.";
+"cardBrowserLaunchNoSignIn" = "Esta computadora no guarda ningún inicio de sesión en %1$@.";
+"cardBrowserLaunchNoSite" = "Abre primero un sitio web y luego elige un inicio de sesión para él.";
+"cardBrowserLaunchOnlyHere" = "Solo la ventana de la computadora que abrió este navegador puede usarlo.";
+"cardBrowserLaunchPrivate" = "Solo tú ves esta página";
+"cardBrowserLaunchUse" = "Usar mi inicio de sesión en %1$@";
 "cardBrowserManage" = "Administrar";
 "cardBrowserMore" = "Más";
 "cardBrowserNone" = "Esta tarea no tiene navegador en %1$@.";
@@ -1007,6 +1022,8 @@
 "commandBrowserCardWords" = "tarjeta, volver, opciones, navegador";
 "commandBrowserControl" = "Tomar o devolver el control del navegador";
 "commandBrowserControlWords" = "devolver, tomar, control, navegador";
+"commandBrowserOpen" = "Abrir navegador";
+"commandBrowserOpenWords" = "navegador, web, sitio, página, privado, dirección, url";
 "commandBrowserPage" = "Ir a la página del navegador";
 "commandBrowserPageWords" = "página, navegador, volver, foco";
 "commandBrowserToCard" = "Escribir a esta tarjeta";
@@ -1680,6 +1697,8 @@
 "feedBatchTrialFailed" = "%3$@: %2$@ sigue retenido porque fallaron estas comprobaciones con su corrección declarada: %1$@. El tripulante de la corrección la repara en una nueva versión.";
 "feedBatchTrialFailedUnnamed" = "%2$@: %1$@ sigue retenido porque fallaron sus comprobaciones con su corrección declarada. El tripulante de la corrección la repara en una nueva versión.";
 "feedBranchPushed" = "Insertó la rama";
+"feedBrowserOpened" = "%1$@abrió un navegador solo para ti";
+"feedBrowserOpenedThere" = "%2$@abrió un navegador solo para ti en %1$@";
 "feedBuildRowKept" = "«%2$@» anotada como %1$@ para después.";
 "feedBuildRowNotFiled" = "«%1$@» no se anotó.";
 "feedBuildRowStarted" = "«%2$@» anotada como %1$@ y empezada.";
@@ -3570,6 +3589,7 @@
 "recordAgeShortHours" = "%1$@ h";
 "recordAgeShortMinutes" = "%1$@ min";
 "recordAgeShortNow" = "ahora";
+"recordBrowserLaunched" = "Abriste un navegador propio. Sus páginas quedan fuera de este registro.";
 "recordCardClosed" = "Cerrada";
 "recordCardDecision" = "Decisión";
 "recordCardNote" = "Nota";

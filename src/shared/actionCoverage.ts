@@ -329,6 +329,14 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "The captain's Allow once, Use passkey, Not now or Show Chrome window in a task's browser view, for that page until they return control; nothing is set",
   ],
   "inf:browser:return": ["window", "The captain's click in a task's browser view; nothing is set"],
+  "inf:browser:launch": [
+    "window",
+    "The captain's Open browser in this computer's window, or that window's answer to the first mate's open-browser; nothing is set",
+  ],
+  "inf:browser:launched-sign-in": [
+    "consent",
+    "The captain's Use my sign-in or Keep my sign-in in a browser they opened, at the site it names; the kept site is removed in Settings",
+  ],
   "inf:browser:size": [
     "window",
     "The room the captain's maximized task browser view gives its page; nothing is set",

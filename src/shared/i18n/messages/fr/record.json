@@ -22,6 +22,7 @@
   "recordAgeShortHours": "{hours} h",
   "recordAgeShortMinutes": "{minutes} min",
   "recordAgeShortNow": "maintenant",
+  "recordBrowserLaunched": "Vous avez ouvert votre propre navigateur. Ses pages restent hors de ce dossier.",
   "recordCardClosed": "Fermée",
   "recordCardDecision": "Décision",
   "recordCardNote": "Note",

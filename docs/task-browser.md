@@ -437,8 +437,8 @@ The page never enters the app's window, so the app's own menus, More's included,
 A window that unwatches, loads another document or goes, or a connection that drops, stops its pictures.
 Every window works the same way, wherever the first mate lives; only a view of a first mate too old to send pictures says to update it there (`docs/view.md`, "A task's browser on a view").
 
-The page lays out at 1280 by 800 (`TASK_BROWSER_PAGE`) unless the captain maximizes the view (the design skill's ResponseCard, "Maximize").
-Maximized, the view gives the page its room: the place under its row and the browser's lines, above its foot line, which it asks for on `inf:browser:size`, a core request every view may ask, and asks again when the window's size settles.
+The page lays out at 1280 by 800 (`TASK_BROWSER_PAGE`) unless the captain maximizes the view (the design skill's ResponseCard, "Maximize"), or the view is of a browser the captain opened ("A browser you open"), which no crewmate reads at that size.
+Maximized, or of a browser the captain opened, the view gives the page its room: the place under its row and the browser's lines, above its foot line, which it asks for on `inf:browser:size`, a core request every view may ask, and asks again when the window's size settles.
 The sharing notice and a refusal line take room from the page, which fits under them.
 The core lays every page of the task's browser out at that size (`TaskBrowsers.sizeView`): its window, its viewport, its pictures and every point the captain presses, and a browser, a second page or Open again that opens while the view stays maximized opens at it.
 A resize waits only for a click the crewmate's command is making, and a click waits for a resize, so the page never moves between a command finding a control and pressing it; a read, a wait or a load goes on at the new size.
@@ -1110,6 +1110,43 @@ It uses its installed browser identity and does not suppress its automation indi
 - The page commands both engines share - the outline, input at a point, a list's option, the pictures and the picture stream, the in-page dropdown rule and the protocol messages the core hears - live in one module (`src/main/host/pageProtocol.ts`).
 - Chrome's protocol has no way to pick a client certificate, so Chrome asks in its own window, where nobody answers.
 
+## A browser you open
+
+The captain opens a browser of their own with Open browser in command search (`browser.open`, no default key), and the first mate opens one for them with the `open-browser` app action, which may name a web address (`primitives/app-actions.md`).
+Both reach the window on the first mate's computer, which launches it on `inf:browser:launch`, a home request no paired view or phone may make (`BrowserLaunches`, `src/core/browser/browserLaunches.ts`).
+The launch files one short task of kind `operation` that holds the browser, with no working copy, no crewmate and no model, and one note saying its pages stay out of the record.
+`TaskBrowsers.launch` then opens a fresh browser for that task on a blank page, held by the captain from before anything loads, under the same limit of four, policy, address rules and connection guard as every task browser.
+A refusal files nothing.
+
+The browser's view comes to the front of the stage beside the conversation, as the task's Browser pane, and the composer's draft stays as it was.
+With no address its address field is focused; with the first mate's address, the field opens it as if the captain had typed it ("Typing an address"), under the same rules and refusals, and focus stays where it was.
+One runs at a time on a computer, as its window has one place for it: Open browser, or the first mate's ask, while one runs brings that one forward.
+A line under the row says `Only you can see this page`, and Close browser takes the control button's place ("Taking control" holds the rest of the row).
+Its page always lays out at the room the view gives it, maximized or not ("The view").
+Hide or Esc puts the view away and the page keeps running, since the window keeps watching it from launch until it ends (`holdBrowserWatch`, `src/renderer/src/cards/browserWatch.ts`); Open browser shows it again.
+
+Why nothing opened shows under the input in the captain's words: the limit, which never stops another browser to make room (`launchRefusal`), the administrator's policy, or a browser that could not start.
+The first mate's ask is told to every window by its id alone (`browser_launch_asked`), never with its address, and only the first mate's computer's own window answers it.
+That window answers that it is busy while a dialog, command search or a key being recorded holds it, and that it is away while it is not on screen; with no answer within eight seconds (`LAUNCH_ASK_MS`) the ask ends, and a later answer opens nothing.
+The first mate hears in words whether a browser opened and why not, and never what a page did, even whether its address loaded.
+
+Nothing of the page reaches anyone but the captain in that window.
+The task's browser fact, which its record, the first mate, a crewmate, a panel and a paired view read, is empty for it (`TaskBrowsers.fact`); the window alone reads it on `inf:browser:launched` (`launchedFact`), and a paired view's watch, input, stop and control requests for it are refused.
+A crewmate's every command and help request is refused in words, Point at is not offered and its outline read answers nothing (`places`), a download is not saved, and the browser writes no note, timeline line, kept page or evidence, and wakes nobody.
+Only what the captain writes to the first mate, such as a link or a note in the composer, reaches them.
+
+Close browser ends it at once: its pages, history and temporary sign-ins go, and its task closes done, leaving only its title, its opening note and its close.
+The window's loss ends it the same way: once no window has watched it for ten seconds (`LAUNCH_GRACE_MS`), as after the window closes or its renderer stops, while a window that loads again watches again within that time.
+Its task's close, the policy turning task browsers off and the app quitting end it too, and nothing opens it again; a start closes any task a quit or a crash left holding one (`closeLeftOvers`).
+
+It opens fresh, in an empty context of its own, with nothing imported, no extension and no kept sign-in, even one whose rule lets tasks use it without asking ("Signed-in sites").
+At a site this computer keeps a sign-in for, the line under the row offers Use my sign-in at the site: only the captain's click opens the page in the kept profile, signed in, and it stays there only at that site, any other opening signed out in an empty context again (`signInLaunched`, `src/core/browser/savedSignInGrants.ts`).
+Keep my sign-in at the page's site reopens the page in the kept profile at the same address, and the line says the sign-in stays on this computer when the browser closes.
+The site is listed under Website sign-ins, by this computer's rule for it, as its page moves and once more at Close, once its cookies or page storage hold a sign-in (`keepLaunched`).
+A sign-in page that hands over to another name once it signs in is kept by the named site's own cookies, with the names passed through as its sign-in pages; one kept only in that site's page storage lists nothing then.
+Settings removes it as any other.
+A page opened with Use my sign-in or Keep my sign-in is in the kept profile, so what it leaves there besides the sign-in, such as the engine's cache of its pages, stays as any signed-in page's does, until Remove all; a page that never used either leaves nothing on disk.
+
 ## The record and the evidence
 
 The task's timeline gets one line when its browser opens, with the origin, and one when it stops on its own (half an hour unused, or the page stopped working).
@@ -1206,6 +1243,10 @@ It keeps the refusal across fragment moves and redirects retaining `POST`, and v
 Its booking journey compares fares on a decision whose door reads View search; asks for a sign-in on a card the captain closes, after which the request is still reachable from the record and the captain takes control from the view; fills in the passenger once woken; stops on a review card naming the trip, the passenger, the seller, the total and currency, the baggage, the fare rules and what is uncertain, marking a total that rose since the search, with nothing paid; and once the captain pays on the page and returns control, leaves a note with the reference, the airline paid once and nothing the captain typed in a file or a model call.
 Its unpaid journey has the captain type invented card details on the review's payment page and hand it back without paying: the crewmate reads each card field as filled with its value hidden, its picture of the page is refused, no model call holds the card number, expiry or code and no file under the app's data the card number or expiry, while the page still holds them and the airline is paid nothing.
 Its lost-answer journey has the captain pay on a page whose confirmation never comes, and the captain's Reload say why it sends nothing; the crewmate's own reload is refused and it watches My bookings; the app quits while that turn runs, and the next run delivers the wake again, which finds the browser gone, checks My bookings afresh and asks the captain to check in the browser on a decision that says the outcome is unknown; the app quits once more before the captain answers, and the captain's `Open browser and check` on that card tells the crewmate its browser is gone, so it opens My bookings again and asks anew on a card that names its fresh browser, where the captain then checks - the airline paid once throughout.
+`taskBrowsers.launched.test.ts` holds a browser the captain opens against the stand-in page: a blank page in a fresh context, read by its window alone while the task's fact reads nothing, every crewmate command, help request, outline read and download refused, Hide keeping it, Close, the window's loss, its task's close, the policy and the quit ending it with no note, the limit refusing without stopping another, and Use my sign-in and Keep my sign-in, including a sign-in page that hands over to another name.
+`browserLaunches.test.ts` holds the launch over a real task record: one short operation task with its one note, nothing filed on a refusal, the task closed when the browser does not open and at a start after a quit, and the first mate's ask answered by the window, busy, away, ended or refused by the limit, with its address never told to other windows.
+`browserWatch.test.ts` holds the window's counted watch, so hiding the view keeps the browser running.
+`tests/e2e/launched-browser.spec.ts` drives the real core, view and Electron host on a made-up bank page served on the computer, with the scripted first mate: Open browser from command search and the first mate's ask, with and without an address, the draft kept, the page at its view's room, the ask refused while command search is open, Hide keeping it, Close, the window loading again and a quit ending it with nothing of the page in the record or the app's files, and Keep my sign-in and Use my sign-in on the captain's click.
 
 ## When an administrator turns task browsers off
 

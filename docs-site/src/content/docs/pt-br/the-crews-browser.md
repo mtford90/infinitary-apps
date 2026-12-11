@@ -24,6 +24,8 @@ source:
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
+  "#a-browser-of-your-own":
+    "6f05f40ae01d04f2"
 title: O navegador da tripulação
 description: Um tripulante pode abrir sites em um navegador próprio para a tarefa dele. Acompanhe o trabalho, assuma o controle quando uma página precisar de você e decida quais dos seus logins as próximas tarefas podem usar.
 ---
@@ -239,3 +241,29 @@ Você a acompanha e assume o controle de qualquer janela, como faria com um nave
 Aquele computador guarda os próprios sites com login feito, e a lista de [sites privados](#private-sites) também vale lá.
 Uma página de lá que pede um arquivo enquanto você tem o controle espera pelo tripulante, já que o seletor de arquivos do Infinitary não alcança aquele computador.
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
+
+## Um navegador só seu {#a-browser-of-your-own}
+
+Você pode abrir um navegador só seu ao lado da sua conversa, para uma página que só você deve ver, como a do seu banco ou um link do seu e-mail.
+
+1. Abra a busca de comandos com ⌘K (Ctrl+K no Linux e no Windows) e escolha **Abrir navegador**.
+   O navegador abre ao lado da sua conversa, com o campo de endereço pronto para você digitar, e sua mensagem não enviada continua como estava.
+2. Digite ou cole um endereço da web e aperte Enter.
+
+Seu imediato também pode abrir um para você quando você pede, com o endereço que você deu a ele no campo de endereço.
+Ele só abre na janela do Infinitary no computador onde fica o seu imediato.
+
+- Só você vê a página, e a linha abaixo do campo de endereço avisa isso.
+  Seu imediato e os tripulantes não podem lê-la nem usá-la, nada dela entra no registro de uma tarefa, e seus outros computadores e celulares não a mostram.
+- Ele abre sem login em nada, sem nada do seu próprio navegador.
+- Em um site para o qual este computador guarda um login, **Usar meu login** faz o login na página.
+  Isso nunca acontece sozinho.
+- **Manter meu login** guarda neste computador aquilo em que você faz login nesse site, em [Sites com login](#signed-in-sites).
+  As próximas tarefas perguntam a você antes de usá-lo, a menos que você já tenha deixado que elas usem esse site sem perguntar.
+- Ocultar ou Escape tira o navegador da frente enquanto a página continua rodando, e **Abrir navegador** o traz de volta.
+- **Fechar o navegador** o fecha, e o histórico dele e os logins que você não manteve vão junto.
+  Fechar a janela do Infinitary ou sair do app também o fecha.
+
+Para contar ao seu imediato sobre a página, escreva isso você mesmo na sua mensagem.
+Um computador roda um navegador só seu por vez, e ele conta entre os quatro navegadores de tarefa desse computador.
+Ele não salva downloads.

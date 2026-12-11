@@ -21,6 +21,7 @@ import { CARD_SIZES } from "../cards/cardGeometry";
 import { VoiceInput } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { useInstalledKeymap } from "../design/core/installedKeys";
+import { BrowserLaunchNotice } from "./BrowserLaunchNotice";
 import { ComposerNotice } from "./ComposerNotice";
 import { ControlOffNotice } from "./ControlOffNotice";
 import { scrollShownCard } from "./cardStage";
@@ -380,6 +381,7 @@ export const HomePrompt = memo(function HomePrompt() {
         }}
       >
         <ComposerNotice width={PROMPT_WIDTH} />
+        <BrowserLaunchNotice width={PROMPT_WIDTH} />
         <VoiceNotice width={PROMPT_WIDTH} />
         <DiagnosticsNotice width={PROMPT_WIDTH} />
         <WorkSetupNotice width={PROMPT_WIDTH} />

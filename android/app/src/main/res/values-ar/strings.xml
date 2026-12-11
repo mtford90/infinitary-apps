@@ -867,6 +867,21 @@
     <string name="cardBrowserForward">تقدّم</string>
     <string name="cardBrowserHandFailed">تعذّر على %1$s تسليم المتصفح الآن.</string>
     <string name="cardBrowserHttpUpdate">يحتاج Infinitary على الكمبيوتر الذي يعمل عليه هذا المتصفح إلى تحديث قبل أن يتمكن من فتح موقع عبر http.</string>
+    <string name="cardBrowserLaunchAskGone">انتهى طلب نائب القبطان لفتح متصفح قبل أن تجيب عليه هذه النافذة. اختر فتح المتصفح من بحث الأوامر بدلًا من ذلك.</string>
+    <string name="cardBrowserLaunchClose">إغلاق المتصفح</string>
+    <string name="cardBrowserLaunchCloseHint">تزول تسجيلات الدخول المؤقتة والسجل</string>
+    <string name="cardBrowserLaunchFailed">تعذّر على Infinitary فتح متصفح الآن. حاول مرة أخرى.</string>
+    <string name="cardBrowserLaunchFull">يشغّل هذا الحاسوب بالفعل أكبر عدد ممكن من متصفحات المهام. أوقف واحدًا، ثم افتح متصفحًا من جديد.</string>
+    <string name="cardBrowserLaunchGone">أُغلق هذا المتصفح.</string>
+    <string name="cardBrowserLaunchKeep">احتفظ بتسجيل دخولي إلى %1$s</string>
+    <string name="cardBrowserLaunchKeepHint">يبقى ذلك الموقع وحده على هذا الحاسوب</string>
+    <string name="cardBrowserLaunchKeeping">يبقى تسجيل دخولك إلى %1$s على هذا الحاسوب عندما تغلق المتصفح.</string>
+    <string name="cardBrowserLaunchNoProfile">تعذّر فتح تسجيلات الدخول المحفوظة على هذا الحاسوب الآن. حاول مرة أخرى.</string>
+    <string name="cardBrowserLaunchNoSignIn">لا يحتفظ هذا الحاسوب بتسجيل دخول إلى %1$s.</string>
+    <string name="cardBrowserLaunchNoSite">افتح موقعًا أولًا، ثم اختر تسجيل دخول له.</string>
+    <string name="cardBrowserLaunchOnlyHere">لا يستخدم هذا المتصفح إلا النافذة على الحاسوب الذي فتحه.</string>
+    <string name="cardBrowserLaunchPrivate">لا يرى هذه الصفحة أحد سواك</string>
+    <string name="cardBrowserLaunchUse">استخدم تسجيل دخولي إلى %1$s</string>
     <string name="cardBrowserManage">إدارة</string>
     <string name="cardBrowserMore">المزيد</string>
     <string name="cardBrowserNone">ليس لهذه المهمة متصفح على %1$s.</string>
@@ -1465,6 +1480,8 @@
     <string name="commandBrowserCardWords">بطاقة, رجوع, خيارات, متصفح</string>
     <string name="commandBrowserControl">تولّي التحكم في المتصفح أو إعادته</string>
     <string name="commandBrowserControlWords">تسليم, تولّي, إعادة, متصفح</string>
+    <string name="commandBrowserOpen">فتح المتصفح</string>
+    <string name="commandBrowserOpenWords">متصفح, ويب, موقع, صفحة, خاص, عنوان, url</string>
     <string name="commandBrowserPage">الانتقال إلى صفحة المتصفح</string>
     <string name="commandBrowserPageWords">صفحة, متصفح, رجوع, تركيز</string>
     <string name="commandBrowserToCard">اكتب إلى هذه البطاقة</string>
@@ -2218,6 +2235,8 @@
     <string name="feedBatchTrialFailed">%3$s: تبقى الدفعة %2$s معلّقة لأن هذه الفحوصات فشلت مع التصحيح المعلَن: %1$s. يصلحه فرد طاقم التصحيح في إصدار جديد.</string>
     <string name="feedBatchTrialFailedUnnamed">%2$s: تبقى الدفعة %1$s معلّقة لأن فحوصاتها فشلت مع التصحيح المعلَن. يصلحه فرد طاقم التصحيح في إصدار جديد.</string>
     <string name="feedBranchPushed">دُفع الفرع</string>
+    <string name="feedBrowserOpened">%1$sفتح متصفحًا خاصًا بك</string>
+    <string name="feedBrowserOpenedThere">%2$sفتح متصفحًا خاصًا بك على %1$s</string>
     <string name="feedBuildRowKept">أُدرجت «%2$s» باسم %1$s لوقت لاحق.</string>
     <string name="feedBuildRowNotFiled">لم تُدرج «%1$s».</string>
     <string name="feedBuildRowStarted">أُدرجت «%2$s» باسم %1$s وبدأت.</string>
@@ -4740,6 +4759,7 @@
     <string name="recordAgeShortHours">%1$s س</string>
     <string name="recordAgeShortMinutes">%1$s د</string>
     <string name="recordAgeShortNow">الآن</string>
+    <string name="recordBrowserLaunched">فتحت متصفحًا خاصًا بك. تبقى صفحاته خارج هذا السجل.</string>
     <string name="recordCardClosed">مغلقة</string>
     <string name="recordCardDecision">قرار</string>
     <string name="recordCardNote">ملاحظة</string>

@@ -16,6 +16,7 @@
   "recordAgeShortHours": "{hours} 小時",
   "recordAgeShortMinutes": "{minutes} 分鐘",
   "recordAgeShortNow": "現在",
+  "recordBrowserLaunched": "你開啟了自己的瀏覽器。它的網頁不會出現在這份紀錄中。",
   "recordCardClosed": "已關閉",
   "recordCardDecision": "決定",
   "recordCardNote": "筆記",

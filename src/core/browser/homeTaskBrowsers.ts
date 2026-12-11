@@ -40,6 +40,8 @@ type HomeBrowserOptions = {
   browserPolicyReported?: PlacedBrowsersOptions["browserPolicyReported"];
   legacyGrant?: PlacedBrowsersOptions["legacyGrant"];
   browserCapability?: (device: string) => boolean | undefined;
+  /** A browser the captain opened ended, so its task closes. */
+  launchedEnded?: (taskId: string) => void;
   stores?: HomeBrowsers;
 };
 
@@ -88,6 +90,7 @@ export function createHomeBrowserStores(options: HomeBrowserOptions): HomeBrowse
     // The signed-in sites this Mac keeps (docs/task-browser.md, "Signed-in sites").
     signIns: webSignIns,
     privateSites: () => privateSites.list(),
+    ...(options.launchedEnded ? { launchedEnded: options.launchedEnded } : {}),
   });
   const placedBrowsers = new PlacedBrowsers({
     devices: options.workDevices,

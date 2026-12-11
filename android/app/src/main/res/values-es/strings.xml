@@ -780,6 +780,21 @@
     <string name="cardBrowserForward">Adelante</string>
     <string name="cardBrowserHandFailed">%1$s no pudo ceder el navegador en este momento.</string>
     <string name="cardBrowserHttpUpdate">Infinitary en la computadora donde se ejecuta este navegador necesita una actualización antes de poder abrir un sitio por http.</string>
+    <string name="cardBrowserLaunchAskGone">La petición del primer oficial de abrir un navegador terminó antes de que esta ventana la respondiera. Elige Abrir navegador en la búsqueda de comandos.</string>
+    <string name="cardBrowserLaunchClose">Cerrar el navegador</string>
+    <string name="cardBrowserLaunchCloseHint">Los inicios de sesión temporales y el historial se borran</string>
+    <string name="cardBrowserLaunchFailed">Infinitary no pudo abrir un navegador en este momento. Inténtalo de nuevo.</string>
+    <string name="cardBrowserLaunchFull">Esta computadora ya ejecuta todos los navegadores de tareas que puede. Detén uno y vuelve a abrir un navegador.</string>
+    <string name="cardBrowserLaunchGone">Este navegador se cerró.</string>
+    <string name="cardBrowserLaunchKeep">Conservar mi inicio de sesión en %1$s</string>
+    <string name="cardBrowserLaunchKeepHint">Solo ese sitio se queda en esta computadora</string>
+    <string name="cardBrowserLaunchKeeping">Tu inicio de sesión en %1$s se queda en esta computadora cuando cierres el navegador.</string>
+    <string name="cardBrowserLaunchNoProfile">No se pudieron abrir ahora los inicios de sesión guardados de esta computadora. Inténtalo de nuevo.</string>
+    <string name="cardBrowserLaunchNoSignIn">Esta computadora no guarda ningún inicio de sesión en %1$s.</string>
+    <string name="cardBrowserLaunchNoSite">Abre primero un sitio web y luego elige un inicio de sesión para él.</string>
+    <string name="cardBrowserLaunchOnlyHere">Solo la ventana de la computadora que abrió este navegador puede usarlo.</string>
+    <string name="cardBrowserLaunchPrivate">Solo tú ves esta página</string>
+    <string name="cardBrowserLaunchUse">Usar mi inicio de sesión en %1$s</string>
     <string name="cardBrowserManage">Administrar</string>
     <string name="cardBrowserMore">Más</string>
     <string name="cardBrowserNone">Esta tarea no tiene navegador en %1$s.</string>
@@ -1294,6 +1309,8 @@
     <string name="commandBrowserCardWords">tarjeta, volver, opciones, navegador</string>
     <string name="commandBrowserControl">Tomar o devolver el control del navegador</string>
     <string name="commandBrowserControlWords">devolver, tomar, control, navegador</string>
+    <string name="commandBrowserOpen">Abrir navegador</string>
+    <string name="commandBrowserOpenWords">navegador, web, sitio, página, privado, dirección, url</string>
     <string name="commandBrowserPage">Ir a la página del navegador</string>
     <string name="commandBrowserPageWords">página, navegador, volver, foco</string>
     <string name="commandBrowserToCard">Escribir a esta tarjeta</string>
@@ -2017,6 +2034,8 @@
     <string name="feedBatchTrialFailed">%3$s: %2$s sigue retenido porque fallaron estas comprobaciones con su corrección declarada: %1$s. El tripulante de la corrección la repara en una nueva versión.</string>
     <string name="feedBatchTrialFailedUnnamed">%2$s: %1$s sigue retenido porque fallaron sus comprobaciones con su corrección declarada. El tripulante de la corrección la repara en una nueva versión.</string>
     <string name="feedBranchPushed">Insertó la rama</string>
+    <string name="feedBrowserOpened">%1$sabrió un navegador solo para ti</string>
+    <string name="feedBrowserOpenedThere">%2$sabrió un navegador solo para ti en %1$s</string>
     <string name="feedBuildRowKept">«%2$s» anotada como %1$s para después.</string>
     <string name="feedBuildRowNotFiled">«%1$s» no se anotó.</string>
     <string name="feedBuildRowStarted">«%2$s» anotada como %1$s y empezada.</string>
@@ -4302,6 +4321,7 @@
     <string name="recordAgeShortHours">%1$s h</string>
     <string name="recordAgeShortMinutes">%1$s min</string>
     <string name="recordAgeShortNow">ahora</string>
+    <string name="recordBrowserLaunched">Abriste un navegador propio. Sus páginas quedan fuera de este registro.</string>
     <string name="recordCardClosed">Cerrada</string>
     <string name="recordCardDecision">Decisión</string>
     <string name="recordCardNote">Nota</string>

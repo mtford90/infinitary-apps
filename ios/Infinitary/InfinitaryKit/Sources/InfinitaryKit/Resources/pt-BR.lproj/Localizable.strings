@@ -633,6 +633,21 @@
 "cardBrowserForward" = "Avançar";
 "cardBrowserHandFailed" = "%1$@ não conseguiu passar o navegador agora.";
 "cardBrowserHttpUpdate" = "O Infinitary no computador em que este navegador roda precisa de uma atualização antes de poder abrir um site por http.";
+"cardBrowserLaunchAskGone" = "O pedido do imediato para abrir um navegador terminou antes que esta janela respondesse. Escolha Abrir navegador na busca de comandos.";
+"cardBrowserLaunchClose" = "Fechar o navegador";
+"cardBrowserLaunchCloseHint" = "Os logins temporários e o histórico somem";
+"cardBrowserLaunchFailed" = "O Infinitary não conseguiu abrir um navegador agora. Tente novamente.";
+"cardBrowserLaunchFull" = "Este computador já executa todos os navegadores de tarefas que consegue. Pare um e abra um navegador de novo.";
+"cardBrowserLaunchGone" = "Este navegador foi fechado.";
+"cardBrowserLaunchKeep" = "Manter meu login em %1$@";
+"cardBrowserLaunchKeepHint" = "Só esse site fica neste computador";
+"cardBrowserLaunchKeeping" = "Seu login em %1$@ fica neste computador quando você fechar o navegador.";
+"cardBrowserLaunchNoProfile" = "Não foi possível abrir agora os logins salvos deste computador. Tente novamente.";
+"cardBrowserLaunchNoSignIn" = "Este computador não guarda nenhum login em %1$@.";
+"cardBrowserLaunchNoSite" = "Abra um site primeiro e depois escolha um login para ele.";
+"cardBrowserLaunchOnlyHere" = "Só a janela do computador que abriu este navegador pode usá-lo.";
+"cardBrowserLaunchPrivate" = "Só você vê esta página";
+"cardBrowserLaunchUse" = "Usar meu login em %1$@";
 "cardBrowserManage" = "Gerenciar";
 "cardBrowserMore" = "Mais";
 "cardBrowserNone" = "Esta tarefa não tem navegador em %1$@.";
@@ -1007,6 +1022,8 @@
 "commandBrowserCardWords" = "cartão, voltar, opções, navegador";
 "commandBrowserControl" = "Assumir ou devolver o controle do navegador";
 "commandBrowserControlWords" = "devolver, assumir, retornar, navegador";
+"commandBrowserOpen" = "Abrir navegador";
+"commandBrowserOpenWords" = "navegador, web, site, página, privado, endereço, url";
 "commandBrowserPage" = "Ir para a página do navegador";
 "commandBrowserPageWords" = "página, navegador, voltar, foco";
 "commandBrowserToCard" = "Escrever para este cartão";
@@ -1680,6 +1697,8 @@
 "feedBatchTrialFailed" = "%3$@: %2$@ continua retido porque estas verificações falharam com a correção declarada: %1$@. O tripulante da correção a repara em uma nova versão.";
 "feedBatchTrialFailedUnnamed" = "%2$@: %1$@ continua retido porque as verificações falharam com a correção declarada. O tripulante da correção a repara em uma nova versão.";
 "feedBranchPushed" = "Fez push do branch";
+"feedBrowserOpened" = "%1$@abriu um navegador só seu";
+"feedBrowserOpenedThere" = "%2$@abriu um navegador só seu em %1$@";
 "feedBuildRowKept" = "“%2$@” registrada como %1$@ para depois.";
 "feedBuildRowNotFiled" = "“%1$@” não foi registrada.";
 "feedBuildRowStarted" = "“%2$@” registrada como %1$@ e começada.";
@@ -3570,6 +3589,7 @@
 "recordAgeShortHours" = "%1$@ h";
 "recordAgeShortMinutes" = "%1$@ min";
 "recordAgeShortNow" = "agora";
+"recordBrowserLaunched" = "Você abriu um navegador só seu. As páginas dele ficam fora deste registro.";
 "recordCardClosed" = "Fechado";
 "recordCardDecision" = "Decisão";
 "recordCardNote" = "Nota";

@@ -31,6 +31,7 @@
   "recordAgeShortHours": "{hours} س",
   "recordAgeShortMinutes": "{minutes} د",
   "recordAgeShortNow": "الآن",
+  "recordBrowserLaunched": "فتحت متصفحًا خاصًا بك. تبقى صفحاته خارج هذا السجل.",
   "recordCardClosed": "مغلقة",
   "recordCardDecision": "قرار",
   "recordCardNote": "ملاحظة",

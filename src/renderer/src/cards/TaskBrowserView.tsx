@@ -6,6 +6,7 @@ import {
   ASK_FAILED_WORDS,
   askWords,
   attachmentStanding,
+  type BrowserLaunchedSignIn,
   blockedWords,
   browserDriverOf,
   CLOSE_PAGE_LABEL,
@@ -51,6 +52,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { launchedBrowserEnded, launchPendingDone } from "../app/browserLaunch";
 import { useCommandKeys } from "../app/keyHints";
 import { pressesSoFar } from "../app/presses";
 import { openSavedSignIns } from "../app/shellCommands";
@@ -81,6 +83,7 @@ import {
   type WatchedPage,
 } from "./BrowserPointAt";
 import { columnTargets, columnTo } from "./browserRequest";
+import { holdBrowserWatch } from "./browserWatch";
 import { CrewmateView } from "./CrewmateView";
 import { firstmateQueue, pageQueue } from "./markedPictures";
 import { RecordPaneChrome } from "./RecordPaneChrome";
@@ -667,10 +670,10 @@ function useWatchedPage(taskId: string): WatchedPage {
       waiting.current = frame;
       void paint();
     });
-    void window.infinitary.browser.watch(taskId).catch(() => undefined);
+    const release = holdBrowserWatch(taskId);
     return () => {
       off();
-      void window.infinitary.browser.unwatch(taskId).catch(() => undefined);
+      release();
     };
   }, [taskId, paint]);
 
@@ -725,38 +728,39 @@ function useWatchedPage(taskId: string): WatchedPage {
   return useMemo(() => ({ canvas: mount, hold }), [mount, hold]);
 }
 
-/** How long a maximized view's room holds still before the page lays out at it again. */
+/** How long the view's room holds still before the page lays out at it again. */
 const ROOM_SETTLE_MS = 120;
 
 const within = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Math.floor(value)));
 
 /**
- * While the view is maximized, the page takes the room the view gives it
- * (docs/task-browser.md, "The view"): the page's own place under the row,
- * the browser's lines and above the foot line. The persistent sharing notice
- * belongs to that chrome; transient refusal lines keep the page's size under them.
+ * While the view is maximized, or always for a browser the captain opened,
+ * the page takes the room the view gives it (docs/task-browser.md, "The
+ * view"): the page's own place under the row, the browser's lines and above
+ * the foot line. The persistent sharing notice belongs to that chrome;
+ * transient refusal lines keep the page's size under them.
  * Restored or gone, the view gives the page back its own size. Answers the
  * ref the view's surface takes.
  */
 function usePageRoom(
   taskId: string,
-  maximized: boolean,
+  takesRoom: boolean,
   open: boolean,
 ): React.RefObject<HTMLElement | null> {
   const surface = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!maximized) return;
+    if (!takesRoom) return;
     return () => {
       void window.infinitary.browser.size(taskId, null).catch(() => undefined);
     };
-  }, [taskId, maximized]);
+  }, [taskId, takesRoom]);
 
   useEffect(() => {
     const node = surface.current;
     const page = node?.querySelector<HTMLElement>("[data-browser-page]");
-    if (!maximized || !open || !node || !page) return;
+    if (!takesRoom || !open || !node || !page) return;
     let asked = "";
     let timer = 0;
     const measure = () => {
@@ -785,7 +789,7 @@ function usePageRoom(
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [taskId, maximized, open]);
+  }, [taskId, takesRoom, open]);
 
   return surface;
 }
@@ -852,6 +856,8 @@ export function TaskBrowserView({
   const [moving, setMoving] = useState<"take" | "return" | null>(null);
   /** The captain's answer to the page's ask is on its way. */
   const [answering, setAnswering] = useState<TaskBrowserAskAnswer | null>(null);
+  /** The captain's Use my sign-in or Keep my sign-in is on its way, on a browser they opened. */
+  const [signingIn, setSigningIn] = useState<BrowserLaunchedSignIn | null>(null);
   const watch = useWatchedPage(taskId);
   // Point at holds the page's picture still and marks a place on it
   // (docs/task-browser.md, "Pointing at a page").
@@ -902,13 +908,23 @@ export function TaskBrowserView({
     onDrawn();
   }, [onDrawn]);
 
+  // A browser the captain opened is read by this window alone, never in the
+  // task's detail (docs/task-browser.md, "A browser you open").
+  const launched = useShellStore((s) =>
+    s.launchedBrowser?.taskId === taskId ? s.launchedBrowser : null,
+  );
   const returnToRecord = useShellStore((s) => s.openRecord);
   const browserDisabled = useShellStore((s) => s.browserDisabled) || detail?.browserDisabled;
+  // One the captain opened ends with the policy, and its view goes with it.
+  const launchedHere = launched !== null;
   useEffect(() => {
-    if (browserDisabled) returnToRecord(taskId, from);
-  }, [browserDisabled, returnToRecord, taskId, from]);
-  const fact = detail?.browser;
-  const room = usePageRoom(taskId, maximized, fact?.state === "open");
+    if (browserDisabled && !launchedHere) returnToRecord(taskId, from);
+  }, [browserDisabled, launchedHere, returnToRecord, taskId, from]);
+  const fact = launched ? launched.fact : detail?.browser;
+  const pendingDone = useCallback(() => launchPendingDone(taskId), [taskId]);
+  // No crewmate reads a browser the captain opened at the check's own size,
+  // so its page always lays out at the room its view gives it.
+  const room = usePageRoom(taskId, maximized || launchedHere, fact?.state === "open");
   const driver: TaskBrowserDriver = detail ? browserDriverOf(detail, fact) : "nobody";
   const who = VIEW_DRIVER_WORDS[driver];
   const captain = fact?.state === "open" && driver === "captain";
@@ -1100,6 +1116,22 @@ export function TaskBrowserView({
     </div>
   );
 
+  // A browser the captain opened shows once its first read answers; one
+  // that has ended closes its view (../app/browserLaunch).
+  if (launched && there === null && fact?.state !== "open") {
+    return (
+      <section
+        ref={room}
+        data-task-browser={taskId}
+        data-browser-state="opening"
+        aria-label={m.cardBrowserSurface()}
+        style={SURFACE}
+      >
+        {top}
+      </section>
+    );
+  }
+
   if (there !== null || !fact || fact.state === "stopped") {
     const stopped = fact?.state === "stopped" ? fact : null;
     const words = there ?? (stopped ? stopViewWords(stopped) : null);
@@ -1185,6 +1217,34 @@ export function TaskBrowserView({
     const result = await window.infinitary.browser.stop(taskId).catch(() => null);
     if (result && !result.ok) setRefusal(result.text);
   };
+  // Close on a browser the captain opened ends it and its task: its view goes
+  // at once, and nothing of the page stays but a site they chose to keep.
+  const closeLaunched = async () => {
+    setMoving("return");
+    setRefusal(null);
+    try {
+      const result = await window.infinitary.browser.stop(taskId);
+      if (!result.ok) setRefusal(result.text);
+      else launchedBrowserEnded(taskId);
+    } catch {
+      setRefusal(m.cardBrowserHandFailed({ place: place.This }));
+    } finally {
+      setMoving(null);
+    }
+  };
+  const signIn = async (choice: BrowserLaunchedSignIn) => {
+    if (!handle) return;
+    setSigningIn(choice);
+    setRefusal(null);
+    try {
+      const result = await window.infinitary.browser.launchedSignIn(taskId, handle, choice);
+      if (!result.ok) setRefusal(result.text);
+    } catch {
+      setRefusal(m.cardBrowserHandFailed({ place: place.This }));
+    } finally {
+      setSigningIn(null);
+    }
+  };
   const handOver = async (which: "take" | "return") => {
     if (!handle) return;
     setMoving(which);
@@ -1265,6 +1325,7 @@ export function TaskBrowserView({
     onClick: () => void,
     emphasis: "primary" | "secondary",
     keys: boolean,
+    rest: string = holder,
   ) => (
     <Button
       variant={emphasis}
@@ -1273,7 +1334,7 @@ export function TaskBrowserView({
       pending={moving !== null}
       off={offWords !== null}
       // Marked off, the reason is its description; on rest it is hidden while the connection notice says it.
-      note={offWords !== null ? offNote : holder}
+      note={offWords !== null ? offNote : rest}
       aria-description={offWords ?? undefined}
       aria-label={m.cardBrowserControlName({ holder, action: label })}
       onClick={onClick}
@@ -1285,8 +1346,17 @@ export function TaskBrowserView({
   );
   const control =
     driver === "captain" ? (
-      // A browser his own click opened has no crewmate to hand to: it closes.
-      fact.own ? (
+      // A browser the captain opened ends with its task; one his click on a
+      // page opened has no crewmate to hand to, so it closes too.
+      launched ? (
+        controlButton(
+          m.cardBrowserLaunchClose(),
+          () => void closeLaunched(),
+          "primary",
+          false,
+          m.cardBrowserLaunchCloseHint(),
+        )
+      ) : fact.own ? (
         controlButton(CLOSE_PAGE_LABEL, () => void handOver("return"), "primary", false)
       ) : (
         controlButton(RETURN_CONTROL_LABEL, () => void handOver("return"), "primary", true)
@@ -1317,7 +1387,21 @@ export function TaskBrowserView({
       )
     );
   const question = captain && !fact.own;
-  const sharingHeight = !question ? 0 : kept ? QUESTION_HEIGHT : CHROME_HEIGHT;
+  const sharingHeight = launched
+    ? CHROME_HEIGHT
+    : !question
+      ? 0
+      : kept
+        ? QUESTION_HEIGHT
+        : CHROME_HEIGHT;
+  // A browser the captain opened starts on a blank page, whose address field is empty.
+  const blankPage = launched !== null && fact.url === "about:blank";
+  const webPage = /^https?:/i.test(fact.url) && fact.site !== "";
+  // Its sign-in choices, at the page's site: a saved sign-in this computer
+  // keeps there, and keeping the one they make now (docs/task-browser.md,
+  // "A browser you open"). Neither once the page runs on kept sign-ins.
+  const useSite = launched && !fact.kept && !fact.keeping && webPage ? fact.offer?.site : undefined;
+  const keepSite = launched && !fact.kept && !fact.keeping && webPage ? fact.site : undefined;
   // What the page asks the captain now, and a passkey or another app it told no to while its site shows.
   const ask = captain ? fact.ask : undefined;
   const told = captain && !ask && fact.told?.site === fact.site ? fact.told : undefined;
@@ -1479,14 +1563,16 @@ export function TaskBrowserView({
               </span>
               <TaskBrowserAddress
                 taskId={taskId}
-                url={fact.url}
-                site={fact.site}
+                url={blankPage ? "" : fact.url}
+                site={blankPage ? "" : fact.site}
                 notSecure={fact.blocked === undefined && notSecureAddress(fact.url)}
                 did={did}
                 typable={captain && offWords === null}
                 readOnlyWhy={captain ? (offWords ?? undefined) : who}
                 page={() => input.ref.current}
                 onRefusal={setAddressRefusal}
+                pending={launched?.pending}
+                onPendingDone={pendingDone}
               />
             </div>
             {pointOffered && (
@@ -1501,12 +1587,17 @@ export function TaskBrowserView({
                   label: fit ? m.cardBrowserActualSize() : m.cardBrowserFit(),
                   onSelect: () => setFit(!fit),
                 },
-                {
-                  id: "stop",
-                  label: m.cardBrowserStop(),
-                  onSelect: () => void stop(),
-                  ...(offWords ? { disabled: true, detail: offWords } : {}),
-                },
+                // A browser the captain opened stops with its Close.
+                ...(launched
+                  ? []
+                  : [
+                      {
+                        id: "stop",
+                        label: m.cardBrowserStop(),
+                        onSelect: () => void stop(),
+                        ...(offWords ? { disabled: true, detail: offWords } : {}),
+                      },
+                    ]),
                 { id: "copy", label: m.cardBrowserCopyAddress(), onSelect: copyAddress },
                 {
                   id: "report",
@@ -1589,6 +1680,60 @@ export function TaskBrowserView({
                     </Button>
                   )}
                 </fieldset>
+              )}
+            </div>
+          )}
+          {launched && (
+            <div
+              data-browser-private=""
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "var(--space-2)",
+                height: CHROME_HEIGHT,
+                padding: "0 var(--space-3)",
+                borderBottom: "1px solid var(--line-1)",
+                background: "var(--captain-dim)",
+                fontSize: "var(--text-sm)",
+                color: "var(--fg-1)",
+                flexShrink: 0,
+                minWidth: 0,
+                boxSizing: "border-box",
+              }}
+            >
+              <span style={{ ...LINE, flex: "1 1 auto" }}>
+                {m.cardBrowserLaunchPrivate()}
+                {fact.keeping && (
+                  <span data-browser-keeping={fact.keeping} style={{ color: "var(--fg-2)" }}>
+                    {" · "}
+                    {m.cardBrowserLaunchKeeping({ site: fact.keeping })}
+                  </span>
+                )}
+              </span>
+              {useSite && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  pending={signingIn === "use"}
+                  data-browser-launched-sign-in="use"
+                  onClick={() => void signIn("use")}
+                  style={{ flexShrink: 0 }}
+                >
+                  {m.cardBrowserLaunchUse({ site: useSite })}
+                </Button>
+              )}
+              {keepSite && (
+                <Button
+                  variant={useSite ? "ghost" : "secondary"}
+                  size="sm"
+                  pending={signingIn === "keep"}
+                  note={m.cardBrowserLaunchKeepHint()}
+                  data-browser-launched-sign-in="keep"
+                  onClick={() => void signIn("keep")}
+                  style={{ flexShrink: 0 }}
+                >
+                  {m.cardBrowserLaunchKeep({ site: keepSite })}
+                </Button>
               )}
             </div>
           )}
@@ -1723,9 +1868,11 @@ export function TaskBrowserView({
             <button type="button" style={LINK} data-browser-record="" onClick={openRecord}>
               {m.cardBrowserRecord()}
             </button>
-            <span data-browser-sign-ins="" style={{ color: "var(--fg-3)", whiteSpace: "nowrap" }}>
-              · {signInCaption(fact, captain, signInPlace(fact, place))}
-            </span>
+            {!launched && (
+              <span data-browser-sign-ins="" style={{ color: "var(--fg-3)", whiteSpace: "nowrap" }}>
+                · {signInCaption(fact, captain, signInPlace(fact, place))}
+              </span>
+            )}
           </div>
           {(refusal || saveWarning || (captain && offNote)) && (
             <div

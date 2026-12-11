@@ -633,6 +633,21 @@
 "cardBrowserForward" = "앞으로";
 "cardBrowserHandFailed" = "%1$@에서 지금 브라우저를 넘겨줄 수 없었어요.";
 "cardBrowserHttpUpdate" = "http로 사이트를 열려면 이 브라우저가 실행 중인 컴퓨터의 Infinitary를 업데이트해야 해요.";
+"cardBrowserLaunchAskGone" = "브라우저를 열어 달라는 일등항해사의 요청이 이 창이 답하기 전에 끝났어요. 대신 명령 검색에서 브라우저 열기를 고르세요.";
+"cardBrowserLaunchClose" = "브라우저 닫기";
+"cardBrowserLaunchCloseHint" = "임시 로그인과 기록은 사라져요";
+"cardBrowserLaunchFailed" = "Infinitary가 지금 브라우저를 열 수 없었어요. 다시 시도해 주세요.";
+"cardBrowserLaunchFull" = "이 컴퓨터는 이미 돌릴 수 있는 만큼 작업 브라우저를 돌리고 있어요. 하나를 중지한 뒤 다시 브라우저를 여세요.";
+"cardBrowserLaunchGone" = "이 브라우저는 닫혔어요.";
+"cardBrowserLaunchKeep" = "%1$@ 로그인 유지";
+"cardBrowserLaunchKeepHint" = "그 사이트만 이 컴퓨터에 남아요";
+"cardBrowserLaunchKeeping" = "브라우저를 닫아도 %1$@ 로그인은 이 컴퓨터에 남아요.";
+"cardBrowserLaunchNoProfile" = "이 컴퓨터에 저장된 로그인을 지금 열 수 없었어요. 다시 시도해 주세요.";
+"cardBrowserLaunchNoSignIn" = "이 컴퓨터에는 %1$@ 로그인이 남아 있지 않아요.";
+"cardBrowserLaunchNoSite" = "먼저 웹사이트를 연 다음 그 사이트의 로그인을 고르세요.";
+"cardBrowserLaunchOnlyHere" = "이 브라우저는 이를 연 컴퓨터의 창에서만 쓸 수 있어요.";
+"cardBrowserLaunchPrivate" = "이 페이지는 나만 볼 수 있어요";
+"cardBrowserLaunchUse" = "%1$@ 로그인 사용";
 "cardBrowserManage" = "관리";
 "cardBrowserMore" = "더 보기";
 "cardBrowserNone" = "이 작업은 %1$@에 브라우저가 없어요.";
@@ -1007,6 +1022,8 @@
 "commandBrowserCardWords" = "카드, 돌아가기, 선택지, 브라우저";
 "commandBrowserControl" = "브라우저 제어 가져오기 또는 돌려주기";
 "commandBrowserControlWords" = "넘겨주기, 가져오기, 돌려주기, 브라우저";
+"commandBrowserOpen" = "브라우저 열기";
+"commandBrowserOpenWords" = "브라우저, 웹, 사이트, 페이지, 비공개, 주소, url";
 "commandBrowserPage" = "브라우저 페이지로 이동";
 "commandBrowserPageWords" = "페이지, 브라우저, 돌아가기, 포커스";
 "commandBrowserToCard" = "이 카드에 쓰기";
@@ -1680,6 +1697,8 @@
 "feedBatchTrialFailed" = "%3$@: 선언된 수정을 포함해 다음 검사가 실패해서 %2$@은(는) 계속 보류돼요: %1$@. 수정의 선원이 새 버전으로 고쳐요.";
 "feedBatchTrialFailedUnnamed" = "%2$@: 선언된 수정을 포함해 검사가 실패해서 %1$@은(는) 계속 보류돼요. 수정의 선원이 새 버전으로 고쳐요.";
 "feedBranchPushed" = "분기를 푸시했어요";
+"feedBrowserOpened" = "%1$@선장님 전용 브라우저를 엶";
+"feedBrowserOpenedThere" = "%2$@%1$@에서 선장님 전용 브라우저를 엶";
 "feedBuildRowKept" = "“%2$@” 작업을 나중에 하도록 %1$@(으)로 등록했습니다.";
 "feedBuildRowNotFiled" = "“%1$@” 작업은 등록하지 않았습니다.";
 "feedBuildRowStarted" = "“%2$@” 작업을 %1$@(으)로 등록하고 시작했습니다.";
@@ -3570,6 +3589,7 @@
 "recordAgeShortHours" = "%1$@시간";
 "recordAgeShortMinutes" = "%1$@분";
 "recordAgeShortNow" = "지금";
+"recordBrowserLaunched" = "나만의 브라우저를 열었어요. 그 페이지는 이 기록에 남지 않아요.";
 "recordCardClosed" = "닫힘";
 "recordCardDecision" = "결정";
 "recordCardNote" = "알림";
