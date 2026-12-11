@@ -2225,6 +2225,7 @@
     <string name="integrationsMcpRevokeOperation">Báo %1$s quên đăng nhập bạn đã gỡ bỏ</string>
     <string name="integrationsMcpRevokeReason">Infinitary báo %1$s quên đăng nhập bạn đã gỡ bỏ.</string>
     <string name="integrationsMcpRevokeResult">Không giữ lại gì: đăng nhập kết thúc tại đó</string>
+    <string name="integrationsMcpRunsDropEnv">Bỏ env rồi nhập trực tiếp các phép gán biến và chương trình.</string>
     <string name="integrationsMcpRunsTooLong">Nội dung lệnh chạy có thể dài tối đa %1$s ký tự.</string>
     <string name="integrationsMcpSignInOperation">Hoàn tất đăng nhập %1$s bằng mã bí mật của ứng dụng bạn</string>
     <string name="integrationsMcpSignInReason">Infinitary hoàn tất đăng nhập %1$s của bạn bằng mã bí mật của ứng dụng bạn.</string>

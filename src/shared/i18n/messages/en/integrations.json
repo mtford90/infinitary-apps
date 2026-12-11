@@ -158,6 +158,7 @@
   "integrationsMcpRevokeOperation": "Tell {name} to forget the sign-in you removed",
   "integrationsMcpRevokeReason": "Infinitary tells {name} to forget the sign-in you removed.",
   "integrationsMcpRevokeResult": "Nothing kept: the sign-in ends there",
+  "integrationsMcpRunsDropEnv": "Drop env and write the assignments and program directly.",
   "integrationsMcpRunsTooLong": "What it runs can be at most {max} characters long.",
   "integrationsMcpSignInOperation": "Finish the {name} sign-in with your app's secret",
   "integrationsMcpSignInReason": "Infinitary finishes your {name} sign-in with your app's secret.",

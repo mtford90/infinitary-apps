@@ -154,6 +154,7 @@
   "integrationsMcpRevokeOperation": "Báo {name} quên đăng nhập bạn đã gỡ bỏ",
   "integrationsMcpRevokeReason": "Infinitary báo {name} quên đăng nhập bạn đã gỡ bỏ.",
   "integrationsMcpRevokeResult": "Không giữ lại gì: đăng nhập kết thúc tại đó",
+  "integrationsMcpRunsDropEnv": "Bỏ env rồi nhập trực tiếp các phép gán biến và chương trình.",
   "integrationsMcpRunsTooLong": "Nội dung lệnh chạy có thể dài tối đa {max} ký tự.",
   "integrationsMcpSignInOperation": "Hoàn tất đăng nhập {name} bằng mã bí mật của ứng dụng bạn",
   "integrationsMcpSignInReason": "Infinitary hoàn tất đăng nhập {name} của bạn bằng mã bí mật của ứng dụng bạn.",

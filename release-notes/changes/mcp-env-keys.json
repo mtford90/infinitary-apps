@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "mcp-env-keys",
+      "kind": "fix",
+      "area": "settings",
+      "title": "Keep MCP keys written after env in Secrets",
+      "body": "Adding an MCP server or editing its command now keeps keys written after a leading env in Secrets. If env has options or no program, the form tells you to drop env.",
+      "picture": {
+        "dark": "mcp-env-keys-dark.webp",
+        "light": "mcp-env-keys-light.webp",
+        "alt": "The MCP server form tells you to drop env and write the assignments and program directly."
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

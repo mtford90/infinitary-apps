@@ -158,6 +158,7 @@
   "integrationsMcpRevokeOperation": "{name} mitteilen, die entfernte Anmeldung zu vergessen",
   "integrationsMcpRevokeReason": "Infinitary teilt {name} mit, die entfernte Anmeldung zu vergessen.",
   "integrationsMcpRevokeResult": "Nichts wird behalten: Die Anmeldung endet dort",
+  "integrationsMcpRunsDropEnv": "Lass env weg und gib die Variablenzuweisungen und das Programm direkt ein.",
   "integrationsMcpRunsTooLong": "Was er ausführt, darf höchstens {max} Zeichen lang sein.",
   "integrationsMcpSignInOperation": "Die Anmeldung bei {name} mit dem Geheimnis deiner App abschließen",
   "integrationsMcpSignInReason": "Infinitary schließt deine Anmeldung bei {name} mit dem Geheimnis deiner App ab.",

@@ -154,6 +154,7 @@
   "integrationsMcpRevokeOperation": "삭제한 로그인을 잊도록 {name}에 알리기",
   "integrationsMcpRevokeReason": "Infinitary가 삭제한 로그인을 잊도록 {name}에 알려요.",
   "integrationsMcpRevokeResult": "아무것도 보관하지 않음: 로그인은 그곳에서 끝나요",
+  "integrationsMcpRunsDropEnv": "env를 빼고 변수 할당과 프로그램을 직접 입력하세요.",
   "integrationsMcpRunsTooLong": "실행할 내용은 최대 {max}자까지 입력할 수 있습니다.",
   "integrationsMcpSignInOperation": "내 앱의 비밀 값으로 {name} 로그인 완료",
   "integrationsMcpSignInReason": "Infinitary가 내 앱의 비밀 값으로 {name} 로그인을 완료해요.",

@@ -1998,6 +1998,7 @@
 "integrationsMcpRevokeOperation" = "Попросить сервер %1$@ забыть удалённый вами вход";
 "integrationsMcpRevokeReason" = "Infinitary просит сервер %1$@ забыть удалённый вами вход.";
 "integrationsMcpRevokeResult" = "Ничего не сохраняется: вход там завершается";
+"integrationsMcpRunsDropEnv" = "Уберите env и укажите присваивания переменных и программу напрямую.";
 "integrationsMcpRunsTooLong" = "Запускаемая команда может содержать не более %1$@ символов.";
 "integrationsMcpSignInOperation" = "Завершить вход в %1$@ с секретом вашего приложения";
 "integrationsMcpSignInReason" = "Infinitary завершает ваш вход в %1$@ с секретом вашего приложения.";

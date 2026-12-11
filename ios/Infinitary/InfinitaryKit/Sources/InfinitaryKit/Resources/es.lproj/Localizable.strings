@@ -1998,6 +1998,7 @@
 "integrationsMcpRevokeOperation" = "Pedir a %1$@ que olvide el inicio de sesión que quitaste";
 "integrationsMcpRevokeReason" = "Infinitary pide a %1$@ que olvide el inicio de sesión que quitaste.";
 "integrationsMcpRevokeResult" = "No se guarda nada: el inicio de sesión termina allí";
+"integrationsMcpRunsDropEnv" = "Quita env y escribe directamente las asignaciones y el programa.";
 "integrationsMcpRunsTooLong" = "Lo que ejecuta puede tener como máximo %1$@ caracteres.";
 "integrationsMcpSignInOperation" = "Terminar el inicio de sesión en %1$@ con el secreto de tu app";
 "integrationsMcpSignInReason" = "Infinitary termina tu inicio de sesión en %1$@ con el secreto de tu app.";

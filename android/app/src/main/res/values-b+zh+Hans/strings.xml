@@ -2225,6 +2225,7 @@
     <string name="integrationsMcpRevokeOperation">让 %1$s 忘记你移除的登录</string>
     <string name="integrationsMcpRevokeReason">Infinitary 会让 %1$s 忘记你移除的登录。</string>
     <string name="integrationsMcpRevokeResult">不保存任何内容：登录在那里结束</string>
+    <string name="integrationsMcpRunsDropEnv">去掉 env，直接输入变量赋值和程序。</string>
     <string name="integrationsMcpRunsTooLong">运行内容最多 %1$s 个字符。</string>
     <string name="integrationsMcpSignInOperation">用你的应用密钥完成 %1$s 登录</string>
     <string name="integrationsMcpSignInReason">Infinitary 用你的应用密钥完成你的 %1$s 登录。</string>

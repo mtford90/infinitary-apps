@@ -2600,6 +2600,7 @@
     <string name="integrationsMcpRevokeOperation">إبلاغ %1$s بنسيان تسجيل الدخول الذي أزلته</string>
     <string name="integrationsMcpRevokeReason">يطلب Infinitary من %1$s نسيان تسجيل الدخول الذي أزلته.</string>
     <string name="integrationsMcpRevokeResult">لا يُحفظ شيء: ينتهي تسجيل الدخول هناك</string>
+    <string name="integrationsMcpRunsDropEnv">احذف env واكتب تعيينات المتغيرات والبرنامج مباشرةً.</string>
     <string name="integrationsMcpRunsTooLong">يمكن أن يصل طول ما يشغّله إلى %1$s حرفًا على الأكثر.</string>
     <string name="integrationsMcpSignInOperation">إكمال تسجيل الدخول إلى %1$s بسر تطبيقك</string>
     <string name="integrationsMcpSignInReason">يكمل Infinitary تسجيل دخولك إلى %1$s بسر تطبيقك.</string>

@@ -154,6 +154,7 @@
   "integrationsMcpRevokeOperation": "削除したサインインを忘れるよう {name} に伝える",
   "integrationsMcpRevokeReason": "削除したサインインを忘れるよう、Infinitary が {name} に伝えます。",
   "integrationsMcpRevokeResult": "何も保持しません。サインインはそこで終わります",
+  "integrationsMcpRunsDropEnv": "env を削除し、変数の代入とプログラムを直接入力してください。",
   "integrationsMcpRunsTooLong": "実行する内容は {max} 文字以内にしてください。",
   "integrationsMcpSignInOperation": "アプリのシークレットで {name} のサインインを完了する",
   "integrationsMcpSignInReason": "Infinitary がアプリのシークレットで {name} のサインインを完了します。",

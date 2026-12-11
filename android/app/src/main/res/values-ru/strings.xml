@@ -2450,6 +2450,7 @@
     <string name="integrationsMcpRevokeOperation">Попросить сервер %1$s забыть удалённый вами вход</string>
     <string name="integrationsMcpRevokeReason">Infinitary просит сервер %1$s забыть удалённый вами вход.</string>
     <string name="integrationsMcpRevokeResult">Ничего не сохраняется: вход там завершается</string>
+    <string name="integrationsMcpRunsDropEnv">Уберите env и укажите присваивания переменных и программу напрямую.</string>
     <string name="integrationsMcpRunsTooLong">Запускаемая команда может содержать не более %1$s символов.</string>
     <string name="integrationsMcpSignInOperation">Завершить вход в %1$s с секретом вашего приложения</string>
     <string name="integrationsMcpSignInReason">Infinitary завершает ваш вход в %1$s с секретом вашего приложения.</string>

@@ -1,3 +1,4 @@
+import * as m from "@shared/i18n/messages.generated";
 import { secretRefSchema } from "@shared/secrets";
 
 /**
@@ -5,8 +6,9 @@ import { secretRefSchema } from "@shared/secrets";
  * person's one line, read as a server's address when it starts with
  * http:// or https://, and otherwise as a program with its arguments -
  * words split the way a shell splits them, quotes kept together, with
- * any NAME=value words before the program set in its environment. No
- * shell ever reads the line, so a pipe, a redirect or a second command
+ * any NAME=value words before the program set in its environment. A
+ * leading bare env introduces those assignments; it is not launched.
+ * No shell reads the line, so a pipe, a redirect or a second command
  * is refused rather than passed on as a word. A value written
  * NAME={secret:REF} names a key kept in Secrets (docs/integrations.md,
  * "Keys"): the line keeps only the reference, and the program gets the
@@ -23,7 +25,8 @@ export type McpRuns =
       env: Record<string, string>;
       /** Each variable a kept key goes in, by its reference in Secrets. */
       keys: Record<string, string>;
-      /** Where the NAME=value words end in the line, so a writer keeps the rest as written. */
+      /** The span of the assignments in the trimmed line, excluding a leading env. */
+      assignmentsStart: number;
       assignmentsEnd: number;
     };
 
@@ -52,7 +55,11 @@ export function parseRuns(line: string): McpRuns {
   const words = splitWords(runs);
   const env: Record<string, string> = {};
   const keys: Record<string, string> = {};
-  let assignmentsEnd = 0;
+  const firstWord = words[0];
+  const envPrefix = firstWord && runs.slice(firstWord.start, firstWord.end) === "env";
+  const assignmentsStart = envPrefix ? firstWord.end : 0;
+  if (envPrefix) words.shift();
+  let assignmentsEnd = assignmentsStart;
   while (words.length > 0) {
     const first = words[0] as Word;
     const assignment = /^[A-Za-z_][A-Za-z0-9_]*=/.test(runs.slice(first.start, first.end))
@@ -74,9 +81,11 @@ export function parseRuns(line: string): McpRuns {
     words.shift();
   }
   const [command, ...args] = words.map((word) => word.text);
+  if (envPrefix && (!command || command.startsWith("-")))
+    throw new McpRunsError(m.integrationsMcpRunsDropEnv());
   if (!command)
     throw new McpRunsError("Runs names no program: write the program and its arguments.");
-  return { kind: "program", command, args, env, keys, assignmentsEnd };
+  return { kind: "program", command, args, env, keys, assignmentsStart, assignmentsEnd };
 }
 
 /**
@@ -89,8 +98,8 @@ export function parseRuns(line: string): McpRuns {
 export function runsWithKeys(line: string, refs: Readonly<Record<string, string>>): string {
   const runs = line.trim();
   const parsed = parseRuns(runs);
-  if (parsed.kind !== "program") return runs;
-  const words = splitWords(runs.slice(0, parsed.assignmentsEnd));
+  if (parsed.kind !== "program" || parsed.assignmentsStart === parsed.assignmentsEnd) return runs;
+  const words = splitWords(runs.slice(parsed.assignmentsStart, parsed.assignmentsEnd));
   const nameOf = (word: Word) => ASSIGNMENT.exec(word.text)?.[1] as string;
   // Each name once, where its last word stood, in the line's own order.
   const written = words

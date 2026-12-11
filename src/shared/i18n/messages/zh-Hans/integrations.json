@@ -154,6 +154,7 @@
   "integrationsMcpRevokeOperation": "让 {name} 忘记你移除的登录",
   "integrationsMcpRevokeReason": "Infinitary 会让 {name} 忘记你移除的登录。",
   "integrationsMcpRevokeResult": "不保存任何内容：登录在那里结束",
+  "integrationsMcpRunsDropEnv": "去掉 env，直接输入变量赋值和程序。",
   "integrationsMcpRunsTooLong": "运行内容最多 {max} 个字符。",
   "integrationsMcpSignInOperation": "用你的应用密钥完成 {name} 登录",
   "integrationsMcpSignInReason": "Infinitary 用你的应用密钥完成你的 {name} 登录。",

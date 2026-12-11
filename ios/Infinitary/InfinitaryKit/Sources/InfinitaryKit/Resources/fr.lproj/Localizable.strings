@@ -1998,6 +1998,7 @@
 "integrationsMcpRevokeOperation" = "Demander à %1$@ d’oublier la connexion que vous avez retirée";
 "integrationsMcpRevokeReason" = "Infinitary demande à %1$@ d’oublier la connexion que vous avez retirée.";
 "integrationsMcpRevokeResult" = "Rien n’est gardé : la connexion y prend fin";
+"integrationsMcpRunsDropEnv" = "Retirez env et saisissez directement les affectations et le programme.";
 "integrationsMcpRunsTooLong" = "Ce qu’il exécute peut contenir au plus %1$@ caractères.";
 "integrationsMcpSignInOperation" = "Terminer la connexion à %1$@ avec le secret de votre app";
 "integrationsMcpSignInReason" = "Infinitary termine votre connexion à %1$@ avec le secret de votre app.";

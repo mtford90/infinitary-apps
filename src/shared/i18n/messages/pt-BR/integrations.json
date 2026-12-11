@@ -162,6 +162,7 @@
   "integrationsMcpRevokeOperation": "Pedir ao {name} que esqueça o login que você removeu",
   "integrationsMcpRevokeReason": "O Infinitary pede ao {name} que esqueça o login que você removeu.",
   "integrationsMcpRevokeResult": "Nada é guardado: o login termina lá",
+  "integrationsMcpRunsDropEnv": "Remova env e escreva diretamente as atribuições e o programa.",
   "integrationsMcpRunsTooLong": "O que ele executa pode ter no máximo {max} caracteres.",
   "integrationsMcpSignInOperation": "Concluir o login no {name} com o segredo do seu app",
   "integrationsMcpSignInReason": "O Infinitary conclui seu login no {name} com o segredo do seu app.",

@@ -2300,6 +2300,7 @@
     <string name="integrationsMcpRevokeOperation">Tell %1$s to forget the sign-in you removed</string>
     <string name="integrationsMcpRevokeReason">Infinitary tells %1$s to forget the sign-in you removed.</string>
     <string name="integrationsMcpRevokeResult">Nothing kept: the sign-in ends there</string>
+    <string name="integrationsMcpRunsDropEnv">Drop env and write the assignments and program directly.</string>
     <string name="integrationsMcpRunsTooLong">What it runs can be at most %1$s characters long.</string>
     <string name="integrationsMcpSignInOperation">Finish the %1$s sign-in with your app\'s secret</string>
     <string name="integrationsMcpSignInReason">Infinitary finishes your %1$s sign-in with your app\'s secret.</string>
