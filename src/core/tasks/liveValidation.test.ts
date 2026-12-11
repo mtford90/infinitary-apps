@@ -4,6 +4,7 @@ import {
   checkApproval,
   type KeptValidationInput,
   type LiveValidation,
+  validationAssignment,
   type ValidationScenario,
 } from "@shared/liveValidation";
 import { liveValidationSummary } from "@shared/liveValidationSummary";
@@ -360,6 +361,36 @@ describe("Careful's accepted live-validation contract", () => {
       ctx,
     );
     expect(review(replanned, head, { verdict: "go" }).reviews.at(-1)?.verdict).toBe("go");
+  });
+
+  it("INFI-40: a failed run belongs only to the commit it tested", () => {
+    const passed = run(plan());
+    const { revision: _r, at: _a, deviceId: _d, ...input } = passed.runs[0]!;
+    const failed = recordValidation(
+      passed,
+      {
+        ...input,
+        id: "focus-regression",
+        verdict: "no-go",
+        reason: "The message box did not regain focus.",
+        observations: [
+          { ...input.observations[0]!, result: "fail", actual: "Focus stayed on the card rail." },
+        ],
+      },
+      ctx,
+    );
+    expect.soft(validationAssignment(failed, later).revision).toBe(0);
+    expect(() => review(failed, head, { verdict: "inconclusive" })).toThrow(
+      "Run 2's own record rules out inconclusive",
+    );
+    // Exercise the verdict check with an assignment kept before evidence was scoped by head.
+    expect(review(failed, later, { verdict: "inconclusive" }).reviews.at(-1)).toMatchObject({
+      head: later,
+      verdict: "inconclusive",
+    });
+    const repaired = run(failed, later, false, "focus-restored");
+    expect(validationAssignment(repaired, later).revision).toBe(3);
+    expect(validationAssignment(repaired, head).revision).toBe(2);
   });
 
   // INF-3883: on INF-3771 the proof read cleared the code and matched the

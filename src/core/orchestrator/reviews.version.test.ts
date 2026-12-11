@@ -377,6 +377,43 @@ describe("a review bound to the version it read (INF-3141)", () => {
     }
   });
 
+  it("INFI-40: a repaired head is reviewed as code only when its proof has not run", async () => {
+    const h = await commissioned();
+    try {
+      const proof = noSurfaceProof(OLD);
+      seedDelivery(h.tasks, h.builderId, { liveValidation: { ...proof, reviews: [] } });
+      await reportTurn(h.reviewer, h.reviewId, "I read the first version.");
+
+      vi.mocked(h.workspace.branchHead).mockResolvedValue(NEW);
+      await h.supervisor.steer.steerCrewmate(h.reviewId, "Review the committed repair.");
+      await tick();
+      const brief = h.reviewer.promptCalls.at(-1) ?? "";
+      expect(brief).toContain(`head ${NEW} and revision 0`);
+      expect(brief).not.toContain(proof.runs[0]!.id);
+      expect(h.tasks.get(h.reviewId)?.delivery?.validationAssignment).toMatchObject({
+        head: NEW,
+        revision: 0,
+        scenarioRevision: 1,
+      });
+      await reviewTurn(h, h.reviewer, 1, h.reviewId, "No code findings on the repair.", {
+        code: "clear",
+        verdict: "inconclusive",
+        reason: "Proof runs after the code passes.",
+      });
+      const delivery = h.tasks.get(h.builderId)?.delivery;
+      expect(delivery).toMatchObject({ reviewSha: NEW, reviewVerdict: "pass" });
+      expect(delivery?.liveValidation?.reviews.at(-1)).toMatchObject({
+        head: NEW,
+        revision: 0,
+        code: "clear",
+        verdict: "inconclusive",
+      });
+      expect(delivery?.liveValidation?.runs).toEqual(proof.runs);
+    } finally {
+      h.repo.dispose();
+    }
+  });
+
   // INF-4201 piece 2 (the captain's approved plan): a restarted reviewer reads its review
   // section once, at the current version, and keeps the rest of its first brief once.
   // INF-9584 part 6: the same holds for a reviewer whose runtime's switch serves commands.

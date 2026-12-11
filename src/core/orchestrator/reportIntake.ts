@@ -446,7 +446,7 @@ export class ReportIntake {
     if (input.kind === "review") task.turnReview = input;
     const { validation: _validation, ...declaration } = declared;
     const recorded = this.options.tasks.get(owner.id)?.delivery?.liveValidation;
-    const revision = validationRevision(recorded);
+    const revision = input.kind === "review" ? input.revision : validationRevision(recorded);
     const scenarioRevision = recorded?.scenarioRevision ?? 0;
     const approvedFrom = approvedFromYes(input, recorded, kept);
     const retired =

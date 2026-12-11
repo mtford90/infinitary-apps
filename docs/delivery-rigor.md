@@ -327,7 +327,7 @@ The host never infers a stop from a wait on the captain and keeps no round count
    The review task records that version as `passedHead`, so each later turn of that review, a re-review after findings included, keeps the same scope.
    A review commissioned at the very version an earlier review passed is the proof read (INF-2672): its brief says the code passed there and asks it to read only the live proof.
    A review asked for on a version a pass already covers by its change reading starts nothing: the ask is refused with the pass that covers it, and the version's reading is stored as carried (INF-8988).
-   It still starts when a live proof run is recorded and not accepted at that version, since only a review there can judge that the earlier run still reaches it.
+   It still starts when a live proof run is recorded and the offered version lacks accepted proof.
    The builder's committed head must be available on the builder's computer before the reviewer can start at that commit.
    A bounded follow-up coverage turn is not implied.
    It judges over-engineering by the code the change leaves, never the size of the diff (INF-2645): anything left that the user's goal could do without - unneeded code, state or options, a second copy of something the project has, code left without a use, a new subsystem existing primitives could support, a test likely to fail on intentional changes rather than regressions, or a symptom patch where removing code would fix the root cause - is a warning that blocks, and a small tidy-up stays info.
@@ -965,19 +965,22 @@ The home verifies incoming proof, gives a reviewer readable copies on its own co
 A changed transcript or a displayed attachment that does not name the kept bytes is refused.
 A kept proof file that is gone comes back from another file in the task's cards folder holding exactly its bytes, such as an earlier run's copy of the same picture; only with none left is it refused as missing, asking for fresh evidence.
 
-The existing review assignment binds the commit, evidence revision, scenario revision and validation-state revision.
-The reviewer's brief serves the record's current scenarios, scenario and state revisions, runs, permissions and newest review, and names how many earlier scenario revisions and reviews the builder's record holds; a permission keeps the scenario as it was asked, so a check reworded under the same id is judged without the earlier plans (`renderReviewBrief`).
+The review assignment binds the commit, the latest evidence revision for that commit, the scenario revision and the validation-state revision.
+If no run is recorded for the assigned commit, the review has evidence revision zero and can clear the code without accepting live proof.
+The reviewer's brief serves the current scenarios, scenario and state revisions, the assigned run and its kept proof, permissions and newest review, and names how many earlier scenario revisions and reviews the builder's record holds; a permission keeps the scenario as it was asked, so a check reworded under the same id is judged without the earlier plans (`renderReviewBrief`).
 A captain-granted gap exception or an effect request recorded after assignment permits re-review at the same commit and evidence revision; no duplicate run is needed.
 The state revision advances for changed validation facts and captain answers, not for reviewer judgments themselves.
 An old assignment cannot reuse its earlier typed judgment to accept changed facts.
-A new commit, including a check repair or an update from the default branch, keeps the proof already run when a review at that commit judges the earlier run and confirms its difference reaches none of the scenarios (`acceptedValidation`); a difference that reaches a scenario reruns only the scenarios it reaches, carrying the others' earlier observations and kept evidence into the new run.
+A new commit that does not inherit accepted proof needs a run recorded for that commit before a proof read.
+Only scenarios the difference reaches need to run again; the new run may carry the other scenarios' earlier observations and kept evidence for the reviewer to confirm.
+An already accepted review of an earlier commit's run remains readable as accepted (`acceptedValidation`).
 A new commit with the same files as the version a review read keeps both the code review and the proof that review accepted, with no review at the new commit (`reviewSameFilesAt`, `sameFilesOf`): no scenario can tell the two versions apart.
 The same files means git reads the same tree id for both (`TaskDelivery.versionTrees`) and their change readings match, as after rewording, reordering or squashing commits.
 The tree alone is not enough: a squash made with `git reset --soft` onto a moved default branch keeps the reviewed tree but would undo that branch's newer work on merge, and its different change reading asks for a review as before.
 The home stores a version's tree id where it reads the change reading: the builder's computer gives the reviewed version's with its review read (`inf:working-copy:revision`'s `filesTree`), and `carryPassedReview` reads the offered version's, the reviewed one's and the latest run's in the folder it compares them in, with the offered and latest-run versions' change readings, a differing one too, so every gate reads a mismatch.
 A version missing either fact, such as one only a computer on an older contract read, carries nothing by its files.
 The merge card's Review fact and the task's Review fact say when a pass covers the offered version because the files are the same.
-An update from the default branch has other files, so it keeps only the code review by its change reading, and the proof waits for a review at that commit as above.
+An update from the default branch that changes the files can carry the code review by its change reading, but still needs proof recorded and reviewed for that commit.
 The existing code-review carry still covers an unchanged change; an unavoidable update reviews only its code difference, not the whole change again.
 New evidence at the same commit also needs review, without a dummy commit.
 The host counts no findings rounds and keeps no allowance or reset for them: each typed review of a version-and-evidence pair is one more entry in the review history.
