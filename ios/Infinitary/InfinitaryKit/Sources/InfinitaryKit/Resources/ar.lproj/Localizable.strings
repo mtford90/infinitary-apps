@@ -1998,6 +1998,7 @@
 "integrationsMcpRevokeOperation" = "إبلاغ %1$@ بنسيان تسجيل الدخول الذي أزلته";
 "integrationsMcpRevokeReason" = "يطلب Infinitary من %1$@ نسيان تسجيل الدخول الذي أزلته.";
 "integrationsMcpRevokeResult" = "لا يُحفظ شيء: ينتهي تسجيل الدخول هناك";
+"integrationsMcpRunsDropEnv" = "احذف env واكتب تعيينات المتغيرات والبرنامج مباشرةً.";
 "integrationsMcpRunsTooLong" = "يمكن أن يصل طول ما يشغّله إلى %1$@ حرفًا على الأكثر.";
 "integrationsMcpSignInOperation" = "إكمال تسجيل الدخول إلى %1$@ بسر تطبيقك";
 "integrationsMcpSignInReason" = "يكمل Infinitary تسجيل دخولك إلى %1$@ بسر تطبيقك.";

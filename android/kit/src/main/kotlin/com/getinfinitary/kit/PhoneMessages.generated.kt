@@ -2078,6 +2078,7 @@ object PhoneMessages {
     fun `integrationsMcpRevokeOperation`(`name`: String): String = PhoneWords.format("integrationsMcpRevokeOperation", listOf(`name`))
     fun `integrationsMcpRevokeReason`(`name`: String): String = PhoneWords.format("integrationsMcpRevokeReason", listOf(`name`))
     fun `integrationsMcpRevokeResult`(): String = PhoneWords.format("integrationsMcpRevokeResult", listOf())
+    fun `integrationsMcpRunsDropEnv`(): String = PhoneWords.format("integrationsMcpRunsDropEnv", listOf())
     fun `integrationsMcpRunsTooLong`(`max`: String): String = PhoneWords.format("integrationsMcpRunsTooLong", listOf(`max`))
     fun `integrationsMcpSignInOperation`(`name`: String): String = PhoneWords.format("integrationsMcpSignInOperation", listOf(`name`))
     fun `integrationsMcpSignInReason`(`name`: String): String = PhoneWords.format("integrationsMcpSignInReason", listOf(`name`))

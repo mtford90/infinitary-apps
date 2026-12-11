@@ -72230,6 +72230,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Nothing kept: the sign-in ends there`;
   }
+  function integrationsMcpRunsDropEnv() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `احذف env واكتب تعيينات المتغيرات والبرنامج مباشرةً.`;
+      case "de":
+        return `Lass env weg und gib die Variablenzuweisungen und das Programm direkt ein.`;
+      case "es":
+        return `Quita env y escribe directamente las asignaciones y el programa.`;
+      case "fr":
+        return `Retirez env et saisissez directement les affectations et le programme.`;
+      case "ja":
+        return `env を削除し、変数の代入とプログラムを直接入力してください。`;
+      case "ko":
+        return `env를 빼고 변수 할당과 프로그램을 직접 입력하세요.`;
+      case "pt-BR":
+        return `Remova env e escreva diretamente as atribuições e o programa.`;
+      case "ru":
+        return `Уберите env и укажите присваивания переменных и программу напрямую.`;
+      case "vi":
+        return `Bỏ env rồi nhập trực tiếp các phép gán biến và chương trình.`;
+      case "zh-Hans":
+        return `去掉 env，直接输入变量赋值和程序。`;
+      case "zh-Hant":
+        return `移除 env，直接輸入變數賦值和程式。`;
+      case "en-XA":
+        return `[Ðŕöþ éñṽ áñð ŵŕîţé ţĥé áššîĝñɱéñţš áñð þŕöĝŕáɱ ðîŕéçţļý. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Drop env and write the assignments and program directly.‬`;
+    }
+    return `Drop env and write the assignments and program directly.`;
+  }
   function integrationsMcpRunsTooLong(input2) {
     const max = input2.max;
     switch (currentLanguage()) {
@@ -196580,6 +196611,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsMcpRevokeOperation,
     integrationsMcpRevokeReason,
     integrationsMcpRevokeResult,
+    integrationsMcpRunsDropEnv,
     integrationsMcpRunsTooLong,
     integrationsMcpSignInOperation,
     integrationsMcpSignInReason,
@@ -202153,6 +202185,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsMcpRevokeOperation": ["name"],
     "integrationsMcpRevokeReason": ["name"],
     "integrationsMcpRevokeResult": [],
+    "integrationsMcpRunsDropEnv": [],
     "integrationsMcpRunsTooLong": ["max"],
     "integrationsMcpSignInOperation": ["name"],
     "integrationsMcpSignInReason": ["name"],

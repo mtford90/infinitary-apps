@@ -2072,6 +2072,7 @@ integrationsMcpRenewResult	name
 integrationsMcpRevokeOperation	name	
 integrationsMcpRevokeReason	name	
 integrationsMcpRevokeResult		
+integrationsMcpRunsDropEnv		
 integrationsMcpRunsTooLong	max	
 integrationsMcpSignInOperation	name	
 integrationsMcpSignInReason	name	

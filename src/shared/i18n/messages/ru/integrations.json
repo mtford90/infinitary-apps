@@ -166,6 +166,7 @@
   "integrationsMcpRevokeOperation": "Попросить сервер {name} забыть удалённый вами вход",
   "integrationsMcpRevokeReason": "Infinitary просит сервер {name} забыть удалённый вами вход.",
   "integrationsMcpRevokeResult": "Ничего не сохраняется: вход там завершается",
+  "integrationsMcpRunsDropEnv": "Уберите env и укажите присваивания переменных и программу напрямую.",
   "integrationsMcpRunsTooLong": "Запускаемая команда может содержать не более {max} символов.",
   "integrationsMcpSignInOperation": "Завершить вход в {name} с секретом вашего приложения",
   "integrationsMcpSignInReason": "Infinitary завершает ваш вход в {name} с секретом вашего приложения.",

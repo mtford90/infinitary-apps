@@ -1998,6 +1998,7 @@
 "integrationsMcpRevokeOperation" = "削除したサインインを忘れるよう %1$@ に伝える";
 "integrationsMcpRevokeReason" = "削除したサインインを忘れるよう、Infinitary が %1$@ に伝えます。";
 "integrationsMcpRevokeResult" = "何も保持しません。サインインはそこで終わります";
+"integrationsMcpRunsDropEnv" = "env を削除し、変数の代入とプログラムを直接入力してください。";
 "integrationsMcpRunsTooLong" = "実行する内容は %1$@ 文字以内にしてください。";
 "integrationsMcpSignInOperation" = "アプリのシークレットで %1$@ のサインインを完了する";
 "integrationsMcpSignInReason" = "Infinitary がアプリのシークレットで %1$@ のサインインを完了します。";

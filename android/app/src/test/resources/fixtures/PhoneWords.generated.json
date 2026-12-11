@@ -2109,6 +2109,7 @@
   {"said":{"m":"integrationsMcpRevokeOperation","a":{"name":"‹name›"}},"words":"Tell ‹name› to forget the sign-in you removed"},
   {"said":{"m":"integrationsMcpRevokeReason","a":{"name":"‹name›"}},"words":"Infinitary tells ‹name› to forget the sign-in you removed."},
   {"said":{"m":"integrationsMcpRevokeResult"},"words":"Nothing kept: the sign-in ends there"},
+  {"said":{"m":"integrationsMcpRunsDropEnv"},"words":"Drop env and write the assignments and program directly."},
   {"said":{"m":"integrationsMcpRunsTooLong","a":{"max":"‹max›"}},"words":"What it runs can be at most ‹max› characters long."},
   {"said":{"m":"integrationsMcpSignInOperation","a":{"name":"‹name›"}},"words":"Finish the ‹name› sign-in with your app's secret"},
   {"said":{"m":"integrationsMcpSignInReason","a":{"name":"‹name›"}},"words":"Infinitary finishes your ‹name› sign-in with your app's secret."},

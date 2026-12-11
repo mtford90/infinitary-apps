@@ -2375,6 +2375,7 @@
     <string name="integrationsMcpRevokeOperation">Demander à %1$s d’oublier la connexion que vous avez retirée</string>
     <string name="integrationsMcpRevokeReason">Infinitary demande à %1$s d’oublier la connexion que vous avez retirée.</string>
     <string name="integrationsMcpRevokeResult">Rien n’est gardé : la connexion y prend fin</string>
+    <string name="integrationsMcpRunsDropEnv">Retirez env et saisissez directement les affectations et le programme.</string>
     <string name="integrationsMcpRunsTooLong">Ce qu’il exécute peut contenir au plus %1$s caractères.</string>
     <string name="integrationsMcpSignInOperation">Terminer la connexion à %1$s avec le secret de votre app</string>
     <string name="integrationsMcpSignInReason">Infinitary termine votre connexion à %1$s avec le secret de votre app.</string>

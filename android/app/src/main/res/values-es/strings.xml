@@ -2375,6 +2375,7 @@
     <string name="integrationsMcpRevokeOperation">Pedir a %1$s que olvide el inicio de sesión que quitaste</string>
     <string name="integrationsMcpRevokeReason">Infinitary pide a %1$s que olvide el inicio de sesión que quitaste.</string>
     <string name="integrationsMcpRevokeResult">No se guarda nada: el inicio de sesión termina allí</string>
+    <string name="integrationsMcpRunsDropEnv">Quita env y escribe directamente las asignaciones y el programa.</string>
     <string name="integrationsMcpRunsTooLong">Lo que ejecuta puede tener como máximo %1$s caracteres.</string>
     <string name="integrationsMcpSignInOperation">Terminar el inicio de sesión en %1$s con el secreto de tu app</string>
     <string name="integrationsMcpSignInReason">Infinitary termina tu inicio de sesión en %1$s con el secreto de tu app.</string>
