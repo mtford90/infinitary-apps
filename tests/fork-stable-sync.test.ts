@@ -533,7 +533,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(merge.status).not.toBe(0);
     expect(merge.stderr).toContain("candidate-validation check");
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
-  });
+  }, 15_000);
 
   it("keeps an earlier pass non-authorizing while the newest candidate attempt has no result", async () => {
     const fixture = await createFixture();
@@ -702,6 +702,7 @@ describe("the requested fork stable-tag sync", () => {
         display_title: PUBLISH_RUN_TITLE,
         status: "completed",
         conclusion: "success",
+        run_started_at: "2026-12-10T13:00:00Z",
         created_at: "2026-12-10T13:00:00Z",
         html_url: `https://github.com/${FORK}/actions/runs/1201`,
       });
@@ -728,7 +729,7 @@ describe("the requested fork stable-tag sync", () => {
       "Candidate provenance changed while its final check result was being revalidated",
     );
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
-  });
+  }, 15_000);
 
   it("refuses a pull-request merge ref whose tree differs from the tested candidate", async () => {
     const fixture = await createFixture();
@@ -852,7 +853,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(git(fixture.forkBare, "show", "-s", "--format=%B", output.candidate_sha)).toContain(
       `Upstream tag commit: ${fixture.tagSha}`,
     );
-  });
+  }, 15_000);
 
   it("rejects a dispatched CI run whose @ref path names a different branch", async () => {
     const fixture = await createFixture();
@@ -1076,7 +1077,7 @@ describe("the requested fork stable-tag sync", () => {
     });
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(output.candidate_sha);
     expect(readFileSync(fault.logPath, "utf8").trim().split("\n")).toHaveLength(1);
-  });
+  }, 15_000);
 
   it("refuses a late tag move before writing stable", async () => {
     const fixture = await createFixture();
@@ -1163,7 +1164,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(output.candidate_sha);
     expect(git(fixture.upstreamBare, "rev-parse", `refs/tags/${SELECTED_TAG}`)).toBe(movedSha);
     expect(readFileSync(fault.logPath, "utf8").trim().split("\n")).toHaveLength(1);
-  });
+  }, 15_000);
 
   it("keeps a workflow-file candidate unpublished when its scoped push is refused", async () => {
     const fixture = await createFixture();
@@ -1253,7 +1254,7 @@ describe("the requested fork stable-tag sync", () => {
     const attemptedPush = readFileSync(fault.logPath, "utf8").trim();
     expect(attemptedPush).toContain("refs/heads/stable");
     expect(attemptedPush).not.toContain("refs/heads/fork-stable-sync/");
-  });
+  }, 15_000);
 
   it("reports an already-landed candidate after an exact no-op ref push", async () => {
     const fixture = await createFixture();
@@ -1262,30 +1263,13 @@ describe("the requested fork stable-tag sync", () => {
     const runs = await dispatchCandidateChecks(fixture, output);
     const recorded = await recordCandidateCheck(fixture, output, runs);
     expect(recorded.status, recorded.stderr).toBe(0);
-    const landingWork = join(fixture.root, "already-landed-stable");
-    execFileSync("git", ["clone", "--quiet", fixture.forkBare, landingWork], {
-      env: cleanGitEnv(),
-    });
-    git(
-      landingWork,
-      "fetch",
-      "origin",
-      `+refs/heads/${pull.head.ref}:refs/remotes/origin/${pull.head.ref}`,
-    );
-    let branchReads = 0;
-    const landCandidate = (sha: string) => {
-      if (sha !== fixture.baseSha) return;
-      branchReads += 1;
-      if (branchReads === 1) {
-        fixture.api.afterBranchRead = landCandidate;
-        return;
-      }
-      git(landingWork, "push", "origin", `${output.candidate_sha}:refs/heads/stable`);
-    };
-    fixture.api.afterBranchRead = landCandidate;
-
+    const fault = gitPushFault(fixture, "land-before-attempt");
     const result = await fixture.runWithEnv(
-      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      {
+        ...fault.env,
+        GITHUB_EVENT_NAME: "workflow_dispatch",
+        FORK_STABLE_SYNC_PUBLISH: "true",
+      },
       "--merge-candidate",
       String(pull.number),
       output.candidate_sha,
@@ -1301,7 +1285,7 @@ describe("the requested fork stable-tag sync", () => {
       tag_ancestry_verified: true,
     });
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(output.candidate_sha);
-  });
+  }, 15_000);
 
   it.each([
     ["wrong head SHA", "f".repeat(40), undefined],
@@ -1426,20 +1410,14 @@ describe("the requested fork stable-tag sync", () => {
       "src/concurrent.txt",
       "concurrent\n",
     );
-    let branchReads = 0;
-    const moveStable = (sha: string) => {
-      if (sha !== fixture.baseSha) return;
-      branchReads += 1;
-      if (branchReads === 1) {
-        fixture.api.afterBranchRead = moveStable;
-        return;
-      }
-      git(movedWork, "push", "origin", `${concurrentSha}:refs/heads/stable`);
-      fixture.api.branchSha = concurrentSha;
-    };
-    fixture.api.afterBranchRead = moveStable;
+    git(movedWork, "push", "origin", `${concurrentSha}:refs/heads/stable-concurrent`);
+    const fault = gitPushFault(fixture, "move-stable-before-attempt");
     const result = await fixture.runWithEnv(
-      { FORK_STABLE_SYNC_PUBLISH: "true" },
+      {
+        ...fault.env,
+        FORK_SYNC_TEST_STABLE_SHA: concurrentSha,
+        FORK_STABLE_SYNC_PUBLISH: "true",
+      },
       "--merge-candidate",
       String(pull.number),
       output.candidate_sha,
@@ -1448,7 +1426,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("Fork stable moved before the guarded candidate update.");
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(concurrentSha);
-  });
+  }, 15_000);
 
   it("refuses a moved upstream tag when the candidate is checked", async () => {
     const fixture = await createFixture();

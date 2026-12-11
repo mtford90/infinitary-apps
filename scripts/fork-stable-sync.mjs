@@ -333,6 +333,21 @@ async function validateCandidate(number, expectedHeadSha, { checkMergeTree = tru
   return { pull, marker };
 }
 
+async function validateCandidateAfterPublishHistory(number, expectedHeadSha) {
+  const expectedHead = fullSha(expectedHeadSha, "Candidate head SHA");
+  const { pull, marker } = await readCandidatePull(number);
+  if (pull.head.sha !== expectedHead) throw new Error("Candidate pull request head changed after the requested run.");
+  if (pull.base.sha !== marker.baseSha) throw new Error("Candidate pull request base changed after preparation.");
+  if (git(["rev-parse", "HEAD"]).stdout !== expectedHead) {
+    git(["fetch", "--no-tags", "origin", `+refs/heads/${pull.head.ref}:refs/remotes/fork/${pull.head.ref}`]);
+    if (git(["rev-parse", `refs/remotes/fork/${pull.head.ref}`]).stdout !== expectedHead) {
+      throw new Error("Candidate branch changed while validation was running.");
+    }
+  }
+  assertPullMergeTree(pull, marker);
+  return { pull, marker };
+}
+
 function candidateBody({ tag, tagSha, baseSha, candidateSha, publisherRunId, publisherAttempt }) {
   const marker = `<!-- fork-stable-sync tag=${tag} tag-sha=${tagSha} base-sha=${baseSha} candidate-sha=${candidateSha} publish-run=${publisherRunId} publish-attempt=${publisherAttempt} -->`;
   return [
@@ -576,6 +591,8 @@ function workflowPathMatches(path, expectedPath, branch) {
 }
 
 async function latestCandidatePublishAttempt() {
+  const publisherAttempts = [];
+  let historyComplete = false;
   for (let page = 1; page <= 20; page += 1) {
     const response = await api(`/repos/${FORK}/actions/workflows/fork-stable-sync.yml/runs?branch=${DEFAULT_BRANCH}&per_page=100&page=${page}`);
     const runs = response?.workflow_runs;
@@ -587,17 +604,43 @@ async function latestCandidatePublishAttempt() {
           !workflowPathMatches(run.path, FORK_SYNC_WORKFLOW_PATH, DEFAULT_BRANCH)) continue;
       const runKey = workflowRunKey(run);
       const [id, attempt] = runKey.split(":").map(Number);
+      const startedAt = Date.parse(run.run_started_at ?? "");
+      if (!Number.isFinite(startedAt)) {
+        throw new Error("GitHub returned a candidate publish attempt without a usable start time.");
+      }
+      publisherAttempts.push({ run, id, attempt, startedAt });
+    }
+    if (runs.length < 100) {
+      historyComplete = true;
+      break;
+    }
+  }
+  if (!historyComplete) {
+    throw new Error("Fork stable-sync workflow history exceeded 2,000 runs; refusing a partial publish-attempt check.");
+  }
+  if (publisherAttempts.length === 0) return null;
+  publisherAttempts.sort((left, right) => right.startedAt - left.startedAt);
+  for (let index = 0; index < publisherAttempts.length; ) {
+    const startedAt = publisherAttempts[index].startedAt;
+    const tiedAttempts = [];
+    while (publisherAttempts[index]?.startedAt === startedAt) {
+      const { run, id, attempt } = publisherAttempts[index];
       const jobsResponse = await api(`/repos/${FORK}/actions/runs/${id}/attempts/${attempt}/jobs?per_page=100`);
       const jobs = jobsResponse?.jobs;
       if (!Array.isArray(jobs)) throw new Error("GitHub returned an invalid publish workflow job list.");
       const publishJob = jobs.find((job) => typeof job.name === "string" && job.name.endsWith(PUBLISH_JOB_SUFFIX));
       if (!publishJob) throw new Error("GitHub did not return the publish job for the latest publish attempt.");
-      if (run.status === "completed" && publishJob.status === "completed" && publishJob.conclusion === "skipped") continue;
-      return { run, publishJob, id, attempt };
+      if (!(run.status === "completed" && publishJob.status === "completed" && publishJob.conclusion === "skipped")) {
+        tiedAttempts.push({ run, publishJob, id, attempt });
+      }
+      index += 1;
     }
-    if (runs.length < 100) return null;
+    if (tiedAttempts.length > 1) {
+      throw new Error("GitHub returned candidate publish attempts with an ambiguous start order.");
+    }
+    if (tiedAttempts.length === 1) return tiedAttempts[0];
   }
-  throw new Error("Fork stable-sync workflow history exceeded 2,000 runs; refusing a partial publish-attempt check.");
+  return null;
 }
 
 async function assertLatestCandidatePublishAttempt(marker) {
@@ -827,6 +870,10 @@ async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
     throw new Error("Candidate provenance changed while its final check result was being revalidated.");
   }
   await assertLatestCandidatePublishAttempt(finalCandidate.marker);
+  const candidateAfterPublishHistory = await validateCandidateAfterPublishHistory(number, expectedHead);
+  if (!sameCandidateProvenance(finalCandidate.marker, candidateAfterPublishHistory.marker)) {
+    throw new Error("Candidate provenance changed after the latest publish attempt was checked.");
+  }
   assertTagUnmoved(marker.tagSha, fetchAndVerifyTag(marker.tag));
   const push = git(["push", "--porcelain", `--force-with-lease=refs/heads/${TARGET}:${expectedBase}`, "origin", `${expectedHead}:refs/heads/${TARGET}`], process.cwd(), true);
   let writeOutcome;

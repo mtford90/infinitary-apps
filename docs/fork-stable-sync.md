@@ -24,8 +24,8 @@ The PR-creation permission is separate from dispatching the two named check work
 The publish job opens or reuses only a draft PR from a bot-owned `fork-stable-sync/` branch into `stable`; the PR records the full base, tag, peeled tag commit, and candidate commit SHAs.
 
 Before creating the PR-visible in-progress check, each publish attempt records its run ID and attempt in the candidate PR marker.
-The merge gate also reads GitHub Actions run history and requires the marker to name the latest non-skipped publish run and attempt, whose publish job must have succeeded.
-A newer failed or incomplete attempt blocks merging even if neither its PR marker nor candidate check was saved; an older passing check cannot authorize a reused PR.
+The merge gate orders matching publisher attempts by GitHub's `run_started_at`, not by run ID or original creation time, and requires the PR marker to identify the latest non-skipped attempt, whose publish job must have succeeded.
+Missing start times or tied non-skipped attempts refuse the merge; a newer failed or incomplete attempt blocks merging even if neither its PR marker nor candidate check was saved, and an older passing check cannot authorize a reused PR.
 The publish job then creates a check bound to that attempt, candidate head, stable base, and branch before dispatching only `ci.yml` and `journeys.yml` on the candidate branch and pinned stable base.
 It asks GitHub to return each exact workflow run ID and stores those IDs with the candidate result instead of searching by title.
 The result job waits for those exact runs, checks their canonical workflow paths, `@ref`, head, branch, attempt, and conclusion, then reads the Linux build jobs for that exact CI attempt.
@@ -34,7 +34,8 @@ The result passes only when both workflows and the named build step pass and the
 
 The manual `merge` workflow requires the user to supply the exact candidate and stable-base SHAs; it checks bot ownership, draft state, tag pin, ancestry, the newest completed candidate result check, both pinned workflow-run identities, and the current PR merge tree before a compare-and-swap stable update.
 
-The merge route re-reads the candidate result, exact workflow attempts, build, draft state, head, base, and merge ref, then rechecks the upstream tag immediately before the stable write.
+The merge route re-reads the candidate result, exact workflow attempts, and build, then checks draft state, head, provenance, base, and merge ref again after its final publish-history lookup.
+It rechecks the upstream tag immediately before the stable write.
 It writes the candidate merge commit itself, preserving the exact upstream tag as a parent.
 Afterward it reports the exact stable ref, observed SHA, tag SHA, and ancestry separately from the write outcome.
 A failed push with the expected ref is reported as unknown and is never retried; any post-write provenance failure exits unsuccessfully and sets `source_handoff_eligible` to false.

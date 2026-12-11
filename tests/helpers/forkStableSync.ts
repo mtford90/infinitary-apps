@@ -107,6 +107,7 @@ type CheckRun = {
 type WorkflowRun = {
   id: number;
   run_attempt: number;
+  run_started_at?: string | null;
   path: string;
   event: string;
   head_sha: string;
@@ -151,6 +152,7 @@ type SyncFixture = {
     failCandidateCheckPost: boolean;
     failCandidateMarkerPatch: boolean;
     afterPullRead?: (pull: CandidatePull) => void;
+    afterPublisherJobsRead?: (runId: number, attempt: number) => void | Promise<void>;
     afterBranchRead?: (sha: string) => void | Promise<void>;
     afterWorkflowRunRead?: (run: WorkflowRun) => void | Promise<void>;
     afterJobsRead?: (runId: number, attempt: number) => void | Promise<void>;
@@ -384,14 +386,16 @@ export async function createFixture(): Promise<SyncFixture> {
       if (actionJobsMatch && method === "GET") {
         const id = Number(actionJobsMatch[1]);
         const attempt = Number(actionJobsMatch[2]);
-        const jobs =
-          api.publisherJobs[`${id}:${attempt}`] ?? api.workflowJobs[`${id}:${attempt}`] ?? [];
+        const publisherJobs = api.publisherJobs[`${id}:${attempt}`];
+        const jobs = publisherJobs ?? api.workflowJobs[`${id}:${attempt}`] ?? [];
         json({ jobs });
-        if (
-          api.afterJobsRead &&
-          !api.publisherJobs[`${id}:${attempt}`] &&
-          api.workflowJobs[`${id}:${attempt}`]
-        ) {
+        if (publisherJobs && api.afterPublisherJobsRead) {
+          const afterRead = api.afterPublisherJobsRead;
+          queueMicrotask(() => {
+            void afterRead(id, attempt);
+          });
+        }
+        if (api.afterJobsRead && !publisherJobs && api.workflowJobs[`${id}:${attempt}`]) {
           const afterRead = api.afterJobsRead;
           api.afterJobsRead = undefined;
           queueMicrotask(() => {
@@ -517,6 +521,7 @@ export async function createFixture(): Promise<SyncFixture> {
             display_title: PUBLISH_RUN_TITLE,
             status: "in_progress",
             conclusion: null,
+            run_started_at: `2026-12-10T12:${String(runId % 60).padStart(2, "0")}:00Z`,
             created_at: `2026-12-10T12:${String(runId % 60).padStart(2, "0")}:00Z`,
             html_url: `https://github.com/${FORK}/actions/runs/${runId}`,
           }
@@ -588,7 +593,12 @@ export async function createFixture(): Promise<SyncFixture> {
 
 export function gitPushFault(
   fixture: SyncFixture,
-  mode: "after-success" | "reject-workflow-file" | "move-tag-after-success",
+  mode:
+    | "after-success"
+    | "land-before-attempt"
+    | "move-stable-before-attempt"
+    | "reject-workflow-file"
+    | "move-tag-after-success",
 ): { env: NodeJS.ProcessEnv; logPath: string } {
   const bin = join(fixture.root, "git-shim-bin");
   mkdirSync(bin, { recursive: true });
@@ -603,6 +613,14 @@ if [ "$1" = "push" ]; then
   if [ "$FORK_SYNC_TEST_GIT_PUSH_MODE" = "reject-workflow-file" ]; then
     printf '%s\\n' 'remote: workflow file push requires Workflows permission' >&2
     exit 128
+  fi
+  if [ "$FORK_SYNC_TEST_GIT_PUSH_MODE" = "land-before-attempt" ]; then
+    refspec="$5"
+    candidate_sha="\${refspec%%:*}"
+    ${JSON.stringify(realGit)} --git-dir="$FORK_SYNC_TEST_FORK_BARE" update-ref refs/heads/stable "$candidate_sha"
+  fi
+  if [ "$FORK_SYNC_TEST_GIT_PUSH_MODE" = "move-stable-before-attempt" ]; then
+    ${JSON.stringify(realGit)} --git-dir="$FORK_SYNC_TEST_FORK_BARE" update-ref refs/heads/stable "$FORK_SYNC_TEST_STABLE_SHA"
   fi
 fi
 ${JSON.stringify(realGit)} "$@"
@@ -619,6 +637,7 @@ exit "$status"
     env: {
       PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
       FORK_SYNC_TEST_GIT_PUSH_MODE: mode,
+      FORK_SYNC_TEST_FORK_BARE: fixture.forkBare,
       FORK_SYNC_TEST_PUSH_LOG: logPath,
     },
     logPath,
