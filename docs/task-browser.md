@@ -215,7 +215,8 @@ The host also answers that no passkey this device holds can be used (`isUserVeri
 A quiet request that only offers saved passkeys in a sign-in field (`mediation: "conditional"`) is never offered: the page guard answers that the browser has none (`isConditionalMediationAvailable` is false, as are `conditionalGet` and `conditionalCreate` in `getClientCapabilities`), so a site asks through its own passkey button, which the host sees.
 A site that makes the quiet request anyway has it left to wait as the page made it; in the Chrome engine a person who picks a passkey it offers meets the system's own prompt in Chrome's window, the one passkey path the host does not ask about.
 The crewmate is told once, by site (`HostBrowserRefusal` `passkey`): the site asked for a passkey, the browser said none is available, to look on the page for another way, and that a sign-in is still the captain's to make.
-While the captain holds the page, a passkey request in the built-in browser still ends as not allowed. Only an internal Chrome trial can offer a system passkey ("A site's asks").
+While the captain holds the page, a passkey request in the built-in browser still ends as not allowed.
+Only an internal Chrome trial can offer a system passkey ("A site's asks").
 
 ## A site's asks
 
@@ -232,7 +233,9 @@ While the captain holds the page (`SiteAsks.pageAsked`, `src/core/browser/siteAs
 - an ask goes, answered no, when the page's call ends or its document goes;
 - Allow once lasts while the captain holds the browser: Return control answers a waiting ask no and takes back every permission the captain allowed, so the crewmate never drives a page with the camera on.
 
-The built-in engine has no passkeys. A passkey request there ends at once as not allowed, even while the captain holds the page. The row tells the captain why (`told` on the fact), and the site can offer another way to sign in.
+The built-in engine has no passkeys.
+A passkey request there ends at once as not allowed, even while the captain holds the page.
+The row tells the captain why (`told` on the fact), and the site can offer another way to sign in.
 In an internal Chrome trial, a passkey can use the computer's own passkeys, which only a person at that computer can use, in Chrome's own window there.
 So a passkey request is the captain's only where the captain's window is on the computer the browser runs on, and Chrome is the engine (`TaskBrowsers.captainAt`, from the window that asked: at the home, a request no paired view made; for a browser on another computer, one from that computer's own window, sent as `here` with each take, input and ask, `browser-asks` in `src/shared/contract-changes/`).
 The system draws its passkey prompt only on a real Chrome window on that computer's screen, so a passkey brings Chrome's window out; it is asked first.
@@ -930,9 +933,12 @@ These windows are not the app's.
 
 ## Installed browser engines
 
-A task browser uses the built-in Electron engine on every computer by default. It does not look for or start Google Chrome or Microsoft Edge.
+A task browser uses the built-in Electron engine on every computer by default.
+It does not look for or start Google Chrome or Microsoft Edge.
 Each engine keeps its own profile, so sign-ins kept in Chrome or Edge do not carry over to the built-in engine.
-No app setting chooses an installed browser. Internal trials can set `INFINITARY_TASK_BROWSER_ENGINE` to `chrome` or `edge` to try just that engine. Infinitary does not download either browser.
+No app setting chooses an installed browser.
+Internal trials can set `INFINITARY_TASK_BROWSER_ENGINE` to `chrome` or `edge` to try just that engine.
+Infinitary does not download either browser.
 A trial falls back to the built-in engine if the chosen browser is missing, too old to draw the in-page dropdown, or cannot start or answer, including when a company policy prevents it.
 The app logs the refusal and the built-in page records the reason as a typed fact (`HostBrowserEngine`, `src/core/host.ts`).
 `findInstalledBrowser` checks the chosen browser’s standard stable installation paths on macOS, Windows and Linux.
