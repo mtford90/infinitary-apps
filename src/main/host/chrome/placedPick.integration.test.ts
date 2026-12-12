@@ -39,7 +39,14 @@ const chrome =
 // Assembled so no scanner reads this file as holding a key, as the page's own words do.
 const KEY = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
 const TOKEN = "tok-5f2a9c";
-const TYPED = { name: "Sam Typed", notes: "Gate code 4471", locker: "Locker 2290" };
+const TYPED = {
+  name: "Sam Typed",
+  notes: "Gate code 4471",
+  locker: "Locker 2290",
+  dial: "Dial 8812",
+};
+// The value a control announces through ARIA, set as a person sets it.
+const TURNS = "Turns 3318";
 const PAGE = `<!doctype html><title>Sign up</title>
 <style>body { margin: 0; font: 16px sans-serif } form { padding: 20px; width: 320px }</style>
 <form id="sign-up" class="sign-up">
@@ -49,6 +56,9 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <a id="billing" href="/billing?access_token=${TOKEN}#invoice">Billing</a>
 <button id="keep" type="button" aria-labelledby="keep-as notes">Keep</button><span id="keep-as">Keep as</span>
 <div id="locker" role="button" tabindex="0">Open <locker-code></locker-code></div>
+<div id="vault" role="button" tabindex="0">Vault <span id="dial"></span></div>
+<input id="pin" aria-hidden="true" tabindex="-1" style="display: block; width: 120px">
+<div id="guests" role="group" aria-label="Guests">Guests <span role="spinbutton" tabindex="0" aria-valuenow="3318" aria-valuetext="${TURNS}">turns</span></div>
 </form>
 <script>
 let code;
@@ -60,6 +70,10 @@ customElements.define("locker-code", class extends HTMLElement {
   }
 });
 window.typeCode = (words) => { code.value = words; };
+// An ordinary element, not a custom one, holding a field in a closed shadow root.
+const dial = document.createElement("input");
+document.getElementById("dial").attachShadow({ mode: "closed" }).append(dial);
+window.typeDial = (words) => { dial.value = words; };
 </script>`;
 
 let axiEntry: string;
@@ -184,7 +198,8 @@ it.skipIf(!chrome)(
     await page?.evaluate(
       `document.getElementById("name").value = ${JSON.stringify(TYPED.name)};
        document.getElementById("notes").textContent = ${JSON.stringify(TYPED.notes)};
-       typeCode(${JSON.stringify(TYPED.locker)});`,
+       typeCode(${JSON.stringify(TYPED.locker)});
+       typeDial(${JSON.stringify(TYPED.dial)});`,
     );
 
     const places = (await home.places(task)) as Extract<TaskBrowserPlaces, { ok: true }>;
@@ -197,10 +212,12 @@ it.skipIf(!chrome)(
     expect(places.picture?.data.startsWith("iVBORw0KGgo")).toBe(true);
     const document = places.document ?? "";
     expect(document).not.toBe("");
-    // The picture's covers there: the field and the editable notes, each where it shows.
+    // The picture's covers there: the field and the editable notes, each where it shows, and a
+    // field the page hides from its outline, found among the page's own elements.
     const name = await middleOf(engine, url, "name");
     const notes = await middleOf(engine, url, "notes");
-    for (const field of [name.box, notes.box])
+    const pin = await middleOf(engine, url, "pin");
+    for (const field of [name.box, notes.box, pin.box])
       expect(places.covers).toContainEqual({
         x: Math.floor(field.x),
         y: Math.floor(field.y),
@@ -246,6 +263,27 @@ it.skipIf(!chrome)(
     if (!pickedLocker.ok || !pickedLocker.element)
       throw new Error("the locker button was not picked");
 
+    // A part the browser names through an ordinary element's closed shadow root, here a field's
+    // words, and a group holding a control that announces its value.
+    const vault = await middleOf(engine, url, "vault");
+    const litVault = await home.element(task, {
+      at: { x: Math.round(vault.box.x + 8), y: vault.at.y },
+      document,
+    });
+    expect(litVault).toMatchObject({ ok: true, label: "div#vault" });
+    if (!litVault.ok || !litVault.ref) throw new Error("nothing lit over the vault button");
+    const pickedVault = await home.element(task, { pick: litVault.ref, document });
+    if (!pickedVault.ok || !pickedVault.element) throw new Error("the vault button was not picked");
+    const guests = await middleOf(engine, url, "guests");
+    const litGuests = await home.element(task, {
+      at: { x: Math.round(guests.box.x + 8), y: guests.at.y },
+      document,
+    });
+    expect(litGuests).toMatchObject({ ok: true, label: "div#guests" });
+    if (!litGuests.ok || !litGuests.ref) throw new Error("nothing lit over the guests");
+    const pickedGuests = await home.element(task, { pick: litGuests.ref, document });
+    if (!pickedGuests.ok || !pickedGuests.element) throw new Error("the guests were not picked");
+
     // What the crewmate reads: each pick's note as Point at makes it beside the page, over a
     // picture held at the page's own size, named by the part's role and name.
     const noteOf = (element: NonNullable<typeof picked.element>, comment: string): CardNote => ({
@@ -268,6 +306,8 @@ it.skipIf(!chrome)(
       noteOf(pickedNotes.element, "The notes need a hint"),
       noteOf(pickedKeep.element, "Keep needs its own name"),
       noteOf(pickedLocker.element, "Open needs a label"),
+      noteOf(pickedVault.element, "The vault needs a label"),
+      noteOf(pickedGuests.element, "Guests needs a hint"),
     ];
     const said = pointedAtLines(picks).join("\n");
     expect(said).toContain(`in the ${places.width}×${places.height} picture`);
@@ -276,12 +316,14 @@ it.skipIf(!chrome)(
     expect(said).toContain('element <button>, selector "button#keep"');
     expect(said).toContain(`on button "Send as ${KEY_HIDDEN}"`);
     expect(said).toContain(`title=\\"${REDACTED}\\"`);
-    for (const secret of [KEY, TOKEN, ...Object.values(TYPED), "access_token", "api_key"])
+    expect(said).toContain('element <div>, selector "div#vault"');
+    expect(said).toContain(`on group "Guests"`);
+    for (const secret of [KEY, TOKEN, ...Object.values(TYPED), "3318", "access_token", "api_key"])
       expect(said).not.toContain(secret);
 
     // The captain sends them from the home; the crewmate there reads them in its next request.
     const asked = api.requests.length;
-    const words = "Four parts of the sign-up page.";
+    const words = "Six parts of the sign-up page.";
     expect(
       await at.home().supervisor.steer.steerFromCrewmateTab(task, words, { notes: picks }),
     ).toEqual({ ok: true });
@@ -294,12 +336,24 @@ it.skipIf(!chrome)(
       api.requests.slice(asked).find((request) => sentText(request).includes(words)),
     );
     for (const line of said.split("\n")) expect(reads).toContain(line);
-    for (const secret of [KEY, TOKEN, ...Object.values(TYPED), "access_token", "api_key"])
+    for (const secret of [KEY, TOKEN, ...Object.values(TYPED), "3318", "access_token", "api_key"])
       expect(reads).not.toContain(secret);
+
+    // The page changes there after the picture was taken without moving any box: no ask is
+    // answered on the picture held before, and the page held again answers.
+    await page?.evaluate(`document.getElementById("send").style.color = "rgb(200, 0, 0)"`);
+    expect(await home.element(task, { at: send.at, document })).toEqual({ ok: false });
+    const again = (await home.places(task)) as Extract<TaskBrowserPlaces, { ok: true }>;
+    const recolored = again.document ?? "";
+    expect(recolored).not.toBe(document);
+    expect(await home.element(task, { at: send.at, document: recolored })).toMatchObject({
+      ok: true,
+      label: "button#send",
+    });
 
     // The page's layout moves there after the picture was taken: no ask is answered on it.
     await page?.evaluate(`document.getElementById("notes").style.height = "90px"`);
-    expect(await home.element(task, { at: send.at, document })).toEqual({ ok: false });
+    expect(await home.element(task, { at: send.at, document: recolored })).toEqual({ ok: false });
 
     // The page goes to another document there: an ask naming the one the captain held reads nothing.
     await there.browsers.forTask(task).navigate({ url: `${url}?again` });

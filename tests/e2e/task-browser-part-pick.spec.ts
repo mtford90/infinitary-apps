@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join, resolve } from "node:path";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type ElectronApplication, expect, type Locator, type Page, test } from "@playwright/test";
 import type { TaskDetail } from "@shared/tasks";
 import react from "@vitejs/plugin-react";
 import { createServer, type ViteDevServer } from "vite";
@@ -14,11 +14,16 @@ import {
 } from "../../src/shared/cardNotes";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { REDACTED } from "../../src/shared/pageElement";
-import { RETURN_CONTROL_LABEL, TAKE_CONTROL_LABEL } from "../../src/shared/taskBrowser";
+import {
+  RETURN_CONTROL_LABEL,
+  TAKE_CONTROL_LABEL,
+  TASK_BROWSER_PLACES_MAX,
+} from "../../src/shared/taskBrowser";
 import { scratchDir } from "../helpers/scratchDirs";
 import { crewComposer } from "./crewmateTab";
 import { type LaunchedApp, launchApp } from "./launch";
 import { type Rect, resizeWindow } from "./layout";
+import { readInMain } from "./mainProcess";
 import { SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { heroShot } from "./pictures";
 import { promptInput } from "./prompt";
@@ -97,6 +102,13 @@ const SECRET_TITLE = "Paste your api_key here";
 const CARD_NUMBER = "4242 4242 4242 4242";
 const CREW_WORDS = "Three parts of the sign-up page.";
 const SIGNED_IN_WORDS = "Two parts of the signed-in page.";
+const RECOLORED_NOTE = "Send stands out now";
+const TWICE_WORDS = "The Send button, before and after its new color.";
+const SEATS_NOTE = "Send sits under the seats";
+const SEATS_FIRST_MATE_NOTE = "Name sits under the seats";
+const SEATS_WORDS = "One part of the page of seats.";
+/** A button's color no other part of the page shows. */
+const LATE_COLOR = [214, 40, 160];
 
 /** The Vite dev server for the fixture, which answers `/ready` with the words once the journey lets the crewmate go on. */
 async function servedReactPage(
@@ -129,6 +141,45 @@ async function servedReactPage(
   return { url: `http://127.0.0.1:${port}/`, server };
 }
 
+/**
+ * A task whose crewmate opened the fixture's page at `url` and typed the name there, as the
+ * mock's watch script does, and waits on the page while the captain points.
+ */
+async function watchedTask(url: string): Promise<TaskDetail> {
+  const { page, app } = launched;
+  await resizeWindow(app, page, { width: 1280, height: 900 });
+  const title = `${TASK_BROWSER_WATCH_MARKER}${url} as ${TYPED.name}`;
+  const detail = async (): Promise<TaskDetail | null> =>
+    page.evaluate(async (wanted) => {
+      const row = (await window.infinitary.tasks.board()).tasks.find(
+        (task) => task.title === wanted,
+      );
+      return row ? window.infinitary.tasks.detail(row.id) : null;
+    }, title);
+  await promptInput(page).fill(`${SPAWN_PROMPT_MARKER} ${title}`);
+  await promptInput(page).press("Enter");
+  await expect
+    .poll(async () => (await detail())?.browser?.state ?? "", { timeout: 60_000 })
+    .toBe("open");
+  await expect
+    .poll(() => pageSays(app, url, "name", "value").catch(() => null), { timeout: 30_000 })
+    .toBe(TYPED.name);
+  return (await detail()) as TaskDetail;
+}
+
+/** The task's browser view, opened from its record, once it has drawn the page. */
+async function watchedView(task: TaskDetail): Promise<Locator> {
+  const { page } = launched;
+  await expandDock(page, "now");
+  await pressRow(page, task.key);
+  await expect(recordCard(page)).toHaveAttribute("data-task-record", task.id);
+  await taskFact(recordCard(page), "browser").locator("[data-browser-open]").click();
+  const browser = view(page, task.id);
+  await expect(browser).toHaveAttribute("data-browser-state", "watching");
+  await expect.poll(async () => (await canvasReading(page)).frames).toBeGreaterThan(0);
+  return browser;
+}
+
 test("the captain picks parts of a task's React page by keys and by pointer, and the crewmate and the first mate read what each is", async () => {
   test.setTimeout(240_000);
   const { page, app } = launched;
@@ -139,23 +190,7 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
   let ready = false;
   const { url, server } = await servedReactPage(() => ready);
   try {
-    await resizeWindow(app, page, { width: 1280, height: 900 });
-    const title = `${TASK_BROWSER_WATCH_MARKER}${url} as ${TYPED.name}`;
-    const detail = async (): Promise<TaskDetail | null> =>
-      page.evaluate(async (wanted) => {
-        const row = (await window.infinitary.tasks.board()).tasks.find(
-          (task) => task.title === wanted,
-        );
-        return row ? window.infinitary.tasks.detail(row.id) : null;
-      }, title);
-    await promptInput(page).fill(`${SPAWN_PROMPT_MARKER} ${title}`);
-    await promptInput(page).press("Enter");
-    await expect
-      .poll(async () => (await detail())?.browser?.state ?? "", { timeout: 60_000 })
-      .toBe("open");
-    await expect
-      .poll(() => pageSays(app, url, "name", "value").catch(() => null), { timeout: 30_000 })
-      .toBe(TYPED.name);
+    const task = await watchedTask(url);
     // The page types into its other fields, counts every key and press that reaches it, and
     // gives the middle plan an attribute a pick must leave out.
     await onPage(
@@ -182,14 +217,7 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
         )) as string,
       ) as Rect;
 
-    const task = (await detail()) as TaskDetail;
-    await expandDock(page, "now");
-    await pressRow(page, task.key);
-    await expect(recordCard(page)).toHaveAttribute("data-task-record", task.id);
-    await taskFact(recordCard(page), "browser").locator("[data-browser-open]").click();
-    const browser = view(page, task.id);
-    await expect(browser).toHaveAttribute("data-browser-state", "watching");
-    await expect.poll(async () => (await canvasReading(page)).frames).toBeGreaterThan(0);
+    const browser = await watchedView(task);
 
     const pointAt = browser.locator("[data-browser-point-at]");
     const partTool = browser.locator('[data-browser-tool="element"]');
@@ -310,6 +338,13 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       await surface.click({ position: await surfacePoint(surface, await boxOnPage("notes")) });
       await writeNote(NOTES_NOTE, 6);
       await shoot(page, "part-queued-dark.png");
+      // The held picture the captain points at shows each field as the page does, words and all,
+      // so a sample inside one tells a covered field from an open one.
+      const shown = await shownInside(
+        page,
+        await Promise.all(["name", "password", "promo", "notes"].map(boxOnPage)),
+      );
+      expect(shown.map((field) => field.colors > 1)).toEqual([true, true, true, true]);
       // No key and no press of Point at's reached the page.
       expect(await reached()).toBe(JSON.stringify({ keys: 0, presses: 0 }));
       await leavePointAt(page, browser);
@@ -363,6 +398,10 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       const inPicture = pictureMapOf(said, "input#name");
       const fields = await Promise.all(["name", "password", "promo", "notes"].map(boxOnPage));
       expect(await colorsInside(page, picture, fields.map(inPicture))).toEqual([1, 1, 1, 1]);
+      // The same map lands on the page's own pixels: the Send button's words, which no cover
+      // hides, show more than one color there.
+      const [send = 0] = await colorsInside(page, picture, [inPicture(await boxOnPage("send"))]);
+      expect(send).toBeGreaterThan(1);
       const size = pictureSize(pictures[0]);
       const frame = (await canvasReading(page)).size.split("x").map(Number);
       const wholeArea = (frame[0] ?? 0) * (frame[1] ?? 0);
@@ -476,6 +515,9 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
       // Copy keeps the note open with the keys on its button; the captain goes back to the words.
       await comment.click();
       await writeNote(BILLING_NOTE, 2);
+      // The captain's held picture shows the frame's field with its words.
+      const [frameShown] = await shownInside(page, [await boxOnPage("card-frame")]);
+      expect(frameShown?.colors).toBeGreaterThan(1);
       await leavePointAt(page, browser);
       for (const note of [KEY_NOTE, BILLING_NOTE]) expect(carrying(note)).toHaveLength(0);
       const field = crewComposer(browser.locator("[data-browser-crew]"));
@@ -647,6 +689,274 @@ test("a part picked beside a crewmate's card waits with the card's notes and goe
   }
 });
 
+test("Point at offers a page's parts only on the picture the host read them on, a later picture's pick is its own note, and a page whose fields cannot all be covered sends no picture", async () => {
+  test.setTimeout(240_000);
+  const { page, app } = launched;
+  let ready = false;
+  const { url, server } = await servedReactPage(() => ready);
+  try {
+    const task = await watchedTask(url);
+    const browser = await watchedView(task);
+    const pointAt = browser.locator("[data-browser-point-at]");
+    const partTool = browser.locator('[data-browser-tool="element"]');
+    const layer = browser.locator("[data-browser-pointing]");
+    const surface = layer.locator("[data-browser-element-surface]");
+    const queued = browser.locator("[data-crew-notes]");
+    const picture = browser.locator("canvas[data-browser-frames]");
+    const pop = page.getByRole("dialog", { name: new RegExp(`^${ANNOTATE} `) });
+    const comment = pop.getByRole("textbox", { name: NOTE_COMMENT_LABEL });
+    const boxOnPage = async (id: string): Promise<Rect> =>
+      JSON.parse(
+        (await onPage(
+          app,
+          url,
+          `JSON.stringify(document.getElementById(${JSON.stringify(id)}).getBoundingClientRect())`,
+        )) as string,
+      ) as Rect;
+    const pick = async (id: string) =>
+      surface.click({ position: await surfacePoint(surface, await boxOnPage(id)) });
+    const sendToCrewmate = async (words: string): Promise<string> => {
+      const field = crewComposer(browser.locator("[data-browser-crew]"));
+      await writeIn(field, words);
+      await pressKey(field, "Enter");
+      const sent = () =>
+        (launched.mockProvider?.requestBodies() ?? []).filter((body) =>
+          lastSaid(body).includes(words),
+        );
+      await expect.poll(() => sent().length, { timeout: 30_000 }).toBeGreaterThan(0);
+      return sent()[0] ?? "";
+    };
+    /** Stands in for the window's decoding of the held picture, which it can delay or refuse. */
+    const decodeHeld = (mode: "wait" | "fail" | "pass") =>
+      page.evaluate((mode) => {
+        type Decoding = { mode: string; asked: number; waiting: (() => void)[] };
+        const own = window as unknown as {
+          heldDecoding?: Decoding;
+          createImageBitmap: typeof createImageBitmap;
+        };
+        if (!own.heldDecoding) {
+          const decoding: Decoding = { mode: "pass", asked: 0, waiting: [] };
+          const real = own.createImageBitmap.bind(window) as (
+            ...args: unknown[]
+          ) => Promise<ImageBitmap>;
+          // The streamed pictures are JPEGs; only the host's held picture is a PNG.
+          own.createImageBitmap = ((...args: unknown[]) => {
+            const [source] = args;
+            if (
+              !(source instanceof Blob) ||
+              source.type !== "image/png" ||
+              decoding.mode === "pass"
+            )
+              return real(...args);
+            decoding.asked += 1;
+            if (decoding.mode === "fail")
+              return Promise.reject(new DOMException("The picture could not be decoded"));
+            return new Promise<ImageBitmap>((resolve, reject) =>
+              decoding.waiting.push(() => void real(...args).then(resolve, reject)),
+            );
+          }) as typeof createImageBitmap;
+          own.heldDecoding = decoding;
+        }
+        const decoding = own.heldDecoding;
+        decoding.mode = mode;
+        if (mode === "pass") for (const release of decoding.waiting.splice(0)) release();
+        else decoding.asked = 0;
+      }, mode);
+    const decodesAsked = () =>
+      page.evaluate(
+        () => (window as unknown as { heldDecoding?: { asked: number } }).heldDecoding?.asked ?? 0,
+      );
+
+    await test.step("while the streamed picture lags behind the page, Point at shows the page the host read, and its parts are the ones there now", async () => {
+      await holdFrames(app, true);
+      try {
+        // A button arrives on the page while no picture of it reaches the window.
+        await onPage(
+          app,
+          url,
+          `(() => {
+            const late = document.createElement("button");
+            late.id = "late";
+            late.type = "button";
+            late.textContent = "Late";
+            late.style.cssText = "position: fixed; left: 400px; top: 120px; width: 300px; height: 80px; border: 0; background: rgb(${LATE_COLOR.join(", ")})";
+            document.body.append(late);
+          })()`,
+        );
+        const late = await boxOnPage("late");
+        const [before] = await shownInside(page, [late]);
+        expect(near(before?.mean ?? [], LATE_COLOR)).toBe(false);
+        await pointAt.click();
+        await expect(layer).toBeVisible();
+        await atRest(page, layer);
+        await expect(partTool).toBeVisible();
+        await expect(picture).toHaveAttribute("data-browser-held", "read");
+        const [held] = await shownInside(page, [late]);
+        expect(near(held?.mean ?? [], LATE_COLOR)).toBe(true);
+        await partTool.click();
+        await expect(partTool).toHaveAttribute("aria-pressed", "true");
+        const drawn = (await layer.boundingBox()) as Rect;
+        await page.mouse.move(
+          drawn.x + ((late.x + late.width / 2) * drawn.width) / 1280,
+          drawn.y + ((late.y + late.height / 2) * drawn.height) / 800,
+        );
+        await expect(layer).toHaveAttribute("data-browser-element-lit", "button#late");
+        await leavePointAt(page, browser);
+      } finally {
+        await holdFrames(app, false);
+      }
+      await onPage(app, url, `document.getElementById("late").remove()`);
+    });
+
+    await test.step("a held picture that paints late offers no part until it shows, and one that cannot paint leaves a box or a line on the streamed picture", async () => {
+      await decodeHeld("wait");
+      try {
+        await pointAt.click();
+        await expect(layer).toBeVisible();
+        await expect.poll(decodesAsked).toBeGreaterThan(0);
+        // The host answered with its picture and the page's parts; the picture has not painted.
+        await expect(layer).toHaveAttribute("data-browser-places", "0");
+        await expect(partTool).toHaveCount(0);
+        await expect(layer).toHaveAttribute("data-browser-pointing", "box");
+        await expect(picture).not.toHaveAttribute("data-browser-held");
+        await decodeHeld("pass");
+        await expect(picture).toHaveAttribute("data-browser-held", "read");
+        await expect(partTool).toHaveAttribute("aria-pressed", "true");
+        await expect(layer).toHaveAttribute("data-browser-pointing", "element");
+        await leavePointAt(page, browser);
+
+        await decodeHeld("fail");
+        await pointAt.click();
+        await expect(layer).toBeVisible();
+        await atRest(page, layer);
+        await expect.poll(decodesAsked).toBeGreaterThan(0);
+        // The read is in: its places are offered on the streamed picture, its parts are not.
+        await expect
+          .poll(async () => Number(await layer.getAttribute("data-browser-places")))
+          .toBeGreaterThan(0);
+        await expect(partTool).toHaveCount(0);
+        await expect(layer).toHaveAttribute("data-browser-pointing", "box");
+        await expect(picture).not.toHaveAttribute("data-browser-held");
+        // A press still marks a spot on the streamed picture.
+        const drawn = (await layer.boundingBox()) as Rect;
+        await page.mouse.move(drawn.x + drawn.width / 2, drawn.y + drawn.height / 2);
+        await page.mouse.down();
+        await page.mouse.up();
+        await expect(pop).toBeVisible();
+        await untilFocused(comment);
+        await pressKey(comment, "Escape");
+        await expect(pop).toHaveCount(0);
+        await expect(queued).toHaveAttribute("data-crew-notes", "0");
+        await leavePointAt(page, browser);
+      } finally {
+        await decodeHeld("pass");
+      }
+    });
+
+    await test.step("the same part picked on a later held picture of the page, which changed only how it looks, is a note of its own with its own picture", async () => {
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await expect(partTool).toHaveAttribute("aria-pressed", "true");
+      await pick("send");
+      await expect(pop).toBeVisible();
+      await untilFocused(comment);
+      await typeInto(comment, SEND_NOTE);
+      await pressKey(comment, "Enter");
+      await expect(queued).toHaveAttribute("data-crew-notes", "1");
+      await leavePointAt(page, browser);
+      const box = await boxOnPage("send");
+      await onPage(
+        app,
+        url,
+        `document.getElementById("send").style.background = "rgb(${LATE_COLOR.join(", ")})"`,
+      );
+      expect(await boxOnPage("send")).toEqual(box);
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await pick("send");
+      await expect(pop).toBeVisible();
+      await untilFocused(comment);
+      await expect(comment).toHaveValue("");
+      await typeInto(comment, RECOLORED_NOTE);
+      await pressKey(comment, "Enter");
+      await expect(queued).toHaveAttribute("data-crew-notes", "2");
+      await leavePointAt(page, browser);
+      const request = await sendToCrewmate(TWICE_WORDS);
+      const said = lastSaid(request);
+      expect(said).toContain(SEND_NOTE);
+      expect(said).toContain(RECOLORED_NOTE);
+      expect(newestPictures(request)).toHaveLength(2);
+      await expect(queued).toHaveAttribute("data-crew-notes", "0");
+    });
+
+    await test.step("on a page showing more fields than a picture's covers can hold, a pick's note says no picture goes, and none goes to the crewmate or the first mate", async () => {
+      await onPage(
+        app,
+        url,
+        `(() => {
+          const seats = document.createElement("div");
+          seats.id = "seats";
+          seats.style.cssText = "position: fixed; left: 340px; top: 20px; width: 600px; display: flex; flex-wrap: wrap; gap: 2px";
+          for (let at = 0; at <= ${TASK_BROWSER_PLACES_MAX}; at += 1) {
+            const seat = document.createElement("input");
+            seat.setAttribute("aria-label", "Seat " + at);
+            seat.style.cssText = "width: 10px; height: 10px; padding: 0; margin: 0; border: 0";
+            seats.append(seat);
+          }
+          document.body.append(seats);
+        })()`,
+      );
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await expect(partTool).toHaveAttribute("aria-pressed", "true");
+      await pick("send");
+      await expect(pop).toBeVisible();
+      await expect(pop.locator('[data-note-page-withheld=""]')).toHaveText(
+        m.cardNotePageWithheld(),
+      );
+      await expect(pop.locator("[data-note-page-picture]")).toHaveCount(0);
+      await untilFocused(comment);
+      await typeInto(comment, SEATS_NOTE);
+      await pressKey(comment, "Enter");
+      await expect(queued).toHaveAttribute("data-crew-notes", "1");
+      await pick("name");
+      await expect(pop).toBeVisible();
+      await untilFocused(comment);
+      await typeInto(comment, SEATS_FIRST_MATE_NOTE);
+      await pop.locator("[data-note-tell-first-mate]").click();
+      await expect(pop).toHaveCount(0);
+      await expect(layer).toHaveCount(0);
+      // Staged in the first mate's box with its words alone.
+      await untilFocused(promptInput(page));
+      const dock = page.locator("[data-prompt-dock]");
+      await expect(dock.locator("[data-voice-input-paste]")).toHaveCount(1);
+      await expect(dock.locator("[data-voice-input-attachment]")).toHaveCount(0);
+      await promptInput(page).fill("Look at this part of the page.");
+      await promptInput(page).press("Enter");
+      const toFirstMate = () =>
+        (launched.mockProvider?.requestBodies() ?? []).filter((body) =>
+          body.includes(SEATS_FIRST_MATE_NOTE),
+        );
+      await expect.poll(() => toFirstMate().length, { timeout: 30_000 }).toBeGreaterThan(0);
+      const told = toFirstMate()[0] ?? "";
+      expect(everythingSaid(told)).toContain('element <input>, selector "input#name"');
+      expect(newestPictures(told)).toHaveLength(0);
+      const request = await sendToCrewmate(SEATS_WORDS);
+      expect(lastSaid(request)).toContain(SEATS_NOTE);
+      expect(lastSaid(request)).toContain('element <button>, selector "button#send"');
+      expect(newestPictures(request)).toHaveLength(0);
+      await onPage(app, url, `document.getElementById("seats").remove()`);
+    });
+  } finally {
+    ready = true;
+    await stopTaskBrowsers(page);
+    await server.close();
+  }
+});
+
 /**
  * Esc ends Point at and hands the focus back to its button on the next frame, so a field typed in
  * sooner would lose its words to that move.
@@ -690,7 +1000,9 @@ async function surfacePoint(surface: Locator, box: Rect): Promise<{ x: number; y
  * Where a part's page pixels sit in the picture its note went with, read from the note's words:
  * its box there, the picture's size and its box in the page's own pixels. A box comes back as the
  * inside of what the picture shows of it, 6 pixels in from each edge, clear of the marks' frames
- * and badges: a part running past the window's edge, as the key does, shows only up to it.
+ * and badges: a part running past the window's edge, as the key does, shows only up to it. A box
+ * the picture does not show at least 4 pixels square of is refused: a sample past the picture's
+ * edge reads no pixel of the page, and one color there proves nothing.
  */
 function pictureMapOf(said: string, selector: string): (box: Rect) => Rect {
   const quoted = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -717,16 +1029,24 @@ function pictureMapOf(said: string, selector: string): (box: Rect) => Rect {
     const top = Math.max(0, y + (box.y - pageY) * scale);
     const right = Math.min(pictureWidth, x + (box.x + box.width - pageX) * scale);
     const bottom = Math.min(pictureHeight, y + (box.y + box.height - pageY) * scale);
-    return {
+    const inside = {
       x: Math.ceil(left) + 6,
       y: Math.ceil(top) + 6,
-      width: Math.max(1, Math.floor(right) - Math.ceil(left) - 12),
-      height: Math.max(1, Math.floor(bottom) - Math.ceil(top) - 12),
+      width: Math.floor(right) - Math.ceil(left) - 12,
+      height: Math.floor(bottom) - Math.ceil(top) - 12,
     };
+    if (inside.width < 4 || inside.height < 4)
+      throw new Error(
+        `the ${pictureWidth}×${pictureHeight} picture does not show ${JSON.stringify(box)}`,
+      );
+    return inside;
   };
 }
 
-/** How many colors a PNG shows inside each box, decoded by the app's own Chromium: a cover shows one. */
+/**
+ * How many colors a PNG shows inside each box, decoded by the app's own Chromium: a cover shows
+ * one. A box reaching past the picture is refused, since the pixels there are no part of it.
+ */
 function colorsInside(page: Page, picture: Buffer, boxes: readonly Rect[]): Promise<number[]> {
   if (picture.readUInt32BE(0) !== 0x89504e47) throw new Error("the picture is not a PNG");
   return page.evaluate(
@@ -738,6 +1058,17 @@ function colorsInside(page: Page, picture: Buffer, boxes: readonly Rect[]): Prom
       if (!context) throw new Error("No canvas to decode the picture");
       context.drawImage(bitmap, 0, 0);
       return boxes.map((box) => {
+        if (
+          box.x < 0 ||
+          box.y < 0 ||
+          box.width < 1 ||
+          box.height < 1 ||
+          box.x + box.width > bitmap.width ||
+          box.y + box.height > bitmap.height
+        )
+          throw new Error(
+            `${JSON.stringify(box)} reaches past the ${bitmap.width}×${bitmap.height} picture`,
+          );
         const pixels = context.getImageData(box.x, box.y, box.width, box.height).data;
         const seen = new Set<string>();
         for (let at = 0; at < pixels.length; at += 4)
@@ -746,6 +1077,81 @@ function colorsInside(page: Page, picture: Buffer, boxes: readonly Rect[]): Prom
       });
     },
     { data: picture.toString("base64"), boxes },
+  );
+}
+
+/**
+ * What the view's picture shows inside each box of the page's own pixels, 6 pixels in from each
+ * edge: how many colors and their mean. It reads the canvas the captain sees, which while Point
+ * at holds is the picture the host read the page's parts on.
+ */
+function shownInside(
+  page: Page,
+  boxes: readonly Rect[],
+): Promise<{ colors: number; mean: number[] }[]> {
+  return page.evaluate(
+    ({ selector, boxes }) => {
+      const canvas = document.querySelector<HTMLCanvasElement>(selector);
+      const context = canvas?.getContext("2d");
+      if (!canvas || !context) throw new Error("No view picture to read");
+      // The page lays out at 1280 by 800; the canvas holds its picture at the picture's own size.
+      const x = canvas.width / 1280;
+      const y = canvas.height / 800;
+      return boxes.map((box) => {
+        const left = Math.ceil(box.x * x) + 6;
+        const top = Math.ceil(box.y * y) + 6;
+        const width = Math.floor((box.x + box.width) * x) - left - 6;
+        const height = Math.floor((box.y + box.height) * y) - top - 6;
+        if (width < 4 || height < 4 || left + width > canvas.width || top + height > canvas.height)
+          throw new Error(
+            `${JSON.stringify(box)} is not inside the ${canvas.width}×${canvas.height} view picture`,
+          );
+        const pixels = context.getImageData(left, top, width, height).data;
+        const seen = new Set<string>();
+        const sum = [0, 0, 0];
+        for (let at = 0; at < pixels.length; at += 4) {
+          seen.add(`${pixels[at]},${pixels[at + 1]},${pixels[at + 2]}`);
+          for (const channel of [0, 1, 2]) sum[channel] += pixels[at + channel] ?? 0;
+        }
+        const count = pixels.length / 4;
+        return { colors: seen.size, mean: sum.map((total) => Math.round(total / count)) };
+      });
+    },
+    { selector: `${SHOWN_ENTRY} [data-browser-canvas]`, boxes },
+  );
+}
+
+/** Whether a mean color is within a few levels of another in each channel, as a JPEG keeps it. */
+const near = (color: readonly number[], wanted: readonly number[]): boolean =>
+  wanted.every((level, channel) => Math.abs((color[channel] ?? -255) - level) <= 12);
+
+/**
+ * Holds back the pictures of task pages the main process sends the app's windows, or lets them
+ * go again, so the view's streamed picture lags behind the page as a slow link leaves it. Run
+ * again it sets the same state, so a read the main process loses is safe to repeat.
+ */
+async function holdFrames(app: ElectronApplication, held: boolean): Promise<void> {
+  await readInMain(() =>
+    app.evaluate(({ webContents }, held) => {
+      type Sends = {
+        send: (channel: string, ...args: unknown[]) => void;
+        framesHeld?: boolean;
+        heldSend?: boolean;
+      };
+      // Every web contents, since the main process sends the pictures to whichever shows the app.
+      for (const each of webContents.getAllWebContents()) {
+        const contents = each as unknown as Sends;
+        if (!contents.heldSend) {
+          const send = contents.send.bind(contents);
+          contents.send = (channel, ...args) => {
+            if (channel === "inf:browser:frame" && contents.framesHeld) return;
+            send(channel, ...args);
+          };
+          contents.heldSend = true;
+        }
+        contents.framesHeld = held;
+      }
+    }, held),
   );
 }
 
