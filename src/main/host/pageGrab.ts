@@ -289,7 +289,7 @@ const READ = `function (styleNames, budget) {
     var inner = el.querySelectorAll('[aria-labelledby]');
     for (var n = 0; n < inner.length && named.length < 50; n++) named.push(inner[n]);
     for (var i = 0; i < named.length; i++) {
-      var ids = (named[i].getAttribute('aria-labelledby') || '').split(/\s+/);
+      var ids = (named[i].getAttribute('aria-labelledby') || '').split(/\\s+/);
       var scope = named[i].getRootNode ? named[i].getRootNode() : doc;
       for (var j = 0; j < ids.length && j < 20; j++) {
         var labelling = ids[j] && scope.getElementById ? scope.getElementById(ids[j]) : null;
@@ -559,14 +559,13 @@ export function pageElements(
       });
       if (!object?.objectId) return {};
       const found = (
-        await call<{ react?: unknown; file?: unknown; line?: unknown; column?: unknown; stack?: unknown }>(
-          group,
-          object.objectId,
-          REACT,
-          ["read"],
-          true,
-          true,
-        )
+        await call<{
+          react?: unknown;
+          file?: unknown;
+          line?: unknown;
+          column?: unknown;
+          stack?: unknown;
+        }>(group, object.objectId, REACT, ["read"], true, true)
       )?.value;
       if (!found) return {};
       let source = "";
@@ -590,7 +589,10 @@ export function pageElements(
     }
   };
 
-  const ask = async (asked: PageElementQuestion, group: string): Promise<HostPageElement | null> => {
+  const ask = async (
+    asked: PageElementQuestion,
+    group: string,
+  ): Promise<HostPageElement | null> => {
     let ref: PageElementRef | undefined;
     if ("at" in asked) {
       const at = await sendTo<{ backendNodeId?: number; frameId?: string }>(

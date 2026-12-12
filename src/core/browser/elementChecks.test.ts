@@ -1,9 +1,4 @@
-import {
-  ELEMENT_BUDGET,
-  pageElementAnswerSchema,
-  REDACTED,
-  TRUNCATED,
-} from "@shared/pageElement";
+import { ELEMENT_BUDGET, pageElementAnswerSchema, REDACTED, TRUNCATED } from "@shared/pageElement";
 import { describe, expect, it } from "vitest";
 import { KEY_HIDDEN } from "../keyFormats";
 import { checkedAnswer } from "./elementChecks";

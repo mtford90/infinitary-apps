@@ -153,9 +153,9 @@ describe("what Part of the page reads of a task's page", () => {
     });
     expect(JSON.stringify(picked)).not.toContain(key);
     // Lighting a part up carries no read, even when the host gave one.
-    expect(
-      await browsers.element("t1", { at: { x: 40, y: 310 }, document }),
-    ).not.toHaveProperty("element");
+    expect(await browsers.element("t1", { at: { x: 40, y: 310 }, document })).not.toHaveProperty(
+      "element",
+    );
     expect(notes).toEqual(before);
     expect(page.effects).not.toContain("capture");
   });

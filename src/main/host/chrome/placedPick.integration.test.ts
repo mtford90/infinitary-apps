@@ -2,6 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { KEY_HIDDEN } from "@core/keyFormats";
 import { PlacedBrowsers } from "@core/placed/placedBrowsers";
 import { type CardNote, PAGE_NOTE_KEY, PAGE_NOTE_KIND, pointedAtLines } from "@shared/cardNotes";
 import { REDACTED } from "@shared/pageElement";
@@ -44,6 +45,7 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <div id="notes" contenteditable title="Paste your api_key here" style="height: 40px; border: 1px solid"></div>
 <button id="send" type="submit" data-session="${KEY}" aria-label="Send as ${KEY}">Send</button>
 <a id="billing" href="/billing?access_token=${TOKEN}#invoice">Billing</a>
+<button id="keep" type="button" aria-labelledby="keep-as notes">Keep</button><span id="keep-as">Keep as</span>
 </form>`;
 
 let axiEntry: string;
@@ -187,8 +189,16 @@ it.skipIf(!chrome)(
     const pickedNotes = await home.element(task, { pick: litNotes.ref, document });
     if (!pickedNotes.ok || !pickedNotes.element) throw new Error("the notes were not picked");
 
+    // A button named by its own label and the typed notes: its name carries the notes' words.
+    const keep = await middleOf(engine, url, "keep");
+    const litKeep = await home.element(task, { at: keep.at, document });
+    expect(litKeep).toMatchObject({ ok: true, label: "button#keep" });
+    if (!litKeep.ok || !litKeep.ref) throw new Error("nothing lit over Keep");
+    const pickedKeep = await home.element(task, { pick: litKeep.ref, document });
+    if (!pickedKeep.ok || !pickedKeep.element) throw new Error("Keep was not picked");
+
     // What the crewmate reads: each pick's note as Point at makes it beside the page, over a
-    // picture held at the page's own size.
+    // picture held at the page's own size, named by the part's role and name.
     const noteOf = (element: NonNullable<typeof picked.element>, comment: string): CardNote => ({
       kind: PAGE_NOTE_KIND,
       key: PAGE_NOTE_KEY,
@@ -197,15 +207,23 @@ it.skipIf(!chrome)(
       excerpt: places.title,
       comment,
       place: { width: places.width, height: places.height, box: element.box },
-      page: { url: places.url, title: places.title, element },
+      page: {
+        url: places.url,
+        title: places.title,
+        ...(element.role ? { under: { role: element.role, name: element.name } } : {}),
+        element,
+      },
     });
     const said = pointedAtLines([
       noteOf(picked.element, "Send should say what it sends"),
       noteOf(pickedNotes.element, "The notes need a hint"),
+      noteOf(pickedKeep.element, "Keep needs its own name"),
     ]).join("\n");
     expect(said).toContain(`in the ${places.width}×${places.height} picture`);
     expect(said).toContain('element <button>, selector "button#send"');
     expect(said).toContain('element <div>, selector "div#notes"');
+    expect(said).toContain('element <button>, selector "button#keep"');
+    expect(said).toContain(`on button "Send as ${KEY_HIDDEN}"`);
     expect(said).toContain(`title=\\"${REDACTED}\\"`);
     for (const secret of [KEY, TOKEN, TYPED.name, TYPED.notes, "access_token", "api_key"])
       expect(said).not.toContain(secret);
