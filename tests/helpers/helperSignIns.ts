@@ -361,6 +361,10 @@ beforeEach(() => {
   // GitHub at its own address, which the stand-in answers.
   vi.stubEnv("INFINITARY_GITHUB_OAUTH_URL", "");
   vi.stubEnv("INFINITARY_GITHUB_API_URL", "");
+  // hostEnv() appends the app's helper resets to the inherited value, so a
+  // shell that already empties some hosts' helpers would decide what the
+  // computer's git reads before any sign-in under test.
+  vi.stubEnv("GIT_CONFIG_PARAMETERS", undefined);
 });
 
 afterEach(async () => {
