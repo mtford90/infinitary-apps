@@ -1,0 +1,40 @@
+name: fork stable pull request title
+
+on:
+  pull_request:
+    branches: [stable]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    if: github.repository == 'mtford90/infinitary-apps'
+    name: Pull request · Stable title names its task key
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    permissions: {}
+    steps:
+      - name: Check the head branch and the squash title
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          node - <<'JS'
+          // The branch and the title come in through the environment, never through the script text.
+          // Sync candidates reach stable only through the guarded merge in fork-stable-sync.yml, which
+          // pushes the merge commit itself, so an ordinary pull request from one is refused here.
+          const head = process.env.HEAD_REF ?? "";
+          const title = process.env.TITLE ?? "";
+          const pattern = /^(feat|fix|chore|test|refactor|docs|perf)(\([a-z0-9][a-z0-9./-]*\))?!?: \S.* \(INFI-[0-9]+\)$/;
+          let failed = false;
+          if (head.startsWith("fork-stable-sync/")) {
+            console.error(`The head branch ${head} is a sync candidate. Candidates land only through the guarded merge in fork-stable-sync.yml.`);
+            failed = true;
+          }
+          if (!pattern.test(title)) {
+            console.error(`The title must be type(scope): summary and end with its task key, for example: feat(cards): open trusted http addresses from cards (INFI-47)`);
+            failed = true;
+          }
+          process.exit(failed ? 1 : 0);
+          JS
