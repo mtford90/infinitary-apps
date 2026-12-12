@@ -198,10 +198,11 @@ describe("where a held page's picture is covered", () => {
   const START = "github_pat_";
   const REST = KEY.slice(START.length);
   /**
-   * A page laying out a heading and a line of three runs, the way `DOMSnapshot.captureSnapshot`
-   * lists them: each node's name and parent, each laid-out node's box and the words it draws.
+   * A page laying out a heading, a line of three runs and a block after it, the way
+   * `DOMSnapshot.captureSnapshot` lists them: each node's name and parent, each laid-out node's
+   * box, the words it draws and its `display` (a text's is its element's).
    */
-  const page = (heading: string, runs: [string, string, string]) => {
+  const page = (heading: string, runs: [string, string, string], next = "") => {
     const strings = [
       "#document",
       "HTML",
@@ -211,20 +212,25 @@ describe("where a held page's picture is covered", () => {
       "P",
       "SPAN",
       "B",
+      "DIV",
+      "block",
+      "inline",
       heading,
       ...runs,
+      next,
     ];
+    const [block, inline] = [9, 10];
     return {
       strings,
       documents: [
         {
           nodes: {
-            // #document HTML BODY H2 text P text SPAN text B text
-            nodeName: [0, 1, 2, 3, 4, 5, 4, 6, 4, 7, 4],
-            parentIndex: [-1, 0, 1, 2, 3, 2, 5, 5, 7, 5, 9],
+            // #document HTML BODY H2 text P text SPAN text B text DIV text
+            nodeName: [0, 1, 2, 3, 4, 5, 4, 6, 4, 7, 4, 8, 4],
+            parentIndex: [-1, 0, 1, 2, 3, 2, 5, 5, 7, 5, 9, 2, 11],
           },
           layout: {
-            nodeIndex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            nodeIndex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
             bounds: [
               [0, 0, 1280, 800],
               [0, 0, 1280, 800],
@@ -236,8 +242,24 @@ describe("where a held page's picture is covered", () => {
               [80, 40, 96, 20],
               [176, 40, 280, 20],
               [176, 40, 280, 20],
+              [8, 60, 600, 20],
+              [8, 60, 40, 20],
             ],
-            text: [-1, -1, -1, 8, -1, 9, -1, 10, -1, 11],
+            text: [-1, -1, -1, 11, -1, 12, -1, 13, -1, 14, -1, 15],
+            styles: [
+              [block],
+              [block],
+              [block],
+              [block],
+              [block],
+              [block],
+              [inline],
+              [inline],
+              [inline],
+              [inline],
+              [block],
+              [block],
+            ],
           },
         },
       ],
@@ -254,6 +276,17 @@ describe("where a held page's picture is covered", () => {
 
   it("covers a key starting a run after another block's last word, and not that word", () => {
     const covers = fieldsFromSnapshot(page("Signing key", ["", START, REST]), viewport);
+    expect(covers).toEqual([
+      { x: 80, y: 40, width: 96, height: 20 },
+      { x: 176, y: 40, width: 280, height: 20 },
+    ]);
+  });
+
+  it("leaves the words of the block after a key uncovered", () => {
+    const covers = fieldsFromSnapshot(
+      page("Settings", ["Your key ", START, REST], "Copy"),
+      viewport,
+    );
     expect(covers).toEqual([
       { x: 80, y: 40, width: 96, height: 20 },
       { x: 176, y: 40, width: 280, height: 20 },

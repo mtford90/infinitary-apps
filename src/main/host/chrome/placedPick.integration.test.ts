@@ -73,7 +73,7 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <p id="shown-key" aria-hidden="true" style="margin: 0">Your key ${KEY}</p>
 </form>
 <h2 style="margin: 0; font-size: 16px"><span id="key-title">Signing key</span></h2>
-<p id="split-key" aria-hidden="true" style="margin: 0"><span id="key-start">${KEY.slice(0, 11)}</span><b id="key-end">${KEY.slice(11)}</b></p>
+<p id="split-key" aria-hidden="true" style="margin: 0"><span id="key-start">${KEY.slice(0, 11)}</span><b id="key-end">${KEY.slice(11)}</b><button id="key-copy" type="button">Copy</button></p>
 <div style="position: relative; height: 24px">
 <input type="radio" name="theme" id="light" checked style="position: absolute; left: 0; top: 0; margin: 0">
 <input type="radio" name="theme" id="dark" style="position: absolute; left: 0; top: 0; margin: 0">
@@ -245,7 +245,7 @@ it.skipIf(!chrome)(
         height: expect.any(Number),
       });
     // A key the page draws in two styled parts after a heading, left out of its outline, is
-    // covered part by part, and the heading's words are not.
+    // covered part by part, and neither the heading's words nor the button right after it are.
     const covered = ({ x, y }: { x: number; y: number }) =>
       (places.covers ?? []).some(
         (cover) =>
@@ -253,7 +253,8 @@ it.skipIf(!chrome)(
       );
     for (const part of ["key-start", "key-end"])
       expect(covered((await middleOf(engine, url, part)).at)).toBe(true);
-    expect(covered((await middleOf(engine, url, "key-title")).at)).toBe(false);
+    for (const part of ["key-title", "key-copy"])
+      expect(covered((await middleOf(engine, url, part)).at)).toBe(false);
 
     const send = await middleOf(engine, url, "send");
     const lit = await home.element(task, { at: send.at, document });
@@ -322,6 +323,15 @@ it.skipIf(!chrome)(
     if (!litLine.ok || !litLine.ref) throw new Error("nothing lit over the key's line");
     const pickedLine = await home.element(task, { pick: litLine.ref, document });
     if (!pickedLine.ok || !pickedLine.element) throw new Error("the key's line was not picked");
+    expect(pickedLine.element.text).toBe(`${KEY_HIDDEN} Copy`);
+    // The key's bold end alone, picked where it shows: the part holds no key's prefix.
+    const keyEnd = await middleOf(engine, url, "key-end");
+    const litEnd = await home.element(task, { at: keyEnd.at, document });
+    expect(litEnd).toMatchObject({ ok: true, label: "b#key-end" });
+    if (!litEnd.ok || !litEnd.ref) throw new Error("nothing lit over the key's end");
+    const pickedEnd = await home.element(task, { pick: litEnd.ref, document });
+    if (!pickedEnd.ok || !pickedEnd.element) throw new Error("the key's end was not picked");
+    expect(pickedEnd.element.text).toBe(KEY_HIDDEN);
 
     // What the crewmate reads: each pick's note as Point at makes it beside the page, over a
     // picture held at the page's own size, named by the part's role and name.
@@ -348,6 +358,7 @@ it.skipIf(!chrome)(
       noteOf(pickedVault.element, "The vault needs a label"),
       noteOf(pickedGuests.element, "Guests needs a hint"),
       noteOf(pickedLine.element, "The key should not show here"),
+      noteOf(pickedEnd.element, "Nor its end"),
     ];
     const said = pointedAtLines(picks).join("\n");
     expect(said).toContain(`in the ${places.width}×${places.height} picture`);
@@ -359,6 +370,7 @@ it.skipIf(!chrome)(
     expect(said).toContain('element <div>, selector "div#vault"');
     expect(said).toContain(`on group "Guests"`);
     expect(said).toContain(`${KEY_HIDDEN}</span>`);
+    expect(said).toContain(`<b id=\\"key-end\\">${KEY_HIDDEN}</b>`);
     for (const secret of SECRETS) expect(said).not.toContain(secret);
 
     // The captain sends them from the home; the crewmate there reads them in its next request.
