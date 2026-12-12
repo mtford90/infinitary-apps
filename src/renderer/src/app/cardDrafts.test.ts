@@ -242,12 +242,9 @@ describe("startCardDrafts", () => {
       react: "SignUpForm > SubmitButton",
       source: "src/pages/SignUp.tsx:58:9",
     };
-    // The pick as the card's draft holds it: its mark on the page, without the read.
-    const mark = {
-      url: "http://localhost:5173/sign-up",
-      title: "Sign up",
-      under: { role: "button", name: "Create account" },
-    };
+    // The pick as the card's draft holds it: its mark on the page and its id, without the read
+    // or the name it was read by.
+    const mark = { url: "http://localhost:5173/sign-up", title: "Sign up", pick: "pick-1" };
     const pick: CardNote = {
       start: 0,
       key: PAGE_NOTE_KEY,
@@ -256,28 +253,37 @@ describe("startCardDrafts", () => {
       comment: "Make this say what happens next",
       line: 1,
       place: { width: 1280, height: 800, box: { x: 40, y: 212, width: 132, height: 36 } },
-      page: { ...mark, element },
+      page: { ...mark, under: { role: "button", name: "Create account" }, element },
+    };
+    // The button's label, picked over the same box: another part, with a note of its own.
+    const label = { ...element, tag: "span", selector: "#create-account > span", text: "Create" };
+    const second: CardNote = {
+      ...pick,
+      comment: "Shorter",
+      page: { ...mark, pick: "pick-2", under: { role: "generic", name: "" }, element: label },
     };
     // The first mate's computer keeps the notes as they were sent.
     at.draft.mockImplementation(async (cardId, change) => ({
       draft: { cardId, revision: 1, answers: [], words: "", notes: change.notes ?? [] },
     }));
-    const queued = { ...at.state(), replyNotes: { "card-1": [pick] } };
+    const queued = { ...at.state(), replyNotes: { "card-1": [pick, second] } };
     at.change(queued as Partial<ShellState>);
     await vi.advanceTimersByTimeAsync(DRAFT_QUIET_MS * 2);
     const sent = at.draft.mock.calls.flatMap(([, change]) => change.notes ?? []);
-    expect(sent).toEqual([{ ...pick, page: mark }]);
-    // Another window changed the note's words: the draft it sends back lacks the read.
+    expect(sent).toEqual([
+      { ...pick, page: mark },
+      { ...second, page: { ...mark, pick: "pick-2" } },
+    ]);
+    // Another window took the first note away and changed the second's words: the draft it sends
+    // back lacks the reads, and the note left gets its own back, never the other's.
     at.live({
       cardId: "card-1",
       revision: 2,
       answers: [],
       words: "",
-      notes: [{ ...pick, comment: "Say what happens next", page: mark }],
+      notes: [{ ...second, comment: "Shorter still", page: { ...mark, pick: "pick-2" } }],
     });
-    expect(at.state().replyNotes["card-1"]).toEqual([
-      { ...pick, comment: "Say what happens next" },
-    ]);
+    expect(at.state().replyNotes["card-1"]).toEqual([{ ...second, comment: "Shorter still" }]);
   });
 
   // Intent (the captain's wait-for-draft and typed-there choices on INF-5374's

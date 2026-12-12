@@ -1,5 +1,5 @@
 import { CARD_DRAFTS } from "@shared/cardDrafts";
-import { type CardNote, placeKey } from "@shared/cardNotes";
+import type { CardNote } from "@shared/cardNotes";
 import { fillShownBodies } from "../cards/draftFill";
 import { changesOff, isView } from "../devices/viewWords";
 import { type DraftBase, type DraftLocal, DraftSync, withDraftAnswers } from "./draftSync";
@@ -43,36 +43,34 @@ function typingReply(cardId: string): boolean {
 
 /**
  * A note as the draft the first mate's computer keeps it: what the host read of a picked part
- * of a page stays in this window until the captain sends it (docs/task-browser.md, "Picking an
- * element"), so the draft holds the pick as a mark on the page's picture.
+ * of a page, and the name it read it by, stay in this window until the captain sends them
+ * (docs/task-browser.md, "Picking an element"), so the draft holds the pick as its mark on the
+ * page's picture, with its words and its id (`NotePage.pick`).
  */
 function keptNote(note: CardNote): CardNote {
-  if (!note.page?.element) return note;
-  const { element: _read, ...page } = note.page;
+  if (!note.page?.pick) return note;
+  const { element: _read, under: _named, ...page } = note.page;
   return { ...note, page };
 }
 
-/** The same queued note in two windows' drafts, whatever its words say now. */
-const sameMark = (a: CardNote, b: CardNote) =>
-  a.key === b.key &&
-  a.start === b.start &&
-  a.page?.url === b.page?.url &&
-  placeKey(a.place) === placeKey(b.place);
-
 /**
- * Notes another window's draft holds, each picked part this window read put back on its note,
- * in the order they are queued: a pick's read never left this window, so the draft lacks it.
+ * Notes another window's draft holds, each pick this window read given back its read and name
+ * by its id: a pick's read never left this window, so the draft lacks it.
  */
 function withReads(notes: CardNote[], held: readonly CardNote[]): CardNote[] {
-  const reads = held.filter((note) => note.page?.element);
-  if (reads.length === 0) return notes;
+  const reads = new Map(
+    held.flatMap((note) =>
+      note.page?.pick && note.page.element ? [[note.page.pick, note.page]] : [],
+    ),
+  );
+  if (reads.size === 0) return notes;
   return notes.map((note) => {
-    if (!note.page || note.page.element) return note;
-    const at = reads.findIndex((read) => sameMark(read, note));
-    const element = reads[at]?.page?.element;
-    if (!element) return note;
-    reads.splice(at, 1);
-    return { ...note, page: { ...note.page, element } };
+    const read = note.page?.pick ? reads.get(note.page.pick) : undefined;
+    if (!note.page || !read?.element || note.page.element) return note;
+    return {
+      ...note,
+      page: { ...note.page, element: read.element, ...(read.under ? { under: read.under } : {}) },
+    };
   });
 }
 
