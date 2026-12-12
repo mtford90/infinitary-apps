@@ -1,7 +1,7 @@
 import { request } from "node:http";
 import { connect as connectTcp } from "node:net";
 import { afterEach, expect, it, vi } from "vitest";
-import { WebSocket } from "ws";
+import { WebSocket, WebSocketServer } from "ws";
 import {
   type PageRelay,
   type PageRelayOptions,
@@ -12,9 +12,10 @@ import {
 
 // Intent: INFI-68's plan for the window's live pages - the relay binds to loopback only, is
 // private to the paired programs through an unlogged per-browser key, admits one client, refuses
-// what the page protocol never sends, has a bounded lifecycle, and ends with its client. The third
-// review of INFI-81 asked that no close cause let a command reach the page once the close began,
-// and that no refused socket hold the relay's end.
+// what the page protocol never sends, has a bounded lifecycle, and ends with its client. A page's
+// debugger outlives its relay's close by a moment, so nothing a client sends once a close began,
+// from either side, may reach it; and the relay runs in the window's own program, so no refused
+// socket may hold its end or stop that program.
 
 type Sent = { method: string; params: Record<string, unknown>; sessionId?: string };
 
@@ -494,7 +495,9 @@ it("forwards nothing after a frame that is no command, and cuts a client that ne
  * side open after and goes on sending: `closed` settles once the relay let go
  * of the socket, which the computer then answers with a reset.
  */
-function refusedPeer(relay: PageRelay): Promise<{ status: string; closed: Promise<void> }> {
+function refusedPeer(
+  relay: PageRelay,
+): Promise<{ status: string; closed: Promise<void>; reset: () => void }> {
   const { port, pathname } = new URL(relay.endpoint);
   return new Promise((resolve) => {
     const socket = connectTcp({ port: Number(port), host: "127.0.0.1", allowHalfOpen: true }, () =>
@@ -509,7 +512,13 @@ function refusedPeer(relay: PageRelay): Promise<{ status: string; closed: Promis
         done();
       }),
     );
-    socket.once("data", (data) => resolve({ status: String(data).split("\r\n")[0] ?? "", closed }));
+    socket.once("data", (data) =>
+      resolve({
+        status: String(data).split("\r\n")[0] ?? "",
+        closed,
+        reset: () => socket.resetAndDestroy(),
+      }),
+    );
     socket.on("error", () => undefined);
   });
 }
@@ -537,4 +546,65 @@ it("ends without waiting on a refused peer that keeps its side open", async () =
   await relay.close();
 
   await peer.closed;
+});
+
+it("lets go of a refused peer that resets its connection, and goes on", async () => {
+  const errors: unknown[] = [];
+  const heard = (error: unknown) => errors.push(error);
+  process.on("uncaughtException", heard);
+  try {
+    const page = pageDebugger();
+    const { relay } = await relayFor(page, { closeWithinMs: 60_000 });
+    const peer = await refusedPeer(relay);
+    expect(peer.status).toBe("HTTP/1.1 403 Forbidden");
+
+    peer.reset();
+    await peer.closed;
+    // The reset reaches the relay's side of the socket as a read error a moment later.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(errors).toEqual([]);
+    const ws = await connect(relay.endpoint);
+    ws.close();
+  } finally {
+    process.off("uncaughtException", heard);
+  }
+});
+
+it("forwards nothing its client sent once its socket started closing, though ws hands it over after", async () => {
+  // The relay's side of its one client, as ws makes it in the upgrade.
+  const made: WebSocket[] = [];
+  const upgrade = WebSocketServer.prototype.handleUpgrade;
+  const spy = vi.spyOn(WebSocketServer.prototype, "handleUpgrade").mockImplementation(function (
+    this: WebSocketServer,
+    request,
+    socket,
+    head,
+    done,
+  ) {
+    upgrade.call(this, request, socket, head, (ws, req) => {
+      made.push(ws);
+      done(ws, req);
+    });
+  });
+  try {
+    const page = pageDebugger();
+    const { relay, gone } = await relayFor(page);
+    const ws = await connect(relay.endpoint);
+    const [own] = made;
+    if (!own) throw new Error("no socket made");
+    const raw = (own as unknown as { _socket: import("node:net").Socket })._socket;
+    // The client's command waits unread on the relay's socket when that socket closes: ws then
+    // marks the socket closing and only after reads what was waiting and hands it over.
+    raw.pause();
+    ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: "1" } }));
+    await vi.waitFor(() => expect(raw.readableLength).toBeGreaterThan(0));
+    raw.destroy();
+
+    await relay.closed;
+    expect(page.sent).toEqual([]);
+    expect(gone()).toBe(1);
+  } finally {
+    spy.mockRestore();
+  }
 });

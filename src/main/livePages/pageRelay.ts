@@ -320,6 +320,9 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
   const refuse = (socket: Duplex, refusal: RelayRefusal): void => {
     options.onRefused?.(refusal);
     refused.add(socket);
+    // Node's server stops listening for a socket's errors once it hands the
+    // socket to "upgrade", so an unanswered error here would end the program.
+    socket.on("error", () => socket.destroy());
     const cut = setTimeout(() => socket.destroy(), closeWithin);
     socket.once("close", () => {
       clearTimeout(cut);
@@ -346,9 +349,10 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
   }
 
   const onCommand = (ws: WebSocket, data: RawData): void => {
-    // Once the relay ends nothing more reaches the page, though ws still
-    // hands over what the client sent before it read the close.
-    if (client !== ws) return;
+    // Once the relay ends or the socket starts closing nothing more reaches
+    // the page: ws marks a socket closing, from either side, before it hands
+    // over what was still buffered, and says it closed only after.
+    if (client !== ws || ws.readyState !== ws.OPEN) return;
     const command = commandOf(data);
     if (command === null) {
       // A frame that is not a command at all ends the client: nothing it sends can be trusted.

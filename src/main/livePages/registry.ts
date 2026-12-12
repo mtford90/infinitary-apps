@@ -100,8 +100,9 @@ export class LivePages {
   private disposing: Promise<void> | null = null;
   /**
    * Every open and every end until it settles, its rollback, late relay and
-   * session clearing included: a page leaves `pages` before its session is
-   * cleared, so the program's end waits on these, not on the pages left.
+   * session clearing included: a page that could not be made clears its
+   * browser's session without ever being in `pages`, so the program's end
+   * waits on these as well as on the pages left.
    */
   private readonly settling = new Set<Promise<unknown>>();
 
@@ -127,7 +128,9 @@ export class LivePages {
 
   private async opening(spec: LivePageSpec): Promise<{ endpoint: string }> {
     if (this.disposing) throw new Error("live pages are closing with the program");
-    if (this.pages.has(spec.page)) throw new Error(`live page ${spec.page} is already open`);
+    const known = this.pages.get(spec.page);
+    if (known?.ending) throw new Error(`live page ${spec.page} is still ending`);
+    if (known) throw new Error(`live page ${spec.page} is already open`);
     const browser = this.browserFor(spec);
     let page: Page;
     try {
@@ -475,7 +478,6 @@ export class LivePages {
         await step("owner", () => {
           if (!page.owner.isDestroyed()) page.owner.destroy();
         });
-        this.pages.delete(page.id);
         this.browsers.get(page.browser)?.pages.delete(page.id);
         await step("session", () => this.release(page.browser));
         if (problems.length > 0)
@@ -483,6 +485,9 @@ export class LivePages {
             // i18n-exempt: a diagnostics line, read by no person in the app
             `[live pages] page ${page.id} was not wholly ended: ${problems.join("; ")}`,
           );
+        // Its id stays taken until it is heard gone, so a page opened under
+        // the same id is never heard ready before this one is heard gone.
+        this.pages.delete(page.id);
         this.deps.gone?.(page.id, why);
         if (this.pages.size === 0) this.deps.emptied?.();
       })(),

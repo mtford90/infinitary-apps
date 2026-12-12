@@ -328,6 +328,7 @@ The first mate stores each setting once and tells the window, the window applies
   While it waits, a show the app asks of a window, such as the card overlay's at its key, is held back where it is asked, since Electron on a Mac reports a show only once macOS sees the window, late or never for a covered one (`unseen`, `src/main/livePages/windowProgram.ts`); a window that closes meanwhile is let go then.
   A launch while it waits, the app activated, or its main window shown by the app's own ways back brings the same program's main window back through its own reopen and puts back the Dock icon as Show in Dock says (`holdDockHidden`, `src/main/host/electronHost.ts`); the last live page ending ends the waiting program.
   A quit that ends the program for good is never held: a restart, an update's install, a reset and the computer shutting down each mark it first (`endForGood`, `src/main/programEnd.ts`), and every quit that goes on, an update's install among them, ends each live page before the program's link to the command goes (`LivePages.dispose`).
+  The program listens for the computer shutting down only on a Mac and in a source build's journey: on Linux a listener alone delays the system's shutdown, and no live page opens there.
   Stop is not a quit: it stops the command, and the window stays on its notice ("Quit and Stop" above); a live page whose command is gone ends with its relay client.
 
 ## When the command stops

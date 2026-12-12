@@ -64,7 +64,11 @@ export function startLivePages(options: {
   app.prependListener("before-quit", (event) => held.beforeQuit(event));
   app.prependListener("second-instance", () => held.relaunched());
   app.prependListener("activate", () => held.relaunched());
-  powerMonitor.on("shutdown", () => endForGood("shutdown"));
+  // On Linux a shutdown listener alone makes Electron take a lock that delays
+  // the system's shutdown, so the program listens only where a live page can
+  // open: on a Mac, or in a source build's journey.
+  if (process.platform === "darwin" || options.trial)
+    powerMonitor.on("shutdown", () => endForGood("shutdown"));
   if (options.trial) {
     const trial: LivePagesTrial = { pages, lifetime: held, appWindows, personWindows, heard };
     (globalThis as Record<symbol, unknown>)[LIVE_PAGES_TRIAL] = trial;

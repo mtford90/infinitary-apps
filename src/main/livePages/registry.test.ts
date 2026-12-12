@@ -6,14 +6,13 @@ import type { PageRelay } from "./pageRelay";
 import { type LivePageSpec, LivePages } from "./registry";
 
 // Intent: INFI-68's plan has one window-program registry make, move and end every live page,
-// tearing down its relay, views, subscriptions and its browser's session; the review of INFI-81
-// asked that a page ending while it opens, or failing to be made, leaves nothing listening or
-// kept, that a page moved or closed lets go of the window it left, that a live page refuses an
-// address off the web as a task page does, and that the program's end ends every page; its second
-// review asked that the program's end wait for every open and end still under way; its third asked
-// that a page open no window outside the registry, that a page closed while its relay starts is
-// gone only once that relay is, and that one page failing to end stops neither the others nor the
-// program's end.
+// tearing down its relay, views, subscriptions and its browser's session, and keeps a task's
+// contents out of the app's own windows. The program's end and the background program it serves
+// rely on that: a page that ends while it opens, or cannot be made, leaves nothing listening or
+// kept; a page moved or closed lets go of the window it left; a page refuses an address off the
+// web as a task page does and opens no window of its own; a page's id comes free only once it is
+// heard gone, its relay closed; and one page failing to end stops neither the others nor the
+// program's end, which waits for every open and end still under way.
 
 const electron = await vi.hoisted(async () => {
   const { EventEmitter } = await import("node:events");
@@ -319,7 +318,7 @@ it("ends with the program only once a page still opening has closed the relay it
   expect(heard).toEqual([`session-ended browser-1 ${cleared} 0`, "gone page-1 program-ends"]);
 });
 
-it("ends with the program only once a page that ended before it has cleared its browser's session", async () => {
+it("keeps an ended page's id taken, and the program's end waiting, until it has cleared its browser's session", async () => {
   let clearing!: () => void;
   let letClear!: () => void;
   const started = new Promise<void>((resolve) => {
@@ -338,7 +337,9 @@ it("ends with the program only once a page that ended before it has cleared its 
   await pages.open(spec("page-1"));
   const closed = pages.close("page-1");
   await started;
-  expect(pages.size()).toBe(0);
+  // Its id is still taken while its session clears, so no page under it is heard ready before
+  // this one is heard gone.
+  await expect(pages.open(spec("page-1"))).rejects.toThrow("live page page-1 is still ending");
 
   let disposed = false;
   const disposing = pages.dispose().then(() => {
