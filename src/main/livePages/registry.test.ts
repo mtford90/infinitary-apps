@@ -334,29 +334,35 @@ it("keeps an ended page's id taken, and the program's end waiting, until it has 
       }),
     },
   });
-  await pages.open(spec("page-1"));
-  const closed = pages.close("page-1");
-  await started;
-  // Its id is still taken while its session clears, so no page under it is heard ready before
-  // this one is heard gone.
-  await expect(pages.open(spec("page-1"))).rejects.toThrow("live page page-1 is still ending");
+  // The held clear is let go however the test ends, or the registry's dispose after each test
+  // waits on it and the tests after this one time out instead of this one failing.
+  try {
+    await pages.open(spec("page-1"));
+    const closed = pages.close("page-1");
+    await started;
+    // Its id is still taken while its session clears, so no page under it is heard ready before
+    // this one is heard gone.
+    await expect(pages.open(spec("page-1"))).rejects.toThrow("live page page-1 is still ending");
 
-  let disposed = false;
-  const disposing = pages.dispose().then(() => {
-    disposed = true;
-  });
-  // Every step the program's end takes on its own settles within this turn.
-  await new Promise((resolve) => setImmediate(resolve));
-  expect(disposed).toBe(false);
+    let disposed = false;
+    const disposing = pages.dispose().then(() => {
+      disposed = true;
+    });
+    // Every step the program's end takes on its own settles within this turn.
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(disposed).toBe(false);
 
-  letClear();
-  await disposing;
-  await closed;
-  expect(heard).toEqual([
-    "ready page-1",
-    `session-ended browser-1 ${cleared} 0`,
-    "gone page-1 closed",
-  ]);
+    letClear();
+    await disposing;
+    await closed;
+    expect(heard).toEqual([
+      "ready page-1",
+      `session-ended browser-1 ${cleared} 0`,
+      "gone page-1 closed",
+    ]);
+  } finally {
+    letClear();
+  }
 });
 
 it("denies every window its page asks to open, from before the page's first load", async () => {

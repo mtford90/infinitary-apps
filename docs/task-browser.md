@@ -954,7 +954,10 @@ No task's page opens there yet: only a source build's journey reaches it, throug
   It refuses an upgrade with an `Origin`, one whose `Host` is not that loopback port, one without the key and page, and any after its one client; a handshake that fails takes no seat, a refused peer that keeps its side open is cut a second later, or when the relay ends, and one that resets its connection is let go.
   It forwards only the commands the page protocol above sends, to that page's own debugger and the frames it attached, and refuses any other by name, `Page.navigate` and every browser-wide command included; another target the page attached, such as a worker, is only let run or detached through the session it came through, and a target that detaches takes every target attached through it along.
   A client that stops reading is cut once 32 MiB of answers and events wait for it, as the connection cuts a device that falls behind.
-  The page ends when its client leaves, sends a frame that is no command, or is cut, or when none came within 30 seconds; from the moment the relay ends, whatever ends it, or its client's socket starts closing from either side, nothing its client sends reaches the page, each command still waiting is answered as ended, and a client that has not answered the close a second later is cut.
+  The page ends when its client leaves, sends a frame that is no command, or is cut, or when none came within 30 seconds.
+  From the moment the relay ends, whatever ends it, or its client's socket starts closing from either side, nothing its client sends reaches the page.
+  A relay that ends while its client's socket is still open, as when the page closes or the client sent a frame that is no command, answers each command still waiting as ended and sends a close, and a client that has not answered the close a second later is cut.
+  A client that left, was cut or whose socket is already closing gets no answer, since no open socket is left to send it on, so a client never counts on a reply once its connection is lost.
 - **The person's input.**
   A shown page starts fenced: a transparent view sits above it, so the person's pointer lands on it and never the page, and the page's `before-input-event` holds back the person's keys.
   The relay's input passes the fence: a protocol key event never reaches `before-input-event`, though a protocol mouse event does reach `before-mouse-event`, which is why the pointer fence is a view and not that hook.
@@ -963,7 +966,9 @@ No task's page opens there yet: only a source build's journey reaches it, throug
   A page that ends while it opens, or fails to, leaves nothing listening: an end while its relay starts waits for that relay and closes it before the page is reported gone.
   A page's name stays taken until it is reported gone, its session cleared, so a page opened under that name meanwhile is refused and never reported ready before it.
   A quit or an update that goes on ends every page first and waits for every open and end still under way, the session each clears included, then disposes the rest of the program even if a page could not be wholly ended (`LivePages.dispose`); no page opens after.
-  An update started from the window ends its pages in that preparation, before the program quits for the copy to be replaced; a journey sees it with the update stood in, and a signed copy's replacement is checked apart (`docs/alpha.md`, "Isolated signed verification").
+  An update started from the window ends its pages in that preparation, before the program quits for the copy to be replaced.
+  The source build's journey checks that preparation and quit with the update stood in, and replaces no copy.
+  Replacing a signed copy is the release rehearsal's own check (`docs/alpha.md`, "Isolated signed verification"), which runs on a signed build, where no live page opens.
 
 ## Installed browser engines
 

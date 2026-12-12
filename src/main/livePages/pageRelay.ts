@@ -368,7 +368,8 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
     }
     const waitingFor = { id };
     pending.add(waitingFor);
-    // An answer that comes after the relay ended goes nowhere: it was answered as ended.
+    // An answer that comes after the relay ended goes nowhere: the end let go of every command
+    // still waiting, and answered each as ended only if its client's socket was still open.
     const answered = (message: unknown): void => {
       if (pending.delete(waitingFor)) send(ws, message);
     };
