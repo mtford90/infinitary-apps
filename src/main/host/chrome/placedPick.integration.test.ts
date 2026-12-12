@@ -47,10 +47,12 @@ const TYPED = {
 };
 // The value a control announces through ARIA, set as a person sets it.
 const TURNS = "Turns 3318";
-// The key's tail, which the page draws apart from its prefix, is a secret on its own.
+// The key's tail, which the page draws apart from its prefix, is a secret on its own, and so
+// is the tail without its last letters, which the page draws apart once more.
 const SECRETS = [
   KEY,
   KEY.slice(11),
+  KEY.slice(11, -7),
   TOKEN,
   ...Object.values(TYPED),
   "3318",
@@ -85,6 +87,10 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <p id="long-key" aria-hidden="true" style="margin: 0; font-size: 2px">${"Words ".repeat(200)}${KEY.slice(0, 11)}<b id="long-end" style="font-size: 16px">${KEY.slice(11)}</b></p>
 <p style="margin: 0">Saved <span>${KEY.slice(0, 11)}</span><span id="paste-as">${KEY.slice(11)}</span></p>
 <button id="paste" type="button" aria-labelledby="paste-as">Paste</button>
+<p style="margin: 0"><label for="go">Open g</label><span>${KEY.slice(1)}</span></p>
+<button id="go" type="button" aria-label="Go big">Go</button>
+<p style="margin: 0">Key: ${KEY.slice(0, -7)}<span id="tail" role="button" tabindex="0" aria-labelledby="tail-name">${KEY.slice(-7)}</span></p>
+<p style="margin: 0">Saved <span>${KEY.slice(0, 11)}</span><span id="tail-name">${KEY.slice(11)}</span></p>
 <script>
 let code;
 customElements.define("locker-code", class extends HTMLElement {
@@ -305,6 +311,15 @@ it.skipIf(!chrome)(
     // A button named by a label elsewhere that shows a key's end, its start drawn just before.
     const pickedPaste = await pickAt(await middleOf(engine, url, "paste"));
     expect(pickedPaste.name).toBe(KEY_HIDDEN);
+    // A button the browser names by its own label, beside a label the browser does not use whose
+    // last letter starts a key: the name keeps every letter.
+    const pickedGo = await pickAt(await middleOf(engine, url, "go"));
+    expect(pickedGo.name).toBe("Go big");
+    // A key's last letters, named by a label showing the key's end, which holds them too: the
+    // name reads hidden whole, as do the words.
+    const pickedTail = await pickAt(await middleOf(engine, url, "tail"));
+    expect(pickedTail.text).toBe(KEY_HIDDEN);
+    expect(pickedTail.name).toBe(KEY_HIDDEN);
 
     // A part whose name the browser reads through a closed shadow root, here a field's words.
     const locker = await middleOf(engine, url, "locker");
@@ -391,6 +406,8 @@ it.skipIf(!chrome)(
       noteOf(pickedKeep.element, "Keep needs its own name"),
       noteOf(pickedSave, "Save should say where"),
       noteOf(pickedPaste, "Paste should not be named by a key"),
+      noteOf(pickedGo, "Go should say where"),
+      noteOf(pickedTail, "Nor should the key's last letters"),
       noteOf(pickedLocker.element, "Open needs a label"),
       noteOf(pickedVault.element, "The vault needs a label"),
       noteOf(pickedGuests.element, "Guests needs a hint"),
@@ -409,6 +426,7 @@ it.skipIf(!chrome)(
     expect(said).toContain(`on button "Send as ${KEY_HIDDEN}"`);
     expect(said).toContain('on button "Save draft"');
     expect(said).toContain(`on button "${KEY_HIDDEN}"`);
+    expect(said).toContain('on button "Go big"');
     expect(said).toContain(`title=\\"${REDACTED}\\"`);
     expect(said).toContain('element <div>, selector "div#vault"');
     expect(said).toContain(`on group "Guests"`);
