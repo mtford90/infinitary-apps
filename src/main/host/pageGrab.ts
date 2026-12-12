@@ -425,14 +425,18 @@ const REACT = `function (want) {
 
 /**
  * Evaluated in the host's world of the page's own frame: the page's state as one key, from its
- * address, scroll, viewport, style sheets and every element's box, through open shadow roots and
- * the frames of its own site, with the page's revision, so a key read before and after a read
- * says the page did not change in between. The revision counts every change to the page's
- * elements, their attributes and text that a watcher kept in the host's world has seen since its
- * first read, and each document or shadow root it comes to watch: a change that keeps every box,
- * such as a new colour, a hidden part or other text, is a new revision. A new world starts its
- * count again under a new name, so no key read in an earlier one matches. It only reads and
- * watches. An animation that never ends, a spinner, is left out with what it holds, unless it
+ * address, scroll, viewport, the media it matches, every element's box, every style rule the
+ * page can read as it reads now, and which elements are hovered, pressed, focused, checked or
+ * open, through open shadow roots and the frames of its own site, with the page's revision, so a
+ * key read before and after a read says the page did not change in between. The revision counts
+ * every change to the page's elements, their attributes and text that a watcher kept in the
+ * host's world has seen since its first read, and each document or shadow root it comes to
+ * watch: a change that keeps every box, such as a new colour, a hidden part or other text, is a
+ * new revision. A style rule changed in place, or a part a person or script hovers, focuses,
+ * checks or opens, changes no element the watcher sees, so the rules and those states are read
+ * as they are. What a canvas or a video draws is left out: no element read says it. A new world
+ * starts its count again under a new name, so no key read in an earlier one matches. It only
+ * reads and watches. An animation that never ends, a spinner, is left out with what it holds, unless it
  * holds a field; any other running animation is a page still moving and adds its progress. A
  * page past the element limit answers no key, so nothing of it can be picked.
  */
@@ -475,15 +479,46 @@ const LAYOUT = `(function () {
     }
     return kept;
   }
-  function sheets(root) {
-    var list = root.styleSheets || [];
+  // An imported sheet is read inside the rule that imports it.
+  function rulesOf(list, depth) {
     mix(list.length);
     for (var i = 0; i < list.length; i++) {
+      var sheet = list[i];
+      mix(sheet.disabled ? 1 : 0);
+      words(sheet.media ? sheet.media.mediaText : '');
       var rules = null;
-      try { rules = list[i].cssRules; } catch (e) { rules = null; }
-      mix(rules ? rules.length : -1);
+      try { rules = sheet.cssRules; } catch (e) { rules = null; }
+      if (!rules) { mix(-1); continue; }
+      mix(rules.length);
+      for (var r = 0; r < rules.length; r++) {
+        words(rules[r].cssText);
+        if (rules[r].styleSheet && depth < 8) rulesOf([rules[r].styleSheet], depth + 1);
+      }
     }
-    mix((root.adoptedStyleSheets || []).length);
+  }
+  var STATES = [':hover', ':active', ':focus', ':focus-visible', ':focus-within', ':checked',
+    ':indeterminate', ':placeholder-shown', ':invalid', ':autofill', ':popover-open', ':modal',
+    ':open', ':fullscreen', ':playing', ':target'];
+  function states(root) {
+    for (var s = 0; s < STATES.length; s++) {
+      var on = null;
+      // A state this engine does not know is no selector to it.
+      try { on = root.querySelectorAll(STATES[s]); } catch (e) { on = null; }
+      mix(on ? on.length : -1);
+      for (var i = 0; on && i < on.length; i++) {
+        var box = on[i].getBoundingClientRect();
+        words(on[i].tagName);
+        mix(Math.round(box.left));
+        mix(Math.round(box.top));
+        mix(Math.round(box.width));
+        mix(Math.round(box.height));
+      }
+    }
+  }
+  function sheets(root) {
+    rulesOf(root.styleSheets || [], 0);
+    rulesOf(root.adoptedStyleSheets || [], 0);
+    states(root);
   }
   function walk(root, depth, spinning) {
     watch(root);
@@ -521,6 +556,9 @@ const LAYOUT = `(function () {
   mix(Math.round(scrollY));
   mix(innerWidth);
   mix(innerHeight);
+  var MEDIA = ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)',
+    '(forced-colors: active)', '(prefers-contrast: more)'];
+  for (var m = 0; m < MEDIA.length; m++) mix(matchMedia(MEDIA[m]).matches ? 1 : 0);
   if (!walk(document, 0, endless(document))) return '';
   state.revision += state.watcher.takeRecords().length;
   return ('0000000' + a.toString(16)).slice(-8) + ('0000000' + b.toString(16)).slice(-8) +
