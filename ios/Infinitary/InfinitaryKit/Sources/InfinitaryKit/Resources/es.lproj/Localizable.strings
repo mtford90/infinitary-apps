@@ -803,6 +803,7 @@
 "cardNotePageShows" = "Al enviar, el tripulante ve esta imagen de la página.";
 "cardNotePageWithheld" = "Con esta parte elegida no se envía ninguna imagen: no se pudieron encontrar sus campos de texto para ocultarlos.";
 "cardNotePartHint" = "La página está detenida · pulsa una parte de la página para elegirla · las flechas van hacia fuera, hacia dentro y al lado, Enter escribe la nota";
+"cardNotePickPicture" = "Esta imagen va con la nota en cola";
 "cardNotePickedPart" = "Parte de la página elegida";
 "cardNotePicturesFull" = "Un mensaje lleva hasta %1$@ imágenes. Envía tus notas o quita una primero.";
 "cardNotePlaceholder" = "Agrega un comentario o pon en cola tal cual";

@@ -4,7 +4,7 @@ import { notePart } from "@shared/cardNoteTargets";
 import { CARD_REPLY_MAX_CHARS } from "@shared/cards";
 import { limitBand } from "@shared/composer";
 import * as m from "@shared/i18n/messages.generated";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDictationField } from "../app/dictationField";
 import { useCommandKeys } from "../app/keyHints";
@@ -210,20 +210,23 @@ function MarkedCopy({ cardId, note, mark }: { cardId: string; note: CardNote; ma
 }
 
 /**
- * The picture a page's note will send, drawn by the very step that draws it for the send
- * (`sentPicture`): the same part of the picture, what it fills in and every numbered mark the
- * queue puts on it. A picture that goes nowhere says so instead.
+ * The picture a page's note will send with the queue, drawn by the very step that draws it for
+ * the send (`sentPicture`): the same part of the picture, what it fills in and every numbered
+ * mark the queue puts on it, under `caption`. A picture that goes nowhere says so instead, with
+ * no caption, and one that cannot be drawn shows nothing.
  */
 function SentCopy({
   cardId,
   notes,
   note,
   mark,
+  caption,
 }: {
   cardId: string;
   notes: readonly CardNote[];
   note: CardNote;
   mark: number | undefined;
+  caption: ReactNode;
 }) {
   const look = useMarkLook();
   const [drawn, setDrawn] = useState<
@@ -263,20 +266,23 @@ function SentCopy({
     );
   const copy = drawn && smallCopy(drawn, MARKED_COPY.width, MARKED_COPY.height);
   return (
-    <span
-      className="inf-marked-copy"
-      role="img"
-      aria-label={m.cardNoteMarkedPicture()}
-      aria-busy={drawn ? undefined : true}
-      data-marked-copy={mark}
-      style={
-        drawn && copy
-          ? { aspectRatio: `${drawn.width} / ${drawn.height}`, width: copy.width }
-          : { width: MARKED_COPY.width, height: MARKED_COPY.height }
-      }
-    >
-      {drawn && <img src={drawn.src} alt="" draggable={false} />}
-    </span>
+    <figure className="inf-annotation-picture" data-note-page-picture="">
+      <span
+        className="inf-marked-copy"
+        role="img"
+        aria-label={m.cardNoteMarkedPicture()}
+        aria-busy={drawn ? undefined : true}
+        data-marked-copy={mark}
+        style={
+          drawn && copy
+            ? { aspectRatio: `${drawn.width} / ${drawn.height}`, width: copy.width }
+            : { width: MARKED_COPY.width, height: MARKED_COPY.height }
+        }
+      >
+        {drawn && <img src={drawn.src} alt="" draggable={false} />}
+      </span>
+      <figcaption>{caption}</figcaption>
+    </figure>
   );
 }
 
@@ -541,13 +547,19 @@ export function AnnotationPopover({
       </strong>
       <blockquote>{pick.note.excerpt}</blockquote>
       {pagePicture && (
-        <figure className="inf-annotation-picture" data-note-page-picture="">
-          <SentCopy cardId={cardId} notes={notes} note={pick.note} mark={mark} />
-          <figcaption>
-            {m.cardNotePagePicture()}
-            {pagePicture.shows && <span data-note-page-shows=""> {m.cardNotePageShows()}</span>}
-          </figcaption>
-        </figure>
+        <SentCopy
+          cardId={cardId}
+          notes={notes}
+          note={pick.note}
+          mark={mark}
+          caption={
+            <>
+              {/* A pick's picture is the queue's: Tell your first mate stages its own in that box. */}
+              {pick.note.page?.element ? m.cardNotePickPicture() : m.cardNotePagePicture()}
+              {pagePicture.shows && <span data-note-page-shows=""> {m.cardNotePageShows()}</span>}
+            </>
+          }
+        />
       )}
       <textarea
         ref={field}

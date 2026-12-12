@@ -937,6 +937,7 @@
     <string name="cardNotePageShows">发送后，船员会看到这张页面图片。</string>
     <string name="cardNotePageWithheld">这个选中的部分不附带图片：找不到图片上的输入框来遮住。</string>
     <string name="cardNotePartHint">页面已定格 · 点按页面的一部分来选中 · 方向键移到外层、内层或相邻部分，Enter 写备注</string>
+    <string name="cardNotePickPicture">这张图片会随队列中的批注一起发送</string>
     <string name="cardNotePickedPart">选中的页面部分</string>
     <string name="cardNotePicturesFull">一条消息最多带 %1$s 张图片。请先发送备注或移除一条。</string>
     <string name="cardNotePlaceholder">添加评论，或直接加入队列</string>

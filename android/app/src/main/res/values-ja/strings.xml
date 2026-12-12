@@ -937,6 +937,7 @@
     <string name="cardNotePageShows">送信すると、このページの画像が乗組員に見えます。</string>
     <string name="cardNotePageWithheld">この選んだ部分には画像が付きません。画像の入力欄を見つけて隠せませんでした。</string>
     <string name="cardNotePartHint">ページは静止中 · クリックでページの部分を選ぶ · 矢印キーで外側・内側・隣へ移動、Enter でメモを書く</string>
+    <string name="cardNotePickPicture">この画像は保留中のメモと一緒に送られます</string>
     <string name="cardNotePickedPart">選んだページの部分</string>
     <string name="cardNotePicturesFull">1 件のメッセージに付けられる画像は %1$s 枚までです。先にメモを送信するか、1 つ削除してください。</string>
     <string name="cardNotePlaceholder">コメントを追加、またはそのまま保留</string>

@@ -803,6 +803,7 @@
 "cardNotePageShows" = "Sending shows this picture of the page to the crewmate.";
 "cardNotePageWithheld" = "No picture goes with this picked part: the typed fields on it could not be found to hide.";
 "cardNotePartHint" = "The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note";
+"cardNotePickPicture" = "This picture goes with the queued note";
 "cardNotePickedPart" = "Picked part of the page";
 "cardNotePicturesFull" = "A message carries up to %1$@ pictures. Send your notes or remove one first.";
 "cardNotePlaceholder" = "Add a comment, or queue as-is";

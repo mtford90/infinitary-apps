@@ -1025,6 +1025,7 @@
     <string name="cardNotePageShows">L’envoi montre cette image de la page à l’équipier.</string>
     <string name="cardNotePageWithheld">Aucune image ne part avec cette partie choisie : ses champs de saisie n’ont pas pu être trouvés pour être masqués.</string>
     <string name="cardNotePartHint">La page est figée · appuyez sur une partie de la page pour la choisir · les flèches vont vers l’extérieur, l’intérieur et à côté, Enter écrit la note</string>
+    <string name="cardNotePickPicture">Cette image part avec la note gardée</string>
     <string name="cardNotePickedPart">Partie de la page choisie</string>
     <string name="cardNotePicturesFull">Un message porte jusqu’à %1$s images. Envoyez d’abord vos notes ou retirez-en une.</string>
     <string name="cardNotePlaceholder">Ajoutez un commentaire, ou gardez la note telle quelle</string>

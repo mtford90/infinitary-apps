@@ -1069,6 +1069,7 @@
     <string name="cardNotePageShows">При отправке член экипажа увидит это изображение страницы.</string>
     <string name="cardNotePageWithheld">Выбранная часть уйдёт без изображения: на нём не удалось найти поля ввода, чтобы скрыть их.</string>
     <string name="cardNotePartHint">Страница остановлена · нажмите на часть страницы, чтобы выбрать её · стрелки ведут наружу, внутрь и в сторону, Enter — написать пометку</string>
+    <string name="cardNotePickPicture">Это изображение уйдёт вместе с заметкой из очереди</string>
     <string name="cardNotePickedPart">Выбранная часть страницы</string>
     <string name="cardNotePicturesFull">Максимум изображений в одном сообщении: %1$s. Сначала отправьте пометки или уберите одно изображение.</string>
     <string name="cardNotePlaceholder">Добавьте комментарий или поставьте в очередь как есть</string>

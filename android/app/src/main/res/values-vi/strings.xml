@@ -937,6 +937,7 @@
     <string name="cardNotePageShows">Khi gửi, ảnh chụp trang này sẽ được gửi cho thủy thủ.</string>
     <string name="cardNotePageWithheld">Phần đã chọn này được gửi không kèm ảnh: không tìm được các ô nhập trên ảnh để che đi.</string>
     <string name="cardNotePartHint">Trang đang được giữ đứng yên · nhấn vào một phần của trang để chọn · phím mũi tên đi ra ngoài, vào trong hoặc sang bên, Enter viết ghi chú</string>
+    <string name="cardNotePickPicture">Ảnh này được gửi cùng ghi chú trong hàng</string>
     <string name="cardNotePickedPart">Phần trang đã chọn</string>
     <string name="cardNotePicturesFull">Một tin nhắn mang được tối đa %1$s ảnh. Hãy gửi ghi chú của bạn hoặc gỡ bớt một ảnh trước.</string>
     <string name="cardNotePlaceholder">Thêm nhận xét, hoặc xếp hàng như hiện tại</string>

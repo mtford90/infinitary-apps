@@ -364,6 +364,7 @@
   "cardNotePageShows": "L’envoi montre cette image de la page à l’équipier.",
   "cardNotePageWithheld": "Aucune image ne part avec cette partie choisie : ses champs de saisie n’ont pas pu être trouvés pour être masqués.",
   "cardNotePartHint": "La page est figée · appuyez sur une partie de la page pour la choisir · les flèches vont vers l’extérieur, l’intérieur et à côté, Enter écrit la note",
+  "cardNotePickPicture": "Cette image part avec la note gardée",
   "cardNotePickedPart": "Partie de la page choisie",
   "cardNotePicturesFull": "Un message porte jusqu’à {max} images. Envoyez d’abord vos notes ou retirez-en une.",
   "cardNotePlaceholder": "Ajoutez un commentaire, ou gardez la note telle quelle",

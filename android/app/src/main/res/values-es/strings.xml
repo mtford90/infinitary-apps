@@ -1025,6 +1025,7 @@
     <string name="cardNotePageShows">Al enviar, el tripulante ve esta imagen de la página.</string>
     <string name="cardNotePageWithheld">Con esta parte elegida no se envía ninguna imagen: no se pudieron encontrar sus campos de texto para ocultarlos.</string>
     <string name="cardNotePartHint">La página está detenida · pulsa una parte de la página para elegirla · las flechas van hacia fuera, hacia dentro y al lado, Enter escribe la nota</string>
+    <string name="cardNotePickPicture">Esta imagen va con la nota en cola</string>
     <string name="cardNotePickedPart">Parte de la página elegida</string>
     <string name="cardNotePicturesFull">Un mensaje lleva hasta %1$s imágenes. Envía tus notas o quita una primero.</string>
     <string name="cardNotePlaceholder">Agrega un comentario o pon en cola tal cual</string>
