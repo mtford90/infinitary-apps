@@ -737,6 +737,7 @@
     <string name="cardBrowserLaunchNoSite">Hãy mở một trang web trước, rồi chọn đăng nhập cho trang đó.</string>
     <string name="cardBrowserLaunchOnlyHere">Chỉ cửa sổ trên máy tính đã mở trình duyệt này mới dùng được nó.</string>
     <string name="cardBrowserLaunchPrivate">Chỉ bạn thấy được trang này</string>
+    <string name="cardBrowserLaunchSaveFailed">Infinitary không thể lưu tệp tải xuống này. Tệp đã có sẵn ở vị trí đó vẫn được giữ nguyên.</string>
     <string name="cardBrowserLaunchUse">Dùng đăng nhập của tôi tại %1$s</string>
     <string name="cardBrowserManage">Quản lý</string>
     <string name="cardBrowserMore">Thêm</string>

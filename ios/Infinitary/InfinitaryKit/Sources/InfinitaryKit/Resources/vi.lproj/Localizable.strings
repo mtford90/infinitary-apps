@@ -648,6 +648,7 @@
 "cardBrowserLaunchNoSite" = "Hãy mở một trang web trước, rồi chọn đăng nhập cho trang đó.";
 "cardBrowserLaunchOnlyHere" = "Chỉ cửa sổ trên máy tính đã mở trình duyệt này mới dùng được nó.";
 "cardBrowserLaunchPrivate" = "Chỉ bạn thấy được trang này";
+"cardBrowserLaunchSaveFailed" = "Infinitary không thể lưu tệp tải xuống này. Tệp đã có sẵn ở vị trí đó vẫn được giữ nguyên.";
 "cardBrowserLaunchUse" = "Dùng đăng nhập của tôi tại %1$@";
 "cardBrowserManage" = "Quản lý";
 "cardBrowserMore" = "Thêm";

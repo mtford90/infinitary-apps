@@ -109,6 +109,7 @@
   "cardBrowserLaunchNoSite": "先にウェブサイトを開いてから、そのサインインを選んでください。",
   "cardBrowserLaunchOnlyHere": "このブラウザを使えるのは、それを開いたコンピューターのウインドウだけです。",
   "cardBrowserLaunchPrivate": "このページを見られるのはあなただけです",
+  "cardBrowserLaunchSaveFailed": "Infinitary はこのダウンロードを保存できませんでした。その場所にすでにあったファイルはそのまま残っています。",
   "cardBrowserLaunchUse": "{site} のサインインを使う",
   "cardBrowserManage": "管理",
   "cardBrowserMore": "その他",

@@ -1375,8 +1375,8 @@ export class HomeBrowsers {
     return this.local.isLaunched(taskId);
   }
 
-  holdLaunched(taskId: string): (() => void) | undefined {
-    return this.there.holds(taskId) ? undefined : this.local.holdLaunched(taskId);
+  holdLaunched(taskId: string, ended: () => void): (() => void) | undefined {
+    return this.there.holds(taskId) ? undefined : this.local.holdLaunched(taskId, ended);
   }
 
   async launch(

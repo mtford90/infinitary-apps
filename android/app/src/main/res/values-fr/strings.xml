@@ -795,6 +795,7 @@
     <string name="cardBrowserLaunchNoSite">Ouvrez d’abord un site web, puis choisissez une connexion pour lui.</string>
     <string name="cardBrowserLaunchOnlyHere">Seule la fenêtre de l’ordinateur qui a ouvert ce navigateur peut l’utiliser.</string>
     <string name="cardBrowserLaunchPrivate">Vous seul voyez cette page</string>
+    <string name="cardBrowserLaunchSaveFailed">Infinitary n’a pas pu enregistrer ce téléchargement. Un fichier déjà présent à cet endroit est resté tel quel.</string>
     <string name="cardBrowserLaunchUse">Utiliser ma connexion à %1$s</string>
     <string name="cardBrowserManage">Gérer</string>
     <string name="cardBrowserMore">Plus</string>

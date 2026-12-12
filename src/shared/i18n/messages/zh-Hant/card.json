@@ -109,6 +109,7 @@
   "cardBrowserLaunchNoSite": "請先開啟一個網站，再為它選擇登入。",
   "cardBrowserLaunchOnlyHere": "只有開啟這個瀏覽器的那台電腦上的視窗可以使用它。",
   "cardBrowserLaunchPrivate": "只有你看得到這個網頁",
+  "cardBrowserLaunchSaveFailed": "Infinitary 無法儲存這個下載項目。該位置原有的檔案保持不變。",
   "cardBrowserLaunchUse": "使用我在 {site} 的登入",
   "cardBrowserManage": "管理",
   "cardBrowserMore": "更多",

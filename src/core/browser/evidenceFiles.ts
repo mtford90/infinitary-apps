@@ -142,11 +142,15 @@ export function saveOwnDownload(
   const path = join(dir, name);
   return {
     path,
-    // A save that fails, like one cancelled, leaves the chosen place as it was;
-    // a folder the system will not let go of now is its temporary folder's to clear.
+    // A download that failed is the save's to tell the captain about; one the
+    // browser's end cancelled saves nothing and says nothing. A folder the
+    // system will not let go of now is its temporary folder's to clear.
     done: (outcome) => {
       void chosen
-        .then((save) => (save && outcome.state === "completed" ? save(path) : undefined))
+        .then((save) => {
+          if (!save || outcome.state === "cancelled") return undefined;
+          return save(outcome.state === "completed" ? path : undefined);
+        })
         .catch(() => undefined)
         .then(() => rm(dir, { recursive: true, force: true }))
         .catch(() => undefined);

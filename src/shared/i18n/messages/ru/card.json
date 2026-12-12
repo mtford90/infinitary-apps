@@ -124,6 +124,7 @@
   "cardBrowserLaunchNoSite": "Сначала откройте сайт, затем выберите для него вход.",
   "cardBrowserLaunchOnlyHere": "Этим браузером может пользоваться только окно на компьютере, который его открыл.",
   "cardBrowserLaunchPrivate": "Эту страницу видите только вы",
+  "cardBrowserLaunchSaveFailed": "Infinitary не удалось сохранить эту загрузку. Файл, который уже был в этом месте, остался без изменений.",
   "cardBrowserLaunchUse": "Использовать мой вход на {site}",
   "cardBrowserManage": "Управлять",
   "cardBrowserMore": "Ещё",

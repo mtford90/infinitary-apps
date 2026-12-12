@@ -1,5 +1,6 @@
-import { copyFile } from "node:fs/promises";
-import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { copyFile, rename, rm } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
 import type { SecretClipboard } from "@core/secrets/clipboard";
@@ -412,8 +413,23 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
         if (picked.canceled || !picked.filePath) return undefined;
         const to = picked.filePath;
         return async (file) => {
-          await copyFile(file, to);
-          await markDownload(to);
+          // A file already there stays whole until the new one is complete beside it.
+          const partial = join(
+            dirname(to),
+            `.${basename(to)}.${randomUUID().slice(0, 8)}.download`,
+          );
+          try {
+            if (file === undefined) throw new Error("The download did not finish.");
+            await copyFile(file, partial);
+            await rename(partial, to);
+          } catch {
+            await rm(partial, { force: true }).catch(() => undefined);
+            const front = frontWindows().find((win) => win.isFocused()) ?? frontWindows()[0];
+            const words = { type: "warning" as const, message: m.cardBrowserLaunchSaveFailed() };
+            await (front ? dialog.showMessageBox(front, words) : dialog.showMessageBox(words));
+            return;
+          }
+          await markDownload(to).catch(() => undefined);
         };
       },
     ),

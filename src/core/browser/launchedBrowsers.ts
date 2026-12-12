@@ -40,6 +40,11 @@ export type LaunchedCore = {
  * sign-in choices and the one way each ends.
  */
 export class LaunchedBrowsers {
+  /** What each window that holds a browser lets go of once it ends (`hold`). */
+  private readonly holdEnds = new WeakMap<Browser, Set<() => void>>();
+  /** The browsers whose end has run to its close, which nothing runs twice. */
+  private readonly ended = new WeakSet<Browser>();
+
   constructor(
     private readonly core: BrowsersCore,
     private readonly own: LaunchedCore,
@@ -50,18 +55,26 @@ export class LaunchedBrowsers {
    * window lives (`BrowserViews`): Hide stops its pictures, not its page.
    * Once the last hold is released, the window's loss, it waits its grace
    * for another watch, as a window that loads again watches again, and
-   * then ends. Nothing for any other browser.
+   * then ends. Nothing for any other browser, or one already ending.
+   * `ended` is told once it ends, so the window lets go of its hold then;
+   * the release keeps the browser's task and number, never the browser.
    */
-  hold(taskId: string): (() => void) | undefined {
+  hold(taskId: string, ended: () => void): (() => void) | undefined {
     const browser = this.core.browsers.get(taskId);
-    if (!browser?.launched) return undefined;
+    if (!browser?.launched || browser.ending) return undefined;
     browser.holders = (browser.holders ?? 0) + 1;
     browser.cancelGrace?.();
     browser.cancelGrace = undefined;
+    const ends = this.holdEnds.get(browser) ?? new Set<() => void>();
+    ends.add(ended);
+    this.holdEnds.set(browser, ends);
+    const generation = browser.generation;
     return () => {
-      if (this.core.browsers.get(taskId) !== browser) return;
-      browser.holders = Math.max(0, (browser.holders ?? 1) - 1);
-      if (!browser.holders && !this.own.watched(taskId)) this.awaitWatch(taskId, browser);
+      ends.delete(ended);
+      const held = this.core.browsers.get(taskId);
+      if (!held?.launched || held.generation !== generation) return;
+      held.holders = Math.max(0, (held.holders ?? 1) - 1);
+      if (!held.holders && !this.own.watched(taskId)) this.awaitWatch(taskId, held);
     };
   }
 
@@ -106,7 +119,8 @@ export class LaunchedBrowsers {
    */
   fact(taskId: string): TaskBrowserFact | undefined {
     const browser = this.core.browsers.get(taskId);
-    if (!browser?.launched || this.own.disabled()) return undefined;
+    // One on its way out is gone to its window already: its view closes at once.
+    if (!browser?.launched || browser.ending || this.own.disabled()) return undefined;
     const fact = this.own.lifecycleFact(taskId);
     if (fact?.state !== "open") return undefined;
     return {
@@ -128,7 +142,7 @@ export class LaunchedBrowsers {
   ): Promise<TaskBrowserCommandResult> {
     if (this.own.disabled()) return Promise.resolve(browserPolicyResult());
     const browser = this.core.browsers.get(taskId);
-    if (!browser?.launched || !this.core.isHandled(browser, handle)) {
+    if (!browser?.launched || browser.ending || !this.core.isHandled(browser, handle)) {
       return Promise.resolve({ ok: false, text: m.cardBrowserLaunchGone() });
     }
     return this.core.serial(taskId, () =>
@@ -144,6 +158,7 @@ export class LaunchedBrowsers {
    * window that loads again watches again.
    */
   awaitWatch(taskId: string, browser: Browser): void {
+    if (browser.ending) return;
     browser.cancelGrace?.();
     browser.cancelGrace = this.core.timer(
       this.core.options.launchGraceMs ?? LAUNCH_GRACE_MS,
@@ -159,17 +174,24 @@ export class LaunchedBrowsers {
   /**
    * The browser ends with everything it held, and its task closes: the one
    * way it ends, whether by Close, its window's loss, its page's crash, its
-   * task's close, the policy or the app's quit, and only once. The sign-in
-   * the captain chose to keep is listed first, as far as it can be; a
-   * failure there never keeps the browser or its task. A quit cannot wait
-   * for it, and keeps what the last page move listed.
+   * task's close, the policy or the app's quit, and only once. From its
+   * start its window reads it as gone and no launch shows it again. The
+   * sign-in the captain chose to keep is carried out to the kept profile
+   * first, as far as it can be; a failure there never keeps the browser or
+   * its task. A quit or a home stop cannot wait for it, even one already
+   * under way, and keeps what the last page move carried.
    */
   async end(taskId: string, options: { quitting?: true } = {}): Promise<void> {
     const browser = this.core.browsers.get(taskId);
-    if (!browser?.launched || browser.ending) return;
+    if (!browser?.launched) return;
+    if (browser.ending) {
+      if (options.quitting) this.finish(taskId, browser);
+      return;
+    }
     browser.ending = true;
     browser.cancelGrace?.();
     browser.cancelGrace = undefined;
+    this.core.options.onChange?.(taskId);
     if (!options.quitting) {
       try {
         await this.core.grants.keepLaunched(taskId, browser);
@@ -177,6 +199,15 @@ export class LaunchedBrowsers {
         // The sign-in stays unlisted, as a refused keep leaves it; the browser still ends.
       }
     }
+    this.finish(taskId, browser);
+  }
+
+  /** The browser goes, every window's hold on it with it, and its task closes, once. */
+  private finish(taskId: string, browser: Browser): void {
+    if (this.ended.has(browser)) return;
+    this.ended.add(browser);
+    for (const ended of this.holdEnds.get(browser) ?? []) ended();
+    this.holdEnds.delete(browser);
     if (this.core.browsers.get(taskId) === browser) this.own.drop(taskId, browser);
     this.core.options.launchedEnded?.(taskId);
   }

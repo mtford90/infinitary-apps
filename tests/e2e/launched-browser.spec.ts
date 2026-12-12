@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -13,7 +13,15 @@ import { resizeWindow } from "./layout";
 import { APP_CATALOG_PROMPT_MARKER, startMockProvider } from "./mockProvider";
 import { promptInput } from "./prompt";
 import { SHOWN_ENTRY } from "./stack";
-import { closeSite, filesHolding, pageFillsView, pageSays, SIZE } from "./taskBrowser";
+import {
+  closeSite,
+  filesHolding,
+  onPage,
+  pageCookieNames,
+  pageFillsView,
+  pageSays,
+  SIZE,
+} from "./taskBrowser";
 import { commandSearch, pressKey, pressWindowKey, runFromSearch } from "./windowKeys";
 
 /**
@@ -25,10 +33,12 @@ import { commandSearch, pressKey, pressWindowKey, runFromSearch } from "./window
  * loading again or a quit end it and its task with nothing of the page kept;
  * Hide and Close bring back the view it was opened from; a download goes
  * only where the captain chooses; a sign-in is used or kept only on the
- * captain's click.
+ * captain's click, and on the captain's choice on the review, its pages stay
+ * in their own private context while only that sign-in's cookies cross.
  *
  * Data: a made-up bank page this journey serves on this Mac, whose sign-in
- * address sets a session cookie and which offers a statement to download;
+ * address sets a session cookie and which offers a statement to download,
+ * and a made-up news page under another name that sets a cookie of its own;
  * the system's save sheet is stood in for by the path it answers. The first
  * mate is the mock provider's catalog script, which calls `app_change
  * open-browser` with the value the message names, so it proves the host's
@@ -40,6 +50,9 @@ import { commandSearch, pressKey, pressWindowKey, runFromSearch } from "./window
 /** The bank page's title, which must never reach the record or the disk. */
 const BANK_TITLE = "Harbour Savings statements";
 const SESSION = "harbour_session";
+/** The other site's page and cookie, which must never reach the kept profile. */
+const NEWS_TITLE = "Quay Daily front page";
+const NEWS_COOKIE = "quay_reader";
 /** The statement the bank offers as a download, saved only where the captain chooses. */
 const STATEMENT = "Harbour Savings statement 0417";
 
@@ -83,6 +96,19 @@ async function typeAddress(view: Locator, address: string): Promise<void> {
   await pressKey(field, "Enter");
 }
 
+/** Where the built-in engine keeps the kept profile on disk (`KEPT_PARTITION`). */
+const keptProfile = (app: LaunchedApp): string =>
+  join(app.userDataDir, "Partitions", "task-browser-kept");
+
+/** The sites the list under Website sign-ins holds, as their files name them. */
+function listedSites(app: LaunchedApp): string[] {
+  const kept = join(app.userDataDir, "web-sign-ins");
+  if (!existsSync(kept)) return [];
+  return readdirSync(kept)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => JSON.parse(readFileSync(join(kept, name), "utf8")).site);
+}
+
 /** Close browser, at the control button's place, then wait for the task to close. */
 async function closeBrowser(app: LaunchedApp, view: Locator, taskId: string): Promise<void> {
   await view.locator("[data-browser-control-button] button").click();
@@ -91,7 +117,29 @@ async function closeBrowser(app: LaunchedApp, view: Locator, taskId: string): Pr
 }
 
 test("a browser you open is yours alone, and ends with nothing of its page kept", async () => {
+  /** A download the bank never finishes, held open until the journey's end. */
+  const unfinished: { end: () => void }[] = [];
   const site = createServer((request, response) => {
+    if (request.url === "/news") {
+      response.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "set-cookie": `${NEWS_COOKIE}=n1; Path=/; Max-Age=3600`,
+      });
+      response.end(
+        `<!doctype html><title>${NEWS_TITLE}</title><body><p id="state">News</p></body>`,
+      );
+      return;
+    }
+    if (request.url === "/archive.txt") {
+      response.writeHead(200, {
+        "content-type": "text/plain",
+        "content-length": "1000000",
+        "content-disposition": 'attachment; filename="archive.txt"',
+      });
+      response.write("partial archive");
+      unfinished.push(response);
+      return;
+    }
     if (request.url === "/statement.txt") {
       response.writeHead(200, {
         "content-type": "text/plain",
@@ -113,6 +161,7 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
   await new Promise<void>((resolve) => site.listen(0, "127.0.0.1", resolve));
   const host = `127.0.0.1:${(site.address() as AddressInfo).port}`;
   const bankUrl = `http://${host}/`;
+  const newsUrl = `http://localhost:${(site.address() as AddressInfo).port}/news`;
   const provider = await startMockProvider();
   let app = await launchApp({ reuseMockProvider: provider });
   const toolAnswers = () => provider.requestBodies().join("\n");
@@ -207,7 +256,7 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
         return { taskId, view };
       });
 
-    await test.step("Keep my sign-in keeps the site you sign in to, and only on your click", async () => {
+    await test.step("Keep my sign-in carries out that site's sign-in alone, made with no move and left at once", async () => {
       const keep = asked.view.locator('[data-browser-launched-sign-in="keep"]');
       await expect(keep).toContainText(m.cardBrowserLaunchKeep({ site: host }));
       await expect(asked.view.locator('[data-browser-launched-sign-in="use"]')).toHaveCount(0);
@@ -216,26 +265,42 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
         "data-browser-keeping",
         host,
       );
-      await typeAddress(asked.view, `${bankUrl}sign-in`);
-      await expect.poll(() => pageSays(app.app, `${bankUrl}sign-in`, "state")).toBe("Signed in");
+      // The bank signs the page in from the page itself, and the captain leaves for another site at once.
+      expect(await onPage(app.app, bankUrl, 'fetch("/sign-in").then(() => "signed")')).toBe(
+        "signed",
+      );
+      await typeAddress(asked.view, newsUrl);
+      await expect.poll(() => pageSays(app.app, newsUrl, "state")).toBe("News");
+      expect(await pageCookieNames(app.app, newsUrl)).toEqual(
+        expect.arrayContaining([SESSION, NEWS_COOKIE]),
+      );
       await closeBrowser(app, asked.view, asked.taskId);
-      const kept = join(app.userDataDir, "web-sign-ins");
-      expect(
-        readdirSync(kept)
-          .filter((name) => name.endsWith(".json"))
-          .map((name) => JSON.parse(readFileSync(join(kept, name), "utf8")).site),
-      ).toEqual([host]);
+      expect(listedSites(app)).toEqual([host]);
+      // The kept profile holds the bank's sign-in, and nothing of either page or the other site.
+      expect(filesHolding(keptProfile(app), SESSION)).not.toEqual([]);
+      expect(filesHolding(app.userDataDir, NEWS_COOKIE)).toEqual([]);
+      expect(filesHolding(app.userDataDir, NEWS_TITLE)).toEqual([]);
+      expect(filesHolding(app.userDataDir, BANK_TITLE)).toEqual([]);
     });
 
-    await test.step("the next browser opens signed out, and Use my sign-in signs it in", async () => {
+    await test.step("Use my sign-in signs the next browser in privately, and Remove signs it out while open", async () => {
       const next = await openBrowser(app);
       await typeAddress(next.view, bankUrl);
       await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed out");
+      expect(await pageCookieNames(app.app, bankUrl)).toEqual([]);
       const use = next.view.locator('[data-browser-launched-sign-in="use"]');
       await expect(use).toContainText(m.cardBrowserLaunchUse({ site: host }));
       await use.click();
       await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed in");
+      expect(await pageCookieNames(app.app, bankUrl)).toEqual([SESSION]);
+      expect(
+        await app.page.evaluate((named) => window.infinitary.browser.removeSignIn(named), host),
+      ).toEqual({ ok: true });
+      await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed out");
+      expect(await pageCookieNames(app.app, bankUrl)).toEqual([]);
       await closeBrowser(app, launchedView(app.page), next.taskId);
+      expect(listedSites(app)).toEqual([]);
+      expect(filesHolding(app.userDataDir, BANK_TITLE)).toEqual([]);
     });
 
     await test.step("Hide and Close bring back Settings at the section it was opened from, its tab focused", async () => {
@@ -271,6 +336,42 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
       expect(JSON.stringify(await detailOf(app.page, own.taskId))).not.toContain("statement");
     });
 
+    await test.step("a save that fails leaves the chosen place as it was, and says so naming no page", async () => {
+      const nowhere = join(app.homeDir, "Gone", "statement.txt");
+      await app.app.evaluate(({ dialog }, to) => {
+        const warned: string[] = [];
+        (globalThis as { warned?: string[] }).warned = warned;
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: to });
+        dialog.showMessageBox = (async (...args: unknown[]) => {
+          warned.push((args.at(-1) as { message: string }).message);
+          return { response: 0, checkboxChecked: false };
+        }) as typeof dialog.showMessageBox;
+      }, nowhere);
+      const own = await openBrowser(app);
+      await typeAddress(own.view, `${bankUrl}statement.txt`);
+      await expect
+        .poll(() => app.app.evaluate(() => (globalThis as { warned?: string[] }).warned))
+        .toEqual([m.cardBrowserLaunchSaveFailed()]);
+      expect(existsSync(join(app.homeDir, "Gone"))).toBe(false);
+      await closeBrowser(app, own.view, own.taskId);
+    });
+
+    await test.step("Close cancels a save still downloading, and a file already at the chosen place stays whole", async () => {
+      const folder = join(app.homeDir, "Chosen");
+      const chosen = join(folder, "archive.txt");
+      writeFileSync(chosen, "an older archive");
+      await app.app.evaluate(({ dialog }, to) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: to });
+      }, chosen);
+      const own = await openBrowser(app);
+      await typeAddress(own.view, `${bankUrl}archive.txt`);
+      await expect.poll(() => unfinished.length).toBe(1);
+      await closeBrowser(app, own.view, own.taskId);
+      expect(readFileSync(chosen, "utf8")).toBe("an older archive");
+      expect(readdirSync(folder).sort()).toEqual(["archive.txt", "statement.txt"]);
+      expect(filesHolding(app.userDataDir, "partial archive")).toEqual([]);
+    });
+
     await test.step("a window that loads again ends the browser it showed, and its task", async () => {
       const lost = await openBrowser(app);
       await typeAddress(lost.view, bankUrl);
@@ -296,6 +397,7 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
       await expect(launchedView(app.page)).toHaveCount(0);
     });
   } finally {
+    for (const response of unfinished) response.end();
     await app.close();
     await provider.close();
     await closeSite(site);

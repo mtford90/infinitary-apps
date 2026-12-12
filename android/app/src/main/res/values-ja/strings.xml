@@ -737,6 +737,7 @@
     <string name="cardBrowserLaunchNoSite">先にウェブサイトを開いてから、そのサインインを選んでください。</string>
     <string name="cardBrowserLaunchOnlyHere">このブラウザを使えるのは、それを開いたコンピューターのウインドウだけです。</string>
     <string name="cardBrowserLaunchPrivate">このページを見られるのはあなただけです</string>
+    <string name="cardBrowserLaunchSaveFailed">Infinitary はこのダウンロードを保存できませんでした。その場所にすでにあったファイルはそのまま残っています。</string>
     <string name="cardBrowserLaunchUse">%1$s のサインインを使う</string>
     <string name="cardBrowserManage">管理</string>
     <string name="cardBrowserMore">その他</string>

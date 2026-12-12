@@ -79,4 +79,23 @@ describe("a browser the captain opened from a window here", () => {
     own.close();
     expect(next.asked).toEqual(["inf:browser:stop b1"]);
   });
+
+  it("asks nothing when the window goes after the browser already ended another way", () => {
+    const { asked, watches } = connection();
+    const own = window();
+    watches.launchedFrom(own, { ok: true, taskId: "b1" });
+    // Its page crashed, or Settings ended it: the window's read finds it gone.
+    watches.launchedRead(["b1"], null);
+    own.close();
+    expect(asked).toEqual([]);
+  });
+
+  it("keeps holding a browser its read still finds open", () => {
+    const { asked, watches } = connection();
+    const own = window();
+    watches.launchedFrom(own, { ok: true, taskId: "b1" });
+    watches.launchedRead(["b1"], { state: "open" });
+    own.close();
+    expect(asked).toEqual(["inf:browser:stop b1"]);
+  });
 });

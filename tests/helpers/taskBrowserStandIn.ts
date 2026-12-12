@@ -422,6 +422,8 @@ export function harness(
         await kept.cookies.remove([...kept.cookies.cookies]);
         kept.store.origins.clear();
       },
+      // The one engine the stand-in draws with: an installed one is not on this computer.
+      cookies: (kind) => (kind === "built-in" ? kept.cookies : undefined),
     },
   };
   const browsers = new TaskBrowsers({

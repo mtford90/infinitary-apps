@@ -85,6 +85,17 @@ export class BrowserWatches {
     this.launched.set(launch.data.taskId, holders);
   }
 
+  /**
+   * The first mate's answer to a window here reading a browser the captain
+   * opened (`inf:browser:launched`): none means it ended, whatever ended
+   * it, so no window here holds it any more and its loss asks nothing.
+   */
+  launchedRead(rawArgs: unknown[], answer: unknown): void {
+    if (answer !== null) return;
+    const [taskId] = parseInvokeRequest("inf:browser:launched", rawArgs);
+    this.launched.delete(taskId);
+  }
+
   /** One picture from the first mate, for the windows here that watch its task. */
   show(payload: unknown): void {
     const frame = taskBrowserFrameSchema.safeParse(payload);

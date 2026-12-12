@@ -8,6 +8,7 @@ import type {
   TaskBrowserTold,
 } from "@shared/taskBrowser";
 import type {
+  HostBrowserEngine,
   HostBrowserPage,
   HostBrowserViewport,
   HostFileChooser,
@@ -187,10 +188,20 @@ export type Browser = {
    * its pages reaches the task's record, and its end ends its task.
    */
   launched?: true;
-  /** The site whose sign-in this launched browser's Close keeps, from the captain's Keep my sign-in. */
+  /**
+   * The site whose sign-in this launched browser carries out to the kept
+   * profile as its page moves and as it closes, from the captain's Keep my
+   * sign-in.
+   */
   keeping?: string;
-  /** The names that sign-in handed over to, which it may open in the kept profile and lists with it. */
-  handedOver?: Set<string>;
+  /** The engine a launched browser's pages run in, whose kept profile its named sign-in comes from and goes to. */
+  engine?: HostBrowserEngine["kind"];
+  /**
+   * A launched browser's carry of its named sign-in out to the kept profile
+   * still running, which Settings' Remove waits for before it signs the
+   * profile out, so nothing it writes lands after.
+   */
+  carrying?: Promise<void>;
   /** Ends a launched browser no window watches once its grace runs out. */
   cancelGrace?: () => void;
   /**

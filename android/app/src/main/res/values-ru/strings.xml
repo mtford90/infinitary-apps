@@ -824,6 +824,7 @@
     <string name="cardBrowserLaunchNoSite">Сначала откройте сайт, затем выберите для него вход.</string>
     <string name="cardBrowserLaunchOnlyHere">Этим браузером может пользоваться только окно на компьютере, который его открыл.</string>
     <string name="cardBrowserLaunchPrivate">Эту страницу видите только вы</string>
+    <string name="cardBrowserLaunchSaveFailed">Infinitary не удалось сохранить эту загрузку. Файл, который уже был в этом месте, остался без изменений.</string>
     <string name="cardBrowserLaunchUse">Использовать мой вход на %1$s</string>
     <string name="cardBrowserManage">Управлять</string>
     <string name="cardBrowserMore">Ещё</string>

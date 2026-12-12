@@ -199,6 +199,12 @@ export type ChromeEngine = {
    * browser is open in it.
    */
   forgetAll?: () => Promise<void>;
+  /**
+   * The kept profile's cookies, as a browser the captain opened carries its
+   * named sign-in in or out, starting Chrome for each read or write when no
+   * browser is open.
+   */
+  cookies?: () => HostBrowserCookies;
 };
 
 export type ChromePageReading = {
@@ -1035,6 +1041,29 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
     }
   };
 
+  const keptCookies = (): HostBrowserCookies => {
+    const using = async <T>(run: (cookies: HostBrowserCookies) => Promise<T>): Promise<T> => {
+      opening += 1;
+      let state: Running | undefined;
+      try {
+        state = await ensure();
+        return await run(contextCookies(state.pipe, undefined));
+      } finally {
+        opening -= 1;
+        if (state) stopIfIdle(state);
+      }
+    };
+    return {
+      // A profile never made holds no cookie.
+      all: async () =>
+        options.executable() && existsSync(options.profileDir)
+          ? using((cookies) => cookies.all())
+          : [],
+      set: (list) => using((cookies) => cookies.set(list)),
+      remove: (list) => using((cookies) => cookies.remove(list)),
+    };
+  };
+
   const forgetAll = async (): Promise<void> => {
     const state = current;
     if (state) {
@@ -1047,7 +1076,7 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
 
   return {
     open,
-    ...(options.kept ? { forget, forgetAll } : {}),
+    ...(options.kept ? { forget, forgetAll, cookies: keptCookies } : {}),
     stop: async () => {
       const state = current;
       if (state) {

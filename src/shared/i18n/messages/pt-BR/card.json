@@ -119,6 +119,7 @@
   "cardBrowserLaunchNoSite": "Abra um site primeiro e depois escolha um login para ele.",
   "cardBrowserLaunchOnlyHere": "Só a janela do computador que abriu este navegador pode usá-lo.",
   "cardBrowserLaunchPrivate": "Só você vê esta página",
+  "cardBrowserLaunchSaveFailed": "O Infinitary não conseguiu salvar este download. Um arquivo que já estava nesse local ficou como estava.",
   "cardBrowserLaunchUse": "Usar meu login em {site}",
   "cardBrowserManage": "Gerenciar",
   "cardBrowserMore": "Mais",

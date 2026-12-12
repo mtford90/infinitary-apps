@@ -648,6 +648,7 @@
 "cardBrowserLaunchNoSite" = "Open a website first, then choose a sign-in for it.";
 "cardBrowserLaunchOnlyHere" = "Only the window on the computer that opened this browser can use it.";
 "cardBrowserLaunchPrivate" = "Only you can see this page";
+"cardBrowserLaunchSaveFailed" = "Infinitary could not save this download. A file already at that place was left as it was.";
 "cardBrowserLaunchUse" = "Use my sign-in at %1$@";
 "cardBrowserManage" = "Manage";
 "cardBrowserMore" = "More";

@@ -109,6 +109,7 @@
   "cardBrowserLaunchNoSite": "먼저 웹사이트를 연 다음 그 사이트의 로그인을 고르세요.",
   "cardBrowserLaunchOnlyHere": "이 브라우저는 이를 연 컴퓨터의 창에서만 쓸 수 있어요.",
   "cardBrowserLaunchPrivate": "이 페이지는 나만 볼 수 있어요",
+  "cardBrowserLaunchSaveFailed": "Infinitary가 이 다운로드를 저장할 수 없었어요. 그 위치에 이미 있던 파일은 그대로 남아 있어요.",
   "cardBrowserLaunchUse": "{site} 로그인 사용",
   "cardBrowserManage": "관리",
   "cardBrowserMore": "더 보기",

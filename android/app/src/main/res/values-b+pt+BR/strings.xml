@@ -795,6 +795,7 @@
     <string name="cardBrowserLaunchNoSite">Abra um site primeiro e depois escolha um login para ele.</string>
     <string name="cardBrowserLaunchOnlyHere">Só a janela do computador que abriu este navegador pode usá-lo.</string>
     <string name="cardBrowserLaunchPrivate">Só você vê esta página</string>
+    <string name="cardBrowserLaunchSaveFailed">O Infinitary não conseguiu salvar este download. Um arquivo que já estava nesse local ficou como estava.</string>
     <string name="cardBrowserLaunchUse">Usar meu login em %1$s</string>
     <string name="cardBrowserManage">Gerenciar</string>
     <string name="cardBrowserMore">Mais</string>

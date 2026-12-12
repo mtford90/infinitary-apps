@@ -2,6 +2,8 @@ import * as m from "@shared/i18n/messages.generated";
 import type { BrowserLaunch, BrowserLaunchResult, TaskBrowserFact } from "@shared/taskBrowser";
 import { isView } from "../devices/viewWords";
 import { giveFocusBack } from "../plugins/frames/frameFocus";
+import { landLostFocus } from "./focusLanding";
+import { focusTakenElsewhere } from "./focusRecovery";
 import { windowCommandRefusal } from "./shellCommands";
 import { centerView, type EntryFrom, stackEntry, taskEntryFrom } from "./stack";
 import { type ShellState, type ShellView, useShellStore } from "./store";
@@ -33,29 +35,40 @@ type LaunchSource = {
   view: ShellView;
   section?: string;
   focus: Element | null;
-  place?: number[];
+  name?: ControlName;
 };
 let source: LaunchSource | null = null;
 
-/** Where `element` stands under the stage, child by child. */
-function placeOf(element: Element | null): number[] | undefined {
-  const stage = document.querySelector("[data-stage]");
-  if (!element || !stage?.contains(element)) return undefined;
-  const place: number[] = [];
-  let at: Element = element;
-  while (at !== stage && at.parentElement) {
-    place.unshift([...at.parentElement.children].indexOf(at));
-    at = at.parentElement;
-  }
-  return place;
+/** What names a control apart from where it stands, so it is found again once its view draws anew. */
+type ControlName = { tag: string; marks: [string, string][]; text?: string };
+const NAMING = ["id", "name", "role", "aria-label", "title", "data-settings-tab"];
+
+function nameOf(element: Element | null): ControlName | undefined {
+  if (!element || element === document.body) return undefined;
+  const marks = NAMING.flatMap((mark): [string, string][] => {
+    const value = element.getAttribute(mark);
+    return value ? [[mark, value]] : [];
+  });
+  const text = element.textContent?.trim().slice(0, 80);
+  // A control with nothing that names it is not found again.
+  if (marks.length === 0 && !text) return undefined;
+  return { tag: element.tagName, marks, ...(text ? { text } : {}) };
 }
 
-/** The control that had focus: itself, or one of its kind at its place once its view drew anew. */
+/**
+ * The control that had focus: itself, or the one control that bears its
+ * name once its view drew anew. Two that bear it, or none, find nothing.
+ */
 function focusOf(back: LaunchSource): Element | null {
-  if (back.focus?.isConnected || !back.place) return back.focus;
-  let at: Element | null = document.querySelector("[data-stage]");
-  for (const index of back.place) at = at?.children[index] ?? null;
-  return at && at.tagName === back.focus?.tagName ? at : null;
+  if (back.focus?.isConnected) return back.focus;
+  const name = back.name;
+  if (!name) return null;
+  const found = [...document.getElementsByTagName(name.tag)].filter(
+    (element) =>
+      name.marks.every(([mark, value]) => element.getAttribute(mark) === value) &&
+      (element.textContent?.trim().slice(0, 80) || undefined) === name.text,
+  );
+  return found.length === 1 ? (found[0] ?? null) : null;
 }
 
 function browserShown(s: ShellState, taskId: string): boolean {
@@ -75,12 +88,12 @@ export async function openBrowser(ask?: string): Promise<void> {
     .querySelector('[data-settings-tab][aria-selected="true"]')
     ?.getAttribute("data-settings-tab");
   const focus = document.activeElement;
-  const place = placeOf(focus);
+  const name = nameOf(focus);
   const from: Omit<LaunchSource, "taskId"> = {
     view: start.view,
     ...(start.view === "settings" && section ? { section } : {}),
     focus,
-    ...(place ? { place } : {}),
+    ...(name ? { name } : {}),
   };
   const shown =
     start.view === "home" && centerView(start) === "stack" ? stackEntry(start) : undefined;
@@ -111,11 +124,15 @@ export async function openBrowser(ask?: string): Promise<void> {
   s.openBrowserView(result.taskId, opener);
 }
 
+/** Frames the control that had focus may take to draw again before the window's own landing has it. */
+const RETURN_FRAMES = 30;
+
 /**
  * The view of the browser the captain opened left the stage while it was
  * shown, by Hide or Close: the view it was opened from comes back, then
- * the control that had focus (`focusOf`). Left in another way, nothing
- * moves.
+ * the control that had focus (`focusOf`), unless the captain pressed a key
+ * or the pointer meanwhile. One that is gone leaves focus to the window's
+ * own landing (`landLostFocus`). Left in another way, nothing moves.
  */
 function returnToSource(before: ShellState, now: ShellState): void {
   const back = source;
@@ -128,11 +145,23 @@ function returnToSource(before: ShellState, now: ShellState): void {
   if (back.view === "settings")
     useShellStore.setState({ view: "settings", settingsSection: back.section ?? null });
   if (!back.focus || back.focus === document.body) return;
-  // The view it returns to draws over the next frames.
-  let frames = 30;
+  // The view it returns to draws over the next frames; a press of the captain's own is newer.
+  let pressed = false;
+  const press = () => {
+    pressed = true;
+  };
+  window.addEventListener("keydown", press, true);
+  window.addEventListener("pointerdown", press, true);
+  let frames = RETURN_FRAMES;
   const land = () => {
-    if (giveFocusBack(focusOf(back)) || --frames <= 0) return;
-    requestAnimationFrame(land);
+    const done = pressed || giveFocusBack(focusOf(back)) || --frames <= 0;
+    if (!done) {
+      requestAnimationFrame(land);
+      return;
+    }
+    window.removeEventListener("keydown", press, true);
+    window.removeEventListener("pointerdown", press, true);
+    if (frames <= 0 && !pressed && !focusTakenElsewhere()) landLostFocus();
   };
   requestAnimationFrame(land);
 }

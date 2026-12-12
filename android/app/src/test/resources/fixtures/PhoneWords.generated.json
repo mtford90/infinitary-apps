@@ -575,6 +575,7 @@
   {"said":{"m":"cardBrowserLaunchNoSite"},"words":"Open a website first, then choose a sign-in for it."},
   {"said":{"m":"cardBrowserLaunchOnlyHere"},"words":"Only the window on the computer that opened this browser can use it."},
   {"said":{"m":"cardBrowserLaunchPrivate"},"words":"Only you can see this page"},
+  {"said":{"m":"cardBrowserLaunchSaveFailed"},"words":"Infinitary could not save this download. A file already at that place was left as it was."},
   {"said":{"m":"cardBrowserLaunchUse","a":{"site":"‹site›"}},"words":"Use my sign-in at ‹site›"},
   {"said":{"m":"cardBrowserManage"},"words":"Manage"},
   {"said":{"m":"cardBrowserMore"},"words":"More"},

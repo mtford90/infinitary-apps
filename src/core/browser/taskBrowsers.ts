@@ -1049,9 +1049,11 @@ export class TaskBrowsers {
     return undefined;
   }
 
-  /** The task of the browser the captain opened that runs here now, if one does. */
+  /** The task of the browser the captain opened that runs here now, if one does and is not ending. */
   launchedOpen(): string | undefined {
-    for (const [taskId, browser] of this.browsers) if (browser.launched) return taskId;
+    for (const [taskId, browser] of this.browsers) {
+      if (browser.launched && !browser.ending) return taskId;
+    }
     return undefined;
   }
 
@@ -1064,8 +1066,8 @@ export class TaskBrowsers {
   }
 
   /** A window's hold on a browser the captain opened (`LaunchedBrowsers.hold`). */
-  holdLaunched(taskId: string): (() => void) | undefined {
-    return this.launchedBrowsers.hold(taskId);
+  holdLaunched(taskId: string, ended: () => void): (() => void) | undefined {
+    return this.launchedBrowsers.hold(taskId, ended);
   }
 
   /** The captain's Open browser (docs/task-browser.md, "A browser you open"; `LaunchedBrowsers.launch`). */
@@ -1362,6 +1364,7 @@ export class TaskBrowsers {
     }
     first.page = page;
     if (options.kept) browser.kept = true;
+    if (browser.launched) browser.engine = page.engine?.kind ?? "built-in";
     // His own from the start: its sites may copy for him at once.
     if (options.captains) page.allowCopies();
     this.generations.set(taskId, browser.generation);
@@ -1465,10 +1468,6 @@ export class TaskBrowsers {
           }
           // A page of the kept profile goes only to the sites its task may use there.
           if (kept && request.topLevel && !this.grants.keptMayOpen(taskId, browser, request.url)) {
-            return false;
-          }
-          // A browser the captain opened goes back into the kept profile at the sign-in it uses or keeps.
-          if (!kept && request.topLevel && this.grants.keptCalls(taskId, browser, request.url)) {
             return false;
           }
           if ("reach" in decision) browser.reached.add(decision.reach);

@@ -648,6 +648,7 @@
 "cardBrowserLaunchNoSite" = "Öffne zuerst eine Website und wähle dann eine Anmeldung dafür.";
 "cardBrowserLaunchOnlyHere" = "Nur das Fenster auf dem Computer, der diesen Browser geöffnet hat, kann ihn nutzen.";
 "cardBrowserLaunchPrivate" = "Nur du siehst diese Seite";
+"cardBrowserLaunchSaveFailed" = "Infinitary konnte diesen Download nicht speichern. Eine Datei, die schon an diesem Ort lag, ist unverändert geblieben.";
 "cardBrowserLaunchUse" = "Meine Anmeldung bei %1$@ nutzen";
 "cardBrowserManage" = "Verwalten";
 "cardBrowserMore" = "Mehr";

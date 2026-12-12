@@ -737,6 +737,7 @@
     <string name="cardBrowserLaunchNoSite">請先開啟一個網站，再為它選擇登入。</string>
     <string name="cardBrowserLaunchOnlyHere">只有開啟這個瀏覽器的那台電腦上的視窗可以使用它。</string>
     <string name="cardBrowserLaunchPrivate">只有你看得到這個網頁</string>
+    <string name="cardBrowserLaunchSaveFailed">Infinitary 無法儲存這個下載項目。該位置原有的檔案保持不變。</string>
     <string name="cardBrowserLaunchUse">使用我在 %1$s 的登入</string>
     <string name="cardBrowserManage">管理</string>
     <string name="cardBrowserMore">更多</string>

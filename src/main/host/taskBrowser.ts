@@ -394,6 +394,28 @@ async function forgetAllInKeptProfile(): Promise<void> {
 }
 
 /**
+ * The built-in engine's kept profile's cookies, as a browser the captain
+ * opened carries its named sign-in in or out (docs/task-browser.md, "A
+ * browser you open"). Each write reaches the disk at once, so a crash
+ * after it keeps what was carried.
+ */
+function keptCookieJar(): HostBrowserCookies {
+  const ses = keptSession?.ses ?? electronSession.fromPartition(KEPT_PARTITION);
+  const jar = cookieJar(ses);
+  return {
+    all: jar.all,
+    set: async (cookies) => {
+      await jar.set(cookies);
+      await ses.cookies.flushStore();
+    },
+    remove: async (cookies) => {
+      await jar.remove(cookies);
+      await ses.cookies.flushStore();
+    },
+  };
+}
+
+/**
  * The built-in engine's kept profile, signed out of sites: the cookies the
  * core picks, and each origin's own site data.
  */
@@ -846,6 +868,10 @@ export function createTaskBrowserHost(
           else await rm(keptBrowserProfile(kind), { recursive: true, force: true });
         }
       },
+      cookies: (kind) =>
+        kind === "built-in"
+          ? keptCookieJar()
+          : installed.find((entry) => entry.kind === kind)?.kept.cookies?.(),
     },
   };
 }

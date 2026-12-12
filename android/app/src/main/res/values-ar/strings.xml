@@ -882,6 +882,7 @@
     <string name="cardBrowserLaunchNoSite">افتح موقعًا أولًا، ثم اختر تسجيل دخول له.</string>
     <string name="cardBrowserLaunchOnlyHere">لا يستخدم هذا المتصفح إلا النافذة على الحاسوب الذي فتحه.</string>
     <string name="cardBrowserLaunchPrivate">لا يرى هذه الصفحة أحد سواك</string>
+    <string name="cardBrowserLaunchSaveFailed">تعذّر على Infinitary حفظ هذا التنزيل. بقي أي ملف كان في ذلك المكان كما هو.</string>
     <string name="cardBrowserLaunchUse">استخدم تسجيل دخولي إلى %1$s</string>
     <string name="cardBrowserManage">إدارة</string>
     <string name="cardBrowserMore">المزيد</string>

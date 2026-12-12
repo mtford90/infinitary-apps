@@ -71,4 +71,19 @@ describe("the window that shows a browser the captain opened holds it", () => {
     h.fire(LAUNCH_GRACE_MS);
     await expect.poll(() => h.ended).toEqual(["b1"]);
   });
+
+  it("holds the next browser opened under the same task once the one before it ended", async () => {
+    const { h, views } = await opened();
+    const window = viewer();
+    views.watch(window, "b1");
+    expect(h.browsers.stopByCaptain("b1")).toEqual({ ok: true });
+    await expect.poll(() => h.ended).toEqual(["b1"]);
+    const again = await h.browsers.launch("b1");
+    if (!again.ok) throw new Error(again.text);
+    views.watch(window, "b1");
+    views.unwatch(window, "b1");
+    h.fire(LAUNCH_GRACE_MS);
+    await flush();
+    expect(h.browsers.isOpen("b1")).toBe(true);
+  });
 });

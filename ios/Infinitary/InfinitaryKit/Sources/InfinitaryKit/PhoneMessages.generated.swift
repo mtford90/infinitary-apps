@@ -682,6 +682,7 @@ public enum PhoneMessages {
     public static func `cardBrowserLaunchNoSite`() -> String { PhoneWords.format("cardBrowserLaunchNoSite", []) }
     public static func `cardBrowserLaunchOnlyHere`() -> String { PhoneWords.format("cardBrowserLaunchOnlyHere", []) }
     public static func `cardBrowserLaunchPrivate`() -> String { PhoneWords.format("cardBrowserLaunchPrivate", []) }
+    public static func `cardBrowserLaunchSaveFailed`() -> String { PhoneWords.format("cardBrowserLaunchSaveFailed", []) }
     public static func `cardBrowserLaunchUse`(`site`: String) -> String { PhoneWords.format("cardBrowserLaunchUse", [`site`]) }
     public static func `cardBrowserManage`() -> String { PhoneWords.format("cardBrowserManage", []) }
     public static func `cardBrowserMore`() -> String { PhoneWords.format("cardBrowserMore", []) }
@@ -7634,6 +7635,7 @@ extension PhoneWords {
         "cardBrowserLaunchNoSite": [],
         "cardBrowserLaunchOnlyHere": [],
         "cardBrowserLaunchPrivate": [],
+        "cardBrowserLaunchSaveFailed": [],
         "cardBrowserLaunchUse": ["site"],
         "cardBrowserManage": [],
         "cardBrowserMore": [],

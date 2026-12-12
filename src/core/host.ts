@@ -380,6 +380,14 @@ export type HostKeptProfiles = {
    * it when the core asks.
    */
   forgetAll: () => Promise<void>;
+  /**
+   * The cookies of the kept profile of the engine `kind` names, read and
+   * written as the core asks, only ever for the one sign-in the captain
+   * named in a browser they opened (docs/task-browser.md, "A browser you
+   * open"), whose own pages never open in the kept profile. Nothing when
+   * that engine is not on this computer.
+   */
+  cookies: (kind: HostBrowserEngine["kind"]) => HostBrowserCookies | undefined;
 };
 
 /**
@@ -630,10 +638,12 @@ export type HostTaskBrowser = {
    * The captain's own choice of where a download from a browser they opened
    * goes, in the app's save sheet over the app's window, opening in their
    * Downloads with the site's file name: what puts a finished file there,
-   * marked as downloaded, or nothing when they cancelled. Absent where
-   * `chooseFiles` is.
+   * marked as downloaded, or nothing when they cancelled. Given no file, the
+   * download failed. A file already at that place stays as it was until the
+   * new one is whole there, and a save that fails tells the captain so in
+   * words that name no page. Absent where `chooseFiles` is.
    */
-  chooseSave?: (name: string) => Promise<((file: string) => Promise<void>) | undefined>;
+  chooseSave?: (name: string) => Promise<((file: string | undefined) => Promise<void>) | undefined>;
   /** The kept profiles; absent on a host that keeps none, where no browser opens in one. */
   kept?: HostKeptProfiles;
 };

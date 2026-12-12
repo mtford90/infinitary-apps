@@ -766,6 +766,7 @@
     <string name="cardBrowserLaunchNoSite">Öffne zuerst eine Website und wähle dann eine Anmeldung dafür.</string>
     <string name="cardBrowserLaunchOnlyHere">Nur das Fenster auf dem Computer, der diesen Browser geöffnet hat, kann ihn nutzen.</string>
     <string name="cardBrowserLaunchPrivate">Nur du siehst diese Seite</string>
+    <string name="cardBrowserLaunchSaveFailed">Infinitary konnte diesen Download nicht speichern. Eine Datei, die schon an diesem Ort lag, ist unverändert geblieben.</string>
     <string name="cardBrowserLaunchUse">Meine Anmeldung bei %1$s nutzen</string>
     <string name="cardBrowserManage">Verwalten</string>
     <string name="cardBrowserMore">Mehr</string>

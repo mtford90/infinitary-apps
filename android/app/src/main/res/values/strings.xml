@@ -766,6 +766,7 @@
     <string name="cardBrowserLaunchNoSite">Open a website first, then choose a sign-in for it.</string>
     <string name="cardBrowserLaunchOnlyHere">Only the window on the computer that opened this browser can use it.</string>
     <string name="cardBrowserLaunchPrivate">Only you can see this page</string>
+    <string name="cardBrowserLaunchSaveFailed">Infinitary could not save this download. A file already at that place was left as it was.</string>
     <string name="cardBrowserLaunchUse">Use my sign-in at %1$s</string>
     <string name="cardBrowserManage">Manage</string>
     <string name="cardBrowserMore">More</string>

@@ -21,8 +21,11 @@ export type BrowserViewer = {
 export type WatchedBrowsers = {
   watch(taskId: string, sink: BrowserFrameSink): () => void;
   sizeView(taskId: string, sink: BrowserFrameSink, size: TaskBrowserSize | null): void;
-  /** A browser the captain opened, held while its viewer lives; nothing for any other. */
-  holdLaunched?(taskId: string): (() => void) | undefined;
+  /**
+   * A browser the captain opened, held while its viewer lives; nothing for
+   * any other. `ended` is told once it ends, whatever ends it.
+   */
+  holdLaunched?(taskId: string, ended: () => void): (() => void) | undefined;
 };
 
 type Watch = { sink: BrowserFrameSink; unwatch: () => void };
@@ -59,7 +62,11 @@ export class BrowserViews {
     }
     const held = this.holds.get(viewer) ?? new Map<string, () => void>();
     if (!held.has(taskId)) {
-      const release = browsers.holdLaunched?.(taskId);
+      // A browser that ended is no longer the viewer's to let go of.
+      const release = browsers.holdLaunched?.(taskId, () => {
+        held.delete(taskId);
+        if (held.size === 0 && this.holds.get(viewer) === held) this.holds.delete(viewer);
+      });
       if (release) {
         held.set(taskId, release);
         this.holds.set(viewer, held);
