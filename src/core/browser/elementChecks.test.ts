@@ -113,7 +113,7 @@ describe("what a picked part of the page carries (approved element-grab plan)", 
           text: rest,
           role: "",
           name: "",
-          around: { before: "Copy github_pat_", after: "" },
+          around: { before: ["Copy ", "github_pat_"], after: [] },
         }),
         label: "b",
       },
@@ -126,6 +126,33 @@ describe("what a picked part of the page carries (approved element-grab plan)", 
     expect(JSON.stringify(answer)).not.toContain(rest);
     // The line around the pick is read, never sent.
     expect(JSON.stringify(answer)).not.toContain("Copy github_pat_");
+  });
+
+  it("hides the end of a key styled in parts that starts right after a word", () => {
+    // The page draws "Key", then the key's prefix and its end apart, with nothing between: the
+    // key's first text starts it though the word before it runs on.
+    const rest = KEY.slice("github_pat_".length);
+    const answer = checkedAnswer(
+      {
+        ...keyRowRead({
+          tag: "b",
+          selector: "#key > b",
+          path: "main > section.keys > p#key > b",
+          html: `<b>${rest}</b>`,
+          text: rest,
+          role: "",
+          name: "",
+          around: { before: ["Key", "github_pat_"], after: [] },
+          runs: [rest],
+        }),
+        label: "b",
+      },
+      LAID_OUT,
+      true,
+    );
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.element.text).toBe(KEY_HIDDEN);
+    expect(JSON.stringify(answer)).not.toContain(rest);
   });
 
   it("keeps the words after a key the page styles in parts", () => {

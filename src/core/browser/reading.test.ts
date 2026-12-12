@@ -298,6 +298,14 @@ describe("where a held page's picture is covered", () => {
     expect(covers).toEqual([{ x: 80, y: 40, width: 96, height: 20 }]);
   });
 
+  it("covers a key styled in parts that starts right after a word, with nothing between", () => {
+    const covers = fieldsFromSnapshot(page("Settings", ["Key", START, REST]), viewport);
+    expect(covers).toEqual([
+      { x: 80, y: 40, width: 96, height: 20 },
+      { x: 176, y: 40, width: 280, height: 20 },
+    ]);
+  });
+
   it("answers no covers when it lays out a field with no box, so the picture goes nowhere", () => {
     const field = (box: number[]) => ({
       strings: ["#document", "HTML", "BODY", "INPUT"],
