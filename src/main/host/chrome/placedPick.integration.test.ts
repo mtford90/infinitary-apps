@@ -47,6 +47,16 @@ const TYPED = {
 };
 // The value a control announces through ARIA, set as a person sets it.
 const TURNS = "Turns 3318";
+// The key's tail, which the page draws apart from its prefix, is a secret on its own.
+const SECRETS = [
+  KEY,
+  KEY.slice(11),
+  TOKEN,
+  ...Object.values(TYPED),
+  "3318",
+  "access_token",
+  "api_key",
+];
 const PAGE = `<!doctype html><title>Sign up</title>
 <style>body { margin: 0; font: 16px sans-serif } form { padding: 20px; width: 320px }
 #dark:checked ~ #theme-words { color: white; background: black }</style>
@@ -63,7 +73,7 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <p id="shown-key" aria-hidden="true" style="margin: 0">Your key ${KEY}</p>
 </form>
 <h2 style="margin: 0; font-size: 16px"><span id="key-title">Signing key</span></h2>
-<p aria-hidden="true" style="margin: 0"><span id="key-start">${KEY.slice(0, 11)}</span><b id="key-end">${KEY.slice(11)}</b></p>
+<p id="split-key" aria-hidden="true" style="margin: 0"><span id="key-start">${KEY.slice(0, 11)}</span><b id="key-end">${KEY.slice(11)}</b></p>
 <div style="position: relative; height: 24px">
 <input type="radio" name="theme" id="light" checked style="position: absolute; left: 0; top: 0; margin: 0">
 <input type="radio" name="theme" id="dark" style="position: absolute; left: 0; top: 0; margin: 0">
@@ -303,6 +313,15 @@ it.skipIf(!chrome)(
     if (!litGuests.ok || !litGuests.ref) throw new Error("nothing lit over the guests");
     const pickedGuests = await home.element(task, { pick: litGuests.ref, document });
     if (!pickedGuests.ok || !pickedGuests.element) throw new Error("the guests were not picked");
+    // The line holding the key the page draws in two styled parts, a step out from its first.
+    const keyStart = await middleOf(engine, url, "key-start");
+    const litStart = await home.element(task, { at: keyStart.at, document });
+    if (!litStart.ok || !litStart.ref) throw new Error("nothing lit over the key's first part");
+    const litLine = await home.element(task, { from: litStart.ref, step: "parent", document });
+    expect(litLine).toMatchObject({ ok: true, label: "p#split-key" });
+    if (!litLine.ok || !litLine.ref) throw new Error("nothing lit over the key's line");
+    const pickedLine = await home.element(task, { pick: litLine.ref, document });
+    if (!pickedLine.ok || !pickedLine.element) throw new Error("the key's line was not picked");
 
     // What the crewmate reads: each pick's note as Point at makes it beside the page, over a
     // picture held at the page's own size, named by the part's role and name.
@@ -328,6 +347,7 @@ it.skipIf(!chrome)(
       noteOf(pickedLocker.element, "Open needs a label"),
       noteOf(pickedVault.element, "The vault needs a label"),
       noteOf(pickedGuests.element, "Guests needs a hint"),
+      noteOf(pickedLine.element, "The key should not show here"),
     ];
     const said = pointedAtLines(picks).join("\n");
     expect(said).toContain(`in the ${places.width}×${places.height} picture`);
@@ -338,8 +358,8 @@ it.skipIf(!chrome)(
     expect(said).toContain(`title=\\"${REDACTED}\\"`);
     expect(said).toContain('element <div>, selector "div#vault"');
     expect(said).toContain(`on group "Guests"`);
-    for (const secret of [KEY, TOKEN, ...Object.values(TYPED), "3318", "access_token", "api_key"])
-      expect(said).not.toContain(secret);
+    expect(said).toContain(`${KEY_HIDDEN}</span>`);
+    for (const secret of SECRETS) expect(said).not.toContain(secret);
 
     // The captain sends them from the home; the crewmate there reads them in its next request.
     const asked = api.requests.length;
@@ -356,8 +376,7 @@ it.skipIf(!chrome)(
       api.requests.slice(asked).find((request) => sentText(request).includes(words)),
     );
     for (const line of said.split("\n")) expect(reads).toContain(line);
-    for (const secret of [KEY, TOKEN, ...Object.values(TYPED), "3318", "access_token", "api_key"])
-      expect(reads).not.toContain(secret);
+    for (const secret of SECRETS) expect(reads).not.toContain(secret);
 
     // The page changes there after the picture was taken without moving any box: no ask is
     // answered on the picture held before, and the page held again answers.

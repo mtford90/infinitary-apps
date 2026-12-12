@@ -78,6 +78,29 @@ describe("what a picked part of the page carries (approved element-grab plan)", 
     expect(JSON.stringify(answer)).not.toContain(KEY);
   });
 
+  it("hides a key the page writes across tags, in the pick's HTML, words and name", () => {
+    // The key row of a page that styles a key's prefix apart, as the host's read writes it: the
+    // HTML's tags between the parts, the texts joined with a space, and the name as read aloud.
+    const start = "github_pat_";
+    const rest = KEY.slice(start.length);
+    const answer = checkedAnswer(
+      keyRowRead({
+        html: `<button id="copy-key" type="button">Copy <span>${start}</span><b>${rest}</b></button>`,
+        text: `Copy ${start} ${rest}`,
+        name: `Copy ${start} ${rest}`,
+      }),
+      LAID_OUT,
+      true,
+    );
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.element.html).toBe(
+      `<button id="copy-key" type="button">Copy <span>${KEY_HIDDEN}</span><b></b></button>`,
+    );
+    expect(answer.element.text).toBe(`Copy ${KEY_HIDDEN}`);
+    expect(answer.element.name).toBe(`Copy ${KEY_HIDDEN}`);
+    expect(JSON.stringify(answer)).not.toContain(rest);
+  });
+
   it("reads a name or path naming a credential as redacted, and keeps the page's own words", () => {
     const answer = checkedAnswer(
       {
