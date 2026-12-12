@@ -181,6 +181,7 @@ export function pageCovers(
   return whole ? covers : undefined;
 }
 
+// i18n-exempt: the browser's accessibility role names for a frame, never shown
 const FRAMES = new Set(["Iframe", "IframePresentational"]);
 
 /**
