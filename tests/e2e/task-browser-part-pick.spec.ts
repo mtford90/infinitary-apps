@@ -14,6 +14,7 @@ import {
 } from "../../src/shared/cardNotes";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { REDACTED } from "../../src/shared/pageElement";
+import { HIDE_RECORD_LABEL } from "../../src/shared/recordDrop";
 import {
   RETURN_CONTROL_LABEL,
   TAKE_CONTROL_LABEL,
@@ -40,7 +41,7 @@ import {
   TASK_BROWSER_WATCH_MARKER,
   taskBrowserJourneys,
 } from "./scenarios/taskBrowserJourneys";
-import { SHOWN_ENTRY, showCard } from "./stack";
+import { SHOWN_ENTRY, showCard, shownEntry } from "./stack";
 import {
   canvasReading,
   onPage,
@@ -187,6 +188,22 @@ async function watchedTask(url: string): Promise<TaskDetail> {
 /** The task's browser view, opened from its record, once it has drawn the page. */
 async function watchedView(task: TaskDetail): Promise<Locator> {
   const { page } = launched;
+  // An earlier test in this file leaves its task's browser and card shown, whose width and thread
+  // fold the side panels until the stage is empty: a shown record or browser is hidden, and the
+  // cards are closed.
+  const entries = page.locator("[data-card-layer] [data-stage-entry]");
+  await expect
+    .poll(async () => {
+      const hide = shownEntry(page).getByRole("button", { name: HIDE_RECORD_LABEL, exact: true });
+      if ((await hide.count()) > 0) await hide.first().click();
+      else
+        await page.evaluate(async () => {
+          for (const card of await window.infinitary.cards.list())
+            await window.infinitary.cards.close(card.id);
+        });
+      return entries.count();
+    })
+    .toBe(0);
   await expandDock(page, "now");
   await pressRow(page, task.key);
   await expect(recordCard(page)).toHaveAttribute("data-task-record", task.id);
@@ -482,7 +499,9 @@ test("the captain picks parts of a task's React page by keys and by pointer, and
 
     await test.step("on a page the captain held, whose address carries a token, a pick bares the address and the link and hides the key, and Copy copies those words", async () => {
       await browser.getByRole("button", { name: TAKE_CONTROL_LABEL }).click();
-      await expect(browser).toHaveAttribute("data-browser-state", "captain");
+      // The crewmate's wait running on the page finishes first, within its 30-second bound
+      // (docs/task-browser.md, "Taking control").
+      await expect(browser).toHaveAttribute("data-browser-state", "captain", { timeout: 30_000 });
       await onPage(app, url, `history.replaceState(null, "", "/?access_token=${TOKEN}#state=xyz")`);
       // A frame of the page's own, between the two parts picked, holds a field with words in it,
       // which the frame's own script types.
@@ -864,7 +883,8 @@ test("Point at offers a page's parts only on the picture the host read them on, 
         await pressKey(comment, "Escape");
         await expect(pop).toHaveCount(0);
         await expect(queued).toHaveAttribute("data-crew-notes", "0");
-        await leavePointAt(page, browser);
+        // A box's note put away ends Point at, as it always has.
+        await expect(layer).toHaveCount(0);
       } finally {
         await decodeHeld("pass");
       }
@@ -883,7 +903,7 @@ test("Point at offers a page's parts only on the picture the host read them on, 
           drawn.y + ((box.y + box.height / 2) * drawn.height) / 800,
         );
       await over(send);
-      await expect(layer).toHaveAttribute("data-browser-element-lit", "button#send");
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "button#send.primary");
       await onPage(
         app,
         url,
@@ -903,7 +923,7 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await expect(layer).toBeVisible();
       await atRest(page, layer);
       await over(send);
-      await expect(layer).toHaveAttribute("data-browser-element-lit", "button#send");
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "button#send.primary");
       await leavePointAt(page, browser);
       await onPage(
         app,
@@ -992,11 +1012,13 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       const request = await sendToCrewmate(HIDDEN_KEY_WORDS);
       const said = lastSaid(request);
       expect(said).toContain(HIDDEN_KEY_NOTE);
-      expect(request).not.toContain(KEY);
+      // The crewmate's own opening of this page, earlier in its conversation, read the key its
+      // outline shows; only what this send adds is the pick's.
+      expect(said).not.toContain(KEY);
       const pictures = newestPictures(request);
       expect(pictures).toHaveLength(1);
       const picture = pictureBytes(pictures[0]);
-      const inPicture = pictureMapOf(said, "button#send");
+      const inPicture = pictureMapOf(said, "button#send.primary");
       // The key's words show one color; the Send button's beside them show more than one.
       const [hidden = 0, shown = 0] = await colorsInside(page, picture, [
         inPicture(await boxOnPage("hidden-key")),
