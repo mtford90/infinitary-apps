@@ -131,7 +131,7 @@ Pour parler à l’équipier d’un endroit précis de la page, désignez-le.
    La note montre l’image exacte qui sera envoyée.
 
 Pour désigner une partie de la page, comme un bouton, un titre ou une ligne, choisissez **Partie de la page**.
-Elle apparaît une fois que la page ne bouge plus ; sur une page qui bouge sans cesse, désignez plutôt avec un cadre ou une ligne.
+Elle apparaît une fois que la page ne bouge plus et que chacun de ses champs peut être trouvé ; sur toute autre page, désignez plutôt avec un cadre ou une ligne.
 La partie sous le pointeur s’allume avec son nom, et appuyer dessus la choisit.
 Au clavier, les flèches haut et bas sortent vers la partie qui l’entoure et entrent dans la première partie qu’elle contient, les flèches gauche et droite passent aux parties voisines, et Entrée choisit la partie allumée.
 **Désigner** reste actif après chaque choix, pour que vous puissiez choisir plusieurs parties.

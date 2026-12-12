@@ -131,7 +131,7 @@ Um dem Crewmitglied etwas zu einer Stelle der Seite zu sagen, zeig darauf.
    Die Notiz zeigt genau das Bild, das gesendet wird.
 
 Um auf einen Teil der Seite zu zeigen, etwa eine Schaltfläche, eine Überschrift oder eine Zeile, wähl **Teil der Seite**.
-Es erscheint, sobald die Seite stillhält; auf einer Seite, die sich ständig bewegt, zeigst du stattdessen mit einem Rahmen oder einer Linie.
+Es erscheint, sobald die Seite stillhält und sich jedes Feld darauf finden lässt; auf jeder anderen Seite zeigst du stattdessen mit einem Rahmen oder einer Linie.
 Der Teil unter dem Zeiger leuchtet mit seinem Namen auf, und ein Druck darauf wählt ihn.
 Mit der Tastatur gehen die Pfeiltasten nach oben und unten hinaus zum umgebenden Teil und hinein zum ersten Teil darin, die Pfeiltasten nach links und rechts zu den Teilen daneben, und Enter wählt den leuchtenden Teil.
 **Zeigen auf** bleibt nach jeder Wahl an, sodass du mehrere Teile wählen kannst.

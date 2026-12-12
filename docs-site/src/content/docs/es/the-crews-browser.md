@@ -131,7 +131,7 @@ Para hablarle al tripulante de un lugar de la página, señálalo.
    La nota muestra la imagen exacta que se enviará.
 
 Para señalar una parte de la página, como un botón, un título o una fila, elige **Parte de la página**.
-Aparece cuando la página se queda quieta; en una página que no deja de moverse, señala con un recuadro o una línea.
+Aparece cuando la página se queda quieta y se pueden encontrar todos sus campos; en cualquier otra página, señala con un recuadro o una línea.
 La parte bajo el puntero se ilumina con su nombre, y al presionarla la eliges.
 Con el teclado, las flechas arriba y abajo salen a la parte que la rodea y entran a la primera parte de dentro, las flechas izquierda y derecha pasan a las partes de al lado, y Enter elige la parte iluminada.
 **Señalar** sigue activo tras cada elección, así que puedes elegir varias partes.

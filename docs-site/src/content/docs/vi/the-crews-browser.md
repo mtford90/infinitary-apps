@@ -131,7 +131,7 @@ Thủy thủ chỉ chụp ảnh trang khi có lý do mà nó nêu ra, lý do đ�
    Ghi chú hiển thị chính xác ảnh sẽ được gửi.
 
 Để chỉ vào một phần của trang, như một nút, một tiêu đề hay một hàng, hãy chọn **Phần của trang**.
-Công cụ này hiện ra khi trang đứng yên; trên một trang cứ chuyển động, hãy chỉ bằng một khung hoặc một đường.
+Công cụ này hiện ra khi trang đứng yên và mọi ô trên trang đều tìm được; trên mọi trang khác, hãy chỉ bằng một khung hoặc một đường.
 Phần nằm dưới con trỏ sáng lên cùng tên của nó, và nhấn vào đó sẽ chọn nó.
 Từ bàn phím, phím mũi tên lên và xuống đi ra phần bao quanh và đi vào phần đầu tiên bên trong, phím mũi tên trái và phải chuyển sang các phần bên cạnh, và Enter chọn phần đang sáng.
 **Chỉ vào** vẫn bật sau mỗi lần chọn, nên bạn có thể chọn nhiều phần.

@@ -106,7 +106,7 @@ To tell the crewmate about one place on the page, point at it.
    The note shows the exact picture that will be sent.
 
 To point at one part of the page, such as a button, a heading or a row, choose **Part of the page**.
-It appears once the page holds still; on a page that keeps moving, point with a box or a line instead.
+It appears once the page holds still and every field on it can be found; on any other page, point with a box or a line instead.
 The part under the pointer lights up with its name, and pressing it picks it.
 From the keyboard, the up and down arrows step out to the part around it and in to the first part inside it, the left and right arrows step to the parts beside it, and Enter picks the lit part.
 **Point at** stays on after each pick, so you can pick several parts.

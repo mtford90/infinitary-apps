@@ -131,7 +131,7 @@ Para falar com o tripulante sobre um lugar da página, aponte para ele.
    A nota mostra a imagem exata que será enviada.
 
 Para apontar para uma parte da página, como um botão, um título ou uma linha, escolha **Parte da página**.
-Ela aparece quando a página fica parada; numa página que não para de se mexer, aponte com uma caixa ou uma linha.
+Ela aparece quando a página fica parada e todos os campos dela podem ser encontrados; em qualquer outra página, aponte com uma caixa ou uma linha.
 A parte sob o ponteiro se acende com o nome dela, e pressioná-la a escolhe.
 No teclado, as setas para cima e para baixo saem para a parte ao redor e entram na primeira parte dentro dela, as setas para a esquerda e para a direita passam para as partes ao lado, e Enter escolhe a parte acesa.
 **Apontar para** continua ativo depois de cada escolha, então você pode escolher várias partes.
