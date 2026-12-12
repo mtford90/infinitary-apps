@@ -58,15 +58,16 @@ struct PhoneBrowserView: View {
 
     private var computer: String { fact?.computer ?? session.mac.name }
     private var wide: Bool { sizeClass == .regular }
-    /// The phone's own copy, when the rule allows it and the captain has not asked for the computer's page.
+    /// The phone's own copy, when the rule allows it and the captain has not asked for the computer's page. A sign-in
+    /// happens on the computer, so while one is asked for the view shows the computer's page and the copy takes nothing.
     private var directURL: URL? {
-        guard let fact, fact.open, !showComputer,
+        guard let fact, fact.open, !showComputer, !fact.asksSignIn,
               case .direct(let url) = PhoneBrowserSource.of(fact.url, trusted: PhoneTrustedOrigins.saved(in: .standard),
                                                              tailnetReachable: false) else { return nil }
         return url
     }
     private var canDirect: Bool {
-        guard let fact, fact.open else { return false }
+        guard let fact, fact.open, !fact.asksSignIn else { return false }
         if case .direct = PhoneBrowserSource.of(fact.url, trusted: PhoneTrustedOrigins.saved(in: .standard), tailnetReachable: false) { return true }
         return false
     }
@@ -365,10 +366,11 @@ struct PhoneBrowserView: View {
         fact = PhoneBrowserFact(detail["browser"])
         read = true
         if fact?.takesInput != true { typing = false }
-        // A door in control takes the browser its card names once, and shows the computer's page, which it holds.
+        // A door in control shows the computer's page it names, held already or not, and takes that browser once.
         if let takes, !took, let fact, fact.open, fact.session == takes.session, fact.generation == takes.generation {
             took = true
-            if !fact.heldByCaptain, !fact.own, !fact.asksSignIn { showComputer = true; hand(.browserTake) }
+            showComputer = true
+            if !fact.heldByCaptain, !fact.own, !fact.asksSignIn { hand(.browserTake) }
         }
     }
 
@@ -405,6 +407,8 @@ struct PhoneBrowserView: View {
     private func hand(_ channel: PhoneRequest) {
         guard let fact else { return }
         problem = nil
+        // Input still queued when the captain gives the page back goes nowhere.
+        if case .browserReturn = channel { inputChain?.cancel(); inputChain = nil }
         Task {
             do {
                 let answer: PhoneAnswer = try await session.request(channel, args: [taskId, fact.handle])
@@ -422,6 +426,8 @@ struct PhoneBrowserView: View {
         inputChain = Task {
             await before?.value
             for input in inputs {
+                // Control can end while earlier input waits: each input checks it again as it goes.
+                guard !Task.isCancelled, fact?.takesInput == true, !pointAt else { return }
                 do {
                     let answer: PhoneAnswer = try await session.request(.browserInput, args: [taskId, input])
                     try answer.accepted()

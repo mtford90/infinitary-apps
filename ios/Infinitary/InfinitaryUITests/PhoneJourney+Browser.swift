@@ -18,8 +18,8 @@ extension PhoneJourney {
     /// 3. An http address goes to pictures until Settings, General, Trusted web addresses lists its exact origin, which
     ///    refuses an address that is not one; then the phone opens the page itself, in a store that keeps nothing once
     ///    the view goes, and keeps no download and no address off the list. Point at marks the copy too, and the
-    ///    crewmate gets its marked picture. A sign-in request names the computer over the copy. Removing the address
-    ///    sends the page back to pictures.
+    ///    crewmate gets its marked picture. A sign-in request takes the copy away for the computer's pictures until it
+    ///    ends. Removing the address sends the page back to pictures.
     /// 4. The task record's Browser line opens the same view, without This card.
     /// 5. A sign-in request leaves Take control off and names the computer to sign in on; once the computer holds the
     ///    page for it, the phone offers no keyboard and a touch sends nothing.
@@ -180,6 +180,7 @@ extension PhoneJourney {
         XCTAssertTrue(waitForLabel(line, prefix: "This phone keeps no downloads"), line.label)
         tapOnPhone(copy.links["The board on the computer"])
         XCTAssertTrue(waitForLabel(line, prefix: "This phone shows localhost only as pictures"), line.label)
+        state = try await home("browser-state", method: "GET")
         XCTAssertFalse((state["tunnels"] as? [[String: Any]] ?? []).contains { ($0["target"] as? String)?.hasPrefix("localhost") == true })
         // Show the computer's page goes back to its pictures, and the copy's cookie went with the view.
         tapOnPhone(app.buttons["browser-show-computer"])
@@ -195,12 +196,18 @@ extension PhoneJourney {
         state = try await browserState { (($0["steered"] as? [[String: Any]]) ?? []).contains { ($0["text"] as? String ?? "").contains("The deck's Save button") } }
         let marked = try XCTUnwrap((state["steered"] as? [[String: Any]])?.last { ($0["text"] as? String ?? "").contains("The deck's Save button") })
         XCTAssertEqual(marked["pictures"] as? Int, 1, "\(marked)")
-        // A sign-in request names the computer over the copy, too.
+        // A sign-in happens on the computer: while one is asked for, the copy goes, so nothing on the phone reaches the
+        // page, and the view shows the computer's pictures and names it; once withdrawn the copy comes back.
         _ = try await home("browser-signin")
         XCTAssertTrue(waitForLabel(line, prefix: "The crewmate asks you to sign in. Do it on"), line.label)
+        XCTAssertTrue(waitForLabel(source, prefix: "Pictures of the page on"), source.label)
+        XCTAssertTrue(app.webViews["browser-direct-page"].waitForAbsence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["browser-show-phone"].exists, "No copy on the phone during a sign-in")
+        XCTAssertFalse(app.buttons["browser-take"].exists, "Sign-in happens on the computer")
         picture("browser-direct-sign-in")
         _ = try await home("browser-withdraw")
-        XCTAssertTrue(waitForPhonePredicate(NSPredicate { _, _ in !line.exists || !line.label.hasPrefix("The crewmate asks you") }, object: nil, timeout: 15) == .completed, line.label)
+        XCTAssertTrue(waitForLabel(source, prefix: "This phone's own copy of the page"), source.label)
+        XCTAssertTrue(app.webViews["browser-direct-page"].waitForPresence(timeout: 20), app.debugDescription)
         tapOnPhone(app.buttons["browser-done"])
 
         // Removing the address from the list sends the deck back to pictures.
