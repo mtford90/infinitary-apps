@@ -1018,7 +1018,7 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       const pictures = newestPictures(request);
       expect(pictures).toHaveLength(1);
       const picture = pictureBytes(pictures[0]);
-      const inPicture = pictureMapOf(said, "button#send.primary");
+      const inPicture = pictureMapOf(said, "button#send");
       // The key's words show one color; the Send button's beside them show more than one.
       const [hidden = 0, shown = 0] = await colorsInside(page, picture, [
         inPicture(await boxOnPage("hidden-key")),
