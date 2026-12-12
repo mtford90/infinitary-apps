@@ -258,11 +258,14 @@ describe("why a window command cannot run now", () => {
       m.refuseShowACardBesideABrowserPageFirst(),
     );
     expect(
-      commandRefusal("browser.to-card", HOME, { ...CLEAR, browserTargets: ["crewmate", "firstmate"] }),
+      commandRefusal("browser.to-card", HOME, {
+        ...CLEAR,
+        browserTargets: ["crewmate", "firstmate"],
+      }),
     ).toBe(m.refuseShowACardBesideABrowserPageFirst());
-    expect(commandRefusal("browser.to-crewmate", HOME, { ...CLEAR, browserTargets: ["card"] })).toBe(
-      m.refuseShowATasksBrowserPageFirst(),
-    );
+    expect(
+      commandRefusal("browser.to-crewmate", HOME, { ...CLEAR, browserTargets: ["card"] }),
+    ).toBe(m.refuseShowATasksBrowserPageFirst());
     expect(commandRefusal("browser.to-firstmate", HOME, CLEAR)).toBe(
       m.refuseShowATasksBrowserPageFirst(),
     );

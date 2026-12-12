@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { afterMergeShownListSchema } from "./afterMerge.ts";
 import { sentLineFields, sentPicturesSchema } from "./attachments.ts";
+import { liveAttachmentSchema } from "./cardAttachment.ts";
 import {
   cardEffectSchema,
   forgeSignInOnSchema,
@@ -10,7 +11,6 @@ import {
   settingsPlaceShape,
   signInOnSchema,
 } from "./cardEffects.ts";
-import { liveAttachmentSchema } from "./cardAttachment.ts";
 import { cardFileSchema } from "./cardFiles.ts";
 import { cardCornerSchema, noteDoneSchema } from "./cardLeave.ts";
 import { cardNotesSchema, pointedAtLines } from "./cardNotes.ts";

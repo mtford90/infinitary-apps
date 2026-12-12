@@ -761,7 +761,10 @@ it("carries a crewmate's ask that its browser door open with the captain in cont
   const card = { title: "The page works", body: "<p>It thanks the name.</p>" };
   const withBrowser = bindTool(EMIT_CARD_TOOL, { onCard, taskId: "t1", browser });
   await withBrowser.run({ ...card, browser_button: "Try it", browser_control: true });
-  expect(onCard.mock.calls[0]?.[0]).toMatchObject({ browserButton: "Try it", browserControl: true });
+  expect(onCard.mock.calls[0]?.[0]).toMatchObject({
+    browserButton: "Try it",
+    browserControl: true,
+  });
   await withBrowser.run({ ...card, browser_button: "Try it", browser_control: false });
   expect(onCard.mock.calls[1]?.[0]).not.toHaveProperty("browserControl");
 
