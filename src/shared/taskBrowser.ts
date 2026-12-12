@@ -264,6 +264,13 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
      */
     keeping: z.string().min(1).optional(),
     /**
+     * On a browser the captain opened, that it can use or keep a sign-in this
+     * computer keeps (docs/task-browser.md, "A browser you open"), as one the
+     * built-in engine draws can; absent where an installed browser draws its
+     * page, which offers neither Use my sign-in nor Keep my sign-in.
+     */
+    carries: z.literal(true).optional(),
+    /**
      * The signed-in sites this browser may use (docs/task-browser.md,
      * "Signed-in sites"): one the captain let it use on its request card,
      * one whose rule lets tasks use it without asking, or one the captain

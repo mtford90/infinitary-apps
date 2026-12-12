@@ -90,6 +90,7 @@ import { returnWordsOf } from "./returnWords";
 import { useStageFocusable } from "./SurfaceReveal";
 import { type AddressRefusal, TaskBrowserAddress } from "./TaskBrowserAddress";
 import { TaskBrowserHttpOffer } from "./TaskBrowserHttpOffer";
+import { TaskBrowserLaunchedSignIns } from "./TaskBrowserLaunchedSignIns";
 import { TaskTabStrip } from "./TaskTabStrip";
 import { NO_TAB_FACTS, taskTabFactsOf } from "./taskTabs";
 import { usePlacesHome } from "./useAnnotationHome";
@@ -1402,12 +1403,6 @@ export function TaskBrowserView({
         : CHROME_HEIGHT;
   // A browser the captain opened starts on a blank page, whose address field is empty.
   const blankPage = launched !== null && fact.url === "about:blank";
-  const webPage = /^https?:/i.test(fact.url) && fact.site !== "";
-  // Its sign-in choices, at the page's site: a saved sign-in this computer
-  // keeps there, and keeping the one they make now (docs/task-browser.md,
-  // "A browser you open"). Neither once the page runs on kept sign-ins.
-  const useSite = launched && !fact.kept && !fact.keeping && webPage ? fact.offer?.site : undefined;
-  const keepSite = launched && !fact.kept && !fact.keeping && webPage ? fact.site : undefined;
   // What the page asks the captain now, and a passkey or another app it told no to while its site shows.
   const ask = captain ? fact.ask : undefined;
   const told = captain && !ask && fact.told?.site === fact.site ? fact.told : undefined;
@@ -1716,31 +1711,11 @@ export function TaskBrowserView({
                   </span>
                 )}
               </span>
-              {useSite && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  pending={signingIn === "use"}
-                  data-browser-launched-sign-in="use"
-                  onClick={() => void signIn("use")}
-                  style={{ flexShrink: 0 }}
-                >
-                  {m.cardBrowserLaunchUse({ site: useSite })}
-                </Button>
-              )}
-              {keepSite && (
-                <Button
-                  variant={useSite ? "ghost" : "secondary"}
-                  size="sm"
-                  pending={signingIn === "keep"}
-                  note={m.cardBrowserLaunchKeepHint()}
-                  data-browser-launched-sign-in="keep"
-                  onClick={() => void signIn("keep")}
-                  style={{ flexShrink: 0 }}
-                >
-                  {m.cardBrowserLaunchKeep({ site: keepSite })}
-                </Button>
-              )}
+              <TaskBrowserLaunchedSignIns
+                fact={fact}
+                signingIn={signingIn}
+                onSignIn={(choice) => void signIn(choice)}
+              />
             </div>
           )}
           {notice}

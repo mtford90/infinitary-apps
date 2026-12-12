@@ -80529,6 +80529,10 @@
                     "type": "string",
                     "minLength": 1
                   },
+                  "carries": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "saved": {
                     "minItems": 1,
                     "maxItems": 8,
@@ -87718,6 +87722,10 @@
                   "keeping": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "carries": {
+                    "type": "boolean",
+                    "const": true
                   },
                   "saved": {
                     "minItems": 1,
@@ -144375,6 +144383,10 @@
                             "type": "string",
                             "minLength": 1
                           },
+                          "carries": {
+                            "type": "boolean",
+                            "const": true
+                          },
                           "saved": {
                             "minItems": 1,
                             "maxItems": 8,
@@ -177464,6 +177476,10 @@
                           "keeping": {
                             "type": "string",
                             "minLength": 1
+                          },
+                          "carries": {
+                            "type": "boolean",
+                            "const": true
                           },
                           "saved": {
                             "minItems": 1,

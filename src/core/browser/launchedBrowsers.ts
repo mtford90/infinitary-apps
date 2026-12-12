@@ -125,6 +125,7 @@ export class LaunchedBrowsers {
     if (fact?.state !== "open") return undefined;
     return {
       ...fact,
+      ...(this.core.grants.launchedCarries(browser) ? { carries: true as const } : {}),
       ...this.core.grants.launchedOffer(browser),
       ...(browser.keeping ? { keeping: browser.keeping } : {}),
     };
@@ -177,11 +178,12 @@ export class LaunchedBrowsers {
    * task's close, the policy or the app's quit, and only once. From its
    * start its window reads it as gone, no launch shows it again and no
    * download still running is saved. The sign-in the captain chose to keep
-   * is read from its page first, and its write to the kept profile goes on
-   * after the browser ended, which never waits for it; a failure there
-   * never keeps the browser or its task. A quit or a home stop cannot wait
-   * even for the read, one already under way included, and keeps what the
-   * last page move carried.
+   * is read from its page first, for `KEEP_READ_MS` at most, and its write
+   * to the kept profile goes on after the browser ended, which never waits
+   * for it; a failure there never keeps the browser or its task. A quit or a
+   * home stop cannot wait even for the read, one already under way included,
+   * whose late answer carries nothing, and keeps what the last page move
+   * carried.
    */
   async end(taskId: string, options: { quitting?: true } = {}): Promise<void> {
     const browser = this.core.browsers.get(taskId);
@@ -196,7 +198,7 @@ export class LaunchedBrowsers {
     this.core.options.onChange?.(taskId);
     if (!options.quitting) {
       try {
-        await this.core.grants.keepLaunched(browser);
+        await this.core.grants.keepLaunched(taskId, browser);
       } catch {
         // The sign-in stays unlisted, as a refused keep leaves it; the browser still ends.
       }

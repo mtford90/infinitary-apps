@@ -81,7 +81,7 @@ export class PageEvents {
           void this.core.grants.readKeepAs(taskId, browser);
         } else if (browser.kept) this.core.grants.openedKept(browser, url);
         // A browser the captain opened carries the sign-in they named out as its page moves.
-        if (browser.launched) void this.core.grants.keepLaunched(browser);
+        if (browser.launched) void this.core.grants.keepLaunched(taskId, browser);
         if (live()) this.core.options.onChange?.(taskId);
       },
       onLoadFailed: () => {

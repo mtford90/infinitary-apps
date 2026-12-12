@@ -368,7 +368,9 @@ export type HostKeptProfiles = {
    * In each kept profile, remove the cookies `pick` chooses from all it
    * holds, and clear the local storage, page databases and caches of each
    * of `origins`. A profile whose engine is not on this computer is left
-   * alone.
+   * alone. It fails once every profile has done what it could when one
+   * still holds a cookie `pick` chooses, or could not finish
+   * (`signOutOfKept`, `inEveryKept`).
    */
   forget: (
     pick: (cookies: readonly HostCookie[]) => HostCookie[],
@@ -377,7 +379,7 @@ export type HostKeptProfiles = {
   /**
    * Empty each kept profile: every cookie and every origin's site data,
    * including those of sites never put on the list. No browser is open in
-   * it when the core asks.
+   * it when the core asks. One that fails spares none after it.
    */
   forgetAll: () => Promise<void>;
   /**

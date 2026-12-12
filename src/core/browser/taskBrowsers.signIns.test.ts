@@ -688,6 +688,31 @@ describe('signed-in sites in the kept profile (docs/task-browser.md, "Signed-in 
     });
   });
 
+  it("keeps a removed site on the list, asking first, when the kept profile will not sign out of it, and signs it out when Remove runs again", async () => {
+    const h = onThisComputer();
+    await signedInAndReturned(h, true);
+    const before = h.signIns.get("localhost:5173");
+    if (!before?.automatic) throw new Error("the site was kept without its rule");
+    h.kept.store.put("http://localhost:5173", { token: "sam" });
+    const { handle } = await asking(h);
+    await h.browsers.grantSavedSignIn("t2", handle);
+    h.kept.cookies.refuseRemove = true;
+    expect(await h.browsers.removeSavedSignIn("localhost:5173")).toEqual({
+      ok: false,
+      text: "This computer could not sign the kept profile out of localhost:5173, so it stays on the list, and tasks ask you before they use it. Remove it again.",
+    });
+    // The site's own page storage went, though its cookies stayed.
+    expect([...h.kept.store.origins.keys()]).toEqual([]);
+    expect(h.kept.cookies.cookies.map((cookie) => cookie.name)).toEqual(["sid", "idp", "tracker"]);
+    const { automatic: _automatic, ...asked } = before;
+    expect(h.signIns.records()).toEqual([asked]);
+    expect(h.browsers.fact("t2")).not.toHaveProperty("saved");
+    h.kept.cookies.refuseRemove = false;
+    expect(await h.browsers.removeSavedSignIn("localhost:5173")).toEqual({ ok: true });
+    expect(h.signIns.records()).toEqual([]);
+    expect(h.kept.cookies.cookies.map((cookie) => cookie.name)).toEqual(["tracker"]);
+  });
+
   it("keeps a sign-in page another kept site still names when one site is removed", async () => {
     const h = onThisComputer();
     await signedInAndReturned(h);

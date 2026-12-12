@@ -3,6 +3,7 @@ import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { GUARD_SIGN_IN_HOST } from "@core/browser/connectionGuard";
+import { inEveryKept, signOutOfKept } from "@core/browser/keptSignOut";
 import {
   FORM_RESEND,
   type HostBrowserCookies,
@@ -424,16 +425,14 @@ async function forgetInKeptProfile(
   origins: readonly string[],
 ): Promise<void> {
   const ses = keptSession?.ses ?? electronSession.fromPartition(KEPT_PARTITION);
-  const jar = cookieJar(ses);
-  await jar.remove(pick(await jar.all()));
-  // The jar passes over a cookie the browser would not remove; Remove says so.
-  if (pick(await jar.all()).length > 0) throw new Error("the kept profile kept a cookie");
-  for (const origin of origins) {
-    await ses.clearStorageData({
-      origin,
-      storages: ["localstorage", "indexdb", "cachestorage", "serviceworkers"],
-    });
-  }
+  await signOutOfKept(cookieJar(ses), pick, async () => {
+    for (const origin of origins) {
+      await ses.clearStorageData({
+        origin,
+        storages: ["localstorage", "indexdb", "cachestorage", "serviceworkers"],
+      });
+    }
+  });
 }
 
 async function openKeptPage(
@@ -858,18 +857,24 @@ export function createTaskBrowserHost(
     ...(chooseSave ? { chooseSave } : {}),
     kept: {
       // Each engine keeps separate sign-ins, even after the preferred engine changes.
-      forget: async (pick, origins) => {
-        await forgetInKeptProfile(pick, origins);
-        for (const { kept } of installed) await kept.forget?.(pick, origins);
-      },
-      forgetAll: async () => {
-        await forgetAllInKeptProfile();
-        for (const kind of ["chrome", "edge"] as const) {
-          const forget = installed.find((entry) => entry.kind === kind)?.kept.forgetAll;
-          if (forget) await forget();
-          else await rm(keptBrowserProfile(kind), { recursive: true, force: true });
-        }
-      },
+      forget: (pick, origins) =>
+        inEveryKept([
+          () => forgetInKeptProfile(pick, origins),
+          ...installed.map(
+            ({ kept }) =>
+              async () =>
+                kept.forget?.(pick, origins),
+          ),
+        ]),
+      forgetAll: () =>
+        inEveryKept([
+          forgetAllInKeptProfile,
+          ...(["chrome", "edge"] as const).map((kind) => async () => {
+            const forget = installed.find((entry) => entry.kind === kind)?.kept.forgetAll;
+            if (forget) await forget();
+            else await rm(keptBrowserProfile(kind), { recursive: true, force: true });
+          }),
+        ]),
       cookies: keptCookieJar,
     },
   };

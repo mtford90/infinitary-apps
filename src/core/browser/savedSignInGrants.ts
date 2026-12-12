@@ -50,9 +50,17 @@ export type SignInStore = Pick<
   | "record"
   | "opened"
   | "remove"
+  | "putBack"
   | "markFailed"
   | "allowAutomatic"
 >;
+
+/**
+ * How long a browser the captain opened waits for its page's cookies when it
+ * carries a kept sign-in out (`keepLaunched`): past it, it carries nothing
+ * from that read, so a stalled read never holds its Close.
+ */
+export const KEEP_READ_MS = 5_000;
 
 /** Whether an address is a web page's, whose site an allowance names. */
 function isWebAddress(url: string): boolean {
@@ -359,7 +367,7 @@ export class SavedSignInGrants {
    * only to them, never used until they choose it, and not while it uses it.
    */
   launchedOffer(browser: Browser): { offer?: OfferedSignIn } {
-    if (!browser.launched || browser.keeping || !this.keptCookies(browser)) return {};
+    if (!browser.launched || browser.keeping || !this.launchedCarries(browser)) return {};
     const address = addressOf(browser, browser.current);
     if (!isWebAddress(address)) return {};
     const record = this.find(browser, siteOf(address));
@@ -436,7 +444,7 @@ export class SavedSignInGrants {
     if (!isWebAddress(address)) return { ok: false, text: m.cardBrowserLaunchNoSite() };
     // Only the site the captain chose to keep, as their view named it.
     if (siteOf(address) !== shown.page) return { ok: false, text: m.cardBrowserLaunchMoved() };
-    if (!this.core.options.signIns || !this.keptCookies(browser)) {
+    if (!this.launchedCarries(browser)) {
       return { ok: false, text: m.cardBrowserLaunchNoProfile() };
     }
     browser.keeping = signInSite(siteOf(address));
@@ -455,18 +463,30 @@ export class SavedSignInGrants {
    * also receives (a parent name's), which stays as the kept profile holds
    * it; the write adds and updates, and removes nothing. The site is listed
    * by the rule this computer already has for it once a cookie crossed.
-   * Resolves once the page's cookies are read.
+   * Resolves once the page's cookies are read, or after `KEEP_READ_MS` with
+   * nothing read, so a stalled read never holds a Close; a read that answers
+   * after that, or once the browser is gone (a quit or a home stop), carries
+   * nothing.
    */
-  keepLaunched(browser: Browser): Promise<void> {
+  keepLaunched(taskId: string, browser: Browser): Promise<void> {
     const site = browser.keeping;
     const kept = this.keptCookies(browser);
     if (!browser.launched || !site || !kept || !this.core.options.signIns) {
       return Promise.resolve();
     }
-    const read = browser.current.page.cookies.all().then(
-      (all) => cookiesOfSite(all, site),
-      () => [],
-    );
+    const read = new Promise<HostCookie[]>((resolve) => {
+      const cancel = this.core.timer(KEEP_READ_MS, () => resolve([]));
+      browser.current.page.cookies.all().then(
+        (all) => {
+          cancel();
+          resolve(this.core.browsers.get(taskId) === browser ? cookiesOfSite(all, site) : []);
+        },
+        () => {
+          cancel();
+          resolve([]);
+        },
+      );
+    });
     const run = (browser.carrying ?? Promise.resolve()).then(async () =>
       this.carryOut(browser, site, kept, await read),
     );
@@ -509,6 +529,19 @@ export class SavedSignInGrants {
     } catch {
       // Tried again at the next page move or the Close.
     }
+  }
+
+  /**
+   * Whether a browser the captain opened can use or keep a sign-in this
+   * computer keeps: its view draws Use my sign-in and Keep my sign-in only
+   * then, as the fact's `carries` says, and each refuses otherwise.
+   */
+  launchedCarries(browser: Browser): boolean {
+    return (
+      browser.launched === true &&
+      this.core.options.signIns !== undefined &&
+      this.keptCookies(browser) !== undefined
+    );
   }
 
   /**
@@ -711,6 +744,8 @@ export class SavedSignInGrants {
    * its own origins' page storage, with those of the sign-in pages it passed
    * through and the names under it task browsers opened, where no other
    * entry names them; each affected crewmate is told on its next command.
+   * A kept profile that cannot sign out puts the entry back on the list,
+   * asking first, for Remove to try again.
    */
   async remove(site: string): Promise<TaskBrowserCommandResult> {
     const key = signInSite(site);
@@ -785,6 +820,8 @@ export class SavedSignInGrants {
       );
     } catch {
       failed = true;
+      // Settings removes it again from its row; no grant a browser held comes back.
+      if (removed) store?.putBack(removed);
     }
     for (const [taskId, browser] of using) {
       if (this.core.browsers.get(taskId) !== browser) continue;
@@ -800,12 +837,13 @@ export class SavedSignInGrants {
       );
       this.core.options.onChange?.(taskId);
     }
-    return failed
-      ? {
-          ok: false,
-          text: `${HERE.This} removed ${key} from the list, but could not sign the kept profile out of it. Remove it again.`,
-        }
-      : { ok: true };
+    if (!failed) return { ok: true };
+    return {
+      ok: false,
+      text: removed
+        ? `${HERE.This} could not sign the kept profile out of ${key}, so it stays on the list, and tasks ask you before they use it. Remove it again.`
+        : `${HERE.This} could not sign the kept profile out of ${key}. Remove it again.`,
+    };
   }
 
   /**

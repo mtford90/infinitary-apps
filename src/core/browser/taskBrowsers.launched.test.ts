@@ -6,6 +6,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type FakePage, flush, harness } from "../../../tests/helpers/taskBrowserStandIn";
 import type { HostBrowserEngine, HostCookie, HostTaskBrowser } from "../host";
 import { LAUNCH_GRACE_MS } from "./launchedBrowsers";
+import { KEEP_READ_MS } from "./savedSignInGrants";
 import { WebSignIns } from "./webSignIns";
 
 /**
@@ -223,6 +224,37 @@ describe("a browser the captain opens is theirs alone from its first page", () =
     expect(given).toEqual([undefined]);
   });
 
+  it("deletes what a failed or cut-short download fetched at once, its save sheet still open", async () => {
+    const answers: ((save: (file: string | undefined) => Promise<void>) => void)[] = [];
+    const given: (string | undefined)[] = [];
+    const h = onThisComputer({
+      chooseSave: () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    });
+    const { page } = await launched(h);
+    const whole = page.opened.onDownload({ url: `${ACCOUNT}/a.pdf`, name: "a.pdf", bytes: 4 });
+    const failed = page.opened.onDownload({ url: `${ACCOUNT}/b.pdf`, name: "b.pdf", bytes: 4 });
+    const cut = page.opened.onDownload({ url: `${ACCOUNT}/c.pdf`, name: "c.pdf", bytes: 4 });
+    if (!whole || !failed || !cut) throw new Error("the download was refused");
+    for (const one of [whole, failed, cut]) writeFileSync(one.path, "%P");
+    whole.done({ state: "completed", bytes: 4 });
+    failed.done({ state: "interrupted", bytes: 2 });
+    expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
+    cut.done({ state: "cancelled", bytes: 2 });
+    await expect.poll(() => [failed, cut].some((one) => existsSync(one.path))).toBe(false);
+    // The finished one waits for where the captain saves it.
+    expect(existsSync(whole.path)).toBe(true);
+    for (const answer of answers) {
+      answer(async (file) => {
+        given.push(file);
+      });
+    }
+    await expect.poll(() => existsSync(whole.path)).toBe(false);
+    expect(given).toEqual([whole.path, undefined]);
+  });
+
   it("refuses a download where this computer has no save sheet", async () => {
     const h = onThisComputer();
     const { page } = await launched(h);
@@ -347,18 +379,18 @@ describe("a browser the captain opens ends with its window or their Close", () =
     expect(h.kept.cookies.cookies).toEqual([SESSION]);
   });
 
-  it("leaves its window at once on Close, and ends at once if the app quits while it still reads its sign-in", async () => {
+  it("leaves its window at once on Close, and ends at once if the app quits while it still reads its sign-in, carrying nothing that read answers after", async () => {
     const h = onThisComputer();
     const { handle, page } = await launched(h);
     await h.browsers.captainInput("t1", { kind: "open", url: SIGN_IN });
     expect(await h.browsers.launchedSignIn("t1", handle, keepShown(h))).toEqual({ ok: true });
-    let reading = false;
-    page.cookies.all = () => {
-      reading = true;
-      return new Promise<HostCookie[]>(() => {});
-    };
+    let answer = (_cookies: HostCookie[]) => {};
+    page.cookies.all = () =>
+      new Promise<HostCookie[]>((resolve) => {
+        answer = resolve;
+      });
     expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
-    await expect.poll(() => reading).toBe(true);
+    await flush();
     // Its window reads it as gone, and no launch or window takes it again.
     expect(h.browsers.launchedFact("t1")).toBeUndefined();
     expect(h.browsers.launchedOpen()).toBeUndefined();
@@ -366,7 +398,37 @@ describe("a browser the captain opens ends with its window or their Close", () =
     h.browsers.closeAll();
     expect(h.ended).toEqual(["t1"]);
     expect(page.closed).toBe(true);
+    // The read answers once the app stopped: nothing of it reaches the kept profile.
+    answer([{ ...SESSION }]);
+    await flush();
+    await flush();
     expect(h.signIns.records()).toEqual([]);
+    expect(h.kept.cookies.cookies).toEqual([]);
+  });
+
+  it("ends on Close once its sign-in's read passes its bound, and carries nothing that answers after", async () => {
+    const h = onThisComputer();
+    const { handle, page } = await launched(h);
+    await h.browsers.captainInput("t1", { kind: "open", url: SIGN_IN });
+    expect(await h.browsers.launchedSignIn("t1", handle, keepShown(h))).toEqual({ ok: true });
+    let answer = (_cookies: HostCookie[]) => {};
+    page.cookies.all = () =>
+      new Promise<HostCookie[]>((resolve) => {
+        answer = resolve;
+      });
+    expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
+    await flush();
+    expect(h.ended).toEqual([]);
+    expect(page.closed).toBe(false);
+    h.fire(KEEP_READ_MS);
+    await expect.poll(() => h.ended).toEqual(["t1"]);
+    expect(page.closed).toBe(true);
+    expect(h.browsers.isOpen("t1")).toBe(false);
+    answer([{ ...SESSION }]);
+    await flush();
+    await flush();
+    expect(h.signIns.records()).toEqual([]);
+    expect(h.kept.cookies.cookies).toEqual([]);
   });
 
   it("ends on Close even when keeping its sign-in fails", async () => {
@@ -443,7 +505,10 @@ describe("a browser the captain opens uses or keeps a sign-in only when they cho
     await h.browsers.captainInput("t1", { kind: "open", url: ACCOUNT });
     // Even a site whose rule lets tasks use it without asking opens signed out.
     expect(page.cookies.cookies).toEqual([]);
-    expect(h.browsers.launchedFact("t1")).toMatchObject({ offer: { site: "bank.example" } });
+    expect(h.browsers.launchedFact("t1")).toMatchObject({
+      carries: true,
+      offer: { site: "bank.example" },
+    });
     expect(await h.browsers.launchedSignIn("t1", handle, useShown(h))).toEqual({ ok: true });
     expect(h.pages).toEqual([page]);
     expect(page.opened.kept).toBeUndefined();
@@ -682,12 +747,13 @@ describe("a browser the captain opens uses or keeps a sign-in only when they cho
     expect(h.signIns.records()).toEqual([]);
   });
 
-  it("offers no Use my sign-in and keeps nothing where an installed browser draws its page", async () => {
+  it("offers no Use my sign-in or Keep my sign-in, and keeps nothing, where an installed browser draws its page", async () => {
     const h = onThisComputer({ engine: { kind: "chrome", version: "140.0.0.0" } });
     keptBefore(h);
     const { handle } = await launched(h);
     await h.browsers.captainInput("t1", { kind: "open", url: ACCOUNT });
     expect(h.browsers.launchedFact("t1")).not.toHaveProperty("offer");
+    expect(h.browsers.launchedFact("t1")).not.toHaveProperty("carries");
     expect(await h.browsers.launchedSignIn("t1", handle, keepShown(h))).toEqual({
       ok: false,
       text: "This computer's saved sign-ins could not be opened right now. Please try again.",

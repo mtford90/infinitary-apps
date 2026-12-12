@@ -281,6 +281,18 @@ export class WebSignIns {
     return true;
   }
 
+  /**
+   * An entry Remove took off the list goes back, as it was but asking the
+   * captain each time, when the kept profile could not sign out of it: the
+   * site stays where Settings removes it again, and no task uses it unasked
+   * meanwhile. An entry recorded for the site since stays as it is.
+   */
+  putBack(record: SignedInSite): void {
+    if (this.get(record.site)) return;
+    const { automatic: _automatic, ...asking } = record;
+    this.write(asking);
+  }
+
   remove(site: string): SignedInSite | undefined {
     const record = this.get(site);
     rmSync(this.fileFor(signInSite(site)), { force: true });

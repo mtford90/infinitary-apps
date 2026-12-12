@@ -35,14 +35,16 @@ import { commandSearch, pressKey, pressWindowKey, runFromSearch } from "./window
  * only where the captain chooses; a sign-in is used or kept only on the
  * captain's click, and on the captain's choice on the review, its pages stay
  * in their own private context while only that sign-in's cookies cross, and
- * Remove ends a browser that used it.
+ * Remove ends a browser that used it, keeping the site listed for another
+ * try while the kept profile will not sign out of it.
  *
  * Data: a made-up bank page this journey serves on this Mac, whose sign-in
  * address sets a session cookie and which offers a statement to download,
  * and a made-up news page under another name that sets a cookie of its own;
- * the system's save sheet is stood in for by the path it answers, and a slow
+ * the system's save sheet is stood in for by the path it answers, a slow
  * disk under the kept profile by its writes held until the journey lets them
- * land. The first mate is the mock provider's catalog script, which calls
+ * land, and a kept profile that will not sign out by its cookie removals
+ * failing. The first mate is the mock provider's catalog script, which calls
  * `app_change open-browser` with the value the message names, so it proves
  * the host's side only. Completion signals: the view's typed hooks, the
  * task's record, the bank page's own words read in the hidden page, the tool
@@ -344,18 +346,37 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
       expect(filesHolding(app.userDataDir, BANK_TITLE)).toEqual([]);
     });
 
-    await test.step("Remove ends a browser that used the sign-in, and its task", async () => {
+    await test.step("Remove ends a browser that used the sign-in, and its task, and keeps the site listed for another try when the kept profile will not sign out", async () => {
       const using = await openBrowser(app);
       await typeAddress(using.view, bankUrl);
       await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed out");
       await using.view.locator('[data-browser-launched-sign-in="use"]').click();
       await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed in");
+      // The kept profile's browser refuses to remove a cookie, as one that holds it busy does.
+      await app.app.evaluate(({ session }, partition) => {
+        const cookies = session.fromPartition(partition).cookies;
+        const remove = cookies.remove;
+        (globalThis as { removeAgain?: () => void }).removeAgain = () => {
+          cookies.remove = remove;
+        };
+        cookies.remove = async () => {
+          throw new Error("the cookie store is busy");
+        };
+      }, KEPT_PARTITION);
       expect(
         await app.page.evaluate((named) => window.infinitary.browser.removeSignIn(named), host),
-      ).toEqual({ ok: true });
+      ).toEqual({
+        ok: false,
+        text: `This computer could not sign the kept profile out of ${host}, so it stays on the list, and tasks ask you before they use it. Remove it again.`,
+      });
       await expect(launchedView(app.page)).toHaveCount(0);
       await expect.poll(async () => (await detailOf(app.page, using.taskId))?.status).toBe("done");
       expect(await pageSays(app.app, bankUrl, "state")).toBeNull();
+      expect(listedSites(app)).toEqual([host]);
+      await app.app.evaluate(() => (globalThis as { removeAgain?: () => void }).removeAgain?.());
+      expect(
+        await app.page.evaluate((named) => window.infinitary.browser.removeSignIn(named), host),
+      ).toEqual({ ok: true });
       expect(listedSites(app)).toEqual([]);
       expect(filesHolding(app.userDataDir, BANK_TITLE)).toEqual([]);
     });

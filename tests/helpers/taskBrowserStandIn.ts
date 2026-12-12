@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type { ConnectionGuardOptions } from "../../src/core/browser/connectionGuard";
+import { signOutOfKept } from "../../src/core/browser/keptSignOut";
 import type { BrowserNode } from "../../src/core/browser/outline";
 import {
   type BrowserReturned,
@@ -95,6 +96,8 @@ export function formNodes(): BrowserNode[] {
 export class FakeJar implements HostBrowserCookies {
   cookies: HostCookie[] = [];
   refuse = false;
+  /** Set when the browser passes over every cookie it is asked to remove, as one that will not remove a cookie does. */
+  refuseRemove = false;
   all = async (): Promise<HostCookie[]> => this.cookies.map((cookie) => ({ ...cookie }));
   set = async (cookies: readonly HostCookie[]): Promise<void> => {
     if (this.refuse) throw new Error("the browser took none of them");
@@ -111,6 +114,7 @@ export class FakeJar implements HostBrowserCookies {
     }
   };
   remove = async (cookies: readonly HostCookie[]): Promise<void> => {
+    if (this.refuseRemove) return;
     this.cookies = this.cookies.filter(
       (held) => !cookies.some((gone) => gone.name === held.name && gone.domain === held.domain),
     );
@@ -419,10 +423,10 @@ export function harness(
     ...(options.chooseFiles ? { chooseFiles: options.chooseFiles } : {}),
     ...(options.chooseSave ? { chooseSave: options.chooseSave } : {}),
     kept: {
-      forget: async (pick, origins) => {
-        await kept.cookies.remove(pick(kept.cookies.cookies));
-        for (const origin of origins) kept.store.origins.delete(origin);
-      },
+      forget: (pick, origins) =>
+        signOutOfKept(kept.cookies, pick, async () => {
+          for (const origin of origins) kept.store.origins.delete(origin);
+        }),
       forgetAll: async () => {
         await kept.emptying?.();
         await kept.cookies.remove([...kept.cookies.cookies]);
