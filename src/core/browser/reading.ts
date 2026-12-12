@@ -120,8 +120,8 @@ const BREAK_TAGS = new Set(["BR", "HR", "IMG", "INPUT", "TEXTAREA", "SELECT", "B
  * together where the page lays them out as one line of words: one after another in the nearest
  * element not laid out inline (`display`), with nothing between them that breaks the line. So a
  * key styled in parts is found whole, and a key ends where its words do, never in the next block
- * or control. Each text is read on its own as well. A snapshot carrying no `display` reads each
- * element's texts as a line of their own.
+ * or control, and a key may start or end where one text meets the next. A snapshot carrying no
+ * `display` reads each element's texts as a line of their own.
  */
 function keyedTexts(snapshot: PageSnapshot, at: number): Set<number> {
   const strings = snapshot.strings ?? [];
@@ -152,12 +152,7 @@ function keyedTexts(snapshot: PageSnapshot, at: number): Set<number> {
       starts.push(length);
       length += each.length;
     }
-    // A key a text shows whole is found apart too: joined to the words before it, it may no
-    // longer start a word.
-    words.forEach((each, index) => {
-      if (keyStretches(each).length > 0) keyed.add(line?.texts[index] ?? -1);
-    });
-    for (const { from, to } of keyStretches(words.join(""))) {
+    for (const { from, to } of keyStretches(words.join(""), new Set([...starts, length]))) {
       words.forEach((each, index) => {
         const start = starts[index] ?? 0;
         if (start < to && start + each.length > from) keyed.add(line?.texts[index] ?? -1);

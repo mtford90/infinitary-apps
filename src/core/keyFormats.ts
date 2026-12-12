@@ -34,16 +34,37 @@ export function hideKeys(text: string): string {
   return out;
 }
 
+/** Each format with its word edges (`\b`) taken out, which `keyStretches` checks itself. */
+const EDGED = Object.values(KEY_FORMATS).map((format) => ({
+  pattern: new RegExp(format.source.replace(/\\b/g, ""), "g"),
+  starts: format.source.startsWith("\\b"),
+  ends: format.source.endsWith("\\b"),
+}));
+
+const isWord = (character: string | undefined): boolean =>
+  character !== undefined && /\w/.test(character);
+
 /**
  * Where keys show in a text, in order and merged where they touch or overlap: each a start and an
  * end. The text is one a page lays out as one line of words, such as the runs of one block it
  * styles apart joined as drawn, so a key drawn in parts is found whole and ends where its words do.
+ * `edges` are where one run of the line meets the next: a key may start or end there as at a
+ * word's edge, since joined to the word before it a key's first run no longer starts a word.
  */
-export function keyStretches(text: string): { from: number; to: number }[] {
+export function keyStretches(
+  text: string,
+  edges: ReadonlySet<number> = new Set(),
+): { from: number; to: number }[] {
+  const edge = (at: number) => edges.has(at) || isWord(text[at - 1]) !== isWord(text[at]);
   const found: { from: number; to: number }[] = [];
-  for (const pattern of Object.values(KEY_FORMATS)) {
-    for (const match of text.matchAll(pattern))
-      found.push({ from: match.index, to: match.index + match[0].length });
+  for (const { pattern, starts, ends } of EDGED) {
+    pattern.lastIndex = 0;
+    for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+      const to = match.index + match[0].length;
+      if ((starts && !edge(match.index)) || (ends && !edge(to)))
+        pattern.lastIndex = match.index + 1;
+      else found.push({ from: match.index, to });
+    }
   }
   found.sort((one, other) => one.from - other.from);
   const merged: { from: number; to: number }[] = [];

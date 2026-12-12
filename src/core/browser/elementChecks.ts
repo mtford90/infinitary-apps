@@ -72,14 +72,17 @@ const words = (value: unknown, max: number): string =>
 /** The most of the line around a part the core reads, as the host's read cuts it. */
 const LINE = 1024;
 
+const texts = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((each): each is string => typeof each === "string") : [];
+
 /**
- * The part's words with every key in them hidden, read with the words laid out in its line just
+ * The part's words with every key in them hidden, read with the texts laid out in its line just
  * before and after it (`around` on the host's read), which go no further: a key the part shows
- * only a piece of, or that the page styles in parts, reads `KEY_HIDDEN` once where the part
- * shows it. A key one of the texts the part lays out shows whole (`runs`) is hidden too, since
- * joined to the words before it the key may no longer start a word. Also the pieces of keys the
- * part's words held, for the HTML and the name. The host reads the words as far as the HTML
- * reaches, so every key the HTML holds is found before the words are cut to their budget.
+ * only a piece of, or that the page styles in parts, reads `KEY_HIDDEN` once where the part shows
+ * it. A key may start or end wherever one text the line lays out meets the next, the part's own
+ * (`runs`) included, since joined to the word before it a key's first text no longer starts a
+ * word. Also the pieces of keys the part's words held, for the HTML and the name. The host reads
+ * the words from the texts its HTML holds, so every key there is found before the words are cut.
  */
 function ownKeys(
   text: string,
@@ -87,14 +90,42 @@ function ownKeys(
   runs: unknown,
 ): { shown: string; pieces: string[] } {
   const line = isRecord(around) ? around : {};
-  const before = typeof line.before === "string" ? line.before.slice(-LINE) : "";
-  const after = typeof line.after === "string" ? line.after.slice(0, LINE) : "";
-  const start = before.length;
-  const end = start + text.length;
+  let joined = "";
+  const edges = new Set<number>();
+  const add = (each: string) => {
+    edges.add(joined.length);
+    joined += each;
+    edges.add(joined.length);
+  };
+  const before: string[] = [];
+  let reach = 0;
+  for (const each of texts(line.before).reverse()) {
+    if (reach >= LINE) break;
+    reach += each.length;
+    before.unshift(each);
+  }
+  before.forEach(add);
+  const start = joined.length;
+  add(text);
+  let cursor = 0;
+  for (const run of texts(runs)) {
+    const at = run ? text.indexOf(run, cursor) : -1;
+    if (at < 0) break;
+    edges.add(start + at);
+    edges.add(start + at + run.length);
+    cursor = at + run.length;
+  }
+  const end = joined.length;
+  reach = 0;
+  for (const each of texts(line.after)) {
+    if (reach >= LINE) break;
+    reach += each.length;
+    add(each);
+  }
   let shown = "";
   let at = start;
   const pieces: string[] = [];
-  for (const { from, to } of keyStretches(before + text + after)) {
+  for (const { from, to } of keyStretches(joined, edges)) {
     const first = Math.max(from, start);
     const last = Math.min(to, end);
     if (first >= last) continue;
@@ -102,13 +133,7 @@ function ownKeys(
     pieces.push(text.slice(first - start, last - start));
     at = last;
   }
-  const whole = (Array.isArray(runs) ? runs : []).flatMap((run) =>
-    typeof run === "string" ? keyStretches(run).map(({ from, to }) => run.slice(from, to)) : [],
-  );
-  return {
-    shown: piecesHidden(shown + text.slice(at - start), whole),
-    pieces: [...pieces, ...whole],
-  };
+  return { shown: shown + text.slice(at - start), pieces };
 }
 
 /** Words with each piece of a key in them (`ownKeys`) hidden, wherever it shows. */
