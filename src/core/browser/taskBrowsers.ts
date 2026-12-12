@@ -57,7 +57,7 @@ import { PageEvents } from "./pageEvents";
 import { PageNotices, refusalWords } from "./pageNotices";
 import { PageOutages } from "./pageOutages";
 import { startAfterOpen, startBeforeOpen, startMissing } from "./pageStartSteps";
-import { pageCovers, pagePlaces } from "./places";
+import { heldCovers, pageCovers, pagePlaces } from "./places";
 import { type ProjectServer, serveProjectFolder } from "./projectServer";
 import { SavedSignInGrants } from "./savedSignInGrants";
 import { SiteAsks } from "./siteAsks";
@@ -163,7 +163,7 @@ const HELD_READ_TRIES = 3;
 /** The largest picture Part of the page is offered on, as `taskBrowserPlacesSchema` carries it. */
 const HELD_PICTURE_MAX = 8_000_000;
 
-/** The covers a places answer carries, or none where they cannot be read (`pageCovers`). */
+/** The covers a places answer carries, or none where they cannot be read (`heldCovers`). */
 const withCovers = (covers: TaskBrowserCover[] | undefined) => (covers ? { covers } : {});
 
 /**
@@ -688,7 +688,7 @@ export class TaskBrowsers {
     const browser = this.browsers.get(taskId);
     if (!browser) return { ok: false };
     try {
-      const { nodes, pick } = await this.heldRead(browser);
+      const { nodes, pick, fields } = await this.heldRead(browser);
       const size = { width: browser.size.width, height: browser.size.height };
       // A mark made while the captain holds the browser reads as its crewmate's next read will.
       const held = browser.control === "captain";
@@ -708,7 +708,7 @@ export class TaskBrowsers {
           ? {
               elements: true as const,
               document: pick.document,
-              ...withCovers(pageCovers(nodes, size)),
+              ...withCovers(heldCovers(pageCovers(nodes, size), fields)),
               picture: pick.picture,
               // A pick's note names the page with every key hidden, on any page.
               elementPage: {
@@ -724,15 +724,16 @@ export class TaskBrowsers {
   }
 
   /**
-   * The outline Point at reads, and for Part of the page the picture it is offered on, read
-   * while the page's layout key stayed the same, on the page still current and still on its
-   * document: the token every element ask names carries that key (`element`). A page that
-   * moves through every try, whose picture is too large to carry, or whose host reads no
-   * layout, offers no part to pick.
+   * The outline Point at reads, and for Part of the page the picture it is offered on and where
+   * the page's own elements show fields, all read while the page's key stayed the same, on the
+   * page still current and still on its document: the token every element ask names carries
+   * that key (`element`). A page that changes through every try, whose picture is too large to
+   * carry, or whose host reads no layout, offers no part to pick.
    */
   private async heldRead(browser: Browser): Promise<{
     nodes: BrowserNode[];
     pick?: { document: string; picture: { data: string; width: number; height: number } };
+    fields?: TaskBrowserCover[] | null;
   }> {
     const entry = browser.current;
     const page = entry.page;
@@ -742,6 +743,7 @@ export class TaskBrowsers {
       const document = this.documentOf(entry);
       const before = await page.layout();
       nodes = await page.nodes();
+      const fields = before && page.fields ? await page.fields() : null;
       const shot = before ? await page.capture({ fullPage: false }) : null;
       const after = shot ? await page.layout() : null;
       const data = shot ? Buffer.from(shot.png).toString("base64") : "";
@@ -753,6 +755,7 @@ export class TaskBrowsers {
             document: `${document}:${before}`,
             picture: { data, width: shot.width, height: shot.height },
           },
+          fields,
         };
       }
     }
@@ -774,14 +777,16 @@ export class TaskBrowsers {
     const split = ask.document.indexOf(":");
     const document = split > 0 ? ask.document.slice(0, split) : "";
     const layout = split > 0 ? ask.document.slice(split + 1) : "";
+    // The tab and document are checked after each layout read, its last wait, so a page
+    // replaced while the key was read never answers.
     const held = () => browser.current === entry && this.documentOf(entry) === document;
     const laidOut = async () => !!layout && (await entry.page.layout?.()) === layout;
-    if (!held() || !(await laidOut())) return { ok: false };
+    if (!(await laidOut()) || !held()) return { ok: false };
     try {
       const size = { width: browser.size.width, height: browser.size.height };
       const { document: _held, ...question } = ask;
       const answer = checkedAnswer(await read(question), size, "pick" in ask);
-      return held() && (await laidOut()) ? answer : { ok: false };
+      return (await laidOut()) && held() ? answer : { ok: false };
     } catch {
       return { ok: false };
     }

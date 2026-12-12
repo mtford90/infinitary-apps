@@ -255,4 +255,42 @@ describe("what Part of the page reads of a task's page", () => {
       ],
     });
   });
+
+  // Intent: review of the element-grab change - a pick's picture covers every field the page
+  // shows, the outline's or not, and goes nowhere where the page's own fields cannot be read.
+  it("covers a field the page's elements show beyond its outline, and covers nothing where those cannot be read", async () => {
+    const { browsers, page } = await opened("http://localhost:5173/sign-up");
+    page.element = async () => read;
+    page.fields = async () => [
+      { x: 100, y: 200, width: 200, height: 20 },
+      { x: 600, y: 420, width: 160, height: 24 },
+    ];
+    expect(await browsers.places("t1")).toMatchObject({
+      covers: [
+        { x: 100, y: 200, width: 200, height: 20 },
+        { x: 100, y: 240, width: 120, height: 20 },
+        { x: 600, y: 420, width: 160, height: 24 },
+      ],
+    });
+    page.fields = async () => null;
+    const unread = await browsers.places("t1");
+    expect(unread).toMatchObject({ ok: true, elements: true });
+    expect(unread).not.toHaveProperty("covers");
+  });
+
+  // Intent: review of the element-grab change - the tab and document are checked after the
+  // page's key is read, so a page replaced while it is read never answers.
+  it("answers no ask when the page leaves its document while its key is read after the pick", async () => {
+    const { browsers, page } = await opened("http://localhost:5173/sign-up");
+    page.element = async () => read;
+    const document = await held(browsers);
+    let reads = 0;
+    page.layout = async () => {
+      reads += 1;
+      if (reads === 2) await page.load("http://localhost:5173/sign-up/seat");
+      return page.laidOut;
+    };
+    expect(await browsers.element("t1", { pick: read.ref, document })).toEqual({ ok: false });
+    expect(reads).toBe(2);
+  });
 });

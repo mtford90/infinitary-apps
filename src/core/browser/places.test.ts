@@ -392,4 +392,15 @@ describe("where a picked part's picture is covered", () => {
     });
     expect(pageCovers(made, viewport)).toBeUndefined();
   });
+
+  // Intent: review of the element-grab change - where the host could place nothing of the page,
+  // as where its snapshot failed, a field may show anywhere, so the picture goes nowhere.
+  it("covers nothing where the host placed nothing of a page that shows a field", () => {
+    const made = tree({
+      role: "RootWebArea",
+      name: "Sign in",
+      children: [{ role: "textbox", name: "Password", value: "hunter2-correct" }],
+    });
+    expect(pageCovers(made, viewport)).toBeUndefined();
+  });
 });

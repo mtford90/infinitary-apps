@@ -107,8 +107,9 @@ export function pagePlaces(
  * Nothing in a frame's document is placed on the window (`applyScreen` places the page's own),
  * so a frame that holds any of them, or whose document could not be read, is covered whole.
  *
- * Nothing when one of them shows with no box the host could read, or when there are more than
- * an answer carries: such a page's picture cannot be made safe, and goes nowhere with a pick.
+ * Nothing when one of them shows with no box the host could read, when the host placed nothing
+ * of the page at all, or when there are more than an answer carries: such a page's picture
+ * cannot be made safe, and goes nowhere with a pick.
  */
 export function pageCovers(
   nodes: readonly BrowserNode[],
@@ -172,11 +173,35 @@ export function pageCovers(
       if (child) visit(child, hidden, around);
     }
   };
+  // A read the host placed nothing of, as where the page's snapshot failed, says nothing of
+  // where its fields show: it may show them anywhere.
+  if (!nodes.some((node) => node.onScreen !== undefined))
+    return nodes.some((node) => typed(node) || keyed(node) || unread(node)) ? undefined : [];
   for (const node of nodes) if (!children.has(node.id)) visit(node, false, []);
   return whole ? covers : undefined;
 }
 
 const FRAMES = new Set(["Iframe", "IframePresentational"]);
+
+/**
+ * The outline's covers (`pageCovers`) with the boxes the page's own elements show a field, an
+ * editable part or a frame in (`HostBrowserPage.fields`), so a field the outline leaves out is
+ * covered too: nothing where either read is missing, or where together they are more than an
+ * answer carries, since that picture cannot be made safe.
+ */
+export function heldCovers(
+  covers: readonly TaskBrowserCover[] | undefined,
+  fields: readonly TaskBrowserCover[] | null | undefined,
+): TaskBrowserCover[] | undefined {
+  if (!covers || !fields) return undefined;
+  const all = [...covers];
+  for (const box of fields) {
+    if (all.some((outer) => within(box, outer))) continue;
+    if (all.length >= TASK_BROWSER_PLACES_MAX) return undefined;
+    all.push(box);
+  }
+  return all;
+}
 
 /** Whether one box lies wholly inside another. */
 function within(box: TaskBrowserCover, outer: TaskBrowserCover): boolean {

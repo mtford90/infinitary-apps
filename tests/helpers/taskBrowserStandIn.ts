@@ -290,6 +290,8 @@ export class FakePage implements HostBrowserPage {
   /** The page's layout key: a test that changes it moves the page (`HostBrowserPage.layout`). */
   laidOut = "layout-1";
   layout?: HostBrowserPage["layout"] = async () => this.laidOut;
+  /** Where the page's own elements show fields beyond what its outline places: none unless a test gives them. */
+  fields?: HostBrowserPage["fields"] = async () => [];
   capture = async ({ fullPage, target }: { fullPage: boolean; target?: number }) => {
     if (target !== undefined && !this.boxes.has(target)) return null;
     this.effects.push(
