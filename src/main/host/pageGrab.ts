@@ -426,9 +426,11 @@ const REACT = `function (want) {
 /**
  * Evaluated in the host's world of the page's own frame: the page's state as one key, from its
  * address, scroll, viewport, the media it matches, every element's box, every style rule the
- * page can read as it reads now, and which elements are hovered, pressed, focused, checked or
- * open, through open shadow roots and the frames of its own site, with the page's revision, so a
- * key read before and after a read says the page did not change in between. The revision counts
+ * page can read as it reads now, which elements are hovered, pressed, focused, checked or open
+ * and which elements its animations move, each element by an identity the host's world keeps for
+ * it, so a state passed to another element in the same box is a new key, through open shadow
+ * roots and the frames of its own site, with the page's revision, so a key read before and after
+ * a read says the page did not change in between. The revision counts
  * every change to the page's elements, their attributes and text that a watcher kept in the
  * host's world has seen since its first read, and each document or shadow root it comes to
  * watch: a change that keeps every box, such as a new colour, a hidden part or other text, is a
@@ -437,8 +439,9 @@ const REACT = `function (want) {
  * as they are. What a canvas or a video draws is left out: no element read says it. A new world
  * starts its count again under a new name, so no key read in an earlier one matches. It only
  * reads and watches. An animation that never ends, a spinner, is left out with what it holds, unless it
- * holds a field; any other running animation is a page still moving and adds its progress. A
- * page past the element limit answers no key, so nothing of it can be picked.
+ * holds a field; any other animation adds its state and progress, so a running one is a page
+ * still moving and a paused one set to another moment is a new key. A page past the element
+ * limit answers no key, so nothing of it can be picked.
  */
 const LAYOUT = `(function () {
   var LIMIT = 50000;
@@ -447,7 +450,13 @@ const LAYOUT = `(function () {
   var seen = 0;
   var state = globalThis.__infinitaryPointAt;
   if (!state) {
-    state = { name: Math.random().toString(36).slice(2, 12), revision: 0, watched: new WeakSet() };
+    state = {
+      name: Math.random().toString(36).slice(2, 12),
+      revision: 0,
+      watched: new WeakSet(),
+      ids: new WeakMap(),
+      next: 0
+    };
     state.watcher = new MutationObserver(function (records) { state.revision += records.length; });
     globalThis.__infinitaryPointAt = state;
   }
@@ -465,17 +474,31 @@ const LAYOUT = `(function () {
   function words(text) {
     for (var i = 0; i < text.length; i++) mix(text.charCodeAt(i));
   }
+  function element(el) {
+    var id = state.ids.get(el);
+    if (id === undefined) {
+      state.next += 1;
+      id = state.next;
+      state.ids.set(el, id);
+    }
+    mix(id);
+  }
   function endless(doc) {
     var kept = [];
-    var running = doc.getAnimations ? doc.getAnimations() : [];
-    for (var i = 0; i < running.length; i++) {
-      if (running[i].playState !== 'running') continue;
-      var effect = running[i].effect;
+    var all = doc.getAnimations ? doc.getAnimations() : [];
+    for (var i = 0; i < all.length; i++) {
+      var effect = all[i].effect;
       var target = effect && effect.target;
       var timing = effect && effect.getComputedTiming ? effect.getComputedTiming() : {};
-      if (target && timing.iterations === Infinity &&
-        !target.querySelector('input, textarea, select, [contenteditable]')) kept.push(target);
-      else mix(Math.round(Number(running[i].currentTime) || 0));
+      if (all[i].playState === 'running' && target && timing.iterations === Infinity &&
+        !target.querySelector('input, textarea, select, [contenteditable]')) {
+        kept.push(target);
+        continue;
+      }
+      if (target) element(target);
+      else mix(-1);
+      words(all[i].playState);
+      mix(Math.round(Number(all[i].currentTime) || 0));
     }
     return kept;
   }
@@ -498,21 +521,14 @@ const LAYOUT = `(function () {
   }
   var STATES = [':hover', ':active', ':focus', ':focus-visible', ':focus-within', ':checked',
     ':indeterminate', ':placeholder-shown', ':invalid', ':autofill', ':popover-open', ':modal',
-    ':open', ':fullscreen', ':playing', ':target'];
+    ':open', ':fullscreen', ':playing', ':target', ':user-invalid', ':user-valid'];
   function states(root) {
     for (var s = 0; s < STATES.length; s++) {
       var on = null;
       // A state this engine does not know is no selector to it.
       try { on = root.querySelectorAll(STATES[s]); } catch (e) { on = null; }
       mix(on ? on.length : -1);
-      for (var i = 0; on && i < on.length; i++) {
-        var box = on[i].getBoundingClientRect();
-        words(on[i].tagName);
-        mix(Math.round(box.left));
-        mix(Math.round(box.top));
-        mix(Math.round(box.width));
-        mix(Math.round(box.height));
-      }
+      for (var i = 0; on && i < on.length; i++) element(on[i]);
     }
   }
   function sheets(root) {
