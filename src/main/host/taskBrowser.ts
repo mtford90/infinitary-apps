@@ -426,6 +426,8 @@ async function forgetInKeptProfile(
   const ses = keptSession?.ses ?? electronSession.fromPartition(KEPT_PARTITION);
   const jar = cookieJar(ses);
   await jar.remove(pick(await jar.all()));
+  // The jar passes over a cookie the browser would not remove; Remove says so.
+  if (pick(await jar.all()).length > 0) throw new Error("the kept profile kept a cookie");
   for (const origin of origins) {
     await ses.clearStorageData({
       origin,
@@ -868,10 +870,7 @@ export function createTaskBrowserHost(
           else await rm(keptBrowserProfile(kind), { recursive: true, force: true });
         }
       },
-      cookies: (kind) =>
-        kind === "built-in"
-          ? keptCookieJar()
-          : installed.find((entry) => entry.kind === kind)?.kept.cookies?.(),
+      cookies: keptCookieJar,
     },
   };
 }

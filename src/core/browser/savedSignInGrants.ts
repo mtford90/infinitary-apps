@@ -114,6 +114,8 @@ export function failedSignInNote(kept: string, page: string): string {
 export class SavedSignInGrants {
   /** Browsers held by the captain when Remove ran, reconciled once Return control finishes. */
   private readonly pendingReturn = new WeakSet<Browser>();
+  /** Browsers the captain opened whose sign-in may still be writing to the kept profile, ended ones too (`keepLaunched`). */
+  private readonly carries = new Set<Browser>();
 
   constructor(private readonly core: BrowsersCore) {}
 
@@ -357,7 +359,7 @@ export class SavedSignInGrants {
    * only to them, never used until they choose it, and not while it uses it.
    */
   launchedOffer(browser: Browser): { offer?: OfferedSignIn } {
-    if (!browser.launched || browser.keeping) return {};
+    if (!browser.launched || browser.keeping || !this.keptCookies(browser)) return {};
     const address = addressOf(browser, browser.current);
     if (!isWebAddress(address)) return {};
     const record = this.find(browser, siteOf(address));
@@ -369,8 +371,8 @@ export class SavedSignInGrants {
    * The captain's Use my sign-in in a browser they opened
    * (docs/task-browser.md, "A browser you open"): the named sign-in's
    * cookies - its site's and those of the sign-in pages it passed through -
-   * are read from the kept profile of the browser's engine into its own
-   * private context, and its page loads again, signed in. Nothing else of the
+   * are read from the built-in engine's kept profile into its own private
+   * context, and its page loads again, signed in. Nothing else of the
    * kept profile reaches it, and nothing of its pages reaches the kept profile.
    */
   async signInLaunched(
@@ -392,7 +394,7 @@ export class SavedSignInGrants {
     }
     const kept = this.keptCookies(browser);
     if (!kept) return { ok: false, text: m.cardBrowserLaunchNoProfile() };
-    // Granted before anything waits, so a Remove meanwhile finds this browser and signs it out after.
+    // Granted before anything waits, so a Remove meanwhile finds this browser and ends it.
     browser.saved.set(record.site, record.id);
     const sites = [record.site, ...(record.via ?? [])];
     try {
@@ -444,40 +446,63 @@ export class SavedSignInGrants {
 
   /**
    * A browser the captain opened carries the sign-in they chose to keep out
-   * to the kept profile of its engine (docs/task-browser.md, "A browser you
-   * open"): the named site's cookies alone, read from its private context,
-   * become the kept profile's for that site, and the site is listed by the
-   * rule this computer already has for it. It runs as its page moves and
-   * once more as it closes, wherever its page is then, one carry after
-   * another; a site that holds no cookie yet carries and lists nothing.
+   * to the built-in engine's kept profile (docs/task-browser.md, "A browser
+   * you open"), as its page moves and once more as it closes, wherever its page
+   * is then: the named site's cookies are read from its private context at
+   * once, and their write to the kept profile follows, one after another,
+   * and goes on after the browser ends, so its end never waits for it. Only
+   * the named site's cookies cross, and none another kept sign-in's site
+   * also receives (a parent name's), which stays as the kept profile holds
+   * it; the write adds and updates, and removes nothing. The site is listed
+   * by the rule this computer already has for it once a cookie crossed.
+   * Resolves once the page's cookies are read.
    */
-  keepLaunched(taskId: string, browser: Browser): Promise<void> {
-    if (!browser.launched || !browser.keeping) return browser.carrying ?? Promise.resolve();
-    const run = (browser.carrying ?? Promise.resolve()).then(() => this.carryOut(taskId, browser));
+  keepLaunched(browser: Browser): Promise<void> {
+    const site = browser.keeping;
+    const kept = this.keptCookies(browser);
+    if (!browser.launched || !site || !kept || !this.core.options.signIns) {
+      return Promise.resolve();
+    }
+    const read = browser.current.page.cookies.all().then(
+      (all) => cookiesOfSite(all, site),
+      () => [],
+    );
+    const run = (browser.carrying ?? Promise.resolve()).then(async () =>
+      this.carryOut(browser, site, kept, await read),
+    );
     browser.carrying = run;
-    return run;
+    this.carries.add(browser);
+    void run.then(() => {
+      if (browser.carrying !== run) return;
+      browser.carrying = undefined;
+      this.carries.delete(browser);
+    });
+    return read.then(() => undefined);
   }
 
-  /** One carry of `keepLaunched`, which never throws: a failed one is tried again at the next page move or the Close. */
-  private async carryOut(taskId: string, browser: Browser): Promise<void> {
-    const site = browser.keeping;
+  /** One write of `keepLaunched`, which never throws: a failed one is tried again at the next page move or the Close. */
+  private async carryOut(
+    browser: Browser,
+    site: string,
+    kept: HostBrowserCookies,
+    cookies: readonly HostCookie[],
+  ): Promise<void> {
     const store = this.core.options.signIns;
-    const kept = this.keptCookies(browser);
-    if (!site || !store || !kept) return;
-    // Settings' Remove while a read waited ends the keep: nothing read before
-    // reaches the kept profile or the list after, and Remove waits for this
-    // carry before it signs the profile out.
-    const still = (): boolean =>
-      this.core.browsers.get(taskId) === browser && browser.keeping === site;
+    // Settings' Remove meanwhile ends the keep: nothing read before reaches
+    // the kept profile or the list after, and Remove waits for this write
+    // before it signs the profile out.
+    if (!store || browser.keeping !== site) return;
+    const others = store
+      .records()
+      .filter((record) => record.site !== site)
+      .flatMap((record) => [record.site, ...(record.via ?? [])]);
+    const own = cookies.filter((cookie) =>
+      others.every((other) => cookiesOfSite([cookie], other).length === 0),
+    );
+    if (own.length === 0) return;
     try {
-      const own = cookiesOfSite(await browser.current.page.cookies.all(), site);
-      if (own.length === 0 || !still()) return;
-      const before = cookiesOfSite(await kept.all(), site);
-      if (!still()) return;
       await kept.set(own);
-      // What the site no longer sets goes, so the kept sign-in is this one alone.
-      await kept.remove(before.filter((old) => !own.some((one) => sameCookie(one, old))));
-      if (!still()) return;
+      if (browser.keeping !== site) return;
       const automatic = this.find(browser, site)?.automatic === true;
       const record = store.record(site, { automatic });
       browser.saved.set(record.site, record.id);
@@ -486,39 +511,16 @@ export class SavedSignInGrants {
     }
   }
 
-  /** The kept profile of the engine a browser the captain opened runs in, whose cookies its named sign-in crosses. */
-  private keptCookies(browser: Browser): HostBrowserCookies | undefined {
-    return this.core.options.host.kept?.cookies(browser.engine ?? "built-in");
-  }
-
   /**
-   * A browser the captain opened signs out of sites Settings removed: their
-   * cookies and their origins' page storage leave its private context, and
-   * a page at one of them loads again. False when it could not; that
-   * browser then ends, never holding a sign-in Settings took away.
+   * The kept profile a browser the captain opened carries its named sign-in
+   * through: the built-in engine's alone. One an installed browser draws
+   * offers no Use or Keep, since the bridge to that browser's kept profile
+   * would lose a sign-in that lasts only the session and the partition a
+   * cookie belongs to.
    */
-  private async signOutLaunched(
-    taskId: string,
-    browser: Browser,
-    sites: readonly string[],
-  ): Promise<boolean> {
-    if (this.core.browsers.get(taskId) !== browser || browser.ending) return true;
-    try {
-      const page = browser.current.page;
-      const all = await page.cookies.all();
-      await page.cookies.remove(distinct(sites.flatMap((one) => cookiesOfSite(all, one))));
-      for (const origin of sites.flatMap(siteOrigins)) await page.storage.clear(origin);
-    } catch {
-      return false;
-    }
-    const at = siteOf(addressOf(browser, browser.current));
-    if (
-      isWebAddress(addressOf(browser, browser.current)) &&
-      sites.some((one) => sameSignInSite(one, at))
-    ) {
-      await loadOwn(browser.current, browser.current.page.reload()).catch(() => undefined);
-    }
-    return true;
+  private keptCookies(browser: Browser): HostBrowserCookies | undefined {
+    if ((browser.engine ?? "built-in") !== "built-in") return undefined;
+    return this.core.options.host.kept?.cookies();
   }
 
   /** The captain's rule for a signed-in site, bound to the entry Settings showed. */
@@ -689,13 +691,14 @@ export class SavedSignInGrants {
   }
 
   /**
-   * Before Remove or Remove all signs the kept profile out: a browser the
-   * captain opened that is still carrying its named sign-in out lands that
-   * carry first, and one that could not sign out ends.
+   * Before Remove or Remove all signs the kept profile out: each browser the
+   * captain opened that held a removed sign-in ends, its private context
+   * with it, so nothing of that sign-in stays usable there, and every write
+   * still carrying a sign-in out lands first.
    */
-  private async settle(touched: [string, Browser][], stuck: readonly string[]): Promise<void> {
-    await Promise.all(touched.map(([, browser]) => browser.carrying));
-    await Promise.all(stuck.map((taskId) => this.core.endLaunched(taskId)));
+  private async settle(ending: readonly string[]): Promise<void> {
+    await Promise.all(ending.map((taskId) => this.core.endLaunched(taskId)));
+    await Promise.all([...this.carries].map((browser) => browser.carrying));
   }
 
   /**
@@ -704,11 +707,10 @@ export class SavedSignInGrants {
    * it passed through for it and reopens its open page out of the kept profile
    * unless its remaining grants allow the address (a browser the captain holds
    * waits for Return control), a browser the captain opened that used or
-   * keeps it signs out of it in its own context, and the kept profile signs
-   * out of it - its cookies, and its own origins' page storage, with those of
-   * the sign-in pages it passed through and the names under it task browsers
-   * opened, where no other entry names them; each affected crewmate is told
-   * on its next command.
+   * keeps it ends, and the kept profile signs out of it - its cookies, and
+   * its own origins' page storage, with those of the sign-in pages it passed
+   * through and the names under it task browsers opened, where no other
+   * entry names them; each affected crewmate is told on its next command.
    */
   async remove(site: string): Promise<TaskBrowserCommandResult> {
     const key = signInSite(site);
@@ -726,6 +728,10 @@ export class SavedSignInGrants {
     if (!removed && using.length === 0) {
       return { ok: false, text: `${HERE.This} keeps no sign-in for ${key}.` };
     }
+    // Nothing carries the site out again, not even a browser that already ended.
+    for (const browser of [...this.carries, ...using.map(([, one]) => one)]) {
+      if (browser.keeping && sameSignInSite(browser.keeping, key)) browser.keeping = undefined;
+    }
     // Every grant goes before anything waits, so no open while browsers move or the kept
     // profile signs out - and none after a failed try - finds its way back in.
     for (const [, browser] of using) {
@@ -738,8 +744,6 @@ export class SavedSignInGrants {
         }
         if (browser.automaticTried.size === 0) browser.automaticTried = undefined;
       }
-      // A browser the captain opened stops carrying the site out at once.
-      if (browser.keeping && sameSignInSite(browser.keeping, key)) browser.keeping = undefined;
       if (browser.launched) continue;
       if (browser.control === "captain" || browser.control === "taking") {
         this.pendingReturn.add(browser);
@@ -764,18 +768,15 @@ export class SavedSignInGrants {
       key,
       ...[...(removed?.via ?? []), ...(removed?.opened ?? [])].filter((one) => !others.has(one)),
     ];
-    // Affected kept browsers leave the kept profile, and browsers the captain
-    // opened sign out of the site, before the profile clears it.
-    const stuck: string[] = [];
+    // Affected kept browsers leave the kept profile before the profile clears the site.
     await Promise.all(
-      using.map(([taskId, browser]) =>
-        this.core.serial(taskId, async () => {
-          if (!browser.launched) await this.reconcileKept(taskId, browser);
-          else if (!(await this.signOutLaunched(taskId, browser, sites))) stuck.push(taskId);
-        }),
-      ),
+      using
+        .filter(([, browser]) => !browser.launched)
+        .map(([taskId, browser]) =>
+          this.core.serial(taskId, () => this.reconcileKept(taskId, browser)),
+        ),
     );
-    await this.settle(using, stuck);
+    await this.settle(using.filter(([, browser]) => browser.launched).map(([taskId]) => taskId));
     let failed = false;
     try {
       await this.core.options.host.kept?.forget(
@@ -810,37 +811,20 @@ export class SavedSignInGrants {
   /**
    * The captain's Remove all in Settings: every entry goes from this
    * computer, every browser in the kept profile reopens its page out of it,
-   * signed out, every browser the captain opened signs out of the sign-ins
-   * it used or keeps, and the kept profile signs out of every site - those on the
+   * signed out, every browser the captain opened that used or keeps a
+   * sign-in ends, and the kept profile signs out of every site - those on the
    * list and any it holds that never reached it. Each crewmate whose browser
    * could use a sign-in is told on its next command.
    */
   async removeAll(): Promise<TaskBrowserCommandResult> {
     const store = this.core.options.signIns;
-    const records = store?.records() ?? [];
-    for (const record of records) store?.remove(record.site);
+    for (const record of store?.records() ?? []) store?.remove(record.site);
     // Every grant goes before anything waits, so no open while the kept
     // profile empties - and none after a failed try - finds its way back in.
     const touched = [...this.core.browsers].filter(
       ([, browser]) => browser.kept || browser.saved.size > 0 || browser.keeping !== undefined,
     );
-    // A browser the captain opened signs out of the sign-ins it used or keeps.
-    const carried = new Map(
-      touched
-        .filter(([, browser]) => browser.launched)
-        .map(([taskId, browser]) => {
-          const ids = new Set(browser.saved.values());
-          const used = records.filter((record) => ids.has(record.id));
-          return [
-            taskId,
-            [
-              ...browser.saved.keys(),
-              ...used.flatMap((record) => [record.site, ...(record.via ?? [])]),
-              ...(browser.keeping ? [browser.keeping] : []),
-            ],
-          ];
-        }),
-    );
+    for (const browser of this.carries) browser.keeping = undefined;
     for (const [, browser] of this.core.browsers) {
       browser.saved.clear();
       browser.passed = undefined;
@@ -848,21 +832,17 @@ export class SavedSignInGrants {
       browser.keeping = undefined;
     }
     // The kept profile empties only once no browser draws from it.
-    const stuck: string[] = [];
     await Promise.all(
-      touched.map(([taskId, browser]) =>
-        this.core.serial(taskId, async () => {
-          if (this.core.browsers.get(taskId) !== browser) return;
-          const sites = carried.get(taskId);
-          if (sites) {
-            if (!(await this.signOutLaunched(taskId, browser, sites))) stuck.push(taskId);
-          } else if (browser.kept) {
+      touched
+        .filter(([, browser]) => !browser.launched)
+        .map(([taskId, browser]) =>
+          this.core.serial(taskId, async () => {
+            if (this.core.browsers.get(taskId) !== browser || !browser.kept) return;
             await this.move(taskId, browser, false, addressOf(browser, browser.current));
-          }
-        }),
-      ),
+          }),
+        ),
     );
-    await this.settle(touched, stuck);
+    await this.settle(touched.filter(([, browser]) => browser.launched).map(([taskId]) => taskId));
     let failed = false;
     try {
       await this.core.options.host.kept?.forgetAll();

@@ -129,6 +129,7 @@ export function saveDownload(
 export function saveOwnDownload(
   offer: HostDownloadOffer,
   chooseSave: HostTaskBrowser["chooseSave"],
+  ending: () => boolean,
 ): HostDownloadTarget | undefined {
   if (!chooseSave) return undefined;
   const name = downloadFileName(offer.name);
@@ -142,13 +143,15 @@ export function saveOwnDownload(
   const path = join(dir, name);
   return {
     path,
-    // A download that failed is the save's to tell the captain about; one the
-    // browser's end cancelled saves nothing and says nothing. A folder the
+    // A download that failed is the save's to tell the captain about; one
+    // still running when the browser began to end saves nothing and says
+    // nothing, even if it finishes before the page closes. A folder the
     // system will not let go of now is its temporary folder's to clear.
     done: (outcome) => {
+      const cut = outcome.state === "cancelled" || ending();
       void chosen
         .then((save) => {
-          if (!save || outcome.state === "cancelled") return undefined;
+          if (!save || cut) return undefined;
           return save(outcome.state === "completed" ? path : undefined);
         })
         .catch(() => undefined)

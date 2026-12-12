@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import * as m from "@shared/i18n/messages.generated";
-import { TASK_BROWSER_PAGE } from "@shared/taskBrowser";
+import { KEPT_PARTITION, TASK_BROWSER_PAGE } from "@shared/taskBrowser";
 import type { TaskDetail } from "@shared/tasks";
 import { ASK_WORDS } from "../../src/core/browser/browserLaunches";
 import { askFirstmate } from "./lastTurn";
@@ -34,17 +34,20 @@ import { commandSearch, pressKey, pressWindowKey, runFromSearch } from "./window
  * Hide and Close bring back the view it was opened from; a download goes
  * only where the captain chooses; a sign-in is used or kept only on the
  * captain's click, and on the captain's choice on the review, its pages stay
- * in their own private context while only that sign-in's cookies cross.
+ * in their own private context while only that sign-in's cookies cross, and
+ * Remove ends a browser that used it.
  *
  * Data: a made-up bank page this journey serves on this Mac, whose sign-in
  * address sets a session cookie and which offers a statement to download,
  * and a made-up news page under another name that sets a cookie of its own;
- * the system's save sheet is stood in for by the path it answers. The first
- * mate is the mock provider's catalog script, which calls `app_change
- * open-browser` with the value the message names, so it proves the host's
- * side only. Completion signals: the view's typed hooks, the task's record,
- * the bank page's own words read in the hidden page, the tool answer the
- * first mate was sent, and the files the app home and the chosen place hold.
+ * the system's save sheet is stood in for by the path it answers, and a slow
+ * disk under the kept profile by its writes held until the journey lets them
+ * land. The first mate is the mock provider's catalog script, which calls
+ * `app_change open-browser` with the value the message names, so it proves
+ * the host's side only. Completion signals: the view's typed hooks, the
+ * task's record, the bank page's own words read in the hidden page, the tool
+ * answer the first mate was sent, and the files the app home, its temporary
+ * folder and the chosen place hold.
  */
 
 /** The bank page's title, which must never reach the record or the disk. */
@@ -107,6 +110,36 @@ function listedSites(app: LaunchedApp): string[] {
   return readdirSync(kept)
     .filter((name) => name.endsWith(".json"))
     .map((name) => JSON.parse(readFileSync(join(kept, name), "utf8")).site);
+}
+
+/** The download folders the app stages a browser's downloads in under its temporary folder. */
+async function stagedDownloads(app: LaunchedApp): Promise<string[]> {
+  const temp = await app.app.evaluate(({ app: electron }) => electron.getPath("temp"));
+  return readdirSync(temp).filter((name) => name.startsWith("infinitary-download-"));
+}
+
+/**
+ * Holds every write to the kept profile's cookies until `landKeptWrites`,
+ * as a slow disk would, counting the writes that reached it.
+ */
+async function stallKeptWrites(app: LaunchedApp): Promise<void> {
+  await app.app.evaluate(({ session }, partition) => {
+    const cookies = session.fromPartition(partition).cookies;
+    const set = cookies.set;
+    const held = globalThis as { keptWrites?: number; landKeptWrites?: () => void };
+    const landed = new Promise<void>((resolve) => {
+      held.landKeptWrites = () => {
+        cookies.set = set;
+        resolve();
+      };
+    });
+    held.keptWrites = 0;
+    cookies.set = async (details) => {
+      held.keptWrites = (held.keptWrites ?? 0) + 1;
+      await landed;
+      return set.call(cookies, details);
+    };
+  }, KEPT_PARTITION);
 }
 
 /** Close browser, at the control button's place, then wait for the task to close. */
@@ -256,7 +289,7 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
         return { taskId, view };
       });
 
-    await test.step("Keep my sign-in carries out that site's sign-in alone, made with no move and left at once", async () => {
+    await test.step("Keep my sign-in carries out that site's sign-in alone, made with no move and left at once, and Close never waits for its write", async () => {
       const keep = asked.view.locator('[data-browser-launched-sign-in="keep"]');
       await expect(keep).toContainText(m.cardBrowserLaunchKeep({ site: host }));
       await expect(asked.view.locator('[data-browser-launched-sign-in="use"]')).toHaveCount(0);
@@ -265,6 +298,7 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
         "data-browser-keeping",
         host,
       );
+      await stallKeptWrites(app);
       // The bank signs the page in from the page itself, and the captain leaves for another site at once.
       expect(await onPage(app.app, bankUrl, 'fetch("/sign-in").then(() => "signed")')).toBe(
         "signed",
@@ -275,7 +309,15 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
         expect.arrayContaining([SESSION, NEWS_COOKIE]),
       );
       await closeBrowser(app, asked.view, asked.taskId);
-      expect(listedSites(app)).toEqual([host]);
+      // The browser and its task ended while the kept profile's write still waits; it lands after.
+      expect(
+        await app.app.evaluate(() => (globalThis as { keptWrites?: number }).keptWrites),
+      ).toBeGreaterThan(0);
+      expect(listedSites(app)).toEqual([]);
+      await app.app.evaluate(() =>
+        (globalThis as { landKeptWrites?: () => void }).landKeptWrites?.(),
+      );
+      await expect.poll(() => listedSites(app)).toEqual([host]);
       // The kept profile holds the bank's sign-in, and nothing of either page or the other site.
       expect(filesHolding(keptProfile(app), SESSION)).not.toEqual([]);
       expect(filesHolding(app.userDataDir, NEWS_COOKIE)).toEqual([]);
@@ -283,7 +325,7 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
       expect(filesHolding(app.userDataDir, BANK_TITLE)).toEqual([]);
     });
 
-    await test.step("Use my sign-in signs the next browser in privately, and Remove signs it out while open", async () => {
+    await test.step("Use my sign-in signs the next browser in privately, and nothing of another site it opens reaches the disk", async () => {
       const next = await openBrowser(app);
       await typeAddress(next.view, bankUrl);
       await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed out");
@@ -293,12 +335,27 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
       await use.click();
       await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed in");
       expect(await pageCookieNames(app.app, bankUrl)).toEqual([SESSION]);
+      await typeAddress(next.view, newsUrl);
+      await expect.poll(() => pageSays(app.app, newsUrl, "state")).toBe("News");
+      await closeBrowser(app, next.view, next.taskId);
+      expect(listedSites(app)).toEqual([host]);
+      expect(filesHolding(app.userDataDir, NEWS_COOKIE)).toEqual([]);
+      expect(filesHolding(app.userDataDir, NEWS_TITLE)).toEqual([]);
+      expect(filesHolding(app.userDataDir, BANK_TITLE)).toEqual([]);
+    });
+
+    await test.step("Remove ends a browser that used the sign-in, and its task", async () => {
+      const using = await openBrowser(app);
+      await typeAddress(using.view, bankUrl);
+      await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed out");
+      await using.view.locator('[data-browser-launched-sign-in="use"]').click();
+      await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed in");
       expect(
         await app.page.evaluate((named) => window.infinitary.browser.removeSignIn(named), host),
       ).toEqual({ ok: true });
-      await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed out");
-      expect(await pageCookieNames(app.app, bankUrl)).toEqual([]);
-      await closeBrowser(app, launchedView(app.page), next.taskId);
+      await expect(launchedView(app.page)).toHaveCount(0);
+      await expect.poll(async () => (await detailOf(app.page, using.taskId))?.status).toBe("done");
+      expect(await pageSays(app.app, bankUrl, "state")).toBeNull();
       expect(listedSites(app)).toEqual([]);
       expect(filesHolding(app.userDataDir, BANK_TITLE)).toEqual([]);
     });
@@ -363,16 +420,30 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
       await app.app.evaluate(({ dialog }, to) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath: to });
       }, chosen);
+      await expect.poll(() => stagedDownloads(app)).toEqual([]);
       const own = await openBrowser(app);
       await typeAddress(own.view, `${bankUrl}archive.txt`);
       await expect.poll(() => unfinished.length).toBe(1);
+      await expect.poll(async () => (await stagedDownloads(app)).length).toBe(1);
       await closeBrowser(app, own.view, own.taskId);
       expect(readFileSync(chosen, "utf8")).toBe("an older archive");
       expect(readdirSync(folder).sort()).toEqual(["archive.txt", "statement.txt"]);
       expect(filesHolding(app.userDataDir, "partial archive")).toEqual([]);
+      // The part already downloaded goes with the folder it was staged in.
+      await expect.poll(() => stagedDownloads(app)).toEqual([]);
     });
 
-    await test.step("a window that loads again ends the browser it showed, and its task", async () => {
+    await test.step("a window that loads again ends the browser it held, hidden or shown, and its task", async () => {
+      const hidden = await openBrowser(app);
+      await typeAddress(hidden.view, bankUrl);
+      await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed out");
+      await hidden.view.getByRole("button", { name: "Hide", exact: true }).click();
+      await expect(launchedView(app.page)).toHaveCount(0);
+      await app.page.reload();
+      await expect
+        .poll(async () => (await detailOf(app.page, hidden.taskId))?.status, { timeout: 30_000 })
+        .toBe("done");
+      expect(await pageSays(app.app, bankUrl, "state")).toBeNull();
       const lost = await openBrowser(app);
       await typeAddress(lost.view, bankUrl);
       await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed out");

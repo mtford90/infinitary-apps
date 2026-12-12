@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "419d7c08d7cb6bf2"
+    "4b62fe3af4ef4dc9"
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---
@@ -260,7 +260,7 @@ Il ne s’ouvre que dans la fenêtre d’Infinitary sur l’ordinateur où vit v
   Cela ne se fait jamais tout seul.
 - **Garder ma connexion** garde sur cet ordinateur ce à quoi vous vous connectez sur ce site, sous [Sites connectés](#signed-in-sites).
   Les tâches suivantes vous demandent avant de l’utiliser, sauf si vous les avez déjà laissées utiliser ce site sans demander.
-  Si vous retirez ce site des Sites connectés pendant que le navigateur est ouvert, il cesse de le garder.
+  Si vous retirez ce site des Sites connectés pendant que le navigateur utilise ou garde sa connexion, le navigateur se ferme.
 - Masquer ou Échap le range pendant que la page continue de tourner, et **Ouvrir le navigateur** le fait revenir.
 - **Fermer le navigateur** le ferme, et son historique et les connexions que vous n’avez pas gardées partent avec lui.
   Fermer la fenêtre d’Infinitary, quitter l’app ou un plantage de sa page le ferme aussi.

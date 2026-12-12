@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "419d7c08d7cb6bf2"
+    "4b62fe3af4ef4dc9"
 title: Der Browser der Crew
 description: Ein Crewmitglied kann für seine Aufgabe Websites in einem eigenen Browser öffnen. Sieh ihm zu, übernimm die Steuerung, wenn eine Seite dich braucht, und entscheide, welche deiner Anmeldungen spätere Aufgaben nutzen dürfen.
 ---
@@ -260,7 +260,7 @@ Er öffnet sich nur im Fenster von Infinitary auf dem Computer, auf dem dein ers
   Das geschieht nie von selbst.
 - **Meine Anmeldung behalten** behält deine Anmeldung bei dieser Website auf diesem Computer, unter [Angemeldete Websites](#signed-in-sites).
   Spätere Aufgaben fragen dich, bevor sie sie nutzen, außer du hast ihnen schon erlaubt, diese Website ohne Nachfrage zu nutzen.
-  Entfernst du diese Website unter „Angemeldete Websites“, während der Browser offen ist, behält er sie nicht mehr.
+  Entfernst du diese Website unter „Angemeldete Websites“, während der Browser ihre Anmeldung nutzt oder behält, schließt sich der Browser.
 - Mit „Ausblenden“ oder Esc legst du ihn weg, während die Seite weiterläuft, und **Browser öffnen** holt ihn zurück.
 - **Browser schließen** schließt ihn, und sein Verlauf und die Anmeldungen, die du nicht behalten hast, verschwinden mit ihm.
   Auch wenn du das Fenster von Infinitary schließt, die App beendest oder seine Seite abstürzt, wird er geschlossen.

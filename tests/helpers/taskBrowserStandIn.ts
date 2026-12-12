@@ -11,6 +11,7 @@ import {
 import type { WebSignIns } from "../../src/core/browser/webSignIns";
 import type {
   HostBrowserCookies,
+  HostBrowserEngine,
   HostBrowserFrame,
   HostBrowserInput,
   HostBrowserInputAnswer,
@@ -344,6 +345,8 @@ export class FakePage implements HostBrowserPage {
   };
   /** Set to stand in for Chrome, whose own window shows a passkey's prompt; the built-in engine has none. */
   showWindow?: (shown: boolean) => Promise<void>;
+  /** The engine that draws it; the built-in one when absent, as the host reports it. */
+  engine?: HostBrowserEngine;
   close = () => {
     this.closed = true;
     this.watcher = undefined;
@@ -382,6 +385,8 @@ export function harness(
     onChange?: (taskId: string) => void;
     /** Whether the policy turns task browsers off now; on when absent. */
     disabled?: () => boolean;
+    /** The installed browser that draws every page; the built-in engine when absent. */
+    engine?: HostBrowserEngine;
   } = {},
 ) {
   const pages: FakePage[] = [];
@@ -407,6 +412,7 @@ export function harness(
     open: async (input) => {
       if (options.refuseOpen?.()) throw new Error("no browser could start");
       const page = input.kept ? new FakePage(input, kept.cookies, kept.store) : new FakePage(input);
+      if (options.engine) page.engine = options.engine;
       pages.push(page);
       return page;
     },
@@ -422,8 +428,7 @@ export function harness(
         await kept.cookies.remove([...kept.cookies.cookies]);
         kept.store.origins.clear();
       },
-      // The one engine the stand-in draws with: an installed one is not on this computer.
-      cookies: (kind) => (kind === "built-in" ? kept.cookies : undefined),
+      cookies: () => kept.cookies,
     },
   };
   const browsers = new TaskBrowsers({

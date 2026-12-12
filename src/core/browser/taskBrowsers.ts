@@ -1481,7 +1481,7 @@ export class TaskBrowsers {
         // A browser the captain opened saves nothing into a task's folder: only where they choose.
         onDownload: (offer) =>
           browser.launched
-            ? saveOwnDownload(offer, this.options.host.chooseSave)
+            ? saveOwnDownload(offer, this.options.host.chooseSave, () => browser.ending === true)
             : saveDownload(this.options.evidenceDir(taskId), offer, notices, {
                 saved: (line) => this.options.note?.(taskId, line),
                 ended: () => {

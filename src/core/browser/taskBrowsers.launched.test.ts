@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type FakePage, flush, harness } from "../../../tests/helpers/taskBrowserStandIn";
-import type { HostCookie, HostTaskBrowser } from "../host";
+import type { HostBrowserEngine, HostCookie, HostTaskBrowser } from "../host";
 import { LAUNCH_GRACE_MS } from "./launchedBrowsers";
 import { WebSignIns } from "./webSignIns";
 
@@ -34,6 +34,18 @@ const SESSION: HostCookie = {
   sameSite: "lax",
 };
 
+/** The sign-in page's own cookie, which no other name under the bank's gets. */
+const LOGIN: HostCookie = {
+  name: "login_token",
+  value: "token-1",
+  domain: "login.bank.example",
+  hostOnly: true,
+  path: "/",
+  secure: true,
+  httpOnly: true,
+  sameSite: "lax",
+};
+
 /** A cookie another site's page left in the same browser: none of the bank's sign-in. */
 const ELSEWHERE: HostCookie = {
   name: "reader",
@@ -51,6 +63,7 @@ function onThisComputer(
     max?: number;
     disabled?: () => boolean;
     chooseSave?: HostTaskBrowser["chooseSave"];
+    engine?: HostBrowserEngine;
   } = {},
 ) {
   const signIns = new WebSignIns(scratchDir("infinitary-web-sign-ins-"), () => 1_000);
@@ -168,9 +181,10 @@ describe("a browser the captain opens is theirs alone from its first page", () =
     expect(asked).toEqual(["statement.pdf"]);
     expect(target.path.startsWith(h.evidence)).toBe(false);
     writeFileSync(target.path, "%PDF");
-    expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
     target.done({ state: "completed", bytes: 4 });
     await expect.poll(() => existsSync(target.path)).toBe(false);
+    expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
+    await expect.poll(() => h.ended).toEqual(["t1"]);
     expect(await readFile(chosen, "utf8")).toBe("%PDF");
     expect(existsSync(join(h.evidence, "t1"))).toBe(false);
     expect(h.notes).toEqual([]);
@@ -187,7 +201,7 @@ describe("a browser the captain opens is theirs alone from its first page", () =
     expect(existsSync(join(h.evidence, "t1"))).toBe(false);
   });
 
-  it("tells the captain's save a download failed, and saves nothing of one Close cancelled", async () => {
+  it("tells the captain's save a download failed, and saves nothing still running at Close", async () => {
     const given: (string | undefined)[] = [];
     const h = onThisComputer({
       chooseSave: async () => async (file) => {
@@ -197,13 +211,15 @@ describe("a browser the captain opens is theirs alone from its first page", () =
     const { page } = await launched(h);
     const failed = page.opened.onDownload({ url: `${ACCOUNT}/a.pdf`, name: "a.pdf", bytes: 4 });
     const cut = page.opened.onDownload({ url: `${ACCOUNT}/b.pdf`, name: "b.pdf", bytes: 4 });
-    if (!failed || !cut) throw new Error("the download was refused");
-    writeFileSync(failed.path, "%P");
-    writeFileSync(cut.path, "%P");
+    const late = page.opened.onDownload({ url: `${ACCOUNT}/c.pdf`, name: "c.pdf", bytes: 4 });
+    if (!failed || !cut || !late) throw new Error("the download was refused");
+    for (const one of [failed, cut, late]) writeFileSync(one.path, "%P");
     failed.done({ state: "interrupted", bytes: 2 });
     expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
+    // One finishes in the moment between Close and its page closing; the host cancels the other.
+    late.done({ state: "completed", bytes: 4 });
     cut.done({ state: "cancelled", bytes: 2 });
-    await expect.poll(() => existsSync(failed.path) || existsSync(cut.path)).toBe(false);
+    await expect.poll(() => [failed, cut, late].some((one) => existsSync(one.path))).toBe(false);
     expect(given).toEqual([undefined]);
   });
 
@@ -305,27 +321,52 @@ describe("a browser the captain opens ends with its window or their Close", () =
     expect(h.notes).toEqual([]);
   });
 
-  it("leaves its window at once on Close, and ends at once if the app quits while it still carries a sign-in out", async () => {
+  it("ends on Close without waiting for its kept sign-in's write, which lands after", async () => {
     const h = onThisComputer();
     const { handle, page } = await launched(h);
     await h.browsers.captainInput("t1", { kind: "open", url: SIGN_IN });
     expect(await h.browsers.launchedSignIn("t1", handle, keepShown(h))).toEqual({ ok: true });
     page.cookies.cookies = [{ ...SESSION }];
-    let writing = false;
-    h.kept.cookies.set = () => {
-      writing = true;
-      return new Promise<void>(() => {});
+    let land = () => {};
+    const write = h.kept.cookies.set;
+    h.kept.cookies.set = async (cookies) => {
+      await new Promise<void>((resolve) => {
+        land = resolve;
+      });
+      await write(cookies);
     };
     expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
-    await expect.poll(() => writing).toBe(true);
+    await expect.poll(() => h.ended).toEqual(["t1"]);
+    expect(page.closed).toBe(true);
+    expect(h.browsers.isOpen("t1")).toBe(false);
+    expect(h.signIns.records()).toEqual([]);
+    land();
+    await expect
+      .poll(() => h.signIns.records())
+      .toEqual([expect.objectContaining({ site: "login.bank.example" })]);
+    expect(h.kept.cookies.cookies).toEqual([SESSION]);
+  });
+
+  it("leaves its window at once on Close, and ends at once if the app quits while it still reads its sign-in", async () => {
+    const h = onThisComputer();
+    const { handle, page } = await launched(h);
+    await h.browsers.captainInput("t1", { kind: "open", url: SIGN_IN });
+    expect(await h.browsers.launchedSignIn("t1", handle, keepShown(h))).toEqual({ ok: true });
+    let reading = false;
+    page.cookies.all = () => {
+      reading = true;
+      return new Promise<HostCookie[]>(() => {});
+    };
+    expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
+    await expect.poll(() => reading).toBe(true);
     // Its window reads it as gone, and no launch or window takes it again.
     expect(h.browsers.launchedFact("t1")).toBeUndefined();
     expect(h.browsers.launchedOpen()).toBeUndefined();
     expect(h.browsers.holdLaunched("t1", () => undefined)).toBeUndefined();
-    expect(h.ended).toEqual([]);
     h.browsers.closeAll();
     expect(h.ended).toEqual(["t1"]);
     expect(page.closed).toBe(true);
+    expect(h.signIns.records()).toEqual([]);
   });
 
   it("ends on Close even when keeping its sign-in fails", async () => {
@@ -489,15 +530,25 @@ describe("a browser the captain opens uses or keeps a sign-in only when they cho
     expect(h.kept.cookies.cookies).toEqual([SESSION]);
   });
 
-  it("replaces what the kept profile held for the site, so the kept sign-in is the one just made", async () => {
+  it("leaves a cookie another kept sign-in's site also gets as the kept profile holds it, and removes nothing", async () => {
     const h = onThisComputer();
-    const stale: HostCookie = { ...SESSION, name: "bank_old_account", value: "old" };
-    h.kept.cookies.cookies = [{ ...stale }, { ...ELSEWHERE }];
+    // The bank's statements site was kept before, with the session the bank's name shares and a cookie of its own.
+    h.signIns.record("statements.bank.example", { automatic: false });
+    const shared: HostCookie = { ...SESSION, value: "session-0" };
+    const older: HostCookie = { ...LOGIN, name: "login_old", value: "old" };
+    h.kept.cookies.cookies = [{ ...shared }, { ...older }, { ...ELSEWHERE }];
     const { page } = await keeping(h);
-    page.cookies.cookies = [{ ...SESSION }];
+    page.cookies.cookies = [{ ...SESSION }, { ...LOGIN }];
     expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
-    await expect.poll(() => h.ended).toEqual(["t1"]);
-    expect(h.kept.cookies.cookies).toEqual([ELSEWHERE, SESSION]);
+    await expect
+      .poll(() =>
+        h.signIns
+          .records()
+          .map((record) => record.site)
+          .sort(),
+      )
+      .toEqual(["login.bank.example", "statements.bank.example"]);
+    expect(h.kept.cookies.cookies).toEqual([shared, older, ELSEWHERE, LOGIN]);
   });
 
   it("refuses a sign-in choice that reaches the page after it moved to another site, touching nothing", async () => {
@@ -527,39 +578,21 @@ describe("a browser the captain opens uses or keeps a sign-in only when they cho
     expect(page.cookies.cookies).toEqual([]);
   });
 
-  it("signs its private page out when Settings removes the sign-in it used", async () => {
+  it("ends, its private context with it, when Settings removes the sign-in it used", async () => {
     const h = onThisComputer();
     keptBefore(h);
     const { handle, page } = await launched(h);
     await h.browsers.captainInput("t1", { kind: "open", url: ACCOUNT });
     expect(await h.browsers.launchedSignIn("t1", handle, useShown(h))).toEqual({ ok: true });
-    page.store.put("https://bank.example", { token: "t" });
-    page.cookies.cookies.push({ ...ELSEWHERE });
-    page.effects = [];
-    expect(await h.browsers.removeSavedSignIn("bank.example")).toEqual({ ok: true });
-    expect(page.cookies.cookies).toEqual([ELSEWHERE]);
-    expect(page.store.origins.size).toBe(0);
-    expect(page.effects).toEqual(["reload"]);
-    expect(h.browsers.isOpen("t1")).toBe(true);
-    expect(h.kept.cookies.cookies).toEqual([ELSEWHERE]);
-  });
-
-  it("ends a browser that cannot sign out of a sign-in Settings removed", async () => {
-    const h = onThisComputer();
-    keptBefore(h);
-    const { handle, page } = await launched(h);
-    await h.browsers.captainInput("t1", { kind: "open", url: ACCOUNT });
-    expect(await h.browsers.launchedSignIn("t1", handle, useShown(h))).toEqual({ ok: true });
-    page.cookies.remove = async () => {
-      throw new Error("the page went away");
-    };
     expect(await h.browsers.removeSavedSignIn("bank.example")).toEqual({ ok: true });
     expect(h.ended).toEqual(["t1"]);
     expect(h.browsers.isOpen("t1")).toBe(false);
     expect(page.closed).toBe(true);
+    expect(h.kept.cookies.cookies).toEqual([ELSEWHERE]);
+    expect(h.notes).toEqual([]);
   });
 
-  it("signs out every private page on Remove all, ending one that cannot sign out", async () => {
+  it("ends every browser that used or keeps a sign-in on Remove all, and leaves one that holds none", async () => {
     const h = onThisComputer();
     keptBefore(h);
     const used = await launched(h, "t1");
@@ -568,40 +601,29 @@ describe("a browser the captain opens uses or keeps a sign-in only when they cho
       ok: true,
     });
     const kept = await launched(h, "t2");
-    await h.browsers.captainInput("t2", { kind: "open", url: SIGN_IN });
+    await h.browsers.captainInput("t2", { kind: "open", url: "https://news.example/" });
     expect(await h.browsers.launchedSignIn("t2", kept.handle, keepShown(h, "t2"))).toEqual({
       ok: true,
     });
-    kept.page.cookies.cookies = [{ ...SESSION }];
-    kept.page.cookies.remove = async () => {
-      throw new Error("the page went away");
-    };
-    used.page.effects = [];
+    const neither = await launched(h, "t3");
     expect(await h.browsers.removeAllSavedSignIns()).toEqual({ ok: true });
-    expect(used.page.cookies.cookies).toEqual([]);
-    expect(used.page.effects).toEqual(["reload"]);
-    expect(h.browsers.isOpen("t1")).toBe(true);
-    expect(h.ended).toEqual(["t2"]);
-    expect(kept.page.closed).toBe(true);
+    expect(h.ended).toEqual(["t1", "t2"]);
+    expect([used.page.closed, kept.page.closed, neither.page.closed]).toEqual([true, true, false]);
+    expect(h.browsers.isOpen("t3")).toBe(true);
     expect(h.kept.cookies.cookies).toEqual([]);
     expect(h.signIns.records()).toEqual([]);
   });
 
-  it("stops carrying at once when Settings removes the site while the browser is open, and carries it again never", async () => {
+  it("ends when Settings removes the site it keeps, carrying nothing more", async () => {
     const h = onThisComputer();
     const { page } = await keeping(h);
     page.cookies.cookies = [{ ...SESSION }];
     await h.browsers.captainInput("t1", { kind: "open", url: ACCOUNT });
     await expect.poll(() => h.signIns.records()).toHaveLength(1);
     expect(await h.browsers.removeSavedSignIn("login.bank.example")).toEqual({ ok: true });
-    expect(h.browsers.launchedFact("t1")).not.toHaveProperty("keeping");
-    expect(page.cookies.cookies).toEqual([]);
-    expect(h.kept.cookies.cookies).toEqual([]);
-    // The site signs in again in the private page; neither a move nor Close carries it.
-    page.cookies.cookies = [{ ...SESSION }];
-    await h.browsers.captainInput("t1", { kind: "open", url: SIGN_IN });
-    expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
-    await expect.poll(() => h.ended).toEqual(["t1"]);
+    expect(h.ended).toEqual(["t1"]);
+    expect(page.closed).toBe(true);
+    await flush();
     expect(h.signIns.records()).toEqual([]);
     expect(h.kept.cookies.cookies).toEqual([]);
   });
@@ -626,8 +648,51 @@ describe("a browser the captain opens uses or keeps a sign-in only when they cho
     await flush();
     land();
     expect(await removed).toEqual({ ok: true });
+    expect(h.ended).toEqual(["t1"]);
     expect(h.kept.cookies.cookies).toEqual([]);
     expect(h.signIns.records()).toEqual([]);
+  });
+
+  it("lets a write still going after Close land before Remove signs the profile out, listing nothing after", async () => {
+    const h = onThisComputer();
+    const { page } = await keeping(h);
+    page.cookies.cookies = [{ ...SESSION }];
+    await h.browsers.captainInput("t1", { kind: "open", url: ACCOUNT });
+    await expect.poll(() => h.signIns.records()).toHaveLength(1);
+    page.cookies.cookies.push({ ...LOGIN });
+    let writing = false;
+    let land = () => {};
+    const write = h.kept.cookies.set;
+    h.kept.cookies.set = async (cookies) => {
+      writing = true;
+      await new Promise<void>((resolve) => {
+        land = resolve;
+      });
+      await write(cookies);
+    };
+    expect(h.browsers.stopByCaptain("t1")).toEqual({ ok: true });
+    await expect.poll(() => h.ended).toEqual(["t1"]);
+    await expect.poll(() => writing).toBe(true);
+    const removed = h.browsers.removeSavedSignIn("login.bank.example");
+    await flush();
+    land();
+    expect(await removed).toEqual({ ok: true });
+    await flush();
+    expect(h.kept.cookies.cookies).toEqual([]);
+    expect(h.signIns.records()).toEqual([]);
+  });
+
+  it("offers no Use my sign-in and keeps nothing where an installed browser draws its page", async () => {
+    const h = onThisComputer({ engine: { kind: "chrome", version: "140.0.0.0" } });
+    keptBefore(h);
+    const { handle } = await launched(h);
+    await h.browsers.captainInput("t1", { kind: "open", url: ACCOUNT });
+    expect(h.browsers.launchedFact("t1")).not.toHaveProperty("offer");
+    expect(await h.browsers.launchedSignIn("t1", handle, keepShown(h))).toEqual({
+      ok: false,
+      text: "This computer's saved sign-ins could not be opened right now. Please try again.",
+    });
+    expect(h.browsers.launchedFact("t1")).not.toHaveProperty("keeping");
   });
 
   it("keeps nothing at Close when they chose no sign-in, even one they signed in to", async () => {

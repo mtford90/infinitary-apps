@@ -381,13 +381,13 @@ export type HostKeptProfiles = {
    */
   forgetAll: () => Promise<void>;
   /**
-   * The cookies of the kept profile of the engine `kind` names, read and
-   * written as the core asks, only ever for the one sign-in the captain
-   * named in a browser they opened (docs/task-browser.md, "A browser you
-   * open"), whose own pages never open in the kept profile. Nothing when
-   * that engine is not on this computer.
+   * The built-in engine's kept profile's cookies, read and written as the
+   * core asks, only ever for the one sign-in the captain named in a browser
+   * they opened (docs/task-browser.md, "A browser you open"), whose own
+   * pages never open in the kept profile. Each write is on disk once it
+   * answers.
    */
-  cookies: (kind: HostBrowserEngine["kind"]) => HostBrowserCookies | undefined;
+  cookies: () => HostBrowserCookies;
 };
 
 /**
