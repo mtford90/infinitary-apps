@@ -209256,6 +209256,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     files: sentFilesSchema.optional(),
     words: string().optional()
   };
+  const LIVE_ATTACHMENT_LABEL_MAX = 32;
+  const PROJECT_PAGE_PATH_MAX = 256;
+  const liveAttachmentSchema = discriminatedUnion("kind", [
+    strictObject({
+      kind: literal("browser"),
+      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
+      taskId: string().min(1).max(64),
+      session: string().min(1).max(64),
+      generation: number().int().positive(),
+      handoff: literal(true).optional(),
+      control: literal(true).optional()
+    }),
+    strictObject({
+      kind: literal("page"),
+      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
+      taskId: string().min(1).max(64),
+      path: string().min(1).max(PROJECT_PAGE_PATH_MAX)
+    })
+  ]);
   const deviceAbilitySchema = _enum(["control", "work"]);
   const abilityFixedSchema = _enum([
     "phone",
@@ -209459,25 +209478,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     mergeEffectSchema,
     requestWriteEffectSchema,
     openEffectSchema
-  ]);
-  const LIVE_ATTACHMENT_LABEL_MAX = 32;
-  const PROJECT_PAGE_PATH_MAX = 256;
-  const liveAttachmentSchema = discriminatedUnion("kind", [
-    strictObject({
-      kind: literal("browser"),
-      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
-      taskId: string().min(1).max(64),
-      session: string().min(1).max(64),
-      generation: number().int().positive(),
-      handoff: literal(true).optional(),
-      control: literal(true).optional()
-    }),
-    strictObject({
-      kind: literal("page"),
-      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
-      taskId: string().min(1).max(64),
-      path: string().min(1).max(PROJECT_PAGE_PATH_MAX)
-    })
   ]);
   const VIEWABLE_KINDS = ["pdf", "video", "picture", "sound"];
   const CARD_FILE_KINDS = [...VIEWABLE_KINDS, "other"];
