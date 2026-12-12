@@ -3,6 +3,7 @@ import type { BrowserNode } from "./outline";
 import {
   applyMarks,
   applyScreen,
+  fieldsFromSnapshot,
   fullPageClip,
   isPageNoise,
   marksFromSnapshot,
@@ -184,5 +185,94 @@ describe("which elements the window shows", () => {
     );
     expect(shown?.box).toEqual({ x: 8, y: 200, width: 600, height: 40 });
     expect(above?.box).toBeUndefined();
+  });
+});
+
+// Intent: a picked part's picture shows no key and no typed value (docs/task-browser.md,
+// "Pointing at a part of the page"), read off the page's own elements as the host's snapshot
+// lays them out.
+describe("where a held page's picture is covered", () => {
+  const viewport = { width: 1280, height: 800 };
+  // Assembled so no scanner reads this file as holding a key.
+  const KEY = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
+  const START = "github_pat_";
+  const REST = KEY.slice(START.length);
+  /**
+   * A page laying out a heading and a line of three runs, the way `DOMSnapshot.captureSnapshot`
+   * lists them: each node's name and parent, each laid-out node's box and the words it draws.
+   */
+  const page = (heading: string, runs: [string, string, string]) => {
+    const strings = [
+      "#document",
+      "HTML",
+      "BODY",
+      "H2",
+      "#text",
+      "P",
+      "SPAN",
+      "B",
+      heading,
+      ...runs,
+    ];
+    return {
+      strings,
+      documents: [
+        {
+          nodes: {
+            // #document HTML BODY H2 text P text SPAN text B text
+            nodeName: [0, 1, 2, 3, 4, 5, 4, 6, 4, 7, 4],
+            parentIndex: [-1, 0, 1, 2, 3, 2, 5, 5, 7, 5, 9],
+          },
+          layout: {
+            nodeIndex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            bounds: [
+              [0, 0, 1280, 800],
+              [0, 0, 1280, 800],
+              [8, 8, 400, 24],
+              [8, 8, 96, 24],
+              [8, 40, 600, 20],
+              [8, 40, 72, 20],
+              [80, 40, 96, 20],
+              [80, 40, 96, 20],
+              [176, 40, 280, 20],
+              [176, 40, 280, 20],
+            ],
+            text: [-1, -1, -1, 8, -1, 9, -1, 10, -1, 11],
+          },
+        },
+      ],
+    };
+  };
+
+  it("covers a key the page draws in styled parts, each part where it shows", () => {
+    const covers = fieldsFromSnapshot(page("Settings", ["Your key ", START, REST]), viewport);
+    expect(covers).toEqual([
+      { x: 80, y: 40, width: 96, height: 20 },
+      { x: 176, y: 40, width: 280, height: 20 },
+    ]);
+  });
+
+  it("covers a key starting a run after another block's last word, and not that word", () => {
+    const covers = fieldsFromSnapshot(page("Signing key", ["", START, REST]), viewport);
+    expect(covers).toEqual([
+      { x: 80, y: 40, width: 96, height: 20 },
+      { x: 176, y: 40, width: 280, height: 20 },
+    ]);
+  });
+
+  it("answers no covers when it lays out a field with no box, so the picture goes nowhere", () => {
+    const field = (box: number[]) => ({
+      strings: ["#document", "HTML", "BODY", "INPUT"],
+      documents: [
+        {
+          nodes: { nodeName: [0, 1, 2, 3], parentIndex: [-1, 0, 1, 2] },
+          layout: { nodeIndex: [1, 2, 3], bounds: [[0, 0, 1280, 800], [0, 0, 1280, 800], box] },
+        },
+      ],
+    });
+    expect(fieldsFromSnapshot(field([]), viewport)).toBeNull();
+    expect(fieldsFromSnapshot(field([8, 8, 200, 24]), viewport)).toEqual([
+      { x: 8, y: 8, width: 200, height: 24 },
+    ]);
   });
 });

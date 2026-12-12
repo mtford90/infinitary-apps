@@ -48,7 +48,8 @@ const TYPED = {
 // The value a control announces through ARIA, set as a person sets it.
 const TURNS = "Turns 3318";
 const PAGE = `<!doctype html><title>Sign up</title>
-<style>body { margin: 0; font: 16px sans-serif } form { padding: 20px; width: 320px }</style>
+<style>body { margin: 0; font: 16px sans-serif } form { padding: 20px; width: 320px }
+#dark:checked ~ #theme-words { color: white; background: black }</style>
 <form id="sign-up" class="sign-up">
 <label>Name <input id="name" name="name"></label>
 <div id="notes" contenteditable title="Paste your api_key here" style="height: 40px; border: 1px solid"></div>
@@ -61,6 +62,13 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <div id="guests" role="group" aria-label="Guests">Guests <span role="spinbutton" tabindex="0" aria-valuenow="3318" aria-valuetext="${TURNS}">turns</span></div>
 <p id="shown-key" aria-hidden="true" style="margin: 0">Your key ${KEY}</p>
 </form>
+<h2 style="margin: 0; font-size: 16px"><span id="key-title">Signing key</span></h2>
+<p aria-hidden="true" style="margin: 0"><span id="key-start">${KEY.slice(0, 11)}</span><b id="key-end">${KEY.slice(11)}</b></p>
+<div style="position: relative; height: 24px">
+<input type="radio" name="theme" id="light" checked style="position: absolute; left: 0; top: 0; margin: 0">
+<input type="radio" name="theme" id="dark" style="position: absolute; left: 0; top: 0; margin: 0">
+<p id="theme-words" style="margin: 0 0 0 30px">Theme</p>
+</div>
 <script>
 let code;
 customElements.define("locker-code", class extends HTMLElement {
@@ -226,6 +234,16 @@ it.skipIf(!chrome)(
         width: expect.any(Number),
         height: expect.any(Number),
       });
+    // A key the page draws in two styled parts after a heading, left out of its outline, is
+    // covered part by part, and the heading's words are not.
+    const covered = ({ x, y }: { x: number; y: number }) =>
+      (places.covers ?? []).some(
+        (cover) =>
+          x >= cover.x && x < cover.x + cover.width && y >= cover.y && y < cover.y + cover.height,
+      );
+    for (const part of ["key-start", "key-end"])
+      expect(covered((await middleOf(engine, url, part)).at)).toBe(true);
+    expect(covered((await middleOf(engine, url, "key-title")).at)).toBe(false);
 
     const send = await middleOf(engine, url, "send");
     const lit = await home.element(task, { at: send.at, document });
@@ -367,9 +385,22 @@ it.skipIf(!chrome)(
       label: "button#send",
     });
 
+    // A check passes there to another control in the same box, which no element of the page
+    // records and which moves no box or rule, while the words beside them change colour: no ask
+    // is answered on the picture held before, and the page held again answers.
+    await page?.evaluate(`document.getElementById("dark").checked = true`);
+    expect(await home.element(task, { at: send.at, document: restyled })).toEqual({ ok: false });
+    const rechecked =
+      ((await home.places(task)) as Extract<TaskBrowserPlaces, { ok: true }>).document ?? "";
+    expect(rechecked).not.toBe(restyled);
+    expect(await home.element(task, { at: send.at, document: rechecked })).toMatchObject({
+      ok: true,
+      label: "button#send",
+    });
+
     // The page's layout moves there after the picture was taken: no ask is answered on it.
     await page?.evaluate(`document.getElementById("notes").style.height = "90px"`);
-    expect(await home.element(task, { at: send.at, document: restyled })).toEqual({ ok: false });
+    expect(await home.element(task, { at: send.at, document: rechecked })).toEqual({ ok: false });
 
     // The page goes to another document there: an ask naming the one the captain held reads nothing.
     await there.browsers.forTask(task).navigate({ url: `${url}?again` });
