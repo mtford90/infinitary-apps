@@ -22,8 +22,9 @@ extension PhoneJourney {
     ///    ends. A door in control to the deck the captain already holds shows the computer's page and Return control.
     ///    Removing the address sends the page back to pictures.
     /// 4. The task record's Browser line opens the same view, without This card.
-    /// 5. A sign-in request leaves Take control off and names the computer to sign in on; once the computer holds the
-    ///    page for it, the phone offers no keyboard and a touch sends nothing.
+    /// 5. A sign-in request comes before a mark being written, which waits for it to end; it leaves Take control off and
+    ///    names the computer to sign in on; once the computer holds the page for it, the phone offers no keyboard and a
+    ///    touch sends nothing.
     func testBrowserView() async throws {
         let proxy = try await home("browser-proxy", method: "GET")
         app.launchEnvironment["INFINITARY_TEST_WEB_PROXY"] = try XCTUnwrap(proxy["proxy"] as? String)
@@ -257,8 +258,33 @@ extension PhoneJourney {
         XCTAssertTrue(app.descendants(matching: .any)["browser-view"].waitForPresence(timeout: 10), app.debugDescription)
         XCTAssertFalse(app.segmentedControls["browser-to"].buttons["This card"].exists, "The record's view has no card to write to")
 
-        // 5. A sign-in request: no Take control, and the page line names the computer.
+        // 5. A sign-in request comes before a mark being written: the held picture steps aside for the computer's line,
+        //    and the mark and its comment wait for the request to end.
         _ = try await home("browser-board")
+        _ = try await home("browser-paint")
+        let pointAt = app.buttons["browser-point-at"]
+        XCTAssertTrue(pointAt.waitForPresence(timeout: 10), app.debugDescription)
+        tapOnPhone(pointAt)
+        let held = app.descendants(matching: .any).matching(identifier: "browser-held").firstMatch
+        XCTAssertTrue(held.waitForPresence(timeout: 10), app.debugDescription)
+        tapOnPhone(held.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        let draft = app.textFields["browser-note-comment"]
+        XCTAssertTrue(draft.waitForPresence(timeout: 10), app.debugDescription)
+        focusForPhoneTyping(draft, in: app); draft.typeText("Under the sign-in")
+        _ = try await home("browser-signin")
+        XCTAssertTrue(waitForLabel(app.staticTexts["browser-page-line"], prefix: "The crewmate asks you to sign in. Do it on"), app.debugDescription)
+        XCTAssertTrue(held.waitForAbsence(timeout: 10), "The held picture steps aside for the sign-in")
+        XCTAssertFalse(pointAt.exists, "No Point at during a sign-in")
+        XCTAssertEqual(draft.value as? String, "Under the sign-in", "The mark being written waits")
+        _ = try await home("browser-withdraw")
+        XCTAssertTrue(held.waitForPresence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(draft.value as? String, "Under the sign-in", "The mark comes back with its comment")
+        tapOnPhone(app.buttons["browser-note-add"])
+        XCTAssertTrue(app.descendants(matching: .any)["browser-note-1"].waitForPresence(timeout: 10), app.debugDescription)
+        tapOnPhone(pointAt)
+        XCTAssertTrue(held.waitForAbsence(timeout: 10), app.debugDescription)
+
+        // A sign-in request: no Take control, and the page line names the computer.
         _ = try await home("browser-signin")
         _ = try await home("browser-paint")
         XCTAssertTrue(waitForLabel(app.staticTexts["browser-page-line"], prefix: "The crewmate asks you to sign in. Do it on"), app.debugDescription)
@@ -272,13 +298,13 @@ extension PhoneJourney {
         _ = try await home("browser-paint")
         XCTAssertTrue(waitForLabel(app.staticTexts["browser-page-line"], prefix: "The crewmate asks you to sign in. Do it on"), app.debugDescription)
         XCTAssertFalse(app.buttons["browser-keyboard"].exists, "No typing on the phone during a sign-in")
-        let held = (state["inputs"] as? [Any])?.count
+        let heldInputs = (state["inputs"] as? [Any])?.count
         let signInPictures = app.descendants(matching: .any).matching(identifier: "browser-pictures").firstMatch
         XCTAssertTrue(signInPictures.waitForPresence(timeout: 10), app.debugDescription)
         tapOnPhone(signInPictures.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
         try await Task.sleep(for: .seconds(1))
         state = try await home("browser-state", method: "GET")
-        XCTAssertEqual((state["inputs"] as? [Any])?.count, held, "\(state)")
+        XCTAssertEqual((state["inputs"] as? [Any])?.count, heldInputs, "\(state)")
     }
 
     // MARK: Steps only this part takes

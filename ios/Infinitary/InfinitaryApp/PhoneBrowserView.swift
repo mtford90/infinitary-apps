@@ -415,10 +415,11 @@ struct PhoneBrowserView: View {
     // MARK: Control
 
     private func hand(_ channel: PhoneRequest) {
-        guard let fact else { return }
-        problem = nil
-        // Input still queued when the captain gives the page back goes nowhere, and none is taken until it is back.
+        // Input still queued when the captain gives the page back goes nowhere, and none is taken until it is back; a
+        // second press while one Return is on its way does nothing, so only that Return ends the wait.
         let returning = channel == .browserReturn
+        guard let fact, !(returning && inputGate.returning) else { return }
+        problem = nil
         if returning { inputGate.epoch += 1; inputGate.returning = true }
         Task {
             defer { if returning { inputGate.returning = false } }
