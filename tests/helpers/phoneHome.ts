@@ -63,11 +63,11 @@ import { disposableCustody } from "./disposableCustody";
 import { standInDnsSd } from "./dnsSdStandIn";
 import { raiseAskedCard, raiseAskedOriginCards } from "./phoneAskedCards";
 import { phoneBackgroundWaits } from "./phoneBackgroundWaits";
+import { phoneBrowserControls, phoneBrowserHost } from "./phoneBrowser";
 import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { awayTraffic, closeCatchUpBoard, openCatchUpBoard } from "./phoneCatchUp";
-import { phoneBrowserControls, phoneBrowserHost } from "./phoneBrowser";
 import { controlBody } from "./phoneControlBody";
 import { clearPhoneCards, phoneCrewCardCommand, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
@@ -107,7 +107,7 @@ import {
   seedPhoneSettings,
 } from "./phoneSettings";
 import { phoneTakeOverControls } from "./phoneTakeOver";
-import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
+import { phoneTalkControls, TALK_WRITES, talkWrite } from "./phoneTalk";
 import { seedTaskList, updateTaskList } from "./phoneTaskFixtures";
 import { tasksRestCommand } from "./phoneTasksRest";
 import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
@@ -633,22 +633,7 @@ export async function startPhoneHome(
         newCards.refuse(channel, args);
         if (channel === "inf:cards:draft")
           draftChanges.push(structuredClone((args as unknown[])[1]));
-        if (TALK_WRITES.includes(channel)) {
-          const safe = (Array.isArray(args) ? args : []).map((arg: unknown) =>
-            typeof arg === "object" && arg !== null && "images" in arg
-              ? {
-                  ...arg,
-                  images: (arg as { images?: { mimeType: string; data: string }[] }).images?.map(
-                    (image) => ({
-                      mimeType: image.mimeType,
-                      bytes: Buffer.from(image.data, "base64").length,
-                    }),
-                  ),
-                }
-              : arg,
-          );
-          writes.push({ channel, actor, args: safe });
-        }
+        if (TALK_WRITES.includes(channel)) writes.push(talkWrite(channel, actor, args));
         if (channel === "inf:tasks:board" && boardHold && !boardHold.taken) {
           const held = boardHold;
           held.taken = true;

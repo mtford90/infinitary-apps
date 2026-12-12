@@ -3,7 +3,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { connect, type Socket } from "node:net";
 import { join } from "node:path";
-import type { Core } from "@core/index";
 import type {
   HostBrowserInput,
   HostBrowserInputAnswer,
@@ -11,6 +10,7 @@ import type {
   HostLoadOutcome,
   HostTaskBrowser,
 } from "@core/host";
+import type { Core } from "@core/index";
 import { seedTask } from "@core/tasks/seedTask";
 import { encodePng } from "../e2e/pictureFixtures";
 import { FakePage } from "./taskBrowserStandIn";
@@ -114,7 +114,10 @@ export function phoneBrowserControls(
   pages: PhonePage[],
   home: string,
   /** What the phone sent the home's dispatch: the talk writes and the card calls, as the home records them. */
-  sent: { writes: readonly { channel: string; args: unknown[] }[]; cardRequests: readonly { channel: string; args: unknown }[] },
+  sent: {
+    writes: readonly { channel: string; args: unknown[] }[];
+    cardRequests: readonly { channel: string; args: unknown }[];
+  },
 ) {
   const pictures = join(home, "browser-pictures");
   mkdirSync(pictures, { recursive: true });
@@ -123,7 +126,11 @@ export function phoneBrowserControls(
   const site = createServer((request: IncomingMessage, response) => {
     const path = request.url ?? "/";
     if ((request.headers.host ?? "").startsWith(DIRECT_SITE))
-      direct.push({ path, cookie: request.headers.cookie ?? null, agent: request.headers["user-agent"] ?? "" });
+      direct.push({
+        path,
+        cookie: request.headers.cookie ?? null,
+        agent: request.headers["user-agent"] ?? "",
+      });
     if (path === "/notes.txt") {
       response.writeHead(200, {
         "content-type": "text/plain",
@@ -182,7 +189,9 @@ export function phoneBrowserControls(
     watched: page()?.watcher !== undefined,
     direct,
     tunnels,
-    writes: sent.writes.filter((write) => ["inf:task:steer", "inf:converse"].includes(write.channel)),
+    writes: sent.writes.filter((write) =>
+      ["inf:task:steer", "inf:converse"].includes(write.channel),
+    ),
     replies: sent.cardRequests.filter((call) => call.channel === "inf:cards:reply"),
   });
   return {
@@ -205,7 +214,8 @@ export function phoneBrowserControls(
           browsers().privateSites.add(DIRECT_SITE);
           await open(`http://localhost:${port}/board`);
           const fact = browsers().fact(TASK_ID);
-          if (fact?.state !== "open") throw new Error("The task's browser did not open");
+          if (fact?.state !== "open" || !fact.session || fact.generation === undefined)
+            throw new Error("The task's browser did not open");
           const cards = core.services.supervisor.cards;
           cards.emitCrewmateCard(
             task.id,
