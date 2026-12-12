@@ -44,6 +44,8 @@ export type PageSnapshot = {
       attributes?: number[][];
       /** Index of each node's parent in this list, or -1 for a root. */
       parentIndex?: number[];
+      /** A frame's own node, and the index in `documents` of the document it shows. */
+      contentDocumentIndex?: { index?: number[]; value?: number[] };
     };
     /** The laid-out nodes: each one's index in `nodes`, and its box on the page. */
     layout?: { nodeIndex?: number[]; bounds?: number[][] };
@@ -97,6 +99,90 @@ export function screenFromSnapshot(snapshot: PageSnapshot, viewport: PageSize): 
     if (meets && width > 0 && height > 0) boxes.set(id, { x: x - left, y: y - top, width, height });
   }
   return { laidOut, onScreen, boxes };
+}
+
+/** Elements a person types into, or chooses in, whatever they hold. */
+const FIELD_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+/** Elements that show a document, or a plugin, of their own. */
+const FRAME_TAGS = new Set(["IFRAME", "FRAME", "OBJECT", "EMBED", "FENCEDFRAME", "PORTAL"]);
+/** How deep frames inside frames are read before one is taken to hold a field. */
+const FRAME_DEPTH = 4;
+
+/**
+ * Where the page's own document shows a field, an editable part, or a frame that holds either or
+ * whose document the snapshot does not carry, from a page snapshot, which lays out every shadow
+ * tree, closed ones too, and the frames that run in the page's own process: each one's box, and
+ * the box of each part inside one, cut to the viewport in whole pixels rounded outward. Read
+ * from the page's elements rather than its outline, so a field the outline leaves out is still
+ * found. Null when the snapshot carries no laid-out document.
+ */
+export function fieldsFromSnapshot(
+  snapshot: PageSnapshot,
+  viewport: PageSize,
+): { x: number; y: number; width: number; height: number }[] | null {
+  const strings = snapshot.strings ?? [];
+  const documents = snapshot.documents ?? [];
+  const root = documents[0];
+  if (!root?.nodes?.nodeName || !root.layout?.nodeIndex) return null;
+  /** For each node of a document: whether it is a field or an editable part, or a frame showing one. */
+  const hidingOf = (at: number, depth: number): boolean[] => {
+    const nodes = documents[at]?.nodes;
+    const names = nodes?.nodeName ?? [];
+    const attributes = nodes?.attributes ?? [];
+    const shows = new Map<number, number>();
+    const owners = nodes?.contentDocumentIndex;
+    for (let each = 0; each < (owners?.index?.length ?? 0); each += 1) {
+      const node = owners?.index?.[each];
+      const document = owners?.value?.[each];
+      if (node !== undefined && document !== undefined) shows.set(node, document);
+    }
+    return names.map((name, index) => {
+      const tag = textAt(strings, name).toUpperCase();
+      const pairs = attributes[index] ?? [];
+      const attribute = (wanted: string): string | undefined => {
+        for (let pair = 0; pair + 1 < pairs.length; pair += 2) {
+          if (textAt(strings, pairs[pair]).toLowerCase() === wanted)
+            return textAt(strings, pairs[pair + 1]);
+        }
+        return undefined;
+      };
+      if (FIELD_TAGS.has(tag))
+        return tag !== "INPUT" || attribute("type")?.toLowerCase() !== "hidden";
+      const editable = attribute("contenteditable");
+      if (editable !== undefined && editable.toLowerCase() !== "false") return true;
+      if (!FRAME_TAGS.has(tag)) return false;
+      const shown = shows.get(index);
+      return (
+        shown === undefined || depth >= FRAME_DEPTH || hidingOf(shown, depth + 1).some(Boolean)
+      );
+    });
+  };
+  const hiding = hidingOf(0, 0);
+  const parents = root.nodes.parentIndex ?? [];
+  // Parents come before their children in the snapshot's list.
+  const inside: boolean[] = [];
+  for (let index = 0; index < hiding.length; index += 1) {
+    const parent = parents[index] ?? -1;
+    inside[index] = parent >= 0 && (inside[parent] === true || hiding[parent] === true);
+  }
+  const left = root.scrollOffsetX ?? 0;
+  const top = root.scrollOffsetY ?? 0;
+  const indexes = root.layout.nodeIndex;
+  const bounds = root.layout.bounds ?? [];
+  const found: { x: number; y: number; width: number; height: number }[] = [];
+  for (let at = 0; at < indexes.length; at += 1) {
+    const index = indexes[at] ?? -1;
+    const box = bounds[at];
+    if (!(hiding[index] || inside[index]) || !box || box.length < 4) continue;
+    const [x = 0, y = 0, width = 0, height = 0] = box;
+    const x0 = Math.max(0, Math.floor(x - left));
+    const y0 = Math.max(0, Math.floor(y - top));
+    const x1 = Math.min(viewport.width, Math.ceil(x - left + width));
+    const y1 = Math.min(viewport.height, Math.ceil(y - top + height));
+    if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+    found.push({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+  }
+  return found;
 }
 
 /**

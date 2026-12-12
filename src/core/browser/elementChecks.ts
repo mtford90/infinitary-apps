@@ -3,6 +3,7 @@ import {
   ELEMENT_SAFE_ATTRIBUTE_NAMES,
   ELEMENT_SECRET_PATTERNS,
   ELEMENT_STYLES,
+  ELEMENT_VALUE_ATTRIBUTE_NAMES,
   type PageBox,
   type PageElement,
   type PageElementAnswer,
@@ -112,11 +113,13 @@ function stylesOf(value: unknown): PageElement["styles"] {
 
 /**
  * One attribute as a pick's HTML may carry it, or nothing for one that is not safe to carry
- * (`ELEMENT_SAFE_ATTRIBUTE_NAMES` and `aria-*`), as the host's read already keeps them in the page.
+ * (`ELEMENT_SAFE_ATTRIBUTE_NAMES` and `aria-*` but a value's), as the host's read already keeps
+ * them in the page.
  */
 function safeAttribute(name: string, value: string): string | undefined {
   const lower = name.toLowerCase();
   if (!ELEMENT_SAFE_ATTRIBUTE_NAMES.has(lower) && !lower.startsWith("aria-")) return undefined;
+  if (ELEMENT_VALUE_ATTRIBUTE_NAMES.has(lower)) return undefined;
   // An address loses its user, password, query and fragment first, where a token usually rides.
   const kept =
     (lower === "href" || lower === "src" || lower === "action") && value

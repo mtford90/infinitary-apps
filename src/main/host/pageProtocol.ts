@@ -4,6 +4,7 @@ import type { BrowserKey } from "@core/browser/keys";
 import {
   applyMarks,
   applyScreen,
+  fieldsFromSnapshot,
   fullPageClip,
   marksFromSnapshot,
   type PageSnapshot,
@@ -1053,6 +1054,18 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
           return nodes;
         }
       });
+    },
+    fields: async () => {
+      if (!page.alive()) return null;
+      try {
+        const snapshot = await sendTo<PageSnapshot>("DOMSnapshot.captureSnapshot", {
+          computedStyles: [],
+          includeDOMRects: false,
+        });
+        return fieldsFromSnapshot(snapshot, state.size);
+      } catch {
+        return null;
+      }
     },
     box: boxOf,
     setFiles: async (target, paths) => {

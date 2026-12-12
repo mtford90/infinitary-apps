@@ -458,6 +458,12 @@ export type HostBrowserPage = {
    * without it offers no Part of the page.
    */
   layout?: () => Promise<string | null>;
+  /**
+   * Where the page's own elements show a field, an editable part or a frame that may hold one,
+   * in the viewport's whole pixels, read without writing to the page (`fieldsFromSnapshot`).
+   * Null when it cannot be read; a host without it offers no picture with a pick.
+   */
+  fields?: () => Promise<{ x: number; y: number; width: number; height: number }[] | null>;
   capture: (options: {
     fullPage: boolean;
     /** Photograph only this element; null when it has no visible box. */

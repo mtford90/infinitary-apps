@@ -26,7 +26,7 @@ export const ELEMENT_BUDGET = {
 /** What ends a part the budget cut, as Orca's checks end one. */
 export const TRUNCATED = " (truncated)";
 
-/** Only these attributes, and `aria-*`, are read into a pick's HTML. */
+/** Only these attributes, and `aria-*` but a value's (`ELEMENT_VALUE_ATTRIBUTE_NAMES`), are read into a pick's HTML. */
 export const ELEMENT_SAFE_ATTRIBUTE_NAMES: ReadonlySet<string> = new Set([
   "id",
   "class",
@@ -41,6 +41,12 @@ export const ELEMENT_SAFE_ATTRIBUTE_NAMES: ReadonlySet<string> = new Set([
   "for",
   "action",
   "method",
+]);
+
+/** `aria-*` attributes that carry a control's current value, which a pick's HTML never keeps. */
+export const ELEMENT_VALUE_ATTRIBUTE_NAMES: ReadonlySet<string> = new Set([
+  "aria-valuenow",
+  "aria-valuetext",
 ]);
 
 /**

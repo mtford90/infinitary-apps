@@ -4,6 +4,7 @@ import {
   ELEMENT_SAFE_ATTRIBUTE_NAMES,
   ELEMENT_SECRET_PATTERNS,
   ELEMENT_STYLES,
+  ELEMENT_VALUE_ATTRIBUTE_NAMES,
   type PageElementQuestion,
   type PageElementRef,
 } from "@shared/pageElement";
@@ -35,6 +36,7 @@ const GROUP = "infinitary-point-at";
 const REACT_WAIT_MS = 500;
 
 const SAFE = JSON.stringify([...ELEMENT_SAFE_ATTRIBUTE_NAMES]);
+const VALUED = JSON.stringify([...ELEMENT_VALUE_ATTRIBUTE_NAMES]);
 const SECRETS = JSON.stringify(ELEMENT_SECRET_PATTERNS);
 
 /**
@@ -43,6 +45,7 @@ const SECRETS = JSON.stringify(ELEMENT_SECRET_PATTERNS);
  */
 const HELPERS = `
   var SAFE = new Set(${SAFE});
+  var VALUED = new Set(${VALUED});
   var SECRETS = ${SECRETS};
   var SKIP = new Set(['script', 'style', 'noscript', 'template', 'link', 'meta', 'head']);
   var NOT_PICKED = new Set(['html', 'body', 'head', 'script', 'style', 'noscript', 'template', 'link', 'meta']);
@@ -224,7 +227,7 @@ const READ = `function (styleNames, budget) {
     for (var i = 0; i < node.attributes.length; i++) {
       var a = node.attributes[i];
       var name = a.name.toLowerCase();
-      if (!SAFE.has(name) && name.indexOf('aria-') !== 0) continue;
+      if ((!SAFE.has(name) && name.indexOf('aria-') !== 0) || VALUED.has(name)) continue;
       var value = a.value;
       // An address loses its user, password, query and fragment first, where a token usually rides.
       if ((name === 'href' || name === 'src' || name === 'action') && value) value = bare(value);
@@ -307,13 +310,33 @@ const READ = `function (styleNames, budget) {
     }
     return false;
   }
-  function labelledTyped() {
-    var labels = el.labels || [];
-    for (var k = 0; k < labels.length; k++) if (sourceTyped(labels[k], 1)) return true;
-    return false;
+  // The names it may carry, each from a source known to hold nothing typed: its own label,
+  // title, alt or placeholder, or the words of what its aria-labelledby names, of its labels or
+  // of itself, where none of those holds a field or a part this read cannot see into. The host
+  // keeps the browser's name only when it is one of these, so a name read through a closed
+  // shadow root, a control's value or anything else unseen here is left out.
+  function said(value) { return String(value || '').replace(/\\s+/g, ' ').trim(); }
+  var names = [];
+  function offer(value) {
+    var words = said(value);
+    if (words && !secret(words) && names.indexOf(words) === -1) names.push(words);
   }
-  var holds = sourceTyped(el, 0) || labelledTyped();
-  var own = ['aria-label', 'title', 'alt'].map(function (n) { return el.getAttribute(n) || ''; }).filter(function (v) { return v && !secret(v); })[0] || '';
+  function wordsOf(parts) {
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i] || sourceTyped(parts[i], 1)) return '';
+      out.push(said(text(parts[i])));
+    }
+    return out.join(' ');
+  }
+  ['aria-label', 'title', 'alt', 'placeholder'].forEach(function (n) { offer(el.getAttribute(n)); });
+  var scope = el.getRootNode ? el.getRootNode() : doc;
+  var by = (el.getAttribute('aria-labelledby') || '').split(/\\s+/).filter(Boolean);
+  if (by.length <= 20) {
+    offer(wordsOf(by.map(function (id) { return scope.getElementById ? scope.getElementById(id) : null; })));
+  }
+  offer(wordsOf(Array.prototype.slice.call(el.labels || [])));
+  offer(wordsOf([el]));
   return {
     tag: el.tagName.toLowerCase(),
     selector: cut(selectorOf(el), budget.selector + 1),
@@ -321,9 +344,7 @@ const READ = `function (styleNames, budget) {
     html: html(el),
     text: text(el),
     styles: styles,
-    editable: Boolean(el.isContentEditable) && !(FIELDS.has(el.tagName.toLowerCase())),
-    holdsTyped: holds,
-    ownName: cut(own, 240)
+    names: names.map(function (name) { return cut(name, 240); })
   };
 }`;
 
@@ -403,18 +424,35 @@ const REACT = `function (want) {
 }`;
 
 /**
- * Evaluated in the host's world of the page's own frame: the page's layout as one key, from its
- * address, scroll, viewport and every element's box, through open shadow roots and the frames of
- * its own site, so a key read before and after a read says the page did not move in between.
- * It only reads boxes. An animation that never ends, a spinner, is left out with what it holds,
- * unless it holds a field; any other animation is a page still moving. A page past the element
- * limit answers no key, so nothing of it can be picked.
+ * Evaluated in the host's world of the page's own frame: the page's state as one key, from its
+ * address, scroll, viewport, style sheets and every element's box, through open shadow roots and
+ * the frames of its own site, with the page's revision, so a key read before and after a read
+ * says the page did not change in between. The revision counts every change to the page's
+ * elements, their attributes and text that a watcher kept in the host's world has seen since its
+ * first read, and each document or shadow root it comes to watch: a change that keeps every box,
+ * such as a new colour, a hidden part or other text, is a new revision. A new world starts its
+ * count again under a new name, so no key read in an earlier one matches. It only reads and
+ * watches. An animation that never ends, a spinner, is left out with what it holds, unless it
+ * holds a field; any other running animation is a page still moving and adds its progress. A
+ * page past the element limit answers no key, so nothing of it can be picked.
  */
 const LAYOUT = `(function () {
   var LIMIT = 50000;
   var a = 2166136261;
   var b = 5381;
   var seen = 0;
+  var state = globalThis.__infinitaryPointAt;
+  if (!state) {
+    state = { name: Math.random().toString(36).slice(2, 12), revision: 0, watched: new WeakSet() };
+    state.watcher = new MutationObserver(function (records) { state.revision += records.length; });
+    globalThis.__infinitaryPointAt = state;
+  }
+  function watch(root) {
+    if (state.watched.has(root)) return;
+    state.watched.add(root);
+    state.revision += 1;
+    state.watcher.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
+  }
   function mix(n) {
     n = n | 0;
     a = Math.imul(a ^ n, 16777619) >>> 0;
@@ -427,15 +465,29 @@ const LAYOUT = `(function () {
     var kept = [];
     var running = doc.getAnimations ? doc.getAnimations() : [];
     for (var i = 0; i < running.length; i++) {
+      if (running[i].playState !== 'running') continue;
       var effect = running[i].effect;
       var target = effect && effect.target;
       var timing = effect && effect.getComputedTiming ? effect.getComputedTiming() : {};
-      if (target && running[i].playState === 'running' && timing.iterations === Infinity &&
+      if (target && timing.iterations === Infinity &&
         !target.querySelector('input, textarea, select, [contenteditable]')) kept.push(target);
+      else mix(Math.round(Number(running[i].currentTime) || 0));
     }
     return kept;
   }
+  function sheets(root) {
+    var list = root.styleSheets || [];
+    mix(list.length);
+    for (var i = 0; i < list.length; i++) {
+      var rules = null;
+      try { rules = list[i].cssRules; } catch (e) { rules = null; }
+      mix(rules ? rules.length : -1);
+    }
+    mix((root.adoptedStyleSheets || []).length);
+  }
   function walk(root, depth, spinning) {
+    watch(root);
+    sheets(root);
     var all = root.querySelectorAll('*');
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
@@ -470,7 +522,9 @@ const LAYOUT = `(function () {
   mix(innerWidth);
   mix(innerHeight);
   if (!walk(document, 0, endless(document))) return '';
-  return ('0000000' + a.toString(16)).slice(-8) + ('0000000' + b.toString(16)).slice(-8) + seen.toString(36);
+  state.revision += state.watcher.takeRecords().length;
+  return ('0000000' + a.toString(16)).slice(-8) + ('0000000' + b.toString(16)).slice(-8) +
+    seen.toString(36) + '.' + state.revision.toString(36) + '.' + state.name;
 })()`;
 
 /** A source file as its project names it: without the dev server's address, its query, or a bundler's prefix. */
@@ -730,18 +784,19 @@ export function pageElements(
     if (!read || typeof read !== "object") return null;
     const { role, name } = await named(ref.node);
     const react = await reactOf(ref.node, group);
-    // An editable part that is no field may be named by what was typed into it, and an
-    // element holding a field by that field's value: those keep only a name of their own.
-    const ownName = typeof read.ownName === "string" ? read.ownName : "";
-    const fromContent = read.editable === true || read.holdsTyped === true;
+    // The browser's name may come from what was typed into the part, a field inside it, a
+    // closed shadow root or a control's value: it is kept only as one of the names the read
+    // found in a source that holds nothing typed (`READ`).
+    const { names, ...rest } = read;
+    const safe = Array.isArray(names) && names.some((each) => each === name);
     return {
       ref,
       box,
       label: typeof label === "string" ? label : "",
       element: {
-        ...read,
+        ...rest,
         role,
-        name: fromContent ? ownName : name,
+        name: safe ? name : "",
         box,
         react: react.react,
         source: react.source,

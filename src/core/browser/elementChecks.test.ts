@@ -140,6 +140,19 @@ describe("what a picked part of the page carries (approved element-grab plan)", 
     );
   });
 
+  // Review of the element grab: a value a control announces through ARIA is what was set in it.
+  it("drops the value a control announces through aria-valuetext and aria-valuenow", () => {
+    const html =
+      '<div role="group" aria-label="Guests"><span role="spinbutton" aria-valuemin="1" ' +
+      'aria-valuemax="12" aria-valuenow="4471" aria-valuetext="4471 guests">guests</span></div>';
+    const answer = checkedAnswer(keyRowRead({ tag: "div", html }), LAID_OUT, true);
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.element.html).toBe(
+      '<div role="group" aria-label="Guests"><span role="spinbutton" aria-valuemin="1" ' +
+        'aria-valuemax="12">guests</span></div>',
+    );
+  });
+
   it("drops the user and password an address in the HTML holds", () => {
     const html =
       '<nav><a href="https://sam:hunter2-7731@app.example.com/billing?tab=cards#top">Billing</a>' +
