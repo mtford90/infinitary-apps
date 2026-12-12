@@ -699,7 +699,7 @@ describe('signed-in sites in the kept profile (docs/task-browser.md, "Signed-in 
     h.kept.cookies.refuseRemove = true;
     expect(await h.browsers.removeSavedSignIn("localhost:5173")).toEqual({
       ok: false,
-      text: "This computer could not sign the kept profile out of localhost:5173, so it stays on the list, and tasks ask you before they use it. Remove it again.",
+      text: "This computer could not sign the kept profile out of localhost:5173. Remove it again.",
     });
     // The site's own page storage went, though its cookies stayed.
     expect([...h.kept.store.origins.keys()]).toEqual([]);

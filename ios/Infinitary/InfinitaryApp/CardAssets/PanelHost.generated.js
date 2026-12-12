@@ -24619,6 +24619,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Only you can see this page`;
   }
+  function cardBrowserLaunchSaveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Infinitary حفظ هذا التنزيل. بقي أي ملف كان في ذلك المكان كما هو.`;
+      case "de":
+        return `Infinitary konnte diesen Download nicht speichern. Eine Datei, die schon an diesem Ort lag, ist unverändert geblieben.`;
+      case "es":
+        return `Infinitary no pudo guardar esta descarga. Si ya había un archivo en ese lugar, quedó como estaba.`;
+      case "fr":
+        return `Infinitary n’a pas pu enregistrer ce téléchargement. Un fichier déjà présent à cet endroit est resté tel quel.`;
+      case "ja":
+        return `Infinitary はこのダウンロードを保存できませんでした。その場所にすでにあったファイルはそのまま残っています。`;
+      case "ko":
+        return `Infinitary가 이 다운로드를 저장할 수 없었어요. 그 위치에 이미 있던 파일은 그대로 남아 있어요.`;
+      case "pt-BR":
+        return `O Infinitary não conseguiu salvar este download. Um arquivo que já estava nesse local ficou como estava.`;
+      case "ru":
+        return `Infinitary не удалось сохранить эту загрузку. Файл, который уже был в этом месте, остался без изменений.`;
+      case "vi":
+        return `Infinitary không thể lưu tệp tải xuống này. Tệp đã có sẵn ở vị trí đó vẫn được giữ nguyên.`;
+      case "zh-Hans":
+        return `Infinitary 无法保存此下载。该位置原有的文件保持不变。`;
+      case "zh-Hant":
+        return `Infinitary 無法儲存這個下載項目。該位置原有的檔案保持不變。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çöûļð ñöţ šáṽé ţĥîš ðöŵñļöáð. Å ƒîļé áļŕéáðý áţ ţĥáţ þļáçé ŵáš ļéƒţ áš îţ ŵáš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary could not save this download. A file already at that place was left as it was.‬`;
+    }
+    return `Infinitary could not save this download. A file already at that place was left as it was.`;
+  }
   function cardBrowserLaunchUse(input2) {
     const site = input2.site;
     switch (currentLanguage()) {
@@ -197118,6 +197149,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserLaunchNoSite,
     cardBrowserLaunchOnlyHere,
     cardBrowserLaunchPrivate,
+    cardBrowserLaunchSaveFailed,
     cardBrowserLaunchUse,
     cardBrowserManage,
     cardBrowserMore,
@@ -202753,6 +202785,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserLaunchNoSite": [],
     "cardBrowserLaunchOnlyHere": [],
     "cardBrowserLaunchPrivate": [],
+    "cardBrowserLaunchSaveFailed": [],
     "cardBrowserLaunchUse": ["site"],
     "cardBrowserManage": [],
     "cardBrowserMore": [],
@@ -224217,6 +224250,13 @@ ${FRAME_KEYBOARD_SCRIPT}
        * on this computer, from their Keep my sign-in; absent until they choose it.
        */
       keeping: string().min(1).optional(),
+      /**
+       * On a browser the captain opened, that it can use or keep a sign-in this
+       * computer keeps (docs/task-browser.md, "A browser you open"), as one the
+       * built-in engine draws can; absent where an installed browser draws its
+       * page, which offers neither Use my sign-in nor Keep my sign-in.
+       */
+      carries: literal(true).optional(),
       /**
        * The signed-in sites this browser may use (docs/task-browser.md,
        * "Signed-in sites"): one the captain let it use on its request card,

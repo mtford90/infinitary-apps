@@ -844,10 +844,7 @@ export class SavedSignInGrants {
     if (!failed) return { ok: true };
     return {
       ok: false,
-      text:
-        removed && this.emptied === emptied
-          ? `${HERE.This} could not sign the kept profile out of ${key}, so it stays on the list, and tasks ask you before they use it. Remove it again.`
-          : `${HERE.This} could not sign the kept profile out of ${key}. Remove it again.`,
+      text: `${HERE.This} could not sign the kept profile out of ${key}. Remove it again.`,
     };
   }
 

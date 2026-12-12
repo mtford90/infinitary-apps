@@ -367,7 +367,7 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
         await app.page.evaluate((named) => window.infinitary.browser.removeSignIn(named), host),
       ).toEqual({
         ok: false,
-        text: `This computer could not sign the kept profile out of ${host}, so it stays on the list, and tasks ask you before they use it. Remove it again.`,
+        text: `This computer could not sign the kept profile out of ${host}. Remove it again.`,
       });
       await expect(launchedView(app.page)).toHaveCount(0);
       await expect.poll(async () => (await detailOf(app.page, using.taskId))?.status).toBe("done");
@@ -437,6 +437,7 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
     await test.step("Close cancels a save still downloading, and a file already at the chosen place stays whole", async () => {
       const folder = join(app.homeDir, "Chosen");
       const chosen = join(folder, "archive.txt");
+      // e2e-fixture: input -- An older file at the place the save sheet answers, which Close must leave whole.
       writeFileSync(chosen, "an older archive");
       await app.app.evaluate(({ dialog }, to) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath: to });
