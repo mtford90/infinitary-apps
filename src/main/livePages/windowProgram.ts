@@ -1,7 +1,7 @@
 import { app, type BrowserWindow, powerMonitor, session } from "electron";
 import { holdDockHidden } from "../host/electronHost";
 import { endForGood, endsForGood } from "../programEnd";
-import { appWindows, personWindows } from "../windows";
+import { appWindows, openMainWindows, personWindows } from "../windows";
 import { LivePageLifetime } from "./lifetime";
 import { LivePages } from "./registry";
 
@@ -12,6 +12,8 @@ export const LIVE_PAGES_TRIAL = Symbol.for("infinitary.livePages");
 export type LivePagesTrial = WindowProgramLivePages & {
   appWindows: () => BrowserWindow[];
   personWindows: () => BrowserWindow[];
+  /** Each page's ready and gone, in order, and each browser's session as it ended. */
+  heard: string[];
 };
 
 export type WindowProgramLivePages = {
@@ -33,25 +35,27 @@ export function startLivePages(options: {
   trial: boolean;
 }): WindowProgramLivePages {
   let lifetime: LivePageLifetime | null = null;
+  const heard: string[] = [];
   const pages = new LivePages({
     eligible: (win) => options.unseenRun || (win.isVisible() && !win.isMinimized()),
     fromPartition: (partition) => session.fromPartition(partition),
     emptied: () => lifetime?.emptied(),
+    ...(options.trial
+      ? {
+          // i18n-exempt: a source build journey's record, read by no person in the app
+          ready: (page: string) => heard.push(`ready ${page}`),
+          // i18n-exempt: a source build journey's record, read by no person in the app
+          gone: (page: string, why: string) => heard.push(`gone ${page} ${why}`),
+          sessionEnded: (browser: string, partition: string, problems: string[]) =>
+            heard.push(`session-ended ${browser} ${partition} ${problems.length}`),
+        }
+      : {}),
   });
   lifetime = new LivePageLifetime({
     live: () => pages.size(),
     endsForGood,
     park: () => pages.parkAll(),
-    hideWindows: () => {
-      const shown: BrowserWindow[] = appWindows().filter(
-        (win) => !win.isDestroyed() && win.isVisible(),
-      );
-      for (const win of shown) win.hide();
-      return () => {
-        for (const win of shown) if (!win.isDestroyed()) win.show();
-        if (personWindows().length === 0) options.reopen();
-      };
-    },
+    hideWindows: () => unseen(() => held.relaunched(), options.reopen),
     holdDock: holdDockHidden,
     quit: () => app.quit(),
   });
@@ -62,8 +66,60 @@ export function startLivePages(options: {
   app.prependListener("activate", () => held.relaunched());
   powerMonitor.on("shutdown", () => endForGood("shutdown"));
   if (options.trial) {
-    const trial: LivePagesTrial = { pages, lifetime: held, appWindows, personWindows };
+    const trial: LivePagesTrial = { pages, lifetime: held, appWindows, personWindows, heard };
     (globalThis as Record<symbol, unknown>)[LIVE_PAGES_TRIAL] = trial;
   }
   return { pages, lifetime: held };
+}
+
+/**
+ * Hides every app window and keeps them hidden while a quit is held: a show
+ * the app asks of one, such as the card overlay's at its key, is held back,
+ * and a main window the app's own ways back show (a launch, the Dock, the
+ * tray icon, a notification) ends the hold as a launch does. Answers what
+ * brings the person back: the main window's own reopen, which shows a
+ * hidden main window or opens one.
+ */
+function unseen(reopened: () => void, reopen: () => void): () => void {
+  const held = new Map<BrowserWindow, () => void>();
+  const hold = (win: BrowserWindow): void => {
+    if (held.has(win) || win.isDestroyed()) return;
+    const own = { show: win.show.bind(win), showInactive: win.showInactive.bind(win) };
+    // A window made while it waits is marked as a task's browser or a page's
+    // owner only once made, so whether it is the app's is read at each show:
+    // one that is not shows as asked.
+    const asked = (how: keyof typeof own) => (): void => {
+      if (!appWindows().includes(win)) own[how]();
+      else if (openMainWindows().includes(win)) reopened();
+    };
+    // Electron on a Mac says "show" only once macOS reports the window
+    // visible, late or never for a window another covers, so a show is held
+    // back where it is asked; the event stays for one that comes another way.
+    const shown = (): void => {
+      if (!appWindows().includes(win)) return;
+      if (openMainWindows().includes(win)) reopened();
+      else if (!win.isDestroyed()) win.hide();
+    };
+    win.show = asked("show");
+    win.showInactive = asked("showInactive");
+    win.on("show", shown);
+    held.set(win, () => {
+      Reflect.deleteProperty(win, "show");
+      Reflect.deleteProperty(win, "showInactive");
+      win.off("show", shown);
+    });
+  };
+  const created = (_event: unknown, win: BrowserWindow): void => hold(win);
+  for (const win of appWindows()) {
+    if (win.isDestroyed()) continue;
+    if (win.isVisible()) win.hide();
+    hold(win);
+  }
+  app.on("browser-window-created", created);
+  return () => {
+    app.off("browser-window-created", created);
+    for (const letGo of held.values()) letGo();
+    held.clear();
+    reopen();
+  };
 }

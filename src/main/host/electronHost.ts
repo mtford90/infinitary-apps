@@ -179,13 +179,33 @@ export function holdDockHidden(held: boolean): void {
   showDock();
 }
 
+/**
+ * Electron ignores a Dock hide asked within a second of its last show
+ * (`Browser::DockHide`, against a macOS fault that leaves two icons), and
+ * each welcome applies Show in Dock again, so a hide asked that soon is asked
+ * again once the second is past; Electron notes its show a moment after this
+ * program does, hence the margin.
+ */
+const DOCK_SHOW_SETTLES_MS = 1_100;
+let dockShownAt = Number.NEGATIVE_INFINITY;
+let dockHideAgain: ReturnType<typeof setTimeout> | null = null;
+
 function showDock(): void {
   if (hostPlatform() !== "darwin" || !app.dock) return;
+  if (dockHideAgain) clearTimeout(dockHideAgain);
+  dockHideAgain = null;
   if (dockWanted && !dockHeld) {
+    dockShownAt = Date.now();
     void app.dock.show();
-  } else {
-    app.dock.hide();
+    return;
   }
+  app.dock.hide();
+  const settles = dockShownAt + DOCK_SHOW_SETTLES_MS - Date.now();
+  if (settles > 0)
+    dockHideAgain = setTimeout(() => {
+      dockHideAgain = null;
+      showDock();
+    }, settles);
 }
 
 /** Copy value's private clipboard writer on this platform; none where it cannot load. */

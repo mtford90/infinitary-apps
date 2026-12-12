@@ -5,9 +5,9 @@ import {
   type WebContents,
   WebContentsView,
 } from "electron";
-import { PAGE_PREFERENCES } from "../host/taskBrowser";
+import { guardNavigations, PAGE_PREFERENCES } from "../host/pagePolicy";
 import { isLivePageOwner, markLivePageOwner } from "./owners";
-import { type PageRelay, type RelayRefusal, startPageRelay } from "./pageRelay";
+import { type PageRelay, type RelayRefusal, relayKey, startPageRelay } from "./pageRelay";
 import { type LivePagePolicy, type LivePageSession, openLivePageSession } from "./session";
 
 /**
@@ -54,9 +54,14 @@ export type LivePagesDeps = {
   emptied?: () => void;
   fromPartition: (partition: string) => Session;
   connectWithinMs?: number;
+  /** A browser's last page ended and its session was cleared, with what could not be. */
+  sessionEnded?: (browser: string, partition: string, problems: string[]) => void;
+  /** A browser's session that could not be wholly cleared. */
+  onProblem?: (text: string) => void;
 };
 
-type Browser = { session: LivePageSession; pages: Set<string> };
+/** One browser's pages, its session and the relay key its paired background holds for all of them. */
+type Browser = { session: LivePageSession; pages: Set<string>; key: string };
 
 type Page = {
   id: string;
@@ -86,6 +91,7 @@ export class LivePages {
   private readonly pages = new Map<string, Page>();
   /** Each window showing pages, with what undoes its listeners. */
   private readonly windows = new Map<BrowserWindow, () => void>();
+  private disposing: Promise<void> | null = null;
 
   constructor(private readonly deps: LivePagesDeps) {}
 
@@ -97,51 +103,29 @@ export class LivePages {
     return [...this.pages.keys()];
   }
 
-  /** The relay endpoint of a new page once its first document loaded; hand it only to its background. */
+  /**
+   * The relay endpoint of a new page once its first document loaded; hand it
+   * only to its background. A page that ends before then, or fails to open,
+   * leaves nothing behind: what was made is ended, a relay made too late is
+   * closed, and a browser left with no page ends its session.
+   */
   async open(spec: LivePageSpec): Promise<{ endpoint: string }> {
+    if (this.disposing) throw new Error("live pages are closing with the program");
     if (this.pages.has(spec.page)) throw new Error(`live page ${spec.page} is already open`);
     const browser = this.browserFor(spec);
-    const { width, height } = spec.viewport;
-    const owner = new BrowserWindow({
-      show: false,
-      width,
-      height,
-      useContentSize: true,
-      frame: false,
-      resizable: false,
-      focusable: false,
-      skipTaskbar: true,
-      paintWhenInitiallyHidden: true,
-      webPreferences: { partition: browser.session.partition, ...PAGE_PREFERENCES },
-    });
-    markLivePageOwner(owner);
-    const view = new WebContentsView({
-      webPreferences: { partition: browser.session.partition, ...PAGE_PREFERENCES },
-    });
-    view.setBounds({ x: 0, y: 0, width, height });
-    owner.contentView.addChildView(view);
-    const contents = view.webContents;
-    const page: Page = {
-      id: spec.page,
-      browser: spec.browser,
-      viewport: spec.viewport,
-      view,
-      contents,
-      owner,
-      relay: null,
-      shownIn: null,
-      fenced: true,
-      shield: null,
-      ending: null,
-      unfollow: () => undefined,
-    };
-    this.pages.set(page.id, page);
-    browser.pages.add(page.id);
-    page.unfollow = this.follow(page);
+    let page: Page;
     try {
+      page = this.make(spec, browser);
+    } catch (error) {
+      await this.release(spec.browser);
+      throw error;
+    }
+    let relay: PageRelay;
+    try {
+      const { contents } = page;
       await contents.loadURL("about:blank");
       contents.debugger.attach("1.3");
-      page.relay = await startPageRelay({
+      relay = await startPageRelay({
         target: {
           send: (method, params, sessionId) =>
             contents.debugger.sendCommand(method, params, sessionId),
@@ -156,17 +140,71 @@ export class LivePages {
             return () => contents.debugger.off("message", hear);
           },
         },
+        key: browser.key,
+        page: spec.page,
         onClientGone: () => void this.end(page, "client-gone"),
         onRefused: (refusal) => this.deps.refused?.(page.id, refusal),
         ...(this.deps.connectWithinMs ? { connectWithinMs: this.deps.connectWithinMs } : {}),
       });
+      if (page.ending) {
+        await relay.close();
+        throw new Error(`live page ${spec.page} ended while it opened`);
+      }
+      page.relay = relay;
     } catch (error) {
       await this.end(page, "closed");
       throw error;
     }
-    if (page.ending) throw new Error(`live page ${spec.page} ended while it opened`);
     this.deps.ready?.(page.id);
-    return { endpoint: page.relay.endpoint };
+    return { endpoint: relay.endpoint };
+  }
+
+  /** The page's owner, view and listeners, registered with its browser; rolled back if any of them fails. */
+  private make(spec: LivePageSpec, browser: Browser): Page {
+    const { width, height } = spec.viewport;
+    const preferences = { partition: browser.session.partition, ...PAGE_PREFERENCES };
+    const owner = new BrowserWindow({
+      show: false,
+      width,
+      height,
+      useContentSize: true,
+      frame: false,
+      resizable: false,
+      focusable: false,
+      skipTaskbar: true,
+      paintWhenInitiallyHidden: true,
+      webPreferences: preferences,
+    });
+    markLivePageOwner(owner);
+    let view: WebContentsView | null = null;
+    try {
+      view = new WebContentsView({ webPreferences: preferences });
+      view.setBounds({ x: 0, y: 0, width, height });
+      owner.contentView.addChildView(view);
+      const page: Page = {
+        id: spec.page,
+        browser: spec.browser,
+        viewport: spec.viewport,
+        view,
+        contents: view.webContents,
+        owner,
+        relay: null,
+        shownIn: null,
+        fenced: true,
+        shield: null,
+        ending: null,
+        unfollow: () => undefined,
+      };
+      guardNavigations(page.contents, browser.session.allow);
+      page.unfollow = this.follow(page);
+      this.pages.set(page.id, page);
+      browser.pages.add(page.id);
+      return page;
+    } catch (error) {
+      if (view && !view.webContents.isDestroyed()) view.webContents.close();
+      if (!owner.isDestroyed()) owner.destroy();
+      throw error;
+    }
   }
 
   /**
@@ -197,7 +235,6 @@ export class LivePages {
   /** Every page `win` shows goes back to its owner, as when the window closes or reloads. */
   park(win: BrowserWindow): void {
     for (const page of this.pages.values()) if (page.shownIn === win) this.keep(page);
-    this.unfollowWindow(win);
   }
 
   parkAll(): void {
@@ -225,15 +262,36 @@ export class LivePages {
     await Promise.all([...this.pages.values()].map((page) => this.end(page, why)));
   }
 
+  /** The program ends: every page ends, each browser's session is cleared, and no page opens after. */
+  dispose(): Promise<void> {
+    this.disposing ??= this.closeAll("program-ends");
+    return this.disposing;
+  }
+
   private browserFor(spec: LivePageSpec): Browser {
     const known = this.browsers.get(spec.browser);
     if (known) return known;
     const browser = {
       session: openLivePageSession(this.deps.fromPartition, spec.allow),
       pages: new Set<string>(),
+      key: relayKey(),
     };
     this.browsers.set(spec.browser, browser);
     return browser;
+  }
+
+  /** A browser left with no page ends its session, and its key with it. */
+  private async release(id: string): Promise<void> {
+    const browser = this.browsers.get(id);
+    if (!browser || browser.pages.size > 0) return;
+    this.browsers.delete(id);
+    const problems = await browser.session.end();
+    this.deps.sessionEnded?.(id, browser.session.partition, problems);
+    if (problems.length > 0)
+      (this.deps.onProblem ?? console.warn)(
+        // i18n-exempt: a diagnostics line, read by no person in the app
+        `[live pages] a browser's session was not wholly cleared: ${problems.join("; ")}`,
+      );
   }
 
   /** The page's own ends: a crash, its contents gone, or its debugger taken away. */
@@ -264,23 +322,26 @@ export class LivePages {
   /** A window showing pages hands them back to their owners as it closes, reloads or loses its renderer. */
   private followWindow(win: BrowserWindow): void {
     if (this.windows.has(win)) return;
+    // The contents as subscribed: a closed window's own `webContents` can no longer be read.
+    const contents = win.webContents;
     const park = (): void => this.park(win);
     const navigated = (details: { isMainFrame: boolean; isSameDocument: boolean }): void => {
       if (details.isMainFrame && !details.isSameDocument) park();
     };
     win.on("close", park);
     win.on("closed", park);
-    win.webContents.on("did-start-navigation", navigated);
-    win.webContents.on("render-process-gone", park);
+    contents.on("did-start-navigation", navigated);
+    contents.on("render-process-gone", park);
     this.windows.set(win, () => {
       win.off("close", park);
       win.off("closed", park);
-      if (win.webContents.isDestroyed()) return;
-      win.webContents.off("did-start-navigation", navigated);
-      win.webContents.off("render-process-gone", park);
+      if (contents.isDestroyed()) return;
+      contents.off("did-start-navigation", navigated);
+      contents.off("render-process-gone", park);
     });
   }
 
+  /** Lets go of a window once it shows no page. */
   private unfollowWindow(win: BrowserWindow): void {
     const unfollow = this.windows.get(win);
     if (!unfollow) return;
@@ -290,23 +351,27 @@ export class LivePages {
   }
 
   private keep(page: Page): void {
-    const from = page.shownIn;
     this.detach(page);
     if (!page.owner.isDestroyed()) {
       page.owner.contentView.addChildView(page.view);
       page.view.setBounds({ x: 0, y: 0, ...page.viewport });
     }
-    if (from) this.unfollowWindow(from);
   }
 
-  /** Takes the page and its shield off whichever window holds them. */
+  /**
+   * Takes the page and its shield off whichever window holds them, and lets
+   * go of a window it leaves showing no page: every move goes through here,
+   * a present, a park and an end alike.
+   */
   private detach(page: Page): void {
-    const parent = page.shownIn ?? page.owner;
+    const from = page.shownIn;
+    const parent = from ?? page.owner;
     if (!parent.isDestroyed()) {
       parent.contentView.removeChildView(page.view);
       if (page.shield) parent.contentView.removeChildView(page.shield);
     }
     page.shownIn = null;
+    if (from) this.unfollowWindow(from);
   }
 
   /** The shield sits right above a fenced page wherever the person could point at it. */
@@ -333,7 +398,6 @@ export class LivePages {
   private end(page: Page, why: LivePageEnd): Promise<void> {
     if (page.ending) return page.ending;
     page.ending = (async () => {
-      const from = page.shownIn;
       await page.relay?.close();
       page.unfollow();
       if (!page.contents.isDestroyed()) {
@@ -346,17 +410,12 @@ export class LivePages {
         }
       }
       this.detach(page);
-      if (from) this.unfollowWindow(from);
       if (page.shield && !page.shield.webContents.isDestroyed()) page.shield.webContents.close();
       if (!page.contents.isDestroyed()) page.contents.close();
       if (!page.owner.isDestroyed()) page.owner.destroy();
       this.pages.delete(page.id);
-      const browser = this.browsers.get(page.browser);
-      browser?.pages.delete(page.id);
-      if (browser && browser.pages.size === 0) {
-        this.browsers.delete(page.browser);
-        await browser.session.end();
-      }
+      this.browsers.get(page.browser)?.pages.delete(page.id);
+      await this.release(page.browser);
       this.deps.gone?.(page.id, why);
       if (this.pages.size === 0) this.deps.emptied?.();
     })();

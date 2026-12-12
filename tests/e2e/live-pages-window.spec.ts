@@ -54,14 +54,23 @@ async function fixtureSite() {
 class RelayClient {
   private next = 1;
   private readonly waiting = new Map<number, (frame: Record<string, unknown>) => void>();
-  readonly closed: Promise<void>;
+  /** Resolves with the close code once the relay closed its socket. */
+  readonly closed: Promise<number>;
 
   constructor(private readonly ws: WebSocket) {
     ws.on("message", (data) => {
       const frame = JSON.parse(String(data)) as Record<string, unknown>;
       if (typeof frame.id === "number") this.waiting.get(frame.id)?.(frame);
     });
-    this.closed = new Promise((resolve) => ws.once("close", () => resolve()));
+    // A command the relay never answered settles when its socket closes, naming the close.
+    this.closed = new Promise((resolve) =>
+      ws.once("close", (code) => {
+        for (const settle of this.waiting.values())
+          settle({ error: { message: `closed ${code} before an answer` } });
+        this.waiting.clear();
+        resolve(code);
+      }),
+    );
   }
 
   async send(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
@@ -73,6 +82,20 @@ class RelayClient {
     this.waiting.delete(id);
     if (frame.error) throw new Error((frame.error as { message: string }).message);
     return frame.result;
+  }
+
+  /**
+   * A command the page never answers, sent after the relay forwarded it: the
+   * quick command behind it is answered only once both reached the relay.
+   */
+  async pending(): Promise<{ answer: Promise<unknown> }> {
+    const answer = this.send("Runtime.evaluate", {
+      expression: "new Promise(() => {})",
+      awaitPromise: true,
+    });
+    answer.catch(() => {});
+    await this.evaluate("1");
+    return { answer };
   }
 
   async evaluate(expression: string): Promise<unknown> {
@@ -132,6 +155,34 @@ function openLivePage(opened: LaunchedApp, browser: string, page: string, origin
   );
 }
 
+function heard(opened: LaunchedApp): Promise<string[]> {
+  return opened.app.evaluate(() =>
+    (
+      (globalThis as Record<symbol, unknown>)[Symbol.for("infinitary.livePages")] as LivePagesTrial
+    ).heard.slice(),
+  );
+}
+
+/** Where this journey keeps, in the window program, a window it shows while a quit is held. */
+const SHOWN_WHILE_HELD = "infinitary.livePages.journeyShownWhileHeld";
+
+/** Where this journey keeps, in the window program, the sessions of the pages it reads. */
+const KEPT_SESSIONS = "infinitary.livePages.journeySessions";
+
+/** The cookies each kept session holds, by browser. */
+function cookiesKept(opened: LaunchedApp): Promise<Record<string, number>> {
+  return opened.app.evaluate(async (_electron, slot) => {
+    const kept = (globalThis as Record<symbol, unknown>)[Symbol.for(slot)] as Record<
+      string,
+      Electron.Session
+    >;
+    const counts: Record<string, number> = {};
+    for (const [browser, ses] of Object.entries(kept))
+      counts[browser] = (await ses.cookies.get({})).length;
+    return counts;
+  }, KEPT_SESSIONS);
+}
+
 function livePageIds(opened: LaunchedApp): Promise<string[]> {
   return opened.app.evaluate(() =>
     (
@@ -173,7 +224,7 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
   test.setTimeout(240_000);
   const site = await fixtureSite();
   const dir = scratchDir("infinitary-live-pages-");
-  const { opened, said } = await startBeside(dir);
+  const { ran, opened, said } = await startBeside(dir);
   try {
     const windowsBefore = await opened.app.evaluate(({ BrowserWindow }) => ({
       app: (
@@ -203,6 +254,21 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
       null,
       "",
     ]);
+    // Each browser's session as its pages hold it, named by the cookie only browser a's pages
+    // set, to be read again once its last page ended.
+    await opened.app.evaluate(
+      async ({ webContents }, input) => {
+        const kept: Record<string, Electron.Session> = {};
+        for (const contents of webContents.getAllWebContents()) {
+          if (contents.getURL() !== `${input.origin}/`) continue;
+          const cookies = await contents.session.cookies.get({ name: "kept" });
+          kept[cookies.length > 0 ? "a" : "b"] = contents.session;
+        }
+        (globalThis as Record<symbol, unknown>)[Symbol.for(input.slot)] = kept;
+      },
+      { origin: site.origin, slot: KEPT_SESSIONS },
+    );
+    expect(await cookiesKept(opened)).toEqual({ a: 1, b: 0 });
 
     // Section: a sandboxed page with no preload, no Node and no permission.
     expect(
@@ -252,10 +318,12 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
       "refused: Target.createTarget",
     );
 
-    // Section: a closed page takes its relay, owner and contents with it.
+    // Section: a closed page takes its relay, owner and contents with it, and its browser's
+    // session with its last page; a command still waiting is answered as ended.
     const contentsBefore = await opened.app.evaluate(
       ({ webContents }) => webContents.getAllWebContents().length,
     );
+    const waiting = await b1.pending();
     await opened.app.evaluate(() =>
       (
         (globalThis as Record<symbol, unknown>)[
@@ -263,7 +331,8 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
         ] as LivePagesTrial
       ).pages.close("b1"),
     );
-    await b1.closed;
+    await expect(waiting.answer).rejects.toThrow("refused: the page's relay ended");
+    expect(await b1.closed).toBe(1001);
     await expect(dial(endpoints.b1)).rejects.toThrow("ECONNREFUSED");
     expect(await livePageIds(opened)).toEqual(["a1", "a2"]);
     await expect
@@ -284,14 +353,67 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
     expect(
       await opened.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length),
     ).toBe(windowsBefore.all);
+    // Each page was ready once and gone once, and each browser's session ended with its last
+    // page, wholly cleared, before that page was heard gone: browser a's cookie is gone with it.
+    await expect
+      .poll(() => heard(opened))
+      .toEqual([
+        "ready a1",
+        "ready a2",
+        "ready b1",
+        expect.stringMatching(/^session-ended b fm-live-page-[0-9a-f-]+ 0$/),
+        "gone b1 closed",
+        "gone a2 client-gone",
+        expect.stringMatching(/^session-ended a fm-live-page-[0-9a-f-]+ 0$/),
+        expect.stringMatching(/^gone a1 (crashed|protocol-detached)$/),
+      ]);
+    expect(await cookiesKept(opened)).toEqual({ a: 0, b: 0 });
 
     // Section: no relay's key is in what either program said or kept.
     for (const endpoint of Object.values(endpoints)) {
-      const key = new URL(endpoint).pathname.slice(1);
+      const key = new URL(endpoint).pathname.split("/")[1] ?? "";
+      expect(key).toMatch(/^[0-9a-f]{64}$/);
       expect(said()).not.toContain(key);
       expect(filesHolding(dir, key)).toEqual([]);
       expect(filesHolding(opened.diagnosticsDir, key)).toEqual([]);
     }
+
+    // Section: the computer shuts down with a page open: a quit for good is never held, and the
+    // program ends the page and clears its browser's session before it exits, answering what its
+    // client still waits for; the command goes on. What the program hears from here on is also
+    // said on its output, which the journey still reads once the program is gone.
+    await opened.app.evaluate(() => {
+      const { heard } = (globalThis as Record<symbol, unknown>)[
+        Symbol.for("infinitary.livePages")
+      ] as LivePagesTrial;
+      const keep = heard.push.bind(heard);
+      heard.push = (...lines: string[]) => {
+        for (const line of lines) process.stdout.write(`live page heard: ${line}\n`);
+        return keep(...lines);
+      };
+    });
+    const last = await connectRelay(await openLivePage(opened, "c", "c1", site.origin));
+    const lastWaiting = await last.pending();
+    const ended = opened.app.waitForEvent("close", { timeout: 60_000 });
+    await opened.app.evaluate(({ app, powerMonitor }) => {
+      powerMonitor.emit("shutdown");
+      setTimeout(() => app.quit(), 0);
+    });
+    await expect(lastWaiting.answer).rejects.toThrow("refused: the page's relay ended");
+    expect(await last.closed).toBe(1001);
+    await ended;
+    expect(ran.child.exitCode).toBeNull();
+    await expect
+      .poll(() =>
+        said()
+          .split("\n")
+          .flatMap((line) => line.match(/live page heard: (.*)$/)?.slice(1) ?? []),
+      )
+      .toEqual([
+        "ready c1",
+        expect.stringMatching(/^session-ended c fm-live-page-[0-9a-f-]+ 0$/),
+        "gone c1 program-ends",
+      ]);
   } finally {
     // A live page would hold the window program's quit; close every page before it quits.
     await opened.app
@@ -430,19 +552,52 @@ test("a live page outlasts the window's reload, close and quit, and a launch bri
       )
       .toBe(true);
     expect(await kept()).toBe(41);
+    // macOS reports the Dock icon hidden a moment after the app asks.
+    await expect
+      .poll(() =>
+        opened.app.evaluate(({ app }) => ({
+          shown: (
+            (globalThis as Record<symbol, unknown>)[
+              Symbol.for("infinitary.livePages")
+            ] as LivePagesTrial
+          )
+            .appWindows()
+            .filter((win: Electron.BrowserWindow) => win.isVisible()).length,
+          dock: app.dock?.isVisible() ?? null,
+        })),
+      )
+      .toEqual({ shown: 0, dock: dockShown === null ? null : false });
+    expect(ran.child.exitCode).toBeNull();
+    // A window of the app that shows while the quit is held, as the card overlay does at its key,
+    // is hidden again. It is see-through, so a run on a shown screen never flashes it.
+    await opened.app.evaluate(({ BrowserWindow }, slot) => {
+      const win = new BrowserWindow({ show: false, width: 200, height: 200, opacity: 0 });
+      (globalThis as Record<symbol, unknown>)[Symbol.for(slot)] = win;
+      win.showInactive();
+    }, SHOWN_WHILE_HELD);
+    await expect
+      .poll(() =>
+        opened.app.evaluate((_electron, slot) => {
+          const win = (globalThis as Record<symbol, unknown>)[
+            Symbol.for(slot)
+          ] as Electron.BrowserWindow;
+          return win.isVisible();
+        }, SHOWN_WHILE_HELD),
+      )
+      .toBe(false);
     expect(
-      await opened.app.evaluate(({ app }) => ({
-        shown: (
+      await opened.app.evaluate((_electron, slot) => {
+        const win = (globalThis as Record<symbol, unknown>)[
+          Symbol.for(slot)
+        ] as Electron.BrowserWindow;
+        win.destroy();
+        return (
           (globalThis as Record<symbol, unknown>)[
             Symbol.for("infinitary.livePages")
           ] as LivePagesTrial
-        )
-          .appWindows()
-          .filter((win: Electron.BrowserWindow) => win.isVisible()).length,
-        dock: app.dock?.isVisible() ?? null,
-      })),
-    ).toEqual({ shown: 0, dock: dockShown === null ? null : false });
-    expect(ran.child.exitCode).toBeNull();
+        ).lifetime.holdsQuit();
+      }, SHOWN_WHILE_HELD),
+    ).toBe(true);
 
     // Section: a launch while it waits brings the same program's window back, and its Dock icon.
     const again = spawn(
@@ -473,7 +628,9 @@ test("a live page outlasts the window's reload, close and quit, and a launch bri
       )
       .toBe(true);
     expect(await opened.app.evaluate(() => process.pid)).toBe(pid);
-    expect(await opened.app.evaluate(({ app }) => app.dock?.isVisible() ?? null)).toBe(dockShown);
+    await expect
+      .poll(() => opened.app.evaluate(({ app }) => app.dock?.isVisible() ?? null))
+      .toBe(dockShown);
     expect(await kept()).toBe(41);
 
     // Section: quit again, then the last live page ends: the waiting program ends with it.

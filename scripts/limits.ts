@@ -844,6 +844,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     MAX_PENDING: physical(
       "a command past 256 unanswered is answered with a refusal naming why; the client sends it again once earlier answers arrive",
     ),
+    MAX_BUFFERED_BYTES: physical(
+      "a client this far behind is cut, as a device's connection is; its page reads as gone and its background opens it again",
+    ),
   },
   "src/main/keyboard.ts": {
     WITNESSES_MAX: physical("the oldest key's witness drops; its late offer runs nothing, as typed text"),
