@@ -7,9 +7,10 @@ import * as m from "@shared/i18n/messages.generated";
 import { KEPT_PARTITION, TASK_BROWSER_PAGE } from "@shared/taskBrowser";
 import type { TaskDetail } from "@shared/tasks";
 import { ASK_WORDS } from "../../src/core/browser/browserLaunches";
-import { askFirstmate } from "./lastTurn";
+import { SMALLEST_WINDOW } from "../../src/shared/smallestWindow";
+import { askFirstmate, conversation } from "./lastTurn";
 import { type LaunchedApp, launchApp } from "./launch";
-import { resizeWindow } from "./layout";
+import { resizeWindow, settled } from "./layout";
 import { APP_CATALOG_PROMPT_MARKER, startMockProvider } from "./mockProvider";
 import { promptInput } from "./prompt";
 import { SHOWN_ENTRY } from "./stack";
@@ -143,6 +144,25 @@ async function stallKeptWrites(app: LaunchedApp): Promise<void> {
       return set.call(cookies, details);
     };
   }, KEPT_PARTITION);
+}
+
+/** The questions in sight in the shown conversation: each round any of whose box shows in its body. */
+function roundsInSight(page: Page): Promise<string[]> {
+  return conversation(page)
+    .locator("[data-conversation-rounds]")
+    .evaluate((list) => {
+      let body = list.parentElement;
+      while (body && !/auto|scroll/.test(getComputedStyle(body).overflowY))
+        body = body.parentElement;
+      const box = body?.getBoundingClientRect();
+      if (!box) return [];
+      return [...list.querySelectorAll<HTMLElement>("[data-conversation-round]")]
+        .filter((round) => {
+          const { top, bottom } = round.getBoundingClientRect();
+          return bottom > box.top + 1 && top < box.bottom - 1;
+        })
+        .map((round) => round.dataset.conversationRound ?? "");
+    });
 }
 
 /** Close browser, at the control button's place, then wait for the task to close. */
@@ -496,5 +516,56 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
     await app.close();
     await provider.close();
     await closeSite(site);
+  }
+});
+
+/**
+ * The approved plan keeps the conversation the browser covers, and the
+ * review of this change asked that its reading place hold return after
+ * return at the smallest window, where the browser takes the one view.
+ * Data: 25 asks the mock provider answers, read past half-way down.
+ * Failure: a return that brings another question to the top, or loses the
+ * draft.
+ */
+test("at the smallest window the conversation comes back at the question being read, return after return", async () => {
+  test.setTimeout(180_000);
+  const app = await launchApp({ withMockProvider: true });
+  try {
+    await resizeWindow(app.app, app.page, SMALLEST_WINDOW);
+    for (let asked = 1; asked <= 25; asked += 1)
+      await askFirstmate(
+        app.page,
+        `Question ${asked}: what is on my list, and what is due before Friday?`,
+      );
+    const draft = "Draft I am still writing";
+    await promptInput(app.page).fill(draft);
+    await runFromSearch(app.app, app.page, "firstmate.reply");
+    await expect(conversation(app.page)).toBeVisible();
+    await conversation(app.page)
+      .locator("[data-conversation-rounds]")
+      .evaluate((list) => {
+        let body = list.parentElement;
+        while (body && !/auto|scroll/.test(getComputedStyle(body).overflowY))
+          body = body.parentElement;
+        if (body) body.scrollTop = Math.round((body.scrollHeight - body.clientHeight) * 0.6);
+      });
+    const reading = await settled(app.page, () => roundsInSight(app.page));
+    expect(reading.length).toBeGreaterThan(1);
+    let browser = "";
+    for (const back of ["view key", "Esc", "view key", "Esc"] as const) {
+      const opened = await openBrowser(app);
+      browser ||= opened.taskId;
+      expect(opened.taskId).toBe(browser);
+      if (back === "Esc")
+        await pressKey(opened.view.getByRole("button", { name: "Hide", exact: true }), "Escape");
+      else await pressWindowKey(app.app, "Right", ["meta", "alt"]);
+      await expect(launchedView(app.page)).toHaveCount(0);
+      await expect(conversation(app.page)).toBeVisible();
+      const returned = await settled(app.page, () => roundsInSight(app.page));
+      expect(returned, `back by ${back}`).toEqual(reading);
+      await expect(promptInput(app.page)).toHaveValue(draft);
+    }
+  } finally {
+    await app.close();
   }
 });
