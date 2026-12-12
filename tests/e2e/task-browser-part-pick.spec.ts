@@ -1033,11 +1033,11 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await expect(partTool).toHaveCount(0);
       await expect(surface).toHaveCount(0);
       await expect(layer).toHaveAttribute("data-browser-pointing", "box");
-      const drawn = (await layer.boundingBox()) as Rect;
-      const at = (x: number, y: number) =>
-        [drawn.x + (x * drawn.width) / 1280, drawn.y + (y * drawn.height) / 800] as const;
-      /** Drags on the picture from one point of the page's own pixels to another. */
+      /** Drags on the held picture from one point of the page's own pixels to another. */
       const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+        const drawn = (await layer.boundingBox()) as Rect;
+        const at = (x: number, y: number) =>
+          [drawn.x + (x * drawn.width) / 1280, drawn.y + (y * drawn.height) / 800] as const;
         await page.mouse.move(...at(...from));
         await page.mouse.down();
         await page.mouse.move(...at(...to), { steps: 4 });
@@ -1055,7 +1055,16 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await typeInto(comment, SEATS_NOTE);
       await pressKey(comment, "Enter");
       await expect(queued).toHaveAttribute("data-crew-notes", "1");
-      // A line under Name is one too.
+      // Queuing a mark of the captain's own ends Point at, as it always has, so a line under Name
+      // is drawn on a hold of its own, where Part of the page is not offered either.
+      await expect(layer).toHaveCount(0);
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await expect
+        .poll(async () => Number(await layer.getAttribute("data-browser-places")))
+        .toBeGreaterThan(0);
+      await expect(partTool).toHaveCount(0);
       await browser.locator('[data-browser-tool="line"]').click();
       await expect(layer).toHaveAttribute("data-browser-pointing", "line");
       const name = await boxOnPage("name");
@@ -1069,14 +1078,15 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await typeInto(comment, SEATS_LINE_NOTE);
       await pressKey(comment, "Enter");
       await expect(queued).toHaveAttribute("data-crew-notes", "2");
-      await leavePointAt(page, browser);
-      // Both go with the picture they were marked on, and neither carries a part's details.
+      await expect(layer).toHaveCount(0);
+      // Each goes with the picture of the hold it was marked on, and neither carries a part's
+      // details.
       const request = await sendToCrewmate(SEATS_WORDS);
       const said = lastSaid(request);
       expect(said).toContain(SEATS_NOTE);
       expect(said).toContain(SEATS_LINE_NOTE);
       expect(said).not.toContain("element <");
-      expect(newestPictures(request)).toHaveLength(1);
+      expect(newestPictures(request)).toHaveLength(2);
       await onPage(app, url, `document.getElementById("seats").remove()`);
     });
   } finally {
