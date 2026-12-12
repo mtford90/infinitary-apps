@@ -1108,10 +1108,12 @@ function shownInside(
           );
         const pixels = context.getImageData(left, top, width, height).data;
         const seen = new Set<string>();
-        const sum = [0, 0, 0];
+        const sum: [number, number, number] = [0, 0, 0];
         for (let at = 0; at < pixels.length; at += 4) {
           seen.add(`${pixels[at]},${pixels[at + 1]},${pixels[at + 2]}`);
-          for (const channel of [0, 1, 2]) sum[channel] += pixels[at + channel] ?? 0;
+          sum[0] += pixels[at] ?? 0;
+          sum[1] += pixels[at + 1] ?? 0;
+          sum[2] += pixels[at + 2] ?? 0;
         }
         const count = pixels.length / 4;
         return { colors: seen.size, mean: sum.map((total) => Math.round(total / count)) };
