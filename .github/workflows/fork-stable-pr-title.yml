@@ -5,13 +5,15 @@ on:
     branches: [stable]
     types: [opened, edited, synchronize, reopened]
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   title:
     if: github.repository == 'mtford90/infinitary-apps'
     name: Pull request · Stable title names its task key
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    permissions: {}
     steps:
       - name: Check the head branch and the squash title
         env:
