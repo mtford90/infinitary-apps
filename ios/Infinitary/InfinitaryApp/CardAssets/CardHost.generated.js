@@ -30796,6 +30796,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The page is held still · press a spot, drag a box or draw · arrows step through the page, Enter writes the note`;
   }
+  function cardNotePageNoPicture() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لن تُرسل صورة مع هذا الجزء المختار: تعذّر رسم صورته.`;
+      case "de":
+        return `Mit diesem gewählten Teil wird kein Bild gesendet: Sein Bild ließ sich nicht zeichnen.`;
+      case "es":
+        return `Con esta parte elegida no se envía ninguna imagen: no se pudo dibujar su imagen.`;
+      case "fr":
+        return `Aucune image ne part avec cette partie choisie : son image n’a pas pu être dessinée.`;
+      case "ja":
+        return `この選んだ部分には画像が付きません。画像を描けませんでした。`;
+      case "ko":
+        return `고른 이 부분에는 사진이 함께 가지 않아요. 사진을 그릴 수 없었어요.`;
+      case "pt-BR":
+        return `Nenhuma imagem vai com esta parte escolhida: não foi possível desenhar a imagem dela.`;
+      case "ru":
+        return `Выбранная часть уйдёт без изображения: его не удалось нарисовать.`;
+      case "vi":
+        return `Phần đã chọn này được gửi không kèm ảnh: không vẽ được ảnh của phần này.`;
+      case "zh-Hans":
+        return `这个选中的部分不附带图片：无法绘制它的图片。`;
+      case "zh-Hant":
+        return `這個選取的部分不附帶圖片：無法繪製它的圖片。`;
+      case "en-XA":
+        return `[Ñö þîçţûŕé ĝöéš ŵîţĥ ţĥîš þîçķéð þáŕţ: îţš þîçţûŕé çöûļð ñöţ ƀé ðŕáŵñ. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No picture goes with this picked part: its picture could not be drawn.‬`;
+    }
+    return `No picture goes with this picked part: its picture could not be drawn.`;
+  }
   function cardNotePagePicture() {
     switch (currentLanguage()) {
       case "ar":
@@ -196268,6 +196299,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardNoteMarkedPicture,
     cardNoteNotSent,
     cardNotePageHint,
+    cardNotePageNoPicture,
     cardNotePagePicture,
     cardNotePageShows,
     cardNotePageWithheld,
@@ -201878,6 +201910,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardNoteMarkedPicture": [],
     "cardNoteNotSent": [],
     "cardNotePageHint": [],
+    "cardNotePageNoPicture": [],
     "cardNotePagePicture": [],
     "cardNotePageShows": [],
     "cardNotePageWithheld": [],
