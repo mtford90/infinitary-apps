@@ -23836,6 +23836,192 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The crewmate cannot see this page.`;
   }
+  function cardBrowserDoorControl() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يفتح الصفحة تحت تحكمك`;
+      case "de":
+        return `Öffnet die Seite unter deiner Kontrolle`;
+      case "es":
+        return `Abre la página bajo tu control`;
+      case "fr":
+        return `Ouvre la page sous votre contrôle`;
+      case "ja":
+        return `あなたが操作する状態でページを開きます`;
+      case "ko":
+        return `내가 제어하는 상태로 페이지를 열어요`;
+      case "pt-BR":
+        return `Abre a página sob seu controle`;
+      case "ru":
+        return `Открывает страницу под вашим управлением`;
+      case "vi":
+        return `Mở trang dưới quyền điều khiển của bạn`;
+      case "zh-Hans":
+        return `打开网页，由你控制`;
+      case "zh-Hant":
+        return `開啟網頁，由你控制`;
+      case "en-XA":
+        return `[Öþéñš ţĥé þáĝé ŵîţĥ ýöû îñ çöñţŕöļ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Opens the page with you in control‬`;
+    }
+    return `Opens the page with you in control`;
+  }
+  function cardBrowserFirstmateAbout() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عن هذه المهمة. يقرأ نائب القبطان كلماتك والأماكن التي تشير إليها، ولا يقرأ الصفحة أبدًا.`;
+      case "de":
+        return `Zu dieser Aufgabe. Der erste Offizier liest deine Worte und die Stellen, auf die du zeigst, nie die Seite.`;
+      case "es":
+        return `Sobre esta tarea. El primer oficial lee tus palabras y los lugares que señalas, nunca la página.`;
+      case "fr":
+        return `À propos de cette tâche. Le second lit vos mots et les endroits que vous désignez, jamais la page.`;
+      case "ja":
+        return `このタスクについて。一等航海士が読むのはあなたの言葉と指し示した場所だけで、ページは読みません。`;
+      case "ko":
+        return `이 작업에 관한 대화예요. 일등항해사는 내가 쓴 말과 가리킨 곳만 읽고, 페이지는 읽지 않아요.`;
+      case "pt-BR":
+        return `Sobre esta tarefa. O imediato lê suas palavras e os lugares para onde você aponta, nunca a página.`;
+      case "ru":
+        return `Об этой задаче. Старпом читает ваши слова и места, на которые вы указали, но никогда не саму страницу.`;
+      case "vi":
+        return `Về tác vụ này. Thuyền phó đọc lời bạn viết và những chỗ bạn chỉ vào, không bao giờ đọc trang.`;
+      case "zh-Hans":
+        return `关于这项任务。大副只读你写的话和你指向的位置，从不读取网页。`;
+      case "zh-Hant":
+        return `關於這項任務。大副只讀你寫的話和你指向的位置，從不讀取網頁。`;
+      case "en-XA":
+        return `[Åƀöûţ ţĥîš ţášķ. Ţĥé ƒîŕšţ ɱáţé ŕéáðš ýöûŕ ŵöŕðš áñð ţĥé þļáçéš ýöû þöîñţ áţ, ñéṽéŕ ţĥé þáĝé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮About this task. The first mate reads your words and the places you point at, never the page.‬`;
+    }
+    return `About this task. The first mate reads your words and the places you point at, never the page.`;
+  }
+  function cardBrowserFirstmateField() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `راسل نائب القبطان`;
+      case "de":
+        return `Nachricht an den ersten Offizier`;
+      case "es":
+        return `Escribe al primer oficial`;
+      case "fr":
+        return `Écrire au second`;
+      case "ja":
+        return `一等航海士にメッセージ`;
+      case "ko":
+        return `일등항해사에게 메시지 보내기`;
+      case "pt-BR":
+        return `Escreva ao imediato`;
+      case "ru":
+        return `Написать старпому`;
+      case "vi":
+        return `Nhắn cho thuyền phó`;
+      case "zh-Hans":
+        return `给大副发消息`;
+      case "zh-Hant":
+        return `傳訊息給大副`;
+      case "en-XA":
+        return `[Ṁéššáĝé ţĥé ƒîŕšţ ɱáţé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Message the first mate‬`;
+    }
+    return `Message the first mate`;
+  }
+  function cardBrowserFirstmateNotSent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر إرسال هذه الرسالة الآن.`;
+      case "de":
+        return `Diese Nachricht konnte gerade nicht gesendet werden.`;
+      case "es":
+        return `No se pudo enviar este mensaje en este momento.`;
+      case "fr":
+        return `Ce message n’a pas pu être envoyé pour l’instant.`;
+      case "ja":
+        return `このメッセージは今は送信できませんでした。`;
+      case "ko":
+        return `지금은 이 메시지를 보낼 수 없어요.`;
+      case "pt-BR":
+        return `Não foi possível enviar esta mensagem agora.`;
+      case "ru":
+        return `Это сообщение сейчас не удалось отправить.`;
+      case "vi":
+        return `Không thể gửi tin nhắn này ngay lúc này.`;
+      case "zh-Hans":
+        return `这条消息暂时无法发送。`;
+      case "zh-Hant":
+        return `這則訊息現在無法送出。`;
+      case "en-XA":
+        return `[Ţĥîš ɱéššáĝé çöûļð ñöţ ƀé šéñţ ŕîĝĥţ ñöŵ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This message could not be sent right now.‬`;
+    }
+    return `This message could not be sent right now.`;
+  }
+  function cardBrowserFirstmateSends() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى نائب القبطان`;
+      case "de":
+        return `an den ersten Offizier`;
+      case "es":
+        return `para el primer oficial`;
+      case "fr":
+        return `au second`;
+      case "ja":
+        return `一等航海士へ`;
+      case "ko":
+        return `일등항해사에게`;
+      case "pt-BR":
+        return `ao imediato`;
+      case "ru":
+        return `старпому`;
+      case "vi":
+        return `tới thuyền phó`;
+      case "zh-Hans":
+        return `发给大副`;
+      case "zh-Hant":
+        return `給大副`;
+      case "en-XA":
+        return `[ţö ţĥé ƒîŕšţ ɱáţé ~~~~~~]`;
+      case "ar-XB":
+        return `‮to the first mate‬`;
+    }
+    return `to the first mate`;
+  }
+  function cardBrowserFirstmateWorking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نائب القبطان يعمل على ذلك.`;
+      case "de":
+        return `Der erste Offizier arbeitet daran.`;
+      case "es":
+        return `El primer oficial está trabajando en ello.`;
+      case "fr":
+        return `Le second y travaille.`;
+      case "ja":
+        return `一等航海士が対応しています。`;
+      case "ko":
+        return `일등항해사가 처리하고 있어요.`;
+      case "pt-BR":
+        return `O imediato está trabalhando nisso.`;
+      case "ru":
+        return `Старпом над этим работает.`;
+      case "vi":
+        return `Thuyền phó đang xử lý.`;
+      case "zh-Hans":
+        return `大副正在处理。`;
+      case "zh-Hant":
+        return `大副正在處理。`;
+      case "en-XA":
+        return `[Ţĥé ƒîŕšţ ɱáţé îš ŵöŕķîñĝ öñ îţ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The first mate is working on it.‬`;
+    }
+    return `The first mate is working on it.`;
+  }
   function cardBrowserFit() {
     switch (currentLanguage()) {
       case "ar":
@@ -24493,6 +24679,99 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Task browser‬`;
     }
     return `Task browser`;
+  }
+  function cardBrowserTo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى`;
+      case "de":
+        return `An`;
+      case "es":
+        return `Para`;
+      case "fr":
+        return `À`;
+      case "ja":
+        return `宛先`;
+      case "ko":
+        return `받는 곳`;
+      case "pt-BR":
+        return `Para`;
+      case "ru":
+        return `Кому`;
+      case "vi":
+        return `Gửi tới`;
+      case "zh-Hans":
+        return `发给`;
+      case "zh-Hant":
+        return `給`;
+      case "en-XA":
+        return `[Ţö ~]`;
+      case "ar-XB":
+        return `‮To‬`;
+    }
+    return `To`;
+  }
+  function cardBrowserToCard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذه البطاقة`;
+      case "de":
+        return `Diese Karte`;
+      case "es":
+        return `Esta tarjeta`;
+      case "fr":
+        return `Cette carte`;
+      case "ja":
+        return `このカード`;
+      case "ko":
+        return `이 카드`;
+      case "pt-BR":
+        return `Este cartão`;
+      case "ru":
+        return `Эта карточка`;
+      case "vi":
+        return `Thẻ này`;
+      case "zh-Hans":
+        return `这张卡片`;
+      case "zh-Hant":
+        return `這張卡片`;
+      case "en-XA":
+        return `[Ţĥîš çáŕð ~~~]`;
+      case "ar-XB":
+        return `‮This card‬`;
+    }
+    return `This card`;
+  }
+  function cardBrowserToFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نائب القبطان`;
+      case "de":
+        return `Erster Offizier`;
+      case "es":
+        return `Primer oficial`;
+      case "fr":
+        return `Second`;
+      case "ja":
+        return `航海士`;
+      case "ko":
+        return `일등항해사`;
+      case "pt-BR":
+        return `Imediato`;
+      case "ru":
+        return `Старпом`;
+      case "vi":
+        return `Thuyền phó`;
+      case "zh-Hans":
+        return `大副`;
+      case "zh-Hant":
+        return `大副`;
+      case "en-XA":
+        return `[Ƒîŕšţ ɱáţé ~~~~]`;
+      case "ar-XB":
+        return `‮First mate‬`;
+    }
+    return `First mate`;
   }
   function cardBrowserToldApp(input2) {
     const site = input2.site;
@@ -38549,6 +38828,192 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮page, browser, back, focus‬`;
     }
     return `page, browser, back, focus`;
+  }
+  function commandBrowserToCard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اكتب إلى هذه البطاقة`;
+      case "de":
+        return `An diese Karte schreiben`;
+      case "es":
+        return `Escribir a esta tarjeta`;
+      case "fr":
+        return `Écrire à cette carte`;
+      case "ja":
+        return `このカードに書く`;
+      case "ko":
+        return `이 카드에 쓰기`;
+      case "pt-BR":
+        return `Escrever para este cartão`;
+      case "ru":
+        return `Написать в эту карточку`;
+      case "vi":
+        return `Viết cho thẻ này`;
+      case "zh-Hans":
+        return `写给这张卡片`;
+      case "zh-Hant":
+        return `寫給這張卡片`;
+      case "en-XA":
+        return `[Ŵŕîţé ţö ţĥîš çáŕð ~~~~~~]`;
+      case "ar-XB":
+        return `‮Write to this card‬`;
+    }
+    return `Write to this card`;
+  }
+  function commandBrowserToCardWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى, بطاقة, رد, متصفح`;
+      case "de":
+        return `an, Karte, Antwort, Browser`;
+      case "es":
+        return `para, tarjeta, respuesta, navegador`;
+      case "fr":
+        return `à, carte, réponse, navigateur`;
+      case "ja":
+        return `宛先, カード, 返信, ブラウザ`;
+      case "ko":
+        return `받는 곳, 카드, 답장, 브라우저`;
+      case "pt-BR":
+        return `para, cartão, resposta, navegador`;
+      case "ru":
+        return `кому, карточка, ответ, браузер`;
+      case "vi":
+        return `gửi tới, thẻ, trả lời, trình duyệt`;
+      case "zh-Hans":
+        return `发给, 卡片, 回复, 浏览器`;
+      case "zh-Hant":
+        return `給, 卡片, 回覆, 瀏覽器`;
+      case "en-XA":
+        return `[ţö, çáŕð, ŕéþļý, ƀŕöŵšéŕ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮to, card, reply, browser‬`;
+    }
+    return `to, card, reply, browser`;
+  }
+  function commandBrowserToCrewmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اكتب إلى فرد الطاقم`;
+      case "de":
+        return `An das Crewmitglied schreiben`;
+      case "es":
+        return `Escribir al tripulante`;
+      case "fr":
+        return `Écrire à l’équipier`;
+      case "ja":
+        return `乗組員に書く`;
+      case "ko":
+        return `선원에게 쓰기`;
+      case "pt-BR":
+        return `Escrever para o tripulante`;
+      case "ru":
+        return `Написать члену экипажа`;
+      case "vi":
+        return `Viết cho thủy thủ`;
+      case "zh-Hans":
+        return `写给船员`;
+      case "zh-Hant":
+        return `寫給船員`;
+      case "en-XA":
+        return `[Ŵŕîţé ţö ţĥé çŕéŵɱáţé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Write to the crewmate‬`;
+    }
+    return `Write to the crewmate`;
+  }
+  function commandBrowserToCrewmateWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى, فرد الطاقم, طاقم, متصفح`;
+      case "de":
+        return `an, Crewmitglied, Crew, Browser`;
+      case "es":
+        return `para, tripulante, tripulación, navegador`;
+      case "fr":
+        return `à, équipier, équipage, navigateur`;
+      case "ja":
+        return `宛先, 乗組員, クルー, ブラウザ`;
+      case "ko":
+        return `받는 곳, 선원, 크루, 브라우저`;
+      case "pt-BR":
+        return `para, tripulante, tripulação, navegador`;
+      case "ru":
+        return `кому, член экипажа, экипаж, браузер`;
+      case "vi":
+        return `gửi tới, thủy thủ, thủy thủ đoàn, trình duyệt`;
+      case "zh-Hans":
+        return `发给, 船员, 浏览器`;
+      case "zh-Hant":
+        return `給, 船員, 瀏覽器`;
+      case "en-XA":
+        return `[ţö, çŕéŵɱáţé, çŕéŵ, ƀŕöŵšéŕ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮to, crewmate, crew, browser‬`;
+    }
+    return `to, crewmate, crew, browser`;
+  }
+  function commandBrowserToFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اكتب إلى نائب القبطان`;
+      case "de":
+        return `An den ersten Offizier schreiben`;
+      case "es":
+        return `Escribir al primer oficial`;
+      case "fr":
+        return `Écrire au second`;
+      case "ja":
+        return `一等航海士に書く`;
+      case "ko":
+        return `일등항해사에게 쓰기`;
+      case "pt-BR":
+        return `Escrever para o imediato`;
+      case "ru":
+        return `Написать старпому`;
+      case "vi":
+        return `Viết cho thuyền phó`;
+      case "zh-Hans":
+        return `写给大副`;
+      case "zh-Hant":
+        return `寫給大副`;
+      case "en-XA":
+        return `[Ŵŕîţé ţö ţĥé ƒîŕšţ ɱáţé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Write to the first mate‬`;
+    }
+    return `Write to the first mate`;
+  }
+  function commandBrowserToFirstmateWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى, نائب القبطان, متصفح`;
+      case "de":
+        return `an, erster Offizier, Offizier, Browser`;
+      case "es":
+        return `para, primer oficial, oficial, navegador`;
+      case "fr":
+        return `à, second, navigateur`;
+      case "ja":
+        return `宛先, 一等航海士, 航海士, ブラウザ`;
+      case "ko":
+        return `받는 곳, 일등항해사, 항해사, 브라우저`;
+      case "pt-BR":
+        return `para, imediato, navegador`;
+      case "ru":
+        return `кому, старпом, браузер`;
+      case "vi":
+        return `gửi tới, thuyền phó, trình duyệt`;
+      case "zh-Hans":
+        return `发给, 大副, 浏览器`;
+      case "zh-Hant":
+        return `給, 大副, 瀏覽器`;
+      case "en-XA":
+        return `[ţö, ƒîŕšţ ɱáţé, ƒîŕšţɱáţé, ƀŕöŵšéŕ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮to, first mate, firstmate, browser‬`;
+    }
+    return `to, first mate, firstmate, browser`;
   }
   function commandCancel() {
     switch (currentLanguage()) {
@@ -94027,6 +94492,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Show the record of a task whose project has tags first‬`;
     }
     return `Show the record of a task whose project has tags first`;
+  }
+  function refuseShowATasksBrowserPageFirst() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اعرض أولًا صفحة متصفح لمهمة`;
+      case "de":
+        return `Zeig zuerst die Browserseite einer Aufgabe`;
+      case "es":
+        return `Primero muestra la página del navegador de una tarea`;
+      case "fr":
+        return `Affichez d’abord la page de navigateur d’une tâche`;
+      case "ja":
+        return `先にタスクのブラウザのページを表示してください`;
+      case "ko":
+        return `먼저 작업의 브라우저 페이지를 표시하세요`;
+      case "pt-BR":
+        return `Mostre primeiro a página do navegador de uma tarefa`;
+      case "ru":
+        return `Сначала покажите страницу браузера задачи`;
+      case "vi":
+        return `Hãy mở trang trình duyệt của một tác vụ trước`;
+      case "zh-Hans":
+        return `请先显示一项任务的浏览器网页`;
+      case "zh-Hant":
+        return `請先顯示一項任務的瀏覽器網頁`;
+      case "en-XA":
+        return `[Šĥöŵ á ţášķ'š ƀŕöŵšéŕ þáĝé ƒîŕšţ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Show a task's browser page first‬`;
+    }
+    return `Show a task's browser page first`;
   }
   function refuseTabIsOnComputer(input2) {
     const computer = input2.computer;
@@ -195624,6 +196120,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserControlName,
     cardBrowserCopyAddress,
     cardBrowserCrewmateCannotSee,
+    cardBrowserDoorControl,
+    cardBrowserFirstmateAbout,
+    cardBrowserFirstmateField,
+    cardBrowserFirstmateNotSent,
+    cardBrowserFirstmateSends,
+    cardBrowserFirstmateWorking,
     cardBrowserFit,
     cardBrowserForward,
     cardBrowserHandFailed,
@@ -195645,6 +196147,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserReturnWordsTooLong,
     cardBrowserStop,
     cardBrowserSurface,
+    cardBrowserTo,
+    cardBrowserToCard,
+    cardBrowserToFirstmate,
     cardBrowserToldApp,
     cardBrowserUnansweredAsked,
     cardBrowserUnansweredStarting,
@@ -196022,6 +196527,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandBrowserControlWords,
     commandBrowserPage,
     commandBrowserPageWords,
+    commandBrowserToCard,
+    commandBrowserToCardWords,
+    commandBrowserToCrewmate,
+    commandBrowserToCrewmateWords,
+    commandBrowserToFirstmate,
+    commandBrowserToFirstmateWords,
     commandCancel,
     commandCancelWords,
     commandCardsChoice1,
@@ -197658,6 +198169,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseShowAStartedTaskThatCanMove,
     refuseShowAStartedTasksRecordFirst,
     refuseShowATaggableTasksRecordFirst,
+    refuseShowATasksBrowserPageFirst,
     refuseTabIsOnComputer,
     refuseThatTabIsAlreadyShown,
     refuseThereIsNoOtherTabToGo,
@@ -201212,6 +201724,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserControlName": ["action", "holder"],
     "cardBrowserCopyAddress": [],
     "cardBrowserCrewmateCannotSee": [],
+    "cardBrowserDoorControl": [],
+    "cardBrowserFirstmateAbout": [],
+    "cardBrowserFirstmateField": [],
+    "cardBrowserFirstmateNotSent": [],
+    "cardBrowserFirstmateSends": [],
+    "cardBrowserFirstmateWorking": [],
     "cardBrowserFit": [],
     "cardBrowserForward": [],
     "cardBrowserHandFailed": ["place"],
@@ -201233,6 +201751,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserReturnWordsTooLong": [],
     "cardBrowserStop": [],
     "cardBrowserSurface": [],
+    "cardBrowserTo": [],
+    "cardBrowserToCard": [],
+    "cardBrowserToFirstmate": [],
     "cardBrowserToldApp": ["site"],
     "cardBrowserUnansweredAsked": ["site"],
     "cardBrowserUnansweredStarting": ["site"],
@@ -201610,6 +202131,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandBrowserControlWords": [],
     "commandBrowserPage": [],
     "commandBrowserPageWords": [],
+    "commandBrowserToCard": [],
+    "commandBrowserToCardWords": [],
+    "commandBrowserToCrewmate": [],
+    "commandBrowserToCrewmateWords": [],
+    "commandBrowserToFirstmate": [],
+    "commandBrowserToFirstmateWords": [],
     "commandCancel": [],
     "commandCancelWords": [],
     "commandCardsChoice1": [],
@@ -203246,6 +203773,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseShowAStartedTaskThatCanMove": [],
     "refuseShowAStartedTasksRecordFirst": [],
     "refuseShowATaggableTasksRecordFirst": [],
+    "refuseShowATasksBrowserPageFirst": [],
     "refuseTabIsOnComputer": ["computer", "tab"],
     "refuseThatTabIsAlreadyShown": [],
     "refuseThereIsNoOtherTabToGo": [],
@@ -207185,6 +207713,48 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return searchWords(commandBrowserCardWords());
       }
     },
+    // The column's To beside a task's page (docs/task-browser.md, "To"): one
+    // command per target, with no keys of their own; Tab and the arrows reach
+    // the pills, and ⇧⌘L the field of the lane shown.
+    "browser.to-card": {
+      get label() {
+        return commandBrowserToCard();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserToCardWords());
+      }
+    },
+    "browser.to-crewmate": {
+      get label() {
+        return commandBrowserToCrewmate();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserToCrewmateWords());
+      }
+    },
+    "browser.to-firstmate": {
+      get label() {
+        return commandBrowserToFirstmate();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserToFirstmateWords());
+      }
+    },
     // The shown task record's Move to a computer (docs/helper.md, "Moving a
     // started task"): opens its picker, which saves nothing until Move.
     "task.move-computer": {
@@ -208890,6 +209460,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     requestWriteEffectSchema,
     openEffectSchema
   ]);
+  const LIVE_ATTACHMENT_LABEL_MAX = 32;
+  const PROJECT_PAGE_PATH_MAX = 256;
+  const liveAttachmentSchema = discriminatedUnion("kind", [
+    strictObject({
+      kind: literal("browser"),
+      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
+      taskId: string().min(1).max(64),
+      session: string().min(1).max(64),
+      generation: number().int().positive(),
+      handoff: literal(true).optional(),
+      control: literal(true).optional()
+    }),
+    strictObject({
+      kind: literal("page"),
+      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
+      taskId: string().min(1).max(64),
+      path: string().min(1).max(PROJECT_PAGE_PATH_MAX)
+    })
+  ]);
   const VIEWABLE_KINDS = ["pdf", "video", "picture", "sound"];
   const CARD_FILE_KINDS = [...VIEWABLE_KINDS, "other"];
   const CARD_FILE_ID = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})$/;
@@ -209268,24 +209857,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      */
     demo: cardDemoSchema.optional()
   });
-  const LIVE_ATTACHMENT_LABEL_MAX = 32;
-  const PROJECT_PAGE_PATH_MAX = 256;
-  const liveAttachmentSchema = discriminatedUnion("kind", [
-    strictObject({
-      kind: literal("browser"),
-      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
-      taskId: string().min(1).max(64),
-      session: string().min(1).max(64),
-      generation: number().int().positive(),
-      handoff: literal(true).optional()
-    }),
-    strictObject({
-      kind: literal("page"),
-      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
-      taskId: string().min(1).max(64),
-      path: string().min(1).max(PROJECT_PAGE_PATH_MAX)
-    })
-  ]);
   const RISK_LEVELS = ["low", "medium", "high"];
   const RISK_WHY_MAX = 100;
   const riskRatingSchema = strictObject({

@@ -244,5 +244,5 @@ The pills are one Tab stop and the arrow keys move between them; command search 
 Under the head the lane the To shows takes the column: the card with its thread and field, the Crewmate transcript and message box, or the first mate's lane.
 
 The first mate's lane opens on one line in `--text-xs` `--fg-3`, `About this task. The first mate reads your words and the places you point at, never the page.`, then the conversation's two newest rounds in `--text-sm`, each line under a `--text-xs` `--fg-3` name (`You`, `First mate`), the older round in `--fg-2`, and `The first mate is working on it.` while it is.
-Its field at the foot reads `Message the first mate`, with the caption `to the first mate`; a send that fails keeps the words and says `This message could not be sent right now.`
+Its field at the foot reads `Message the first mate`, with the caption `to the first mate`; a send that fails keeps the words and shows `This message could not be sent right now.` under the field.
 Folded, it is a `First mate` line under the page with the newest words, drawn as the Crewmate line.

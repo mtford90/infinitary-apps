@@ -129037,6 +129037,10 @@
                   "browserPage": {
                     "type": "string"
                   },
+                  "browserControl": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "reads": {
                     "maxItems": 64,
                     "type": "array",

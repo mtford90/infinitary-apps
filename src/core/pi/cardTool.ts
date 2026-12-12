@@ -850,6 +850,7 @@ const BROWSER_BUTTON_DESCRIPTION = [
   `Optional: a short label (at most ${LIVE_ATTACHMENT_LABEL_MAX} characters), such as Try it or View booking, for a button the app adds under this card's body that opens this task's browser for the captain to watch.`,
   "It only opens the view: it never answers or closes the card.",
   `It needs this task's browser, opened with ${browserCommand("open <url>")}; if it has stopped, the press opens it again at its page. For a page this computer serves, open it with --start '<command>' --within <seconds> so Infinitary starts its server when nothing answers; if none or it fails, you are woken once.`,
+  // i18n-exempt: a parameter description served only to the crewmate's model
   "When you want the captain to try or pick something in a page you built, keep it reachable that way and give its card this button beside its pictures, with browser_control.",
 ].join(" ");
 

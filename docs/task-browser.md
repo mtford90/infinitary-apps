@@ -457,7 +457,7 @@ Both are core requests every view may ask.
 ## From a card
 
 A crewmate's card may carry one door to its task's browser: the crewmate names the label (`Try it`, `View search`, `View booking`) with `browser_button`, and the host names the browser.
-At emit the card's browser door (`CardBrowserActions.browserAttachment`) reads the task's browser fact and writes the card's live attachment (`LiveAttachment` in `src/shared/cards.ts`, `cards.attachment_json`): the label, the task, this run's `session` and the browser's `generation`.
+At emit the card's browser door (`CardBrowserActions.browserAttachment`) reads the task's browser fact and writes the card's live attachment (`LiveAttachment` in `src/shared/cardAttachment.ts`, `cards.attachment_json`): the label, the task, this run's `session` and the browser's `generation`.
 `TaskBrowsers` mints a new `session` each time the app starts and counts each task's browsers in that run, so the two name one browser: Open again or the crewmate's next open after a stop is a newer generation, and a card from before a restart names a session no browser has.
 A label that is empty or longer than 32 characters is refused in words, and so is a button on a task with no browser, or whose browser stopped when the task closed, unless it names a page from the project (below); a stopped browser Open again can still start is a door too.
 A revision without `browser_button` takes the door away, and the attachment is part of the card's offer and its fingerprint (`docs/card-evidence.md`).
@@ -581,7 +581,7 @@ A note with no card beside the page waits in its own window alone.
 ## A page from the project
 
 A browser button may open a page from the task's project instead of the browser as it is: a crewmate gives `browser_page`, an HTML file's path relative to its working copy, which is its path in the project folder too, such as `index.html` for a finished game's `Play`.
-The card's live attachment is then kind `page` (`LiveAttachment` in `src/shared/cards.ts`): the label, the task and the path, with no browser named, because none need be open.
+The card's live attachment is then kind `page` (`LiveAttachment` in `src/shared/cardAttachment.ts`): the label, the task and the path, with no browser named, because none need be open.
 At emit the card's browser door (`CardBrowserActions.pageAttachment`) refuses `browser_page` without a label, beside `browser_handoff`, and on a path that is not an `.html` or `.htm` file relative to the folder with no empty, `.`, `..` or `.git` part (`projectPagePathRefusal`, `src/shared/projectPage.ts`).
 It refuses a task with no project, one that runs on another computer, and a file it finds neither in the task's working copy nor in the project folder.
 Finding is `projectFile` (`src/core/workspace/projectPage.ts`): the folder is resolved once, then every part of the path is read without following it, so a link anywhere on the way is refused, and the end must be a regular file.

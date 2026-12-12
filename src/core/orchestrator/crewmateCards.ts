@@ -882,16 +882,12 @@ export class CrewmateCards {
     // A browser button with a page opens that page from the project
     // (docs/task-browser.md, "A page from the project"); without one it is
     // the door to the browser the task holds now.
+    const asksHelp = handoff !== undefined;
     const attachment = browserDisabled
       ? undefined
       : browserPage !== undefined
-        ? this.browser.pageAttachment(task.id, browserButton, browserPage, handoff !== undefined)
-        : this.browser.browserAttachment(
-            task.id,
-            browserButton,
-            handoff !== undefined,
-            browserControl === true,
-          );
+        ? this.browser.pageAttachment(task.id, browserButton, browserPage, asksHelp)
+        : this.browser.browserAttachment(task.id, browserButton, asksHelp, browserControl);
     const finished = this.withCompletionActions(task.id, {
       ...declared,
       ...(attachment ? { attachment } : {}),

@@ -116,6 +116,7 @@ export const REACH_RERUN_CARD_TITLE = "The meter retry check failed again after 
 export const REACH_RERUN_REPLY = "keep going until the checks pass";
 export const REACH_RERUN_HOLDS: OverridableHold[] = ["checks"];
 const REACH_RERUN_RELAY = "Relayed from card";
+// e2e-typed-words: the mock crewmate's own reply; it only shares a phrase with a product hint
 const REACH_RERUN_ANSWER = "I passed your words to the first mate to record for this task.";
 export const REACH_RERUN_STEER =
   "The captain's words pass the rerun limit at this version: reserve the rerun again and run it.";
