@@ -1002,6 +1002,48 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandBrowserCardWords());
     },
   },
+  // The column's To beside a task's page (docs/task-browser.md, "To"): one
+  // command per target, with no keys of their own; Tab and the arrows reach
+  // the pills, and ⇧⌘L the field of the lane shown.
+  "browser.to-card": {
+    get label() {
+      return m.commandBrowserToCard();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandBrowserToCardWords());
+    },
+  },
+  "browser.to-crewmate": {
+    get label() {
+      return m.commandBrowserToCrewmate();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandBrowserToCrewmateWords());
+    },
+  },
+  "browser.to-firstmate": {
+    get label() {
+      return m.commandBrowserToFirstmate();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandBrowserToFirstmateWords());
+    },
+  },
   // The shown task record's Move to a computer (docs/helper.md, "Moving a
   // started task"): opens its picker, which saves nothing until Move.
   "task.move-computer": {

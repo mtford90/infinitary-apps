@@ -13,7 +13,8 @@ That computer runs its own channel and command process, the same way, for the ta
 `infinitary-feedback-axi` goes to every task on this Mac when the host has a command process (`docs/feedback.md`, "The command").
 The crewmate's instructions carry one line for it, `CREWMATE_BROWSER_LINE` (`src/core/pi/piResources.ts`), the captain's approved words: "This task has its own browser: run `infinitary-browser-axi` to see or use a web page.
 Never press the last step of a purchase or booking; ask the captain on a card."
-Its `emit_card` keeps `browser_button` and `browser_handoff`, which carry the sign-in and payment rules (`docs/task-browser.md`, "Asking for help").
+It then asks a crewmate that wants the captain to try or pick in a page it built to keep that page reachable with `open --start` and give its card a `browser_button` beside its pictures (`docs/task-browser.md`, "From a card").
+Its `emit_card` keeps `browser_button`, `browser_control` and `browser_handoff`, which carry the door's, the sign-in and payment rules (`docs/task-browser.md`, "Asking for help").
 Its record leaves the command's calls out, as it leaves out the app's own tools, so what a crewmate types into a page never reaches its lines (`runsTaskCommand`, `src/core/axi/names.ts`; `docs/task-record.md`, "A crewmate's actions").
 
 ## The launcher

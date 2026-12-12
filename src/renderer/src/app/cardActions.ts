@@ -39,6 +39,7 @@ import {
 } from "@shared/pictureSets";
 import type { FrameAnswers, FrameBox } from "@shared/plugins/bridge";
 import { isPreparing } from "../attachments/intake";
+import type { BrowserColumnTo } from "../cards/browserRequest";
 import { forgetMarked, markedPictureCount, markedPictures } from "../cards/markedPictures";
 import { clearSecretValues, readSecretValues } from "../cards/SecretAskFields";
 import { readBringPicks } from "../cards/SecretBringPicks";
@@ -127,6 +128,19 @@ export type CardSlice = {
    */
   requestColumns: Record<string, "open" | "folded">;
   /**
+   * The captain's To pick beside each task's page, by task (docs/task-browser.md,
+   * "To"), with the card docked when they picked it: a card docked since opens on
+   * This card again (`columnTo`). Shell state only.
+   */
+  browserColumnTo: Record<string, { to: BrowserColumnTo; cardId: string | null }>;
+  /**
+   * The tasks whose card door asked to open with the captain in control
+   * (docs/task-browser.md, "From a card"): the view takes control once the
+   * browser is open, then forgets the wish; `presses` is the count at the
+   * press, so a press since decides where focus goes. Shell state only.
+   */
+  browserControlWanted: Record<string, { presses: number }>;
+  /**
    * A card action. A footer click passes `collect`, the body frame's fresh
    * reading of its form: the answers ride the click (never a body's own
    * `inf.action`), falling back on the last reading when the frame cannot
@@ -162,6 +176,8 @@ export type CardSlice = {
   closeThread: (cardId: string) => void;
   openThread: (cardId: string) => void;
   setRequestColumn: (cardId: string, choice: "open" | "folded") => void;
+  setBrowserColumnTo: (taskId: string, to: BrowserColumnTo, cardId: string | null) => void;
+  wantBrowserControl: (taskId: string, presses: number | null) => void;
   minimizeCard: (cardId: string) => Promise<void>;
 };
 
@@ -381,6 +397,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     closedThreadIds: [],
     openedThreadIds: [],
     requestColumns: {},
+    browserColumnTo: {},
+    browserControlWanted: {},
     actOnCard: async (cardId, actionId, source = "chrome", value, collect, mounted, input) => {
       const offered = get().cards.find((card) => card.id === cardId);
       if (get().pendingCardActions[cardId] || !offered) return;
@@ -948,6 +966,15 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
           ? {}
           : { requestColumns: { ...s.requestColumns, [cardId]: choice } },
       ),
+    setBrowserColumnTo: (taskId, to, cardId) =>
+      set((s) => ({ browserColumnTo: { ...s.browserColumnTo, [taskId]: { to, cardId } } })),
+    wantBrowserControl: (taskId, presses) =>
+      set((s) => {
+        const { [taskId]: _was, ...rest } = s.browserControlWanted;
+        return {
+          browserControlWanted: presses === null ? rest : { ...rest, [taskId]: { presses } },
+        };
+      }),
     minimizeCard: async (cardId) => {
       const mac = get().thisMac;
       try {

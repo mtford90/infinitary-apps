@@ -461,11 +461,17 @@ At emit the card's browser door (`CardBrowserActions.browserAttachment`) reads t
 `TaskBrowsers` mints a new `session` each time the app starts and counts each task's browsers in that run, so the two name one browser: Open again or the crewmate's next open after a stop is a newer generation, and a card from before a restart names a session no browser has.
 A label that is empty or longer than 32 characters is refused in words, and so is a button on a task with no browser, or whose browser stopped when the task closed, unless it names a page from the project (below); a stopped browser Open again can still start is a door too.
 A revision without `browser_button` takes the door away, and the attachment is part of the card's offer and its fingerprint (`docs/card-evidence.md`).
+`browser_control: true` beside `browser_button` asks that the door open with the captain in control, for a page the crewmate built for them to try or pick in: the attachment then carries `control: true`.
+The host refuses `browser_control` without `browser_button` in words, and leaves it out beside `browser_page`, which already opens in control, and on a request for help, whose own action hands the browser over.
+The crewmate's browser line and the button's description ask a crewmate that wants the captain to try or pick in a page it built to keep that page reachable with `open --start` and give its card a browser button beside its pictures.
 
 The card's chrome draws the door between the body and the buttons (`CardAttachment`, `src/renderer/src/cards/`; the design skill's ResponseCard, "A live attachment"): the micro label, the site and who is driving or what stopped it, read off the task's detail as the record's Browser line reads them, and the label as a button.
 On a request card ("Asking for help") it draws no button.
 The click opens the task's browser view at the front of the stack, so it never answers the card, runs no effect and leaves its merge where it was; the body's frame never sees it, and the card docks beside the page ("A card beside the page").
 When the task's browser has stopped and may be opened again (`canOpenAgain`), and its task is open, the same click also asks what Open again asks (`inf:browser:reopen`, `pressReopens` in `CardAttachment.tsx`), so one press brings the page back; a refusal shows when the captain presses Open again in the view, and a view whose changes are off only opens the view.
+A door in control says so on rest (`Opens the page with you in control`), and its click also asks the view to take control once the browser is open (`browserControlWanted` in the shell, `useWantedControl` in `TaskBrowserView.tsx`): at once for an open browser, after the reopen for a stopped one, as Take control would, and the page then takes the window's focus as a request card's click gives it.
+The view forgets the ask after one try, when the captain already holds the browser or is taking it, and when the browser stopped for good; a refused take shows its words in the view, and a view whose changes are off opens the page to watch.
+A view or phone that does not list the `card-browser-control` change reads the door without `control` and opens it to watch, and an older build reading the saved card leaves the door off it, as it leaves off any attachment it cannot read (`attachmentOf`, `docs/saved-data-compatibility.md`, "A card's browser door in control").
 The view compares the door's browser with the task's (`attachmentStanding`): the same one, open or stopped, opens as the record's Open would; one that stopped and was followed by a newer one (`replaced`), or ended by the app's quit (`restarted`), opens with a line under the row saying so, above whatever the task's browser is now.
 The card's line says `this card's browser has stopped` in both cases.
 
@@ -511,15 +517,26 @@ On a computer that runs work the start is kept and run there, the failure travel
 
 ### The crewmate beside the page
 
-With no card docked, a crewmate's browser shows a folded Crewmate line under the page, with its latest words or report headline when available.
-Open it to see the Crewmate tab's transcript and message box beside the page, whether you are watching or have taken control from the task record.
-Command-backslash opens or folds the column, and Shift-Command-L opens it and focuses its message box.
+With no card docked, a crewmate's browser shows the Crewmate tab's transcript and message box in a column beside the page, whether you are watching or have taken control from the task record.
+The column opens wherever the page keeps 720 pixels beside it, as a docked card's does (`requestPlacement`, read by `entryView`); on a narrower window, or once the captain folds it, it folds to a Crewmate line under the page with its latest words or report headline when available.
+Command-backslash opens or folds the column, the captain's choice holds while the view shows (`requestColumns`, by the view's entry), and Shift-Command-L opens it and focuses the field its To shows (below).
 Words sent here use the Crewmate tab's lane and never return browser control or share the page.
-If a card docks, its own thread takes the column instead.
+If a card docks, the column opens on This card instead.
+
+### To
+
+The column's head starts with a To micro label and three pills, with its fold at the end (`BrowserColumnHead`, `src/renderer/src/cards/BrowserColumn.tsx`): This card, the docked card's thread lane, offered while a card is docked; Crewmate, the Crewmate tab's lane; and First mate, the message box's own path.
+The column opens on This card while a card is docked and on Crewmate otherwise (`columnTargets` and `columnTo` in `src/renderer/src/cards/browserRequest.ts`), and the captain's pick holds for the task while the same card stays docked (`browserColumnTo` in the shell): a card docked since opens on This card again.
+The captain's own browser, opened from their own click with no crewmate, offers This card alone, so it draws a column only beside a docked card.
+The pills are native radios in one group (`GroupedPills`), so Tab reaches the checked one and the arrow keys move between them; command search has one command for each target, Write to this card, Write to the crewmate and Write to the first mate (`browser.to-card`, `browser.to-crewmate`, `browser.to-firstmate`), with no default keys, each opening a folded column and refused in words when the column does not offer its target.
+Shift-Command-L focuses the field of the lane the To shows.
+
+First mate shows the first mate's two newest rounds, a line saying it reads the captain's words and the places they point at about this task and never the page, and a field of its own whose words and queued notes wait under `firstmate:<task>` (`FirstmateLane`, `firstmateQueue` in `src/renderer/src/cards/markedPictures.ts`).
+Its Send goes as the message box's does (`sendToFirstmate`, `inf:converse`), with the task as the message's hint and the message box's own refusals, such as a message while changes are off: the captain's words, then a Pointed at line for each queued note, and no picture of the page.
 
 ### A card beside the page
 
-A view opened from a card's own door, its browser's or a page from the project (below), docks that card as a column beside the page, as a request docks ("The request beside the page"; `dockedCardOf` in `src/renderer/src/cards/browserRequest.ts`): the card's body on top, so a checklist reads beside the page it is about, its thread under it once anyone has written there, and the card's one field at its foot.
+A view opened from a card's own door, its browser's or a page from the project (below), or by Show Browser from a crewmate's card about that task with no door, docks that card as a column beside the page, as a request docks ("The request beside the page"; `dockedCardOf` in `src/renderer/src/cards/browserRequest.ts`): the card's body on top, so a checklist reads beside the page it is about, its thread under it once anyone has written there, and the card's one field at its foot.
 Its choices stay off the column behind a Back to the card link under the body, which brings the card to the front of the stack with its buttons (Back to the card, `browser.card`, refused with its own line while no such card is docked); the strip on the card opens the view again.
 Its column takes the request's width and folds to its latest line under the page as a request's does, on a narrow window or with ⌘\ (`entryView` places it as it places a request), and the link sits under the card's scroll so it stays in sight.
 A reply from the field rides the card's thread lane as any reply does, and putting the view aside while it waits puts the card aside with it, as a request's does.
@@ -530,7 +547,7 @@ A card from another task arrives in the stack as usual, and while a request stan
 ### Pointing at a page
 
 Feedback on a running build is about a place on its page, so the captain's Point at marks one there as it marks a picture (`docs/card-threads.md`, "Pointing at a place").
-Point at sits in the row after the address field, which holds the control button at its start, with the card's own key (`cards.point-at`), and is offered while a browser is open and a note has somewhere to leave from: a card docked beside the page or the Crewmate column, on a home that lists the `card-note-places` change.
+Point at sits in the row after the address field, which holds the control button at its start, with the card's own key (`cards.point-at`), and is offered while a browser is open and a note has somewhere to leave from: a card docked beside the page, the Crewmate column or the First mate lane, on a home that lists the `card-note-places` change.
 It works while the captain watches and while the captain has control.
 
 Turning it on holds the newest picture of the page still (`useWatchedPage`'s `hold`, `usePagePointAt` in `src/renderer/src/cards/BrowserPointAt.tsx`): pictures that arrive meanwhile wait, and the newest is drawn when Point at ends.
@@ -550,7 +567,9 @@ The popover shows the exact picture that will be sent, the held picture with the
 Point at ends when the popover closes, queued or put away, and the live pictures resume.
 A mark made while the column is folded opens it, so the note is written and waits where it will leave from.
 
+The note leaves through the lane the column's To shows.
 With a card beside the page, the note joins that card's queued notes and leaves as one reply on its thread, with the card's other notes.
+On First mate it waits above that lane's field and leaves as its Pointed at line alone, after the captain's words: the held picture is never kept for that lane, so the page never reaches the first mate, and the line names the page and what is under the place with no mark or box, which name nothing without the picture (`pointedAtLines` with `pictures: false`, `src/shared/cardNotes.ts`); the captain's own message in the lane shows the same line.
 With no card there, it waits above the Crewmate column's message box and leaves with the box's next line, or alone: `inf:task:steer` takes the notes and their pictures as a third value, and `CrewSteer.steerFromCrewmateTab` words them after the captain's words and keeps the pictures as the line's own.
 Either way the crewmate reads a Pointed at line with the page's title and address, the mark's number and place and what it is on, as `- page "Sign up" (http://127.0.0.1:5173/), mark 1, box 40,133 47×18 in the 1280×800 picture, on text "Name": …`, and gets one picture per held picture with its numbered marks drawn in.
 Marks made on the same held picture share one picture; a page that changed between two marks gives two.
@@ -706,9 +725,9 @@ Leave waiting is an ordinary reply to the crewmate; it, a close and Hide leave t
 
 ### The request beside the page
 
-While the request is up and the captain holds its browser, the view docks the card as a column beside the page, the thread column's own width, 40% of the stage between 288 and 360 pixels (`BrowserRequestColumn`, `dockedRequestOf` in `src/renderer/src/cards/browserRequest.ts`): the crewmate's own card on top, with its steps and any values to copy and no "You asked" line, the thread's head with its Collapse thread, its thread under it once anyone has written there, and the card's one field at its foot.
+While the request is up and the captain holds its browser, the view docks the card as a column beside the page, the thread column's own width, 40% of the stage between 288 and 360 pixels (`BrowserRequestColumn`, `dockedRequestOf` in `src/renderer/src/cards/browserRequest.ts`): the column's head with its To and its fold (above, "To"), the crewmate's own card under it, with its steps and any values to copy and no "You asked" line, its thread under that once anyone has written there or a note waits, with no label before then since the head holds the fold, and the card's one field at its foot.
 The column is added beside the page, never taken from it: the page keeps the width the view would have alone, up to 1,040 pixels, and the stage places the pair on the thread's ladder, folding the docks before it narrows the page (`requestPlacement` in `src/renderer/src/cards/cardGeometry.ts`, read by `entryView`).
-Where the page would keep under 720 pixels beside it, as on the narrowest window, the column folds to its latest line under the page, a collapsed thread's latest line or the request's title, with no field (`BrowserRequestLine`), so the page keeps its height. ⌘\ (`cards.thread`) opens or folds it, as it does a card's thread, and so do the line and Collapse thread; ⇧⌘L opens a folded column on its way to the field.
+Where the page would keep under 720 pixels beside it, as on the narrowest window, the column folds to its latest line under the page, a collapsed thread's latest line or the request's title, with no field (`BrowserRequestLine`), so the page keeps its height. ⌘\ (`cards.thread`) opens or folds it, as it does a card's thread, and so do the line and the head's fold; ⇧⌘L opens a folded column on its way to the field.
 The captain's choice holds over the window's width while the request is up (`requestColumns` in the shell); focus goes to what undoes the move unless the page holds the keyboard, which keeps it.
 A view opened another way, such as from the record's Browser line, docks the task's open request the same way.
 The card's choices, its door and its size and leave buttons stay off the column: the page beside it is the door, and Return control is its closing choice.

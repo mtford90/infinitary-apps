@@ -864,6 +864,7 @@ export class CrewmateCards {
       browserButton,
       browserHandoff,
       browserPage,
+      browserControl,
       attachment: _undeclared,
       risk: _undeclaredRisk,
       riskDeclaration,
@@ -885,7 +886,12 @@ export class CrewmateCards {
       ? undefined
       : browserPage !== undefined
         ? this.browser.pageAttachment(task.id, browserButton, browserPage, handoff !== undefined)
-        : this.browser.browserAttachment(task.id, browserButton, handoff !== undefined);
+        : this.browser.browserAttachment(
+            task.id,
+            browserButton,
+            handoff !== undefined,
+            browserControl === true,
+          );
     const finished = this.withCompletionActions(task.id, {
       ...declared,
       ...(attachment ? { attachment } : {}),

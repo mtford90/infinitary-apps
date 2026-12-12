@@ -7,11 +7,11 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "5c437ad4a0b07294"
+    "811fcd48daf14de6"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "510b7d8da72dba9b"
+    "fde27eb345b0c4e1"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -76,16 +76,20 @@ Fragt eine Seite, die die Aufgabe braucht, ob es ein Mensch ist, fragt das Crewm
 ## Bei der Arbeit zusehen {#watch-it-work}
 
 Öffne die Karte der Aufgabe und wähl ihren Tab **Browser**, der **Browser** und den Titel der Seite zeigt.
-Auch **Browser anzeigen** in der Befehlssuche öffnet ihn, wenn du auf einer Karte zur Aufgabe bist.
+Auch **Browser anzeigen** in der Befehlssuche öffnet ihn, wenn du auf einer Karte zur Aufgabe bist, mit der Karte eines Crewmitglieds neben der Seite.
 Die Karte eines Crewmitglieds kann außerdem eine Schaltfläche tragen, etwa „Try it“ oder „View booking“, die den Browser neben dieser Karte öffnet.
+Hat das Crewmitglied die Seite für dich zum Ausprobieren gebaut, kann seine Schaltfläche sie unter deiner Kontrolle öffnen.
 
 Die Zeile über der Seite zeigt **Zurück**, **Vorwärts** und **Neu laden**, das Adressfeld, **Zeigen auf** und **Mehr**.
 Das Adressfeld beginnt mit **Steuerung übernehmen**, dessen Punkt zeigt, wer gerade steuert, und zeigt dann die Adresse der Seite und was das Crewmitglied zuletzt getan hat.
 Solange du zusiehst, ist die Seite ein Bild dessen, was das Crewmitglied sieht, und deine Klicks erreichen sie nicht.
 Unter **Mehr** findest du **Einpassen** oder **Originalgröße**, **Browser stoppen**, **Seitenadresse kopieren** und **Problem melden**, was eine Nachricht an deinen ersten Offizier beginnt, die du zu Ende schreibst.
 
-Unter der Seite zeigt eine eingeklappte Zeile „Crewmitglied“ die jüngsten Worte des Crewmitglieds.
-Klapp sie auf, um die Unterhaltung des Crewmitglieds neben der Seite zu lesen und ihm zu schreiben.
+Neben der Seite zeigt eine Spalte die Unterhaltung des Crewmitglieds und ein Feld, um ihm zu schreiben, wo immer das Fenster der Seite genug Platz lässt.
+In einem schmalen Fenster klappt sie zu einer Zeile „Crewmitglied“ unter der Seite mit seinen jüngsten Worten ein, und ⌘\ (Ctrl+\ unter Linux und Windows) klappt sie auf oder ein.
+**An** oben in der Spalte wählt, an wen deine Worte gehen: **Diese Karte**, die Karte neben der Seite, solange eine da ist; **Crewmitglied**, die Unterhaltung des Crewmitglieds; oder **Erster Offizier**, dein erster Offizier, zu dieser Aufgabe.
+Dein erster Offizier liest deine Worte und die Stellen, auf die du zeigst, nie die Seite.
+Tab und die Pfeiltasten erreichen **An**, und ⇧⌘L (Ctrl+Shift+L unter Linux und Windows) bringt dich in das Feld, das es zeigt.
 Mit „Ausblenden“ oder Esc legst du die Ansicht weg, und der Browser läuft weiter.
 
 Ein gestoppter Browser nennt den Grund.
@@ -128,10 +132,11 @@ Um dem Crewmitglied etwas zu einer Stelle der Seite zu sagen, zeig darauf.
 
 Esc verlässt **Zeigen auf** ohne Notiz.
 
-Liegt neben der Seite eine Karte, wartet die Notiz bei den Notizen dieser Karte und geht mit deiner Antwort.
-Liegt dort keine Karte, wartet sie über dem Nachrichtenfeld „Crewmitglied“ neben der Seite und geht mit deiner nächsten Nachricht an das Crewmitglied.
+Die Notiz wartet über dem Feld, das **An** zeigt, und geht mit dem, was du dort sendest.
+Bei **Diese Karte** geht sie mit deiner Antwort an die Karte neben der Seite; bei **Crewmitglied** mit deiner nächsten Nachricht an das Crewmitglied.
 Nichts erreicht das Crewmitglied, bevor du sendest.
 Dann bekommt das Crewmitglied das Bild mit deinen Markierungen, die Adresse und den Titel der Seite und den Namen dessen, was du markiert hast.
+Bei **Erster Offizier** bekommt dein erster Offizier die Adresse und den Titel der Seite und den Namen dessen, was du markiert hast, nie das Bild.
 
 **Zeigen auf** funktioniert, während du zusiehst und während du die Steuerung hast.
 Während du die Steuerung hast, sagt die Notiz: „Beim Senden sieht das Crewmitglied dieses Bild der Seite.“

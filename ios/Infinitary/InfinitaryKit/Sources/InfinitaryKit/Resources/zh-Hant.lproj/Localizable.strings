@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@。%1$@";
 "cardBrowserCopyAddress" = "複製網頁網址";
 "cardBrowserCrewmateCannotSee" = "船員看不到這個網頁。";
+"cardBrowserDoorControl" = "開啟網頁，由你控制";
+"cardBrowserFirstmateAbout" = "關於這項任務。大副只讀你寫的話和你指向的位置，從不讀取網頁。";
+"cardBrowserFirstmateField" = "傳訊息給大副";
+"cardBrowserFirstmateNotSent" = "這則訊息現在無法送出。";
+"cardBrowserFirstmateSends" = "給大副";
+"cardBrowserFirstmateWorking" = "大副正在處理。";
 "cardBrowserFit" = "符合大小";
 "cardBrowserForward" = "下一頁";
 "cardBrowserHandFailed" = "%1$@ 現在無法交出瀏覽器。";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "欄位中的文字太長，無法在交還控制時一起送出。請先縮短。";
 "cardBrowserStop" = "停止瀏覽器";
 "cardBrowserSurface" = "任務瀏覽器";
+"cardBrowserTo" = "給";
+"cardBrowserToCard" = "這張卡片";
+"cardBrowserToFirstmate" = "大副";
 "cardBrowserToldApp" = "%1$@ 嘗試開啟另一個 App，而這個瀏覽器從不這麼做。請換一種方式登入，例如使用驗證碼。";
 "cardBrowserUnansweredAsked" = "%1$@ 沒有回應，已請船員重新啟動。它一回應，頁面就會顯示在這裡。";
 "cardBrowserUnansweredStarting" = "%1$@ 沒有回應，Infinitary 正在重新啟動它。它一回應，頁面就會顯示在這裡。";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "交還, 接手, 歸還, 瀏覽器";
 "commandBrowserPage" = "前往瀏覽器頁面";
 "commandBrowserPageWords" = "頁面, 瀏覽器, 返回, 焦點";
+"commandBrowserToCard" = "寫給這張卡片";
+"commandBrowserToCardWords" = "給, 卡片, 回覆, 瀏覽器";
+"commandBrowserToCrewmate" = "寫給船員";
+"commandBrowserToCrewmateWords" = "給, 船員, 瀏覽器";
+"commandBrowserToFirstmate" = "寫給大副";
+"commandBrowserToFirstmateWords" = "給, 大副, 瀏覽器";
 "commandCancel" = "取消";
 "commandCancelWords" = "跳出, 關閉, 返回";
 "commandCardsChoice1" = "按下建議的選項";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "請先顯示一項已開始且可移到另一台電腦的任務";
 "refuseShowAStartedTasksRecordFirst" = "請先顯示一項已開始任務的紀錄";
 "refuseShowATaggableTasksRecordFirst" = "請先顯示一項所在專案有標籤的任務的紀錄";
+"refuseShowATasksBrowserPageFirst" = "請先顯示一項任務的瀏覽器網頁";
 "refuseTabIsOnComputer" = "%2$@ 在 %1$@ 上";
 "refuseThatTabIsAlreadyShown" = "那個分頁已經顯示";
 "refuseThereIsNoOtherTabToGo" = "沒有其他分頁可以前往";

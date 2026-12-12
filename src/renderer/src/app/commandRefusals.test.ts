@@ -251,6 +251,27 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("browser.card", HOME, { ...CLEAR, browserCard: true })).toBeNull();
   });
 
+  // INFI-93's plan, part 1: each To target says what to show first while the
+  // shown page's column does not offer it.
+  it("refuses each To target the shown page's column does not offer", () => {
+    expect(commandRefusal("browser.to-card", HOME, { ...CLEAR, browserTargets: [] })).toBe(
+      m.refuseShowACardBesideABrowserPageFirst(),
+    );
+    expect(
+      commandRefusal("browser.to-card", HOME, { ...CLEAR, browserTargets: ["crewmate", "firstmate"] }),
+    ).toBe(m.refuseShowACardBesideABrowserPageFirst());
+    expect(commandRefusal("browser.to-crewmate", HOME, { ...CLEAR, browserTargets: ["card"] })).toBe(
+      m.refuseShowATasksBrowserPageFirst(),
+    );
+    expect(commandRefusal("browser.to-firstmate", HOME, CLEAR)).toBe(
+      m.refuseShowATasksBrowserPageFirst(),
+    );
+    const all = ["card", "crewmate", "firstmate"];
+    for (const id of ["browser.to-card", "browser.to-crewmate", "browser.to-firstmate"] as const) {
+      expect(commandRefusal(id, HOME, { ...CLEAR, browserTargets: all })).toBeNull();
+    }
+  });
+
   // INF-1109's accepted Secrets boundary (docs/secrets.md, "Remote decisions"): its Settings stay
   // on the home, so their command is refused wherever the tab is not offered.
   it("keeps the Secrets command on the home", () => {

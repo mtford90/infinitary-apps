@@ -39,6 +39,7 @@
   "refuseShowAStartedTaskThatCanMove": "Hãy mở một tác vụ đã khởi chạy có thể di chuyển sang máy tính khác trước",
   "refuseShowAStartedTasksRecordFirst": "Hãy mở hồ sơ của một tác vụ đã khởi chạy trước",
   "refuseShowATaggableTasksRecordFirst": "Hãy mở hồ sơ của một tác vụ thuộc dự án có nhãn trước",
+  "refuseShowATasksBrowserPageFirst": "Hãy mở trang trình duyệt của một tác vụ trước",
   "refuseTabIsOnComputer": "{tab} nằm trên {computer}",
   "refuseThatTabIsAlreadyShown": "Thẻ mục đó đang hiển thị rồi",
   "refuseThereIsNoOtherTabToGo": "Không có thẻ mục nào khác để chuyển tới",

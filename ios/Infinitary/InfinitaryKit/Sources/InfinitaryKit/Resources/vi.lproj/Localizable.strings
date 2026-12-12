@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "Sao chép địa chỉ trang";
 "cardBrowserCrewmateCannotSee" = "Thủy thủ không thể thấy trang này.";
+"cardBrowserDoorControl" = "Mở trang dưới quyền điều khiển của bạn";
+"cardBrowserFirstmateAbout" = "Về tác vụ này. Thuyền phó đọc lời bạn viết và những chỗ bạn chỉ vào, không bao giờ đọc trang.";
+"cardBrowserFirstmateField" = "Nhắn cho thuyền phó";
+"cardBrowserFirstmateNotSent" = "Không thể gửi tin nhắn này ngay lúc này.";
+"cardBrowserFirstmateSends" = "tới thuyền phó";
+"cardBrowserFirstmateWorking" = "Thuyền phó đang xử lý.";
 "cardBrowserFit" = "Vừa khung";
 "cardBrowserForward" = "Đi tiếp";
 "cardBrowserHandFailed" = "%1$@ không thể bàn giao trình duyệt ngay lúc này.";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "Nội dung trong ô quá dài để gửi cùng Trả lại quyền điều khiển. Hãy rút gọn trước.";
 "cardBrowserStop" = "Dừng trình duyệt";
 "cardBrowserSurface" = "Trình duyệt tác vụ";
+"cardBrowserTo" = "Gửi tới";
+"cardBrowserToCard" = "Thẻ này";
+"cardBrowserToFirstmate" = "Thuyền phó";
 "cardBrowserToldApp" = "%1$@ đã cố mở một ứng dụng khác, việc trình duyệt này không bao giờ làm. Hãy đăng nhập theo cách khác, chẳng hạn bằng mã.";
 "cardBrowserUnansweredAsked" = "Không có phản hồi tại %1$@, nên thủy thủ của nó đã được yêu cầu khởi chạy lại. Trang sẽ hiện tại đây khi có phản hồi.";
 "cardBrowserUnansweredStarting" = "Không có phản hồi tại %1$@, nên Infinitary đang khởi chạy lại. Trang sẽ hiện tại đây khi có phản hồi.";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "bàn giao, tiếp quản, trả lại, trình duyệt";
 "commandBrowserPage" = "Đi tới trang trình duyệt";
 "commandBrowserPageWords" = "trang, trình duyệt, quay lại, tiêu điểm";
+"commandBrowserToCard" = "Viết cho thẻ này";
+"commandBrowserToCardWords" = "gửi tới, thẻ, trả lời, trình duyệt";
+"commandBrowserToCrewmate" = "Viết cho thủy thủ";
+"commandBrowserToCrewmateWords" = "gửi tới, thủy thủ, thủy thủ đoàn, trình duyệt";
+"commandBrowserToFirstmate" = "Viết cho thuyền phó";
+"commandBrowserToFirstmateWords" = "gửi tới, thuyền phó, trình duyệt";
 "commandCancel" = "Hủy";
 "commandCancelWords" = "escape, esc, đóng, quay lại";
 "commandCardsChoice1" = "Nhấn lựa chọn được khuyên dùng";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "Hãy mở một tác vụ đã khởi chạy có thể di chuyển sang máy tính khác trước";
 "refuseShowAStartedTasksRecordFirst" = "Hãy mở hồ sơ của một tác vụ đã khởi chạy trước";
 "refuseShowATaggableTasksRecordFirst" = "Hãy mở hồ sơ của một tác vụ thuộc dự án có nhãn trước";
+"refuseShowATasksBrowserPageFirst" = "Hãy mở trang trình duyệt của một tác vụ trước";
 "refuseTabIsOnComputer" = "%2$@ nằm trên %1$@";
 "refuseThatTabIsAlreadyShown" = "Thẻ mục đó đang hiển thị rồi";
 "refuseThereIsNoOtherTabToGo" = "Không có thẻ mục nào khác để chuyển tới";

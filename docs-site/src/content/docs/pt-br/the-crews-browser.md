@@ -7,11 +7,11 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "5c437ad4a0b07294"
+    "811fcd48daf14de6"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "510b7d8da72dba9b"
+    "fde27eb345b0c4e1"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -76,16 +76,20 @@ Quando uma página de que a tarefa precisa pergunta se ele é uma pessoa, o trip
 ## Acompanhar o trabalho {#watch-it-work}
 
 Abra o cartão da tarefa e escolha a aba **Navegador**, que mostra **Navegador** e o título da página.
-A partir de um cartão sobre a tarefa, **Mostrar Navegador** na busca de comandos também o abre.
+A partir de um cartão sobre a tarefa, **Mostrar Navegador** na busca de comandos também o abre, com o cartão de um tripulante ao lado da página.
 O cartão de um tripulante também pode trazer um botão, como “Experimentar” ou “Ver reserva”, que abre o navegador ao lado desse cartão.
+Quando o tripulante criou a página para você experimentar, o botão pode abri-la sob seu controle.
 
 A linha acima da página tem **Voltar**, **Avançar** e **Recarregar**, o campo de endereço, **Apontar para** e **Mais**.
 O campo de endereço começa com **Assumir o controle**, cujo ponto diz quem está conduzindo, e depois mostra o endereço da página e o que o tripulante acabou de fazer.
 Enquanto você acompanha, a página é uma imagem do que o tripulante vê, e seus cliques não chegam a ela.
 **Mais** reúne **Ajustar** ou **Tamanho real**, **Parar o navegador**, **Copiar o endereço da página** e **Relatar um problema**, que começa uma mensagem ao seu imediato para você terminar.
 
-Abaixo da página, uma linha recolhida, Tripulante, mostra as palavras mais recentes do tripulante.
-Abra-a para ler a conversa do tripulante ao lado da página e escrever para ele.
+Ao lado da página, uma coluna mostra a conversa do tripulante e uma caixa para escrever para ele, sempre que a janela deixa espaço suficiente para a página.
+Numa janela estreita, ela se recolhe numa linha Tripulante abaixo da página com as palavras mais recentes do tripulante, e ⌘\ (Ctrl+\ no Linux e no Windows) a abre ou recolhe.
+**Para**, no alto da coluna, escolhe para quem vão as suas palavras: **Este cartão**, o cartão ao lado da página, enquanto houver um; **Tripulante**, a conversa do tripulante; ou **Imediato**, o seu imediato, sobre esta tarefa.
+O seu imediato lê as suas palavras e os lugares para onde você aponta, nunca a página.
+Tab e as setas chegam a **Para**, e ⇧⌘L (Ctrl+Shift+L no Linux e no Windows) leva você à caixa que ele mostra.
 Ocultar ou Escape tira a visualização da frente, e o navegador continua rodando.
 
 Um navegador parado diz por que parou.
@@ -128,10 +132,11 @@ Para falar com o tripulante sobre um lugar da página, aponte para ele.
 
 Escape sai de **Apontar para** sem deixar uma nota.
 
-Com um cartão ao lado da página, a nota espera com as notas desse cartão e vai com a sua resposta.
-Sem um cartão ali, ela espera acima da caixa de mensagem do Tripulante, ao lado da página, e vai com a sua próxima mensagem para o tripulante.
+A nota espera acima da caixa que **Para** mostra, e vai com o que você enviar ali.
+Em **Este cartão**, ela vai com a sua resposta ao cartão ao lado da página; em **Tripulante**, com a sua próxima mensagem para o tripulante.
 Nada chega ao tripulante antes de você enviar.
 Então o tripulante recebe a imagem com as suas marcas, o endereço e o título da página, e o nome do que você marcou.
+Em **Imediato**, o seu imediato recebe o endereço e o título da página e o nome do que você marcou, nunca a imagem.
 
 **Apontar para** funciona enquanto você acompanha e enquanto você tem o controle.
 Enquanto você tem o controle, a nota diz “Ao enviar, o tripulante vê esta imagem da página.”

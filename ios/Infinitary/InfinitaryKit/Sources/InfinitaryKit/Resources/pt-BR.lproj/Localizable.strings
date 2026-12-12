@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "Copiar o endereço da página";
 "cardBrowserCrewmateCannotSee" = "O tripulante não vê esta página.";
+"cardBrowserDoorControl" = "Abre a página sob seu controle";
+"cardBrowserFirstmateAbout" = "Sobre esta tarefa. O imediato lê suas palavras e os lugares para onde você aponta, nunca a página.";
+"cardBrowserFirstmateField" = "Escreva ao imediato";
+"cardBrowserFirstmateNotSent" = "Não foi possível enviar esta mensagem agora.";
+"cardBrowserFirstmateSends" = "ao imediato";
+"cardBrowserFirstmateWorking" = "O imediato está trabalhando nisso.";
 "cardBrowserFit" = "Ajustar";
 "cardBrowserForward" = "Avançar";
 "cardBrowserHandFailed" = "%1$@ não conseguiu passar o navegador agora.";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "As palavras do campo são longas demais para ir quando você devolver o controle. Encurte-as primeiro.";
 "cardBrowserStop" = "Parar o navegador";
 "cardBrowserSurface" = "Navegador da tarefa";
+"cardBrowserTo" = "Para";
+"cardBrowserToCard" = "Este cartão";
+"cardBrowserToFirstmate" = "Imediato";
 "cardBrowserToldApp" = "%1$@ tentou abrir outro app, algo que este navegador nunca faz. Faça login de outro jeito, como com um código.";
 "cardBrowserUnansweredAsked" = "Nada responde em %1$@, então o tripulante foi chamado para iniciá-lo de novo. A página aparece aqui assim que responder.";
 "cardBrowserUnansweredStarting" = "Nada responde em %1$@, então o Infinitary está iniciando-o de novo. A página aparece aqui assim que responder.";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "devolver, assumir, retornar, navegador";
 "commandBrowserPage" = "Ir para a página do navegador";
 "commandBrowserPageWords" = "página, navegador, voltar, foco";
+"commandBrowserToCard" = "Escrever para este cartão";
+"commandBrowserToCardWords" = "para, cartão, resposta, navegador";
+"commandBrowserToCrewmate" = "Escrever para o tripulante";
+"commandBrowserToCrewmateWords" = "para, tripulante, tripulação, navegador";
+"commandBrowserToFirstmate" = "Escrever para o imediato";
+"commandBrowserToFirstmateWords" = "para, imediato, navegador";
 "commandCancel" = "Cancelar";
 "commandCancelWords" = "sair, fechar, voltar";
 "commandCardsChoice1" = "Pressionar a escolha recomendada";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "Mostre primeiro uma tarefa iniciada que possa ir para outro computador";
 "refuseShowAStartedTasksRecordFirst" = "Mostre primeiro o registro de uma tarefa iniciada";
 "refuseShowATaggableTasksRecordFirst" = "Mostre primeiro o registro de uma tarefa cujo projeto tenha etiquetas";
+"refuseShowATasksBrowserPageFirst" = "Mostre primeiro a página do navegador de uma tarefa";
 "refuseTabIsOnComputer" = "%2$@ está em %1$@";
 "refuseThatTabIsAlreadyShown" = "Essa aba já está sendo mostrada";
 "refuseThereIsNoOtherTabToGo" = "Não há outra aba para onde ir";

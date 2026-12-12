@@ -5,6 +5,7 @@ import { type AttachmentStanding, attachmentStanding, canOpenAgain } from "@shar
 import { browserLineOf, type TaskBrowserLine } from "@shared/taskFacts";
 import type { TaskDetail } from "@shared/tasks";
 import { useEffect, useState } from "react";
+import { pressesSoFar } from "../app/presses";
 import { useShellStore } from "../app/store";
 import { Button, MicroLabel } from "../design";
 import { useConnectionNoticeCovers } from "../devices/RemoteControl";
@@ -70,9 +71,21 @@ function BrowserAttachment({
       attachment={attachment}
       reading={attachmentReading(attachment, detail)}
       onOpen={() => {
-        useShellStore.getState().openBrowserView(taskId, { cardId, session, generation });
-        if (pressReopens(detail, changesAreOff)) {
-          void window.infinitary.browser.reopen(taskId).catch(() => undefined);
+        const shell = useShellStore.getState();
+        shell.openBrowserView(taskId, { cardId, session, generation });
+        const reopens = pressReopens(detail, changesAreOff);
+        // A door in control takes it once the browser is open, a stopped one
+        // opening again first; with changes off it opens to watch.
+        const control =
+          attachment.control === true && !changesAreOff && pressTakes(detail, reopens);
+        shell.wantBrowserControl(taskId, control ? pressesSoFar() : null);
+        if (reopens) {
+          void window.infinitary.browser.reopen(taskId).then(
+            (result) => {
+              if (!result.ok) shell.wantBrowserControl(taskId, null);
+            },
+            () => shell.wantBrowserControl(taskId, null),
+          );
         }
       }}
     />
@@ -90,6 +103,17 @@ export function pressReopens(detail: TaskDetail | null, changesAreOff: boolean):
   const fact = detail?.browser;
   if (changesAreOff || !fact || !canOpenAgain(fact)) return false;
   return detail.status !== "done" && detail.status !== "dropped";
+}
+
+/**
+ * Whether a door in control has a browser to take (docs/task-browser.md,
+ * "From a card"): one open now, or a stopped one the press opens again. A
+ * captain's own browser is theirs already.
+ */
+export function pressTakes(detail: TaskDetail | null, reopens: boolean): boolean {
+  const fact = detail?.browser;
+  if (!fact) return false;
+  return reopens || (fact.state === "open" && fact.own !== true);
 }
 
 /** What the strip says: whether the card's browser is still the task's, and if so its line. */
@@ -127,6 +151,7 @@ export function CardAttachmentStrip({
 }) {
   const { line, standing } = reading;
   const handoff = attachment.kind === "browser" && attachment.handoff;
+  const control = attachment.kind === "browser" && attachment.control === true;
   const tint =
     handoff && standing === "same" && line?.driver ? HANDOFF_TINT[line.driver] : undefined;
   return (
@@ -171,7 +196,15 @@ export function CardAttachmentStrip({
         )}
       </span>
       {handoff ? null : (
-        <Button variant="secondary" size="sm" style={{ flexShrink: 0 }} onClick={onOpen}>
+        <Button
+          variant="secondary"
+          size="sm"
+          style={{ flexShrink: 0 }}
+          // A door in control says so on rest; the label is its author's.
+          note={control ? m.cardBrowserDoorControl() : undefined}
+          data-attachment-control={control ? "" : undefined}
+          onClick={onOpen}
+        >
           {attachment.label}
         </Button>
       )}

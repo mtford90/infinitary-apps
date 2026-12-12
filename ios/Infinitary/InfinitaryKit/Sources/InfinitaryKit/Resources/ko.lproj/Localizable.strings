@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "페이지 주소 복사";
 "cardBrowserCrewmateCannotSee" = "선원은 이 페이지를 볼 수 없어요.";
+"cardBrowserDoorControl" = "내가 제어하는 상태로 페이지를 열어요";
+"cardBrowserFirstmateAbout" = "이 작업에 관한 대화예요. 일등항해사는 내가 쓴 말과 가리킨 곳만 읽고, 페이지는 읽지 않아요.";
+"cardBrowserFirstmateField" = "일등항해사에게 메시지 보내기";
+"cardBrowserFirstmateNotSent" = "지금은 이 메시지를 보낼 수 없어요.";
+"cardBrowserFirstmateSends" = "일등항해사에게";
+"cardBrowserFirstmateWorking" = "일등항해사가 처리하고 있어요.";
 "cardBrowserFit" = "맞춤";
 "cardBrowserForward" = "앞으로";
 "cardBrowserHandFailed" = "%1$@에서 지금 브라우저를 넘겨줄 수 없었어요.";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "입력란의 글이 너무 길어 제어 돌려주기와 함께 보낼 수 없어요. 먼저 줄여 주세요.";
 "cardBrowserStop" = "브라우저 중지";
 "cardBrowserSurface" = "작업 브라우저";
+"cardBrowserTo" = "받는 곳";
+"cardBrowserToCard" = "이 카드";
+"cardBrowserToFirstmate" = "일등항해사";
 "cardBrowserToldApp" = "%1$@이(가) 다른 앱을 열려고 했지만 이 브라우저는 앱을 열지 않아요. 코드 같은 다른 방법으로 로그인하세요.";
 "cardBrowserUnansweredAsked" = "%1$@에서 응답이 없어 선원에게 다시 시작해 달라고 요청했어요. 응답하면 페이지가 여기에 표시돼요.";
 "cardBrowserUnansweredStarting" = "%1$@에서 응답이 없어 Infinitary가 다시 시작하고 있어요. 응답하면 페이지가 여기에 표시돼요.";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "넘겨주기, 가져오기, 돌려주기, 브라우저";
 "commandBrowserPage" = "브라우저 페이지로 이동";
 "commandBrowserPageWords" = "페이지, 브라우저, 돌아가기, 포커스";
+"commandBrowserToCard" = "이 카드에 쓰기";
+"commandBrowserToCardWords" = "받는 곳, 카드, 답장, 브라우저";
+"commandBrowserToCrewmate" = "선원에게 쓰기";
+"commandBrowserToCrewmateWords" = "받는 곳, 선원, 크루, 브라우저";
+"commandBrowserToFirstmate" = "일등항해사에게 쓰기";
+"commandBrowserToFirstmateWords" = "받는 곳, 일등항해사, 항해사, 브라우저";
 "commandCancel" = "취소";
 "commandCancelWords" = "나가기, 닫기, 뒤로";
 "commandCardsChoice1" = "추천 선택지 누르기";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "다른 컴퓨터로 옮길 수 있는 시작된 작업을 먼저 표시하세요";
 "refuseShowAStartedTasksRecordFirst" = "시작된 작업의 기록을 먼저 표시하세요";
 "refuseShowATaggableTasksRecordFirst" = "태그가 있는 프로젝트의 작업 기록을 먼저 표시하세요";
+"refuseShowATasksBrowserPageFirst" = "먼저 작업의 브라우저 페이지를 표시하세요";
 "refuseTabIsOnComputer" = "%2$@은(는) %1$@에 있어요";
 "refuseThatTabIsAlreadyShown" = "그 탭은 이미 표시되어 있어요";
 "refuseThereIsNoOtherTabToGo" = "이동할 다른 탭이 없어요";

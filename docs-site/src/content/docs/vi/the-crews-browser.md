@@ -7,11 +7,11 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "5c437ad4a0b07294"
+    "811fcd48daf14de6"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "510b7d8da72dba9b"
+    "fde27eb345b0c4e1"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -76,16 +76,20 @@ Khi một trang mà tác vụ cần hỏi có phải người thật không, th�
 ## Theo dõi trình duyệt làm việc {#watch-it-work}
 
 Mở thẻ của tác vụ và chọn thẻ mục **Trình duyệt**, ghi **Trình duyệt** và tiêu đề của trang.
-Từ một thẻ về tác vụ đó, **Hiện Trình duyệt** trong tìm kiếm lệnh cũng mở nó.
+Từ một thẻ về tác vụ đó, **Hiện Trình duyệt** trong tìm kiếm lệnh cũng mở nó, với thẻ của thủy thủ ở bên cạnh trang.
 Thẻ của thủy thủ cũng có thể kèm một nút, chẳng hạn “Thử ngay” hoặc “Xem đặt chỗ”, để mở trình duyệt bên cạnh thẻ đó.
+Khi thủy thủ dựng trang để bạn thử, nút của thẻ có thể mở trang dưới quyền điều khiển của bạn.
 
 Hàng phía trên trang có **Quay lại**, **Đi tiếp** và **Tải lại**, ô địa chỉ, **Chỉ vào** và **Thêm**.
 Ô địa chỉ bắt đầu bằng **Tiếp quản**, có dấu chấm cho biết ai đang điều khiển, rồi hiển thị địa chỉ của trang và việc thủy thủ vừa làm.
 Khi bạn theo dõi, trang là ảnh của những gì thủy thủ thấy, và các cú nhấp của bạn không đến được trang.
 **Thêm** chứa **Vừa khung** hoặc **Kích thước thực**, **Dừng trình duyệt**, **Sao chép địa chỉ trang** và **Báo cáo sự cố**, mục này bắt đầu một tin nhắn gửi thuyền phó để bạn viết nốt.
 
-Dưới trang, một dòng Thủy thủ thu gọn hiển thị lời mới nhất của thủy thủ.
-Mở dòng đó để đọc cuộc trò chuyện của thủy thủ bên cạnh trang và viết cho thủy thủ.
+Bên cạnh trang, một cột hiển thị cuộc trò chuyện của thủy thủ và một ô để viết cho thủy thủ, miễn là cửa sổ còn đủ chỗ cho trang.
+Trên cửa sổ hẹp, cột thu gọn thành một dòng Thủy thủ dưới trang với lời mới nhất của thủy thủ, và ⌘\ (Ctrl+\ trên Linux và Windows) mở hoặc thu gọn nó.
+**Gửi tới** ở đầu cột chọn nơi lời bạn được gửi đến: **Thẻ này**, thẻ bên cạnh trang, khi có một thẻ ở đó; **Thủy thủ**, cuộc trò chuyện của thủy thủ; hoặc **Thuyền phó**, thuyền phó của bạn, về tác vụ này.
+Thuyền phó đọc lời bạn viết và những chỗ bạn chỉ vào, không bao giờ đọc trang.
+Tab và các phím mũi tên đến được **Gửi tới**, và ⇧⌘L (Ctrl+Shift+L trên Linux và Windows) đưa bạn vào ô mà nó hiển thị.
 Ẩn hoặc Escape cất khung xem đi, và trình duyệt vẫn tiếp tục chạy.
 
 Một trình duyệt đã dừng cho biết lý do dừng.
@@ -128,10 +132,11 @@ Thủy thủ chỉ chụp ảnh trang khi có lý do mà nó nêu ra, lý do đ�
 
 Escape thoát khỏi **Chỉ vào** mà không tạo ghi chú.
 
-Khi có một thẻ bên cạnh trang, ghi chú chờ cùng các ghi chú của thẻ đó và được gửi kèm phản hồi của bạn.
-Khi không có thẻ nào ở đó, ghi chú chờ phía trên ô tin nhắn Thủy thủ bên cạnh trang, và được gửi kèm tin nhắn tiếp theo của bạn cho thủy thủ.
+Ghi chú chờ phía trên ô mà **Gửi tới** hiển thị, và được gửi kèm những gì bạn gửi ở đó.
+Với **Thẻ này**, ghi chú được gửi kèm phản hồi của bạn cho thẻ bên cạnh trang; với **Thủy thủ**, kèm tin nhắn tiếp theo của bạn cho thủy thủ.
 Không có gì đến được thủy thủ trước khi bạn gửi.
 Sau đó thủy thủ nhận được ảnh kèm các dấu đánh dấu của bạn, địa chỉ và tiêu đề của trang, và tên của thứ bạn đã đánh dấu.
+Với **Thuyền phó**, thuyền phó của bạn nhận địa chỉ và tiêu đề của trang và tên của thứ bạn đã đánh dấu, không bao giờ nhận ảnh.
 
 **Chỉ vào** hoạt động khi bạn đang theo dõi và khi bạn đang điều khiển.
 Khi bạn đang điều khiển, ghi chú ghi “Khi gửi, ảnh chụp trang này sẽ được gửi cho thủy thủ.”

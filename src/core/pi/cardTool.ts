@@ -323,6 +323,11 @@ export type EmittedCard = {
    */
   browserPage?: string;
   /**
+   * Whether the crewmate's browser button opens the view with the captain in
+   * control (`browser_control`, only beside `browser_button`).
+   */
+  browserControl?: true;
+  /**
    * The live reads and views a crewmate's card body may use while the card
    * is open (`reads`, `sql`; docs/ui-plugins.md "A card's reads"), checked
    * against the panels' list (`cardReadsOf`).
@@ -652,6 +657,7 @@ type EmitCardParams = Omit<Static<typeof crewmateCardParams>, "actions" | "risk"
   browser_handoff?: { site: string; reason: string; after: string; saved_failed?: boolean };
   browser_sign_in?: boolean;
   browser_page?: string;
+  browser_control?: boolean;
 };
 
 /**
@@ -844,7 +850,15 @@ const BROWSER_BUTTON_DESCRIPTION = [
   `Optional: a short label (at most ${LIVE_ATTACHMENT_LABEL_MAX} characters), such as Try it or View booking, for a button the app adds under this card's body that opens this task's browser for the captain to watch.`,
   "It only opens the view: it never answers or closes the card.",
   `It needs this task's browser, opened with ${browserCommand("open <url>")}; if it has stopped, the press opens it again at its page. For a page this computer serves, open it with --start '<command>' --within <seconds> so Infinitary starts its server when nothing answers; if none or it fails, you are woken once.`,
+  "When you want the captain to try or pick something in a page you built, keep it reachable that way and give its card this button beside its pictures, with browser_control.",
 ].join(" ");
+
+/**
+ * The browser button's door with the captain in control (docs/task-browser.md,
+ * "From a card"). Its rules ride its own description, which a Claude model reads.
+ */
+const BROWSER_CONTROL_DESCRIPTION =
+  "Optional, only beside browser_button: true opens the browser with the captain in control instead of watching, so they can try or pick in the page; a stopped browser opens again in control. browser_page and browser_handoff already hand over control.";
 
 /**
  * The page a crewmate's browser button opens from its task's project
@@ -912,6 +926,7 @@ function crewmateBrowserCardParamsFor(mode?: AppToolWordsMode) {
     ),
     browser_button: Type.Optional(Type.String({ description: BROWSER_BUTTON_DESCRIPTION })),
     browser_page: Type.Optional(Type.String({ description: BROWSER_PAGE_DESCRIPTION })),
+    browser_control: Type.Optional(Type.Boolean({ description: BROWSER_CONTROL_DESCRIPTION })),
     browser_handoff: Type.Optional(
       Type.Object(
         {
@@ -1001,6 +1016,7 @@ function savedStoryRefusedFields(params: EmitCardParams, note = false): string[]
         "body",
         "body_file",
         "browser_button",
+        "browser_control",
         "browser_handoff",
         "browser_page",
         "browser_sign_in",
@@ -1254,6 +1270,9 @@ async function emitCard(
       : {}),
     ...(options.browserButton && params.browser_page !== undefined
       ? { browserPage: params.browser_page }
+      : {}),
+    ...(options.browserButton && params.browser_control === true
+      ? { browserControl: true as const }
       : {}),
     ...(riskDeclaration ? { riskDeclaration } : {}),
     ...(params.required_actions !== undefined

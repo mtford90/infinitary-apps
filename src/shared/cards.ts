@@ -233,6 +233,11 @@ export const PROJECT_PAGE_PATH_MAX = 256;
  * script can neither see nor press it. `handoff` marks a card that asks the
  * captain to take the browser over (docs/task-browser.md, "Asking for
  * help"): its strip is drawn as attention while the request stands.
+ * `control` marks a door its author asked to open with the captain in
+ * control (`browser_control`), for a page it built for them to try or pick
+ * in: the press opens the view and takes control, a stopped browser opening
+ * again first. A view or phone without the change opens it to watch
+ * (`card-browser-control.md`).
  *
  * The second kind is a page from the task's project (docs/task-browser.md,
  * "A page from the project"): the task and the path of an HTML file
@@ -250,6 +255,7 @@ export const liveAttachmentSchema = z.discriminatedUnion("kind", [
     session: z.string().min(1).max(64),
     generation: z.number().int().positive(),
     handoff: z.literal(true).optional(),
+    control: z.literal(true).optional(),
   }),
   z.strictObject({
     kind: z.literal("page"),
