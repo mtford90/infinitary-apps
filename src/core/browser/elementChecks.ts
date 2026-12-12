@@ -10,7 +10,7 @@ import {
   REDACTED,
   TRUNCATED,
 } from "@shared/pageElement";
-import { hideKeys, hideKeysInRuns } from "../keyFormats";
+import { hideKeys, KEY_HIDDEN, keyStretches } from "../keyFormats";
 
 /**
  * The core's check of what the host read of a page element for Point at's Part of the page
@@ -21,9 +21,9 @@ import { hideKeys, hideKeysInRuns } from "../keyFormats";
  * copyright Lovecast Inc.; its notice is in NOTICE).
  *
  * Beyond Orca's checks, a key in a format a service issues reads hidden in every part, as a
- * signed-in page's words do for its crewmate (`hideKeys`), a key the page draws across several
- * texts too (`hideKeysInRuns`), and an address in an attribute loses its user, password, query
- * and fragment wherever it is.
+ * signed-in page's words do for its crewmate (`hideKeys`), a key the part shows only a piece of
+ * or the page styles in parts too (`ownKeys`), and an address in an attribute loses its user,
+ * password, query and fragment wherever it is.
  */
 
 const SAFE_URL_PROTOCOLS = new Set(["http:", "https:", "file:"]);
@@ -69,25 +69,64 @@ function bareElementUrl(value: string): string {
 const words = (value: unknown, max: number): string =>
   clampText(hideKeys(typeof value === "string" ? value : ""), max);
 
-/**
- * Words the page drew in several texts, which the host's read joins with a space, as the text a
- * part holds and the name read from it are: a key drawn across texts is hidden too, any space
- * read as where one text may end.
- */
-const drawnWords = (value: unknown, max: number): string => {
-  const text = typeof value === "string" ? value : "";
-  const runs = text.split(" ");
-  const shown = hideKeysInRuns(runs);
-  const changed = shown.some((run, index) => run !== runs[index]);
-  return words(changed ? shown.filter(Boolean).join(" ") : text, max);
-};
+/** The most of the line around a part the core reads, as the host's read cuts it. */
+const LINE = 1024;
 
-/** The pick's HTML with a key hidden where the page writes it across tags, as in one text. */
-function htmlKeysHidden(html: string): string {
+/**
+ * The part's words with every key in them hidden, read with the words laid out in its line just
+ * before and after it (`around` on the host's read), which go no further: a key the part shows
+ * only a piece of, or that the page styles in parts, reads `KEY_HIDDEN` once where the part
+ * shows it. Also the pieces of keys the part's words held, for the HTML and the name.
+ */
+function ownKeys(text: string, around: unknown): { shown: string; pieces: string[] } {
+  const line = isRecord(around) ? around : {};
+  const before = typeof line.before === "string" ? line.before.slice(-LINE) : "";
+  const after = typeof line.after === "string" ? line.after.slice(0, LINE) : "";
+  const start = before.length;
+  const end = start + text.length;
+  let shown = "";
+  let at = start;
+  const pieces: string[] = [];
+  for (const { from, to } of keyStretches(before + text + after)) {
+    const first = Math.max(from, start);
+    const last = Math.min(to, end);
+    if (first >= last) continue;
+    shown += text.slice(at - start, first - start) + KEY_HIDDEN;
+    pieces.push(text.slice(first - start, last - start));
+    at = last;
+  }
+  return { shown: shown + text.slice(at - start), pieces };
+}
+
+/** Words with each piece of a key in them (`ownKeys`) hidden, wherever it shows. */
+const piecesHidden = (words: string, pieces: readonly string[]): string =>
+  pieces.reduce((out, piece) => out.split(piece).join(KEY_HIDDEN), words);
+
+/**
+ * The pick's HTML with each piece of a key its words hold (`ownKeys`) hidden where it shows in
+ * the texts between tags, read as one text: each text holding part of one reads `KEY_HIDDEN`.
+ */
+function htmlKeysHidden(html: string, pieces: readonly string[]): string {
+  if (pieces.length === 0) return html;
   // Split round each tag, so the even parts are the texts between them in order.
   const parts = html.split(/(<[^<>]*>)/);
   const texts = parts.filter((_, index) => index % 2 === 0);
-  const shown = hideKeysInRuns(texts);
+  const joined = texts.join("");
+  const hidden = new Uint8Array(joined.length);
+  for (const piece of pieces) {
+    for (let at = joined.indexOf(piece); piece && at >= 0; at = joined.indexOf(piece, at + 1))
+      hidden.fill(1, at, at + piece.length);
+  }
+  let start = 0;
+  const shown = texts.map((each) => {
+    let out = "";
+    for (let at = 0; at < each.length; at += 1) {
+      if (!hidden[start + at]) out += each[at];
+      else if (at === 0 || !hidden[start + at - 1]) out += KEY_HIDDEN;
+    }
+    start += each.length;
+    return out;
+  });
   return parts.map((part, index) => (index % 2 === 0 ? (shown[index / 2] ?? "") : part)).join("");
 }
 
@@ -189,17 +228,21 @@ export function checkedElement(raw: unknown): PageElement | undefined {
   if (!box || !/^[a-z][a-z0-9-]*$/.test(tag)) return undefined;
   const react = metadata(raw.react, ELEMENT_BUDGET.react);
   const source = metadata(raw.source, ELEMENT_BUDGET.source);
+  const own = ownKeys(typeof raw.text === "string" ? raw.text : "", raw.around);
   return {
     tag,
     selector: selectorOf(raw.selector),
     path: metadata(raw.path, ELEMENT_BUDGET.path),
     html: words(
-      htmlKeysHidden(checkedHtml(typeof raw.html === "string" ? raw.html : "")),
+      htmlKeysHidden(checkedHtml(typeof raw.html === "string" ? raw.html : ""), own.pieces),
       ELEMENT_BUDGET.html,
     ),
-    text: drawnWords(raw.text, ELEMENT_BUDGET.text),
+    text: words(own.shown, ELEMENT_BUDGET.text),
     role: metadata(raw.role, 64).slice(0, 64),
-    name: drawnWords(raw.name, 240).slice(0, 240),
+    name: words(piecesHidden(typeof raw.name === "string" ? raw.name : "", own.pieces), 240).slice(
+      0,
+      240,
+    ),
     box,
     styles: stylesOf(raw.styles),
     ...(react ? { react } : {}),

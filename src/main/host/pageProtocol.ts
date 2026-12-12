@@ -1059,8 +1059,9 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
     fields: async () => {
       if (!page.alive()) return null;
       try {
+        // Each laid-out node's display, which tells the lines of words a key is read in apart.
         const snapshot = await sendTo<PageSnapshot>("DOMSnapshot.captureSnapshot", {
-          computedStyles: [],
+          computedStyles: ["display"],
           includeDOMRects: false,
         });
         return fieldsFromSnapshot(snapshot, state.size);

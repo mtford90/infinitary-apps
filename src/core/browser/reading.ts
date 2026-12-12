@@ -6,7 +6,7 @@
  * signed-out page logs on its own.
  */
 
-import { hideKeysInRuns } from "../keyFormats";
+import { keyStretches } from "../keyFormats";
 import type { BrowserNode } from "./outline";
 
 /** One element's machine-readable time and title tooltip, keyed by the host's node id. */
@@ -49,10 +49,11 @@ export type PageSnapshot = {
       contentDocumentIndex?: { index?: number[]; value?: number[] };
     };
     /**
-     * The laid-out nodes: each one's index in `nodes`, its box on the page, and the words a
-     * laid-out text shows, as drawn (-1 for none).
+     * The laid-out nodes: each one's index in `nodes`, its box on the page, the words a
+     * laid-out text shows, as drawn (-1 for none), and the computed styles the snapshot was asked
+     * for, in that order (`display` for the field reader).
      */
-    layout?: { nodeIndex?: number[]; bounds?: number[][]; text?: number[] };
+    layout?: { nodeIndex?: number[]; bounds?: number[][]; text?: number[]; styles?: number[][] };
     /** How far the document is scrolled, in the page's own pixels. */
     scrollOffsetX?: number;
     scrollOffsetY?: number;
@@ -111,9 +112,74 @@ const FIELD_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 const FRAME_TAGS = new Set(["IFRAME", "FRAME", "OBJECT", "EMBED", "FENCEDFRAME", "PORTAL"]);
 /** How deep frames inside frames are read before one is taken to hold a field. */
 const FRAME_DEPTH = 4;
+/** Elements whose box breaks a line of words wherever they are laid out. */
+const BREAK_TAGS = new Set(["BR", "HR", "IMG", "INPUT", "TEXTAREA", "SELECT", "BUTTON"]);
+
+/**
+ * The texts of a document whose words show a key or part of one (`keyStretches`). Texts are read
+ * together where the page lays them out as one line of words: one after another in the nearest
+ * element not laid out inline (`display`), with nothing between them that breaks the line. So a
+ * key styled in parts is found whole, and a key ends where its words do, never in the next block
+ * or control. A snapshot carrying no `display` reads each element's texts as a line of their own.
+ */
+function keyedTexts(snapshot: PageSnapshot, at: number): Set<number> {
+  const strings = snapshot.strings ?? [];
+  const document = snapshot.documents?.[at];
+  const names = document?.nodes?.nodeName ?? [];
+  const parents = document?.nodes?.parentIndex ?? [];
+  const indexes = document?.layout?.nodeIndex ?? [];
+  const rowOf = new Map(indexes.map((node, row) => [node, row]));
+  /** A node's display; one with no box of its own lays out what it holds in its place. */
+  const displayOf = (node: number): string => {
+    const row = rowOf.get(node);
+    return row === undefined ? "contents" : textAt(strings, document?.layout?.styles?.[row]?.[0]);
+  };
+  const lineOf = (node: number): number => {
+    let holder = parents[node] ?? -1;
+    while (holder >= 0 && ["inline", "contents"].includes(displayOf(holder)))
+      holder = parents[holder] ?? -1;
+    return holder;
+  };
+  const keyed = new Set<number>();
+  let line: { holder: number; texts: number[]; words: string[] } | undefined;
+  const read = () => {
+    if (!line) return;
+    const words = line.words;
+    const starts: number[] = [];
+    let length = 0;
+    for (const each of words) {
+      starts.push(length);
+      length += each.length;
+    }
+    for (const { from, to } of keyStretches(words.join(""))) {
+      words.forEach((each, index) => {
+        const start = starts[index] ?? 0;
+        if (start < to && start + each.length > from) keyed.add(line?.texts[index] ?? -1);
+      });
+    }
+    line = undefined;
+  };
+  for (let row = 0; row < indexes.length; row += 1) {
+    const node = indexes[row] ?? -1;
+    const name = textAt(strings, names[node]);
+    if (name === "#text") {
+      const words = textAt(strings, document?.layout?.text?.[row]);
+      if (!words) continue;
+      const holder = lineOf(node);
+      if (line?.holder !== holder) read();
+      line ??= { holder, texts: [], words: [] };
+      line.texts.push(node);
+      line.words.push(words);
+    } else if (displayOf(node) !== "inline" || BREAK_TAGS.has(name.toUpperCase())) {
+      read();
+    }
+  }
+  read();
+  return keyed;
+}
 /**
  * Where the page's own document shows a field, an editable part, words that show a key or part
- * of one (`hideKeysInRuns`), or a frame that holds any of them or whose document the snapshot
+ * of one (`keyedTexts`), or a frame that holds any of them or whose document the snapshot
  * does not carry, from a page snapshot, which lays out every shadow tree, closed ones too, and the
  * frames that run in the page's own process: each one's box, and the box of each part inside
  * one, cut to the viewport in whole pixels rounded outward. Read from the page's elements and
@@ -133,17 +199,7 @@ export function fieldsFromSnapshot(
   const hidingOf = (at: number, depth: number): boolean[] => {
     const nodes = documents[at]?.nodes;
     const names = nodes?.nodeName ?? [];
-    const layout = documents[at]?.layout;
-    const texts: number[] = [];
-    const runs: string[] = [];
-    for (let row = 0; row < (layout?.nodeIndex?.length ?? 0); row += 1) {
-      const words = textAt(strings, layout?.text?.[row]);
-      if (!words) continue;
-      texts.push(layout?.nodeIndex?.[row] ?? -1);
-      runs.push(words);
-    }
-    const shown = hideKeysInRuns(runs);
-    const keyed = new Set(texts.filter((_, run) => shown[run] !== runs[run]));
+    const keyed = keyedTexts(snapshot, at);
     const attributes = nodes?.attributes ?? [];
     const shows = new Map<number, number>();
     const owners = nodes?.contentDocumentIndex;

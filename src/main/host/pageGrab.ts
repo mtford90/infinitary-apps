@@ -136,7 +136,11 @@ const LABEL = `function () {
 /**
  * Called on an element in the host's world: a pick's read. The selector and path follow
  * Orca's; the HTML keeps safe attributes only, an address there without its query or
- * fragment, and nothing inside a field or editable part.
+ * fragment, and nothing inside a field or editable part. Its words read as the page lays them
+ * out: texts in one line of words, inside the nearest element not laid out inline, run on as
+ * drawn, and others are apart. `around` holds the words of the part's first and last lines just
+ * before and after it, so the core can tell a key the part shows only a piece of; the core
+ * reads them and sends none of them.
  */
 const READ = `function (styleNames, budget) {
   ${HELPERS}
@@ -261,23 +265,80 @@ const READ = `function (styleNames, budget) {
     walk(root, 0);
     return out.join('');
   }
-  function text(root) {
-    if (typed(root)) return '';
+  function inline(node) {
+    var shown = (node.ownerDocument.defaultView || window).getComputedStyle(node).display;
+    return shown === 'inline' || shown === 'contents';
+  }
+  // Whatever a line of words cannot run on through: a field, a picture or a line break.
+  function breaks(node) {
+    var tag = node.tagName.toLowerCase();
+    return SKIP.has(tag) || typed(node) || (VOID.has(tag) && tag !== 'wbr');
+  }
+  function lineOf(node) {
+    var holder = node.parentNode && node.parentNode.nodeType === 11 ? node.parentNode.host : node.parentElement;
+    while (holder && inline(holder)) holder = parentOf(holder);
+    return holder;
+  }
+  function texts(root) {
     var out = [];
-    var seen = 0;
     function walk(node) {
-      if (seen >= 80) return;
-      if (node.nodeType === 3) {
-        seen++;
-        var words = node.data.replace(/\\s+/g, ' ').trim();
-        if (words) out.push(words);
-        return;
-      }
-      if (node.nodeType !== 1 || SKIP.has(node.tagName.toLowerCase()) || typed(node)) return;
-      for (var i = 0; i < node.childNodes.length && seen < 80; i++) walk(node.childNodes[i]);
+      if (out.length >= 80) return;
+      if (node.nodeType === 3) { out.push(node); return; }
+      if (node.nodeType !== 1) return;
+      if (breaks(node)) { out.push(null); return; }
+      for (var i = 0; i < node.childNodes.length && out.length < 80; i++) walk(node.childNodes[i]);
     }
     walk(root);
-    return cut(out.join(' '), budget.text + 1);
+    return out;
+  }
+  function text(root) {
+    if (typed(root)) return '';
+    var out = '';
+    var line = null;
+    texts(root).forEach(function (node) {
+      if (!node) { line = null; return; }
+      var holder = lineOf(node);
+      out += (holder === line ? '' : ' ') + node.data;
+      line = holder;
+    });
+    return cut(out.replace(/\\s+/g, ' ').trim(), budget.text + 1);
+  }
+  var LINE = 1024;
+  // The texts of one line holder's own lines in order, with null wherever the line breaks: at
+  // a field, a picture, a line break, or an element laid out as a box or a block of its own.
+  function lineTexts(holder) {
+    var out = [];
+    function walk(node) {
+      if (out.length > 4000) return;
+      if (node.nodeType === 3) { out.push(node); return; }
+      if (node.nodeType !== 1) return;
+      if (node !== holder && (breaks(node) || !inline(node))) { out.push(null); return; }
+      for (var i = 0; i < node.childNodes.length; i++) walk(node.childNodes[i]);
+    }
+    walk(holder);
+    return out;
+  }
+  function around(root) {
+    var own = texts(root).filter(function (node) { return node && node.data.trim(); });
+    var first = own[0];
+    var last = own[own.length - 1];
+    if (!first || !last || typed(root)) return { before: '', after: '' };
+    var before = '';
+    var line = lineTexts(lineOf(first) || doc.body);
+    // A space at either end of the part's words ends any key there.
+    for (var i = line.indexOf(first) - 1; i >= 0 && line[i] && before.length < LINE && !/^\\s/.test(first.data); i--) {
+      before = line[i].data + before;
+    }
+    var after = '';
+    if (lineOf(last) !== lineOf(first)) line = lineTexts(lineOf(last) || doc.body);
+    var at = line.indexOf(last);
+    for (var j = at + 1; at >= 0 && j < line.length && line[j] && after.length < LINE && !/\\s$/.test(last.data); j++) {
+      after += line[j].data;
+    }
+    return {
+      before: before.replace(/\\s+/g, ' ').slice(-LINE),
+      after: after.replace(/\\s+/g, ' ').slice(0, LINE)
+    };
   }
   var styles = {};
   var computed = (doc.defaultView || window).getComputedStyle(el);
@@ -343,6 +404,7 @@ const READ = `function (styleNames, budget) {
     path: cut(pathOf(el), budget.path + 1),
     html: html(el),
     text: text(el),
+    around: around(el),
     styles: styles,
     names: names.map(function (name) { return cut(name, 240); })
   };

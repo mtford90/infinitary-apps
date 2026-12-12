@@ -35,58 +35,22 @@ export function hideKeys(text: string): string {
 }
 
 /**
- * How far past a run's start a key starting there is read: past any key but a private one, which
- * needs no word's start and is read in the runs joined.
+ * Where keys show in a text, in order and merged where they touch or overlap: each a start and an
+ * end. The text is one a page lays out as one line of words, such as the runs of one block it
+ * styles apart joined as drawn, so a key drawn in parts is found whole and ends where its words do.
  */
-const KEY_REACH = 4096;
-
-/**
- * Words a page draws in several runs, in the order it draws them, such as each text of an
- * element or the parts of a line it styles apart, with every key hidden in place: a key drawn
- * across runs too. Each run is read alone; the runs as one text, so a key drawn in parts is found
- * whole; and that text from each run's start, so a key starting a run right after another run's
- * words still starts a word. A key reads as `KEY_HIDDEN` in the run it starts in, and its parts
- * in later runs are left out.
- */
-export function hideKeysInRuns(runs: readonly string[]): string[] {
-  const starts: number[] = [];
-  let length = 0;
-  for (const run of runs) {
-    starts.push(length);
-    length += run.length;
-  }
-  const joined = runs.join("");
-  const hidden = new Uint8Array(length);
+export function keyStretches(text: string): { from: number; to: number }[] {
+  const found: { from: number; to: number }[] = [];
   for (const pattern of Object.values(KEY_FORMATS)) {
-    for (const found of joined.matchAll(pattern))
-      hidden.fill(1, found.index, found.index + found[0].length);
-    const fromStart = new RegExp(pattern.source, "y");
-    runs.forEach((run, index) => {
-      const start = starts[index] ?? 0;
-      for (const found of run.matchAll(pattern))
-        hidden.fill(1, start + found.index, start + found.index + found[0].length);
-      fromStart.lastIndex = 0;
-      const found = fromStart.exec(joined.slice(start, start + KEY_REACH));
-      if (found) hidden.fill(1, start, start + found[0].length);
-    });
+    for (const match of text.matchAll(pattern))
+      found.push({ from: match.index, to: match.index + match[0].length });
   }
-  let inKey = false;
-  return runs.map((run, index) => {
-    const start = starts[index] ?? 0;
-    if (!hidden.subarray(start, start + run.length).includes(1)) {
-      if (run) inKey = false;
-      return run;
-    }
-    let out = "";
-    for (let at = 0; at < run.length; at += 1) {
-      if (!hidden[start + at]) {
-        out += run[at];
-        inKey = false;
-      } else if (!inKey) {
-        out += KEY_HIDDEN;
-        inKey = true;
-      }
-    }
-    return out;
-  });
+  found.sort((one, other) => one.from - other.from);
+  const merged: { from: number; to: number }[] = [];
+  for (const stretch of found) {
+    const last = merged[merged.length - 1];
+    if (last && stretch.from <= last.to) last.to = Math.max(last.to, stretch.to);
+    else merged.push({ ...stretch });
+  }
+  return merged;
 }
