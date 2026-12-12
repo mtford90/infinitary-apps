@@ -102,8 +102,13 @@ const SECRET_TITLE = "Paste your api_key here";
 const CARD_NUMBER = "4242 4242 4242 4242";
 const CREW_WORDS = "Three parts of the sign-up page.";
 const SIGNED_IN_WORDS = "Two parts of the signed-in page.";
+const AGAIN_NOTE = "Send needs more room";
 const RECOLORED_NOTE = "Send stands out now";
-const TWICE_WORDS = "The Send button, before and after its new color.";
+const TWICE_WORDS = "The Send button, held twice as it was and once after its new color.";
+const HIDDEN_KEY_NOTE = "Send sits beside a key";
+const HIDDEN_KEY_WORDS = "One part of the page that shows a key.";
+/** The page's own background, which its first style rule gives it. */
+const PAGE_GREEN = "rgb(43, 138, 62)";
 const SEATS_NOTE = "Send sits under the seats";
 const SEATS_FIRST_MATE_NOTE = "Name sits under the seats";
 const SEATS_WORDS = "One part of the page of seats.";
@@ -142,20 +147,32 @@ async function servedReactPage(
 }
 
 /**
- * A task whose crewmate opened the fixture's page at `url` and typed the name there, as the
- * mock's watch script does, and waits on the page while the captain points.
+ * A new task whose crewmate opened the fixture's page at `url` and typed the name there, as the
+ * mock's watch script does, and waits on the page while the captain points. The fixture's server
+ * answers at the same address for every test, so an earlier test's task of the same title, whose
+ * browser it stopped, is never this one.
  */
 async function watchedTask(url: string): Promise<TaskDetail> {
   const { page, app } = launched;
   await resizeWindow(app, page, { width: 1280, height: 900 });
   const title = `${TASK_BROWSER_WATCH_MARKER}${url} as ${TYPED.name}`;
+  const earlier = await page.evaluate(
+    async (wanted) =>
+      (await window.infinitary.tasks.board()).tasks
+        .filter((task) => task.title === wanted)
+        .map((task) => task.id),
+    title,
+  );
   const detail = async (): Promise<TaskDetail | null> =>
-    page.evaluate(async (wanted) => {
-      const row = (await window.infinitary.tasks.board()).tasks.find(
-        (task) => task.title === wanted,
-      );
-      return row ? window.infinitary.tasks.detail(row.id) : null;
-    }, title);
+    page.evaluate(
+      async ({ wanted, earlier }) => {
+        const row = (await window.infinitary.tasks.board()).tasks.find(
+          (task) => task.title === wanted && !earlier.includes(task.id),
+        );
+        return row ? window.infinitary.tasks.detail(row.id) : null;
+      },
+      { wanted: title, earlier },
+    );
   await promptInput(page).fill(`${SPAWN_PROMPT_MARKER} ${title}`);
   await promptInput(page).press("Enter");
   await expect
@@ -853,7 +870,49 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       }
     });
 
-    await test.step("the same part picked on a later held picture of the page, which changed only how it looks, is a note of its own with its own picture", async () => {
+    await test.step("a style rule the page changes in place, which changes no element and moves no box, leaves nothing to pick on the picture held before", async () => {
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await expect(partTool).toHaveAttribute("aria-pressed", "true");
+      const send = await boxOnPage("send");
+      const drawn = (await layer.boundingBox()) as Rect;
+      const over = (box: Rect) =>
+        page.mouse.move(
+          drawn.x + ((box.x + box.width / 2) * drawn.width) / 1280,
+          drawn.y + ((box.y + box.height / 2) * drawn.height) / 800,
+        );
+      await over(send);
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "button#send");
+      await onPage(
+        app,
+        url,
+        `document.styleSheets[0].cssRules[0].style.background = "rgb(250, 250, 200)"`,
+      );
+      expect(await boxOnPage("send")).toEqual(send);
+      await over(await boxOnPage("name"));
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "");
+      await over(send);
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "");
+      await pick("send");
+      await expect(pop).toHaveCount(0);
+      await expect(queued).toHaveAttribute("data-crew-notes", "0");
+      await leavePointAt(page, browser);
+      // Held again, the page as it looks now answers.
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await over(send);
+      await expect(layer).toHaveAttribute("data-browser-element-lit", "button#send");
+      await leavePointAt(page, browser);
+      await onPage(
+        app,
+        url,
+        `document.styleSheets[0].cssRules[0].style.background = "${PAGE_GREEN}"`,
+      );
+    });
+
+    await test.step("the same part picked on a later hold of the page as it was, and on one that changed only how it looks, is a note of its own each time with its own picture", async () => {
       await pointAt.click();
       await expect(layer).toBeVisible();
       await atRest(page, layer);
@@ -864,6 +923,18 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await typeInto(comment, SEND_NOTE);
       await pressKey(comment, "Enter");
       await expect(queued).toHaveAttribute("data-crew-notes", "1");
+      await leavePointAt(page, browser);
+      // The page as it was, held again: its picture is the same, and its pick is another note.
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await pick("send");
+      await expect(pop).toBeVisible();
+      await untilFocused(comment);
+      await expect(comment).toHaveValue("");
+      await typeInto(comment, AGAIN_NOTE);
+      await pressKey(comment, "Enter");
+      await expect(queued).toHaveAttribute("data-crew-notes", "2");
       await leavePointAt(page, browser);
       const box = await boxOnPage("send");
       await onPage(
@@ -881,14 +952,59 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await expect(comment).toHaveValue("");
       await typeInto(comment, RECOLORED_NOTE);
       await pressKey(comment, "Enter");
-      await expect(queued).toHaveAttribute("data-crew-notes", "2");
+      await expect(queued).toHaveAttribute("data-crew-notes", "3");
       await leavePointAt(page, browser);
       const request = await sendToCrewmate(TWICE_WORDS);
       const said = lastSaid(request);
       expect(said).toContain(SEND_NOTE);
+      expect(said).toContain(AGAIN_NOTE);
       expect(said).toContain(RECOLORED_NOTE);
-      expect(newestPictures(request)).toHaveLength(2);
+      expect(newestPictures(request)).toHaveLength(3);
       await expect(queued).toHaveAttribute("data-crew-notes", "0");
+      await onPage(app, url, `document.getElementById("send").style.background = ""`);
+    });
+
+    await test.step("a key the page shows in words it hides from its outline is covered in the picture a pick sends", async () => {
+      const send = await boxOnPage("send");
+      await onPage(
+        app,
+        url,
+        `(() => {
+          const shown = document.createElement("p");
+          shown.id = "hidden-key";
+          shown.setAttribute("aria-hidden", "true");
+          shown.textContent = ${JSON.stringify(KEY)};
+          shown.style.cssText = "position: absolute; margin: 0; font-size: 24px; left: ${Math.round(send.x)}px; top: ${Math.round(send.y + send.height + 6)}px";
+          document.body.append(shown);
+        })()`,
+      );
+      await pointAt.click();
+      await expect(layer).toBeVisible();
+      await atRest(page, layer);
+      await expect(partTool).toHaveAttribute("aria-pressed", "true");
+      await pick("send");
+      await expect(pop).toBeVisible();
+      await untilFocused(comment);
+      await typeInto(comment, HIDDEN_KEY_NOTE);
+      await pressKey(comment, "Enter");
+      await expect(queued).toHaveAttribute("data-crew-notes", "1");
+      await leavePointAt(page, browser);
+      const request = await sendToCrewmate(HIDDEN_KEY_WORDS);
+      const said = lastSaid(request);
+      expect(said).toContain(HIDDEN_KEY_NOTE);
+      expect(request).not.toContain(KEY);
+      const pictures = newestPictures(request);
+      expect(pictures).toHaveLength(1);
+      const picture = pictureBytes(pictures[0]);
+      const inPicture = pictureMapOf(said, "button#send");
+      // The key's words show one color; the Send button's beside them show more than one.
+      const [hidden = 0, shown = 0] = await colorsInside(page, picture, [
+        inPicture(await boxOnPage("hidden-key")),
+        inPicture(send),
+      ]);
+      expect(hidden).toBe(1);
+      expect(shown).toBeGreaterThan(1);
+      await onPage(app, url, `document.getElementById("hidden-key").remove()`);
     });
 
     await test.step("on a page showing more fields than a picture's covers can hold, a pick's note says no picture goes, and none goes to the crewmate or the first mate", async () => {

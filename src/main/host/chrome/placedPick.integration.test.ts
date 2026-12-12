@@ -59,6 +59,7 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <div id="vault" role="button" tabindex="0">Vault <span id="dial"></span></div>
 <input id="pin" aria-hidden="true" tabindex="-1" style="display: block; width: 120px">
 <div id="guests" role="group" aria-label="Guests">Guests <span role="spinbutton" tabindex="0" aria-valuenow="3318" aria-valuetext="${TURNS}">turns</span></div>
+<p id="shown-key" aria-hidden="true" style="margin: 0">Your key ${KEY}</p>
 </form>
 <script>
 let code;
@@ -213,11 +214,12 @@ it.skipIf(!chrome)(
     const document = places.document ?? "";
     expect(document).not.toBe("");
     // The picture's covers there: the field and the editable notes, each where it shows, and a
-    // field the page hides from its outline, found among the page's own elements.
+    // field and a key the page hides from its outline, found among the page's own elements.
     const name = await middleOf(engine, url, "name");
     const notes = await middleOf(engine, url, "notes");
     const pin = await middleOf(engine, url, "pin");
-    for (const field of [name.box, notes.box, pin.box])
+    const shownKey = await middleOf(engine, url, "shown-key");
+    for (const field of [name.box, notes.box, pin.box, shownKey.box])
       expect(places.covers).toContainEqual({
         x: Math.floor(field.x),
         y: Math.floor(field.y),
@@ -351,9 +353,23 @@ it.skipIf(!chrome)(
       label: "button#send",
     });
 
+    // A style rule changes in place there, which no element of the page records and which moves
+    // no box: no ask is answered on the picture held before, and the page held again answers.
+    await page?.evaluate(
+      `document.styleSheets[0].cssRules[0].style.background = "rgb(250, 250, 200)"`,
+    );
+    expect(await home.element(task, { at: send.at, document: recolored })).toEqual({ ok: false });
+    const restyled =
+      ((await home.places(task)) as Extract<TaskBrowserPlaces, { ok: true }>).document ?? "";
+    expect(restyled).not.toBe(recolored);
+    expect(await home.element(task, { at: send.at, document: restyled })).toMatchObject({
+      ok: true,
+      label: "button#send",
+    });
+
     // The page's layout moves there after the picture was taken: no ask is answered on it.
     await page?.evaluate(`document.getElementById("notes").style.height = "90px"`);
-    expect(await home.element(task, { at: send.at, document: recolored })).toEqual({ ok: false });
+    expect(await home.element(task, { at: send.at, document: restyled })).toEqual({ ok: false });
 
     // The page goes to another document there: an ask naming the one the captain held reads nothing.
     await there.browsers.forTask(task).navigate({ url: `${url}?again` });
