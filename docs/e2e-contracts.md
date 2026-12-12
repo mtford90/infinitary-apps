@@ -3,6 +3,7 @@
 The isolated desktop host binds `HostCapabilities.keychain` to `absentKeychain` before any reader is constructed (`createDesktopKeychain`, `src/main/host/electronKeychain.ts`).
 No journey can discover the real Claude item through service-only fallback, whatever its `USER`; `electronKeychain.test.ts` exercises both lookup forms and refuses any attempted child launch.
 Native Keychain proof instead names a disposable store explicitly in `claudeKeychainAccess.integration.test.ts`.
+Chromium's own saved-data key stays out of the login Keychain too: Playwright's Electron launch passes Chromium's stand-in key switches, and a journey that starts the built app itself, as `commandRun.ts` does, passes the same ones (`STAND_IN_KEY_SWITCHES`, `tests/e2e/launch.ts`).
 
 ## Truthful fixtures
 

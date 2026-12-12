@@ -20,6 +20,7 @@ import {
   hermeticEnv,
   type LaunchedApp,
   launchApp,
+  STAND_IN_KEY_SWITCHES,
 } from "./launch";
 import { writeMockClaudeClient } from "./mockClaudeClient";
 import { launchSecrets, type SecretsJourneyGlobal } from "./secretsHarness";
@@ -688,7 +689,7 @@ test("a live page outlasts the window's reload, close and quit, and a launch bri
     // Section: a launch while it waits brings the same program's window back, and its Dock icon.
     const again = spawn(
       electronPath as unknown as string,
-      [builtAppDir(), `--user-data-dir=${dir}`],
+      [...STAND_IN_KEY_SWITCHES, builtAppDir(), `--user-data-dir=${dir}`],
       {
         env: {
           ...hermeticEnv({

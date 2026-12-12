@@ -3,13 +3,14 @@ import electronPath from "electron";
 import { RUN_WORDS } from "../../src/main/runCommand";
 import { claimedPort } from "../helpers/claimedPort";
 import { scratchDir } from "../helpers/scratchDirs";
-import { builtAppDir, defaultClaudeStubDir, hermeticEnv } from "./launch";
+import { builtAppDir, defaultClaudeStubDir, hermeticEnv, STAND_IN_KEY_SWITCHES } from "./launch";
 import { writeMockClaudeClient } from "./mockClaudeClient";
 
 /**
  * Infinitary started by a command, as a journey starts it (docs/run.md):
  * the built app as `<app> run`, the way a boot entry, a login or a terminal
- * starts it, in the hermetic environment `launchApp` uses. On Linux each
+ * starts it, in the hermetic environment `launchApp` uses and with
+ * Chromium's stand-in key (`STAND_IN_KEY_SWITCHES`). On Linux each
  * command has no display of the person's, so it draws on its own (Xvfb,
  * which every Linux package requires), as a computer nobody is logged in to
  * does.
@@ -39,10 +40,14 @@ export async function runEnv(userDataDir: string, extra: Record<string, string> 
 
 /** `<app> run <args>` as its starter runs it: what it says, and its end. */
 export function run(env: Record<string, string>, args: string[] = []) {
-  const child = spawn(electronPath as unknown as string, [builtAppDir(), "run", ...args], {
-    env,
-    cwd: scratchDir("infinitary-run-command-cwd-"),
-  });
+  const child = spawn(
+    electronPath as unknown as string,
+    [...STAND_IN_KEY_SWITCHES, builtAppDir(), "run", ...args],
+    {
+      env,
+      cwd: scratchDir("infinitary-run-command-cwd-"),
+    },
+  );
   children.push(child);
   let out = "";
   let error = "";
