@@ -6,7 +6,7 @@ import {
   type PageElementStep,
 } from "@shared/pageElement";
 import type { HostBrowserPage, HostPageName } from "../host";
-import { hideKeys, KEY_HIDDEN } from "../keyFormats";
+import { hideKeys, KEY_HIDDEN, keyStretches } from "../keyFormats";
 import { bareElementUrl, holdsSecret, safeAttribute } from "./elementChecks";
 import {
   fieldsFromSnapshot,
@@ -598,13 +598,16 @@ export class HeldPage {
   }
 
   /**
-   * An attribute's value with each key in it hidden: one whole (`hideKeys`), and each run of
-   * `KEY_PIECE_LEAST` characters or more of a key the page's words show, which the covers and the
-   * part's words hide as a key, so a value holding only a piece of one hides that piece as well.
+   * An attribute's value with each key in it hidden: one whole (`keyStretches`, as `hideKeys`
+   * finds it), and each run of `KEY_PIECE_LEAST` characters or more of a key the page's words
+   * show, which the covers and the part's words hide as a key, so a value holding only a piece of
+   * one hides that piece as well. Both are found in the value as it is before either is hidden: a
+   * piece hidden first could take another key's prefix and leave the rest of it unfound.
    */
   private unkeyed(value: string): string {
     if (this.shownKeys.length === 0) return hideKeys(value);
     const hidden = new Array<boolean>(value.length).fill(false);
+    for (const { from, to } of keyStretches(value)) hidden.fill(true, from, to);
     for (const key of this.shownKeys) {
       for (let at = 0; at + KEY_PIECE_LEAST <= value.length; ) {
         if (!key.includes(value.slice(at, at + KEY_PIECE_LEAST))) {
@@ -619,7 +622,7 @@ export class HeldPage {
     }
     let out = "";
     for (let at = 0; at < value.length; at += 1) out += hidden[at] ? HIDDEN : value.charAt(at);
-    return hideKeys(shown(out));
+    return shown(out);
   }
 
   /** Whether an attribute's value holds a key, or a piece of one the page shows (`unkeyed`). */

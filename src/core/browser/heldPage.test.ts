@@ -2,6 +2,7 @@ import type { PageElementQuestion, PageElementRef } from "@shared/pageElement";
 import { describe, expect, it } from "vitest";
 import {
   HELD_KEY,
+  HELD_OTHER_KEY,
   HELD_TYPED,
   heldNode,
   heldReading,
@@ -182,6 +183,16 @@ describe("Part of the page on the page its picture holds", () => {
     const span = await ask({ from: ref("copy-words"), step: "parent" });
     expect(span?.label).toBe("span");
     expect(span && (await pick(span.ref))).toMatchObject({ selector: "p#pieces > span" });
+  });
+
+  // Intent: review of the element-grab change - a piece of a shown key hidden first must not take
+  // another key's prefix and leave the rest of that key in a verified name.
+  it("hides a key the page names only in an attribute whole, though it starts as a key the page shows does", async () => {
+    expect(await pick(ref("other-key"))).toMatchObject({
+      html: `<button id="other-key" type="button" aria-label="Open ${KEY_HIDDEN}">Open</button>`,
+      name: `Open ${KEY_HIDDEN}`,
+    });
+    expect(JSON.stringify(await everyPick())).not.toContain(HELD_OTHER_KEY.slice(11));
   });
 
   it("keeps a name only where the held page spells it from the source the browser named", async () => {

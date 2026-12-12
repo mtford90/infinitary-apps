@@ -29,6 +29,7 @@ p { margin: 4px 0 }
 <iframe id="help" srcdoc="<p>Help</p><input id=inner>" style="width: 200px; height: 60px"></iframe>
 <p id="pieces"><button id="paste-key" type="button" aria-label="Paste {{key 11}}">Paste key</button> <span class="tag-{{key 11 30}}" title="Copy {{key 11}}" role="note" aria-label="Copy {{key 11}}"><b id="copy-words">Copy key</b></span></p>
 <p id="twins"><span id="twin-as">Done</span> <button id="twin" type="button" aria-labelledby="twin-as" title="Done">Done</button></p>
+<p id="others"><button id="other-key" type="button" aria-label="Open {{other}}">Open</button></p>
 </form>
 <script>
 document.getElementById("dial").attachShadow({ mode: "closed" }).innerHTML = "<b>Dial</b> <input>";

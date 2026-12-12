@@ -10,7 +10,8 @@ import type { HostPageName } from "../../src/core/host";
  * the role, name and name source it read for each part with an id, and the node its hit test
  * found at the middle of each. The page's key reads `{{key}}` in the files, and each piece of it
  * the page shows apart reads `{{key from to}}`, such as `{{key 0 11}}`, or `{{key from}}` to its
- * end; they are put back here, so no scanner reads the files as holding a key.
+ * end; its second key reads `{{other}}`. They are put back here, so no scanner reads the files as
+ * holding a key.
  */
 export type HeldReading = {
   viewport: { width: number; height: number };
@@ -25,16 +26,22 @@ export type HeldReading = {
 /** The key the page shows, whole and in parts, assembled so no scanner reads this file as one. */
 export const HELD_KEY = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
 
+/**
+ * A second key the page names only in an attribute, in the same format and with the same prefix
+ * as the one its words show, and no other piece of it in common.
+ */
+export const HELD_OTHER_KEY = ["github", "pat", "22SECOND0SAMPLE0ONLY0FOR0TESTS00000"].join("_");
+
 /** The words typed into the page before it was read: never in anything a pick carries. */
 export const HELD_TYPED = ["Sam Typed", "Gate code 4471"];
 
 export function heldReading(): HeldReading {
   const text = readFileSync(join(__dirname, "../fixtures/point-at-held/reading.json"), "utf8");
-  const filled = text.replace(
-    /\{\{key(?: (\d+))?(?: (\d+))?\}\}/g,
-    (_whole, from?: string, to?: string) =>
+  const filled = text
+    .replace(/\{\{key(?: (\d+))?(?: (\d+))?\}\}/g, (_whole, from?: string, to?: string) =>
       HELD_KEY.slice(from ? Number(from) : 0, to ? Number(to) : undefined),
-  );
+    )
+    .replaceAll("{{other}}", HELD_OTHER_KEY);
   return JSON.parse(filled) as HeldReading;
 }
 
