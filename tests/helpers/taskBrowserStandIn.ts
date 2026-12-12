@@ -287,6 +287,9 @@ export class FakePage implements HostBrowserPage {
   };
   /** The host's read of a page's parts, which an older host lacks: a test that picks one gives it. */
   element?: HostBrowserPage["element"];
+  /** The page's layout key: a test that changes it moves the page (`HostBrowserPage.layout`). */
+  laidOut = "layout-1";
+  layout?: HostBrowserPage["layout"] = async () => this.laidOut;
   capture = async ({ fullPage, target }: { fullPage: boolean; target?: number }) => {
     if (target !== undefined && !this.boxes.has(target)) return null;
     this.effects.push(

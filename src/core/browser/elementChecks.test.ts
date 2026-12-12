@@ -93,10 +93,23 @@ describe("what a picked part of the page carries (approved element-grab plan)", 
     );
     if (!answer.ok || !answer.element) throw new Error("the pick was refused");
     expect(answer.label).toBe(REDACTED);
-    expect(answer.element.selector).toBe(REDACTED);
+    // A selector redacted would find nothing: it is left out, and the path says where it is.
+    expect(answer.element.selector).toBe("");
     expect(answer.element.path).toBe(REDACTED);
     // Orca keeps the page's words: only names and paths read off the markup are redacted.
     expect(answer.element.text).toBe("Forgot your password?");
+  });
+
+  // Intent: a selector a pick carries finds the picked part (review of the element-grab change:
+  // selector must find the picked node).
+  it("leaves out a selector cut short or with a key hidden in it, since it would find another part", () => {
+    const long = `main > ${"div.row > ".repeat(80)}button.go`;
+    const keyed = `button[data-session="${KEY}"]`;
+    for (const selector of [long, keyed]) {
+      const answer = checkedAnswer({ ...keyRowRead({ selector }) }, LAID_OUT, true);
+      if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+      expect(answer.element.selector).toBe("");
+    }
   });
 
   it("drops attributes that are not safe to carry and bares every address in the HTML", () => {

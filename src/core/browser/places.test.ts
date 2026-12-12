@@ -304,6 +304,86 @@ describe("where a picked part's picture is covered", () => {
     ]);
   });
 
+  // Intent: no picked part's picture shows what was typed in a frame, or in a part of a field
+  // drawn outside it (review of the element-grab change: redact pick pixels).
+  it("covers a frame whole where it holds a field or could not be read, since nothing inside a frame is placed", () => {
+    const made = tree({
+      role: "RootWebArea",
+      name: "Checkout",
+      ...shown(0, 0, 1280, 800),
+      children: [
+        {
+          // The payment form a frame from the card company's site shows: its document is read
+          // beneath the frame, with no boxes, as the host reads every frame's.
+          role: "Iframe",
+          name: "Card",
+          ...shown(40, 300, 400, 200),
+          children: [
+            {
+              role: "RootWebArea",
+              name: "Card",
+              children: [{ role: "textbox", name: "Card number", value: "4111 1111 1111 1111" }],
+            },
+          ],
+        },
+        // A frame whose document the host could not read may show anything.
+        { role: "Iframe", name: "Chat", ...shown(900, 500, 300, 280) },
+        // A frame that shows only words, and one the window does not show, need no cover.
+        {
+          role: "Iframe",
+          name: "Map",
+          ...shown(500, 40, 300, 200),
+          children: [{ role: "RootWebArea", name: "Map", children: [text("Old Street")] }],
+        },
+        {
+          role: "Iframe",
+          name: "Newsletter",
+          onScreen: false,
+          box: { x: 40, y: 1600, width: 400, height: 120 },
+          children: [
+            {
+              role: "RootWebArea",
+              name: "Newsletter",
+              children: [{ role: "textbox", name: "Email" }],
+            },
+          ],
+        },
+      ],
+    });
+    expect(pageCovers(made, viewport)).toEqual([
+      { x: 40, y: 300, width: 400, height: 200 },
+      { x: 900, y: 500, width: 300, height: 280 },
+    ]);
+  });
+
+  it("covers a part of a field drawn outside the field's own box", () => {
+    const made = tree({
+      role: "RootWebArea",
+      name: "Notes",
+      ...shown(0, 0, 1280, 800),
+      children: [
+        {
+          role: "textbox",
+          name: "Notes",
+          properties: { editable: "richtext" },
+          ...shown(40, 200, 600, 60),
+          children: [
+            // A line inside the box, and a mention list the editor draws below it.
+            {
+              ...text("Gate code 4471", shown(44, 204, 200, 20)),
+              properties: { editable: "richtext" },
+            },
+            { role: "list", properties: { editable: "richtext" }, ...shown(40, 262, 240, 90) },
+          ],
+        },
+      ],
+    });
+    expect(pageCovers(made, viewport)).toEqual([
+      { x: 40, y: 200, width: 600, height: 60 },
+      { x: 40, y: 262, width: 240, height: 90 },
+    ]);
+  });
+
   it("covers nothing, so the picture goes nowhere, where a shown field has no box to cover", () => {
     const made = tree({
       role: "RootWebArea",

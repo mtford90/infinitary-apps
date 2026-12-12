@@ -72,6 +72,8 @@ export type WatchedPage = {
   canvas: (node: HTMLCanvasElement | null) => void;
   /** Holds the picture shown still and answers it, or lets the newest through again. */
   hold: (on: boolean) => TaskBrowserFrame | null;
+  /** Shows a PNG, as base64, in the held picture's place until the hold ends. */
+  show: (png: string) => void;
 };
 
 /** The picture Point at holds: the page as it was shown, and what its outline names on it. */
@@ -89,6 +91,8 @@ export type HeldPage = {
   laidOut?: PictureSize;
   /** Its elements can be picked: the host answers `inf:browser:element` for it. */
   elements?: true;
+  /** The address and title a pick's note names the page by, every key hidden (`elementPage`). */
+  elementPage?: { url: string; title: string };
   /**
    * The document the outline was read from, which every element read names: the host answers
    * none once the page shows another, so nothing read of a later page lands on this picture.
@@ -144,17 +148,33 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
         .places(taskId)
         .then((answer): HeldPage => {
           if (!answer.ok) return first;
-          const x = first.size.width / answer.width;
-          const y = first.size.height / answer.height;
+          // Part of the page holds the picture the host took while the page's layout held
+          // still, which its covers and every element read match; the streamed one may be of
+          // a moment before. A page offering none keeps the streamed picture, with no parts.
+          const shot =
+            answer.elements && answer.document && answer.elementPage ? answer.picture : undefined;
+          const shown: HeldPage = shot
+            ? {
+                ...first,
+                src: `data:image/png;base64,${shot.data}`,
+                size: { width: shot.width, height: shot.height },
+              }
+            : first;
+          const x = shown.size.width / answer.width;
+          const y = shown.size.height / answer.height;
           return {
-            ...first,
+            ...shown,
             page: { url: answer.url, title: answer.title },
             laidOut: { width: answer.width, height: answer.height },
-            ...(answer.elements && answer.document
-              ? { elements: true as const, document: answer.document }
+            ...(shot
+              ? {
+                  elements: true as const,
+                  document: answer.document,
+                  elementPage: answer.elementPage,
+                }
               : {}),
             // A cover grows to whole pixels outward, so none of what it covers shows past it.
-            ...(answer.covers
+            ...(shot && answer.covers
               ? {
                   covers: answer.covers.map((cover) => {
                     const left = Math.floor(cover.x * x);
@@ -180,7 +200,9 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
         .catch(() => first);
       reading.current = read;
       void read.then((whole) => {
-        if (reading.current === read) setHeld(whole);
+        if (reading.current !== read) return;
+        setHeld(whole);
+        if (whole.elements) watch.show(whole.src.slice(whole.src.indexOf(",") + 1));
       });
       return true;
     },
@@ -346,14 +368,18 @@ const boxOf = (size: PictureSize, entry: TaskBrowserPlace): NotePlace => ({
   box: { x: entry.x, y: entry.y, width: entry.width, height: entry.height },
 });
 
-/** The smallest thing the page names around a mark's middle: what the note says it is on. */
+/**
+ * The smallest thing the page names around a mark's middle: what the note says it is on.
+ * `scale` takes the mark's picture's pixels to those the places are in.
+ */
 function under(
   places: readonly TaskBrowserPlace[],
   place: NotePlace,
+  scale = { x: 1, y: 1 },
 ): TaskBrowserPlace | undefined {
   const bounds = placeBounds(place);
-  const x = bounds.x + bounds.width / 2;
-  const y = bounds.y + bounds.height / 2;
+  const x = (bounds.x + bounds.width / 2) * scale.x;
+  const y = (bounds.y + bounds.height / 2) * scale.y;
   let found: TaskBrowserPlace | undefined;
   for (const each of places) {
     if (x < each.x || y < each.y || x > each.x + each.width || y > each.y + each.height) continue;
@@ -390,6 +416,10 @@ function elementPlace(held: HeldPage, answer: Extract<PageElementAnswer, { ok: t
     },
   };
 }
+
+/** Whether two picks read the same part of the page. */
+const samePart = (a: PageElement, b: PageElement) =>
+  a.tag === b.tag && a.selector === b.selector && a.path === b.path;
 
 /** Whether an element read measured the page at the size the held picture shows it. */
 function measuredOn(held: HeldPage, answer: Extract<PageElementAnswer, { ok: true }>): boolean {
@@ -628,15 +658,33 @@ export function PagePointAtLayer({
     const whole = await point.read();
     // Point at ended while the outline was read: the picture is no longer held.
     if (!whole) return;
-    const on = element?.role
-      ? { role: element.role, name: element.name }
-      : (named ?? under(whole.places, drawn));
-    // The same mark again - the same place, or the same picked element - is the queued note it
-    // already is, with its words.
-    const id = markKey({ place: drawn, page: element ? { ...whole.page, element } : undefined });
+    // A picked part is named only as the host read it (`pageGrab.ts`), never by the outline,
+    // whose names may come from what was typed. A mark made on the streamed picture before the
+    // checked one replaced it is scaled to the checked one's pixels, which the places are in.
+    const on = element
+      ? element.role
+        ? { role: element.role, name: element.name }
+        : undefined
+      : (named ??
+        under(whole.places, drawn, {
+          x: whole.size.width / size.width,
+          y: whole.size.height / size.height,
+        }));
+    // A pick's note names the page with every key hidden (`elementPage`).
+    const page = element ? whole.elementPage : whole.page;
+    if (!page) return;
+    // The same mark again - the same place, or the same part picked there - is the queued note
+    // it already is, with its words and, for a pick, its id.
+    const place = placeKey(drawn);
     const queued = useShellStore
       .getState()
-      .replyNotes[owner]?.find((note) => note.page && markKey(note) === id);
+      .replyNotes[owner]?.find((note) =>
+        element
+          ? note.page?.element !== undefined &&
+            placeKey(note.place) === place &&
+            samePart(note.page.element, element)
+          : note.page !== undefined && markKey(note) === place,
+      );
     const note: CardNote = {
       ...(queued ?? {
         kind: PAGE_NOTE_KIND,
@@ -644,14 +692,14 @@ export function PagePointAtLayer({
         start: 0,
         line: 1,
         // The page's title is the note's excerpt, as a picture's caption is.
-        excerpt: (whole.page.title || whole.page.url).slice(0, 240),
+        excerpt: (page.title || page.url).slice(0, 240),
         comment: "",
       }),
       place: drawn,
       page: {
-        ...whole.page,
+        ...page,
         ...(on ? { under: { role: on.role, name: on.name } } : {}),
-        ...(element ? { element } : {}),
+        ...(element ? { element, pick: queued?.page?.pick ?? crypto.randomUUID() } : {}),
       },
     };
     // A note still open is kept first; one whose words are past their limit stays open to trim.
@@ -661,7 +709,7 @@ export function PagePointAtLayer({
     if (pictures)
       rememberMarked(owner, note, {
         src: held.src,
-        alt: whole.page.title || whole.page.url,
+        alt: page.title || page.url,
         width: size.width,
         height: size.height,
         ...(shows ? { shows: true as const } : {}),

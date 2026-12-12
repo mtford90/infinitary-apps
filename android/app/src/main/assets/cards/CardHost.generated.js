@@ -30920,6 +30920,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note`;
   }
+  function cardNotePickPicture() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُرسل هذه الصورة مع الملاحظة في القائمة`;
+      case "de":
+        return `Dieses Bild geht mit der vorgemerkten Notiz mit`;
+      case "es":
+        return `Esta imagen va con la nota en cola`;
+      case "fr":
+        return `Cette image part avec la note gardée`;
+      case "ja":
+        return `この画像は保留中のメモと一緒に送られます`;
+      case "ko":
+        return `이 사진은 대기열의 메모와 함께 보내져요`;
+      case "pt-BR":
+        return `Esta imagem vai com a nota na fila`;
+      case "ru":
+        return `Это изображение уйдёт вместе с заметкой из очереди`;
+      case "vi":
+        return `Ảnh này được gửi cùng ghi chú trong hàng`;
+      case "zh-Hans":
+        return `这张图片会随队列中的批注一起发送`;
+      case "zh-Hant":
+        return `這張圖片會隨佇列中的註記一起送出`;
+      case "en-XA":
+        return `[Ţĥîš þîçţûŕé ĝöéš ŵîţĥ ţĥé ǫûéûéð ñöţé ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This picture goes with the queued note‬`;
+    }
+    return `This picture goes with the queued note`;
+  }
   function cardNotePickedPart() {
     switch (currentLanguage()) {
       case "ar":
@@ -196241,6 +196272,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardNotePageShows,
     cardNotePageWithheld,
     cardNotePartHint,
+    cardNotePickPicture,
     cardNotePickedPart,
     cardNotePicturesFull,
     cardNotePlaceholder,
@@ -201850,6 +201882,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardNotePageShows": [],
     "cardNotePageWithheld": [],
     "cardNotePartHint": [],
+    "cardNotePickPicture": [],
     "cardNotePickedPart": [],
     "cardNotePicturesFull": ["max"],
     "cardNotePlaceholder": [],
@@ -207348,7 +207381,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      * The element the captain picked with Point at's Part of the page (docs/task-browser.md,
      * "Picking an element"; `browser-element-pick.md`), as the core checked it.
      */
-    element: pageElementSchema.optional()
+    element: pageElementSchema.optional(),
+    /**
+     * A picked part's note's own id, made at random when it is first picked: the note's draft
+     * in another window carries it without `element` or `under`, which stay in the window that
+     * read them until the captain sends, and it is how that window finds them again.
+     */
+    pick: string().min(1).max(64).optional()
   });
   const cardNoteSchema = object({
     start: number().int().nonnegative(),
@@ -227850,7 +227889,23 @@ ${startersHtml()}`;
        * words show a key. Absent where the outline could not place one of them, so no picture
        * with a picked part on it goes anywhere.
        */
-      covers: array(taskBrowserCoverSchema).max(TASK_BROWSER_PLACES_MAX).optional()
+      covers: array(taskBrowserCoverSchema).max(TASK_BROWSER_PLACES_MAX).optional(),
+      /**
+       * The picture Part of the page is offered on: the page photographed, a PNG in base64 at
+       * the page's own pixels, while its layout held still around the outline's read, so the
+       * covers, the elements each ask lights and this picture show one page. Comes with
+       * `elements` and never without it.
+       */
+      picture: object({
+        data: string().max(8e6),
+        width: number().int().positive(),
+        height: number().int().positive()
+      }).optional(),
+      /**
+       * The address and title a picked part's note names the page by: `url` and `title` with
+       * every key hidden, on any page. Comes with `elements` and never without it.
+       */
+      elementPage: object({ url: string().max(2048), title: string().max(240) }).optional()
     }),
     object({ ok: literal(false) })
   ]);

@@ -510,6 +510,24 @@ export const taskBrowserPlacesSchema = z.union([
      * with a picked part on it goes anywhere.
      */
     covers: z.array(taskBrowserCoverSchema).max(TASK_BROWSER_PLACES_MAX).optional(),
+    /**
+     * The picture Part of the page is offered on: the page photographed, a PNG in base64 at
+     * the page's own pixels, while its layout held still around the outline's read, so the
+     * covers, the elements each ask lights and this picture show one page. Comes with
+     * `elements` and never without it.
+     */
+    picture: z
+      .object({
+        data: z.string().max(8_000_000),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      })
+      .optional(),
+    /**
+     * The address and title a picked part's note names the page by: `url` and `title` with
+     * every key hidden, on any page. Comes with `elements` and never without it.
+     */
+    elementPage: z.object({ url: z.string().max(2_048), title: z.string().max(240) }).optional(),
   }),
   z.object({ ok: z.literal(false) }),
 ]);

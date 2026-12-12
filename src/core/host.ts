@@ -452,6 +452,12 @@ export type HostBrowserPage = {
    * there is none. Read-only, through the host's own functions (`pageGrab.ts`).
    */
   element?: (ask: PageElementQuestion) => Promise<HostPageElement | null>;
+  /**
+   * The page's layout as one key, read without writing to the page: equal keys before and
+   * after a read say the page did not move between them. Null when it cannot be read; a host
+   * without it offers no Part of the page.
+   */
+  layout?: () => Promise<string | null>;
   capture: (options: {
     fullPage: boolean;
     /** Photograph only this element; null when it has no visible box. */

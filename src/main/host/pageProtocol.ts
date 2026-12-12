@@ -1220,7 +1220,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       const png = Buffer.from(shot.data, "base64");
       return { png, ...pngSize(png) };
     },
-    element: pageElements(
+    ...pageElements(
       (method, params) => sendTo(method, params),
       () => state.size,
       page.alive,

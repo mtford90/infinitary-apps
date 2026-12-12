@@ -187,8 +187,8 @@ const READ = `function (styleNames, budget) {
       var whole = parts.join(' > ');
       if (finds(whole)) return whole;
     }
-    // No selector finds it alone: the scoped path down to it is the nearest the page allows.
-    return parts.join(' > ') || node.tagName.toLowerCase();
+    // No selector finds it alone: none is given, and its path says where it is.
+    return '';
   }
   function pathOf(node) {
     var parts = [];
@@ -282,25 +282,37 @@ const READ = `function (styleNames, budget) {
     var value = computed.getPropertyValue(styleNames[s]);
     if (value) styles[styleNames[s]] = cut(value, budget.style + 1);
   }
-  // Its name may be read from elsewhere in the page: what its own or an inner part's
-  // aria-labelledby names, and its labels, each of which may hold typed content.
-  function labelledByTyped() {
-    var named = [el];
-    var inner = el.querySelectorAll('[aria-labelledby]');
-    for (var n = 0; n < inner.length && named.length < 50; n++) named.push(inner[n]);
-    for (var i = 0; i < named.length; i++) {
-      var ids = (named[i].getAttribute('aria-labelledby') || '').split(/\\s+/);
-      var scope = named[i].getRootNode ? named[i].getRootNode() : doc;
-      for (var j = 0; j < ids.length && j < 20; j++) {
-        var labelling = ids[j] && scope.getElementById ? scope.getElementById(ids[j]) : null;
-        if (labelling && holdsTyped(labelling)) return true;
+  // Its name may be read from what it holds and from elsewhere in the page: what its own or
+  // an inner part's aria-labelledby or aria-owns names, and its labels, any of which may hold
+  // typed content. A shadow root, which a custom element may keep closed, or more than this
+  // reads, leaves the name's source unknown, which counts as typed.
+  function sourceTyped(root, depth) {
+    if (holdsTyped(root)) return true;
+    var inner = root.querySelectorAll('*');
+    if (inner.length >= 2000) return true;
+    var all = [root].concat(Array.prototype.slice.call(inner));
+    for (var i = 0; i < all.length; i++) {
+      var part = all[i];
+      if (part.shadowRoot || part.tagName.indexOf('-') !== -1) return true;
+      var ids = ((part.getAttribute('aria-labelledby') || '') + ' ' + (part.getAttribute('aria-owns') || ''))
+        .split(/\\s+/)
+        .filter(Boolean);
+      if (ids.length === 0) continue;
+      if (depth >= 2 || ids.length > 20) return true;
+      var scope = part.getRootNode ? part.getRootNode() : doc;
+      for (var j = 0; j < ids.length; j++) {
+        var named = scope.getElementById ? scope.getElementById(ids[j]) : null;
+        if (named && named !== part && sourceTyped(named, depth + 1)) return true;
       }
     }
-    var labels = el.labels || [];
-    for (var k = 0; k < labels.length; k++) if (holdsTyped(labels[k])) return true;
     return false;
   }
-  var holds = Boolean(el.querySelector(TYPED_SELECTOR)) || labelledByTyped();
+  function labelledTyped() {
+    var labels = el.labels || [];
+    for (var k = 0; k < labels.length; k++) if (sourceTyped(labels[k], 1)) return true;
+    return false;
+  }
+  var holds = sourceTyped(el, 0) || labelledTyped();
   var own = ['aria-label', 'title', 'alt'].map(function (n) { return el.getAttribute(n) || ''; }).filter(function (v) { return v && !secret(v); })[0] || '';
   return {
     tag: el.tagName.toLowerCase(),
@@ -390,6 +402,77 @@ const REACT = `function (want) {
   };
 }`;
 
+/**
+ * Evaluated in the host's world of the page's own frame: the page's layout as one key, from its
+ * address, scroll, viewport and every element's box, through open shadow roots and the frames of
+ * its own site, so a key read before and after a read says the page did not move in between.
+ * It only reads boxes. An animation that never ends, a spinner, is left out with what it holds,
+ * unless it holds a field; any other animation is a page still moving. A page past the element
+ * limit answers no key, so nothing of it can be picked.
+ */
+const LAYOUT = `(function () {
+  var LIMIT = 50000;
+  var a = 2166136261;
+  var b = 5381;
+  var seen = 0;
+  function mix(n) {
+    n = n | 0;
+    a = Math.imul(a ^ n, 16777619) >>> 0;
+    b = (Math.imul(b, 33) + n) >>> 0;
+  }
+  function words(text) {
+    for (var i = 0; i < text.length; i++) mix(text.charCodeAt(i));
+  }
+  function endless(doc) {
+    var kept = [];
+    var running = doc.getAnimations ? doc.getAnimations() : [];
+    for (var i = 0; i < running.length; i++) {
+      var effect = running[i].effect;
+      var target = effect && effect.target;
+      var timing = effect && effect.getComputedTiming ? effect.getComputedTiming() : {};
+      if (target && running[i].playState === 'running' && timing.iterations === Infinity &&
+        !target.querySelector('input, textarea, select, [contenteditable]')) kept.push(target);
+    }
+    return kept;
+  }
+  function walk(root, depth, spinning) {
+    var all = root.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      seen += 1;
+      if (seen > LIMIT) return false;
+      var still = true;
+      for (var s = 0; s < spinning.length; s++) {
+        if (spinning[s] === el || spinning[s].contains(el)) still = false;
+      }
+      if (!still) continue;
+      var box = el.getBoundingClientRect();
+      mix(Math.round(box.left));
+      mix(Math.round(box.top));
+      mix(Math.round(box.width));
+      mix(Math.round(box.height));
+      if (el.shadowRoot && !walk(el.shadowRoot, depth, spinning)) return false;
+      if (depth < 3 && (el.tagName === 'IFRAME' || el.tagName === 'FRAME')) {
+        var inner = null;
+        try { inner = el.contentDocument; } catch (e) { inner = null; }
+        if (inner && inner.defaultView) {
+          mix(Math.round(inner.defaultView.scrollX));
+          mix(Math.round(inner.defaultView.scrollY));
+          if (!walk(inner, depth + 1, endless(inner))) return false;
+        }
+      }
+    }
+    return true;
+  }
+  words(location.href);
+  mix(Math.round(scrollX));
+  mix(Math.round(scrollY));
+  mix(innerWidth);
+  mix(innerHeight);
+  if (!walk(document, 0, endless(document))) return '';
+  return ('0000000' + a.toString(16)).slice(-8) + ('0000000' + b.toString(16)).slice(-8) + seen.toString(36);
+})()`;
+
 /** A source file as its project names it: without the dev server's address, its query, or a bundler's prefix. */
 function sourceFile(file: string): string {
   return file
@@ -438,7 +521,10 @@ export function pageElements(
   sendTo: SessionSend,
   size: () => HostBrowserViewport,
   alive: () => boolean,
-): (ask: PageElementQuestion) => Promise<HostPageElement | null> {
+): {
+  element: (ask: PageElementQuestion) => Promise<HostPageElement | null>;
+  layout: () => Promise<string | null>;
+} {
   /** The host's world in each frame: made once, made again after the frame's document changed. */
   const worlds = new Map<string, number>();
 
@@ -663,8 +749,39 @@ export function pageElements(
     };
   };
 
+  /** The page's layout key (`LAYOUT`), in the host's world of its own frame; null when unread. */
+  const layout = async (): Promise<string | null> => {
+    if (!alive()) return null;
+    try {
+      const { frameTree } = await sendTo<{ frameTree?: { frame?: { id?: string } } }>(
+        "Page.getFrameTree",
+      );
+      const frame = frameTree?.frame?.id;
+      if (!frame) return null;
+      for (const fresh of [false, true]) {
+        try {
+          const contextId = await world(frame, fresh);
+          const answer = await sendTo<CallAnswer<string>>("Runtime.evaluate", {
+            expression: LAYOUT,
+            contextId,
+            returnByValue: true,
+            silent: true,
+          });
+          if (answer.exceptionDetails) return null;
+          const key = answer.result?.value;
+          return typeof key === "string" && key ? key : null;
+        } catch {
+          worlds.delete(frame);
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
   let asks = 0;
-  return async (asked) => {
+  const element = async (asked: PageElementQuestion): Promise<HostPageElement | null> => {
     if (!alive()) return null;
     // Each ask holds its page objects in a group of its own: the pointer's light-ups overlap a
     // pick, and releasing one shared group would free the objects a pick is still reading.
@@ -678,4 +795,5 @@ export function pageElements(
       void sendTo("Runtime.releaseObjectGroup", { objectGroup: group }).catch(() => undefined);
     }
   };
+  return { element, layout };
 }

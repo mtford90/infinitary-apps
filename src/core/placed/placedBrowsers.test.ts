@@ -404,8 +404,9 @@ describe('Part of the page on a page that computer runs (docs/task-browser.md, "
     title: "Club",
     places: [{ role: "button", name: "Join", x: 40, y: 252, width: 72, height: 32 }],
     elements: true,
-    document: "d3",
+    document: "d3:4f1c2b9a00e17d3e2kf",
     covers: [{ x: 40, y: 200, width: 240, height: 28 }],
+    picture: { data: "iVBORw0KGgo=", width: 1280, height: 800 },
   };
   const lit = {
     ok: true,
@@ -422,22 +423,24 @@ describe('Part of the page on a page that computer runs (docs/task-browser.md, "
       changes: ["kept-sign-ins", "card-note-places", "browser-element-pick"],
     });
     expect(await browsers.places("task")).toEqual(read);
-    expect(await browsers.element("task", { at: { x: 60, y: 260 }, document: "d3" })).toEqual(lit);
+    expect(
+      await browsers.element("task", { at: { x: 60, y: 260 }, document: read.document }),
+    ).toEqual(lit);
     expect(asked.at(-1)).toEqual([
       "work-computer",
       "inf:task-browser:element",
-      [{ task: "task", ask: { at: { x: 60, y: 260 }, document: "d3" } }],
+      [{ task: "task", ask: { at: { x: 60, y: 260 }, document: read.document } }],
     ]);
   });
 
   it("leaves the tool out for a computer not yet updated, and asks it for no part", async () => {
     const { browsers, asked } = setup(answers, { changes: ["kept-sign-ins", "card-note-places"] });
     const places = await browsers.places("task");
-    for (const pickOnly of ["elements", "document", "covers"])
+    for (const pickOnly of ["elements", "document", "covers", "picture"])
       expect(places).not.toHaveProperty(pickOnly);
-    expect(await browsers.element("task", { at: { x: 60, y: 260 }, document: "d3" })).toEqual({
-      ok: false,
-    });
+    expect(
+      await browsers.element("task", { at: { x: 60, y: 260 }, document: read.document }),
+    ).toEqual({ ok: false });
     expect(asked.map(([, channel]) => channel)).toEqual(["inf:task-browser:places"]);
   });
 });

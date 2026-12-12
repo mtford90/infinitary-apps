@@ -1,6 +1,11 @@
 import { TASK_BROWSER_PAGE } from "@shared/taskBrowser";
 import { describe, expect, it } from "vitest";
-import { type FakePage, formNodes, harness } from "../../../tests/helpers/taskBrowserStandIn";
+import {
+  type FakePage,
+  formNodes,
+  harness,
+  PICTURE,
+} from "../../../tests/helpers/taskBrowserStandIn";
 import { KEY_HIDDEN } from "../keyFormats";
 import type { BrowserNode } from "./outline";
 
@@ -140,6 +145,7 @@ describe("what Part of the page reads of a task's page", () => {
     };
     const before = [...notes];
     const document = await held(browsers);
+    const effects = [...page.effects];
     const picked = await browsers.element("t1", { pick: read.ref, document });
     expect(asked).toEqual([{ pick: read.ref }]);
     expect(picked).toMatchObject({
@@ -157,7 +163,7 @@ describe("what Part of the page reads of a task's page", () => {
       "element",
     );
     expect(notes).toEqual(before);
-    expect(page.effects).not.toContain("capture");
+    expect(page.effects).toEqual(effects);
   });
 
   it("answers that nothing is there for a task with no browser, a pick the host could not read, or a page that is gone", async () => {
@@ -198,6 +204,45 @@ describe("what Part of the page reads of a task's page", () => {
     expect(await browsers.element("t1", { pick: read.ref, document: next })).toEqual({
       ok: false,
     });
+  });
+
+  // Intent: the picture Point at holds, its covers and every part an ask lights show one page
+  // (review of the element-grab change: bind frame, covers and hit tests to one page state).
+  it("offers its parts on a picture taken while the page held still, and answers no ask once the page moved", async () => {
+    const { browsers, page } = await opened("http://localhost:5173/sign-up");
+    page.element = async () => read;
+    expect(await browsers.places("t1")).toMatchObject({
+      ok: true,
+      elements: true,
+      picture: { data: PICTURE.data, ...TASK_BROWSER_PAGE },
+    });
+    const document = await held(browsers);
+    expect(await browsers.element("t1", { pick: read.ref, document })).toMatchObject({ ok: true });
+    // The page scrolls, or a part of it grows, after the picture was taken.
+    page.laidOut = "layout-2";
+    expect(await browsers.element("t1", { pick: read.ref, document })).toEqual({ ok: false });
+    // It moves while the host reads the part.
+    const next = await held(browsers);
+    page.element = async () => {
+      page.laidOut = "layout-3";
+      return read;
+    };
+    expect(await browsers.element("t1", { at: { x: 40, y: 310 }, document: next })).toEqual({
+      ok: false,
+    });
+  });
+
+  it("offers no part on a page that keeps moving, or whose host cannot read its layout", async () => {
+    const { browsers, page } = await opened("http://localhost:5173/sign-up");
+    page.element = async () => read;
+    let moves = 0;
+    page.layout = async () => `layout-${++moves}`;
+    const moving = await browsers.places("t1");
+    expect(moving).toMatchObject({ ok: true, places: expect.any(Array) });
+    for (const pickOnly of ["elements", "document", "covers", "picture"])
+      expect(moving).not.toHaveProperty(pickOnly);
+    page.layout = undefined;
+    expect(await browsers.places("t1")).not.toHaveProperty("elements");
   });
 
   it("names where a pick's picture is covered: the fields the page shows", async () => {

@@ -22,6 +22,7 @@ import {
   type TaskBrowserStop,
 } from "@shared/taskBrowser";
 import type { HostBrowserPage, HostBrowserViewport, HostLoadOutcome } from "../host";
+import { hideKeys } from "../keyFormats";
 import { BrowserControl } from "./browserControl";
 import { browserPolicyRefusal, browserPolicyResult } from "./browserPolicy";
 import {
@@ -50,7 +51,7 @@ import { checkOpenable, decidePageRequest, originKey, pageBlock } from "./destin
 import { PageDiagnostics } from "./diagnostics";
 import { checkedAnswer } from "./elementChecks";
 import { saveDownload } from "./evidenceFiles";
-import { RefBook } from "./outline";
+import { type BrowserNode, RefBook } from "./outline";
 import { PageActions } from "./pageActions";
 import { PageEvents } from "./pageEvents";
 import { PageNotices, refusalWords } from "./pageNotices";
@@ -156,6 +157,11 @@ const defaultTimer = (ms: number, fn: () => void): (() => void) => {
   handle.unref?.();
   return () => clearTimeout(handle);
 };
+
+/** How often Point at reads a page for Part of the page before giving up on one still moving. */
+const HELD_READ_TRIES = 3;
+/** The largest picture Part of the page is offered on, as `taskBrowserPlacesSchema` carries it. */
+const HELD_PICTURE_MAX = 8_000_000;
 
 /** The covers a places answer carries, or none where they cannot be read (`pageCovers`). */
 const withCovers = (covers: TaskBrowserCover[] | undefined) => (covers ? { covers } : {});
@@ -682,30 +688,75 @@ export class TaskBrowsers {
     const browser = this.browsers.get(taskId);
     if (!browser) return { ok: false };
     try {
-      const nodes = await browser.current.page.nodes();
+      const { nodes, pick } = await this.heldRead(browser);
       const size = { width: browser.size.width, height: browser.size.height };
       // A mark made while the captain holds the browser reads as its crewmate's next read will.
       const held = browser.control === "captain";
+      // The address and title as the crewmate's own reads give them (`shown`, `titleOf`).
+      const url = shown(browser, addressOf(browser, browser.current), held);
+      const title = titleOf(browser, browser.current, held);
       return {
         ok: true,
         ...size,
-        // The address and title as the crewmate's own reads give them (`shown`, `titleOf`).
-        url: shown(browser, addressOf(browser, browser.current), held).slice(0, 2_048),
-        title: titleOf(browser, browser.current, held).slice(0, 240),
+        url: url.slice(0, 2_048),
+        title: title.slice(0, 240),
         places: pagePlaces(nodes, size, { hideKeys: held || signedIn(browser) }),
-        // Only a host that reads a page's parts offers Part of the page, with where a pick's
-        // picture is covered; an older one leaves it out.
-        ...(browser.current.page.element
+        // Only a host that reads a page's parts and its layout offers Part of the page, on the
+        // picture taken while the layout held still, with where that picture is covered; an
+        // older host, or a page that kept moving, leaves it out.
+        ...(pick
           ? {
               elements: true as const,
-              document: this.documentOf(browser.current),
+              document: pick.document,
               ...withCovers(pageCovers(nodes, size)),
+              picture: pick.picture,
+              // A pick's note names the page with every key hidden, on any page.
+              elementPage: {
+                url: hideKeys(url).slice(0, 2_048),
+                title: hideKeys(title).slice(0, 240),
+              },
             }
           : {}),
       };
     } catch {
       return { ok: false };
     }
+  }
+
+  /**
+   * The outline Point at reads, and for Part of the page the picture it is offered on, read
+   * while the page's layout key stayed the same, on the page still current and still on its
+   * document: the token every element ask names carries that key (`element`). A page that
+   * moves through every try, whose picture is too large to carry, or whose host reads no
+   * layout, offers no part to pick.
+   */
+  private async heldRead(browser: Browser): Promise<{
+    nodes: BrowserNode[];
+    pick?: { document: string; picture: { data: string; width: number; height: number } };
+  }> {
+    const entry = browser.current;
+    const page = entry.page;
+    if (!page.element || !page.layout) return { nodes: await page.nodes() };
+    let nodes: BrowserNode[] = [];
+    for (let attempt = 0; attempt < HELD_READ_TRIES; attempt += 1) {
+      const document = this.documentOf(entry);
+      const before = await page.layout();
+      nodes = await page.nodes();
+      const shot = before ? await page.capture({ fullPage: false }) : null;
+      const after = shot ? await page.layout() : null;
+      const data = shot ? Buffer.from(shot.png).toString("base64") : "";
+      if (browser.current !== entry || this.documentOf(entry) !== document) break;
+      if (shot && before && after === before && data.length <= HELD_PICTURE_MAX) {
+        return {
+          nodes,
+          pick: {
+            document: `${document}:${before}`,
+            picture: { data, width: shot.width, height: shot.height },
+          },
+        };
+      }
+    }
+    return { nodes };
   }
 
   /**
@@ -718,14 +769,19 @@ export class TaskBrowsers {
     const entry = browser?.current;
     const read = entry?.page.element;
     if (!browser || !entry || !read || this.disabled()) return { ok: false };
-    // The page answers only while it shows the document whose picture the captain holds.
-    const held = () => browser.current === entry && this.documentOf(entry) === ask.document;
-    if (!held()) return { ok: false };
+    // The page answers only while it shows the document whose picture the captain holds, laid
+    // out as it was when that picture was taken (`heldRead`), before and after the read.
+    const split = ask.document.indexOf(":");
+    const document = split > 0 ? ask.document.slice(0, split) : "";
+    const layout = split > 0 ? ask.document.slice(split + 1) : "";
+    const held = () => browser.current === entry && this.documentOf(entry) === document;
+    const laidOut = async () => !!layout && (await entry.page.layout?.()) === layout;
+    if (!held() || !(await laidOut())) return { ok: false };
     try {
       const size = { width: browser.size.width, height: browser.size.height };
       const { document: _held, ...question } = ask;
       const answer = checkedAnswer(await read(question), size, "pick" in ask);
-      return held() ? answer : { ok: false };
+      return held() && (await laidOut()) ? answer : { ok: false };
     } catch {
       return { ok: false };
     }

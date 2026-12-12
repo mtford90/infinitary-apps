@@ -73,6 +73,19 @@ const metadata = (value: unknown, max: number): string => {
   return text && holdsSecret(text) ? REDACTED : text;
 };
 
+/**
+ * The selector the host checked finds the picked part alone, kept only whole: one cut, with a
+ * key hidden in it or naming a secret would find something else, or nothing, so it is left out.
+ */
+const selectorOf = (value: unknown): string => {
+  const selector = typeof value === "string" ? value : "";
+  return selector.length <= ELEMENT_BUDGET.selector &&
+    hideKeys(selector) === selector &&
+    !holdsSecret(selector)
+    ? selector
+    : "";
+};
+
 const pixel = (value: unknown): number =>
   typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
 
@@ -152,7 +165,7 @@ export function checkedElement(raw: unknown): PageElement | undefined {
   const source = metadata(raw.source, ELEMENT_BUDGET.source);
   return {
     tag,
-    selector: metadata(raw.selector, ELEMENT_BUDGET.selector),
+    selector: selectorOf(raw.selector),
     path: metadata(raw.path, ELEMENT_BUDGET.path),
     html: words(checkedHtml(typeof raw.html === "string" ? raw.html : ""), ELEMENT_BUDGET.html),
     text: words(raw.text, ELEMENT_BUDGET.text),

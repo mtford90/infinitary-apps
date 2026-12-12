@@ -102,6 +102,10 @@ export function pagePlaces(
  * "Picking an element"): each typed field and editable part, whatever it holds, since what
  * fills it may be what the captain typed, and each thing whose name or value shows a key.
  * Read from the same nodes as the places, so the boxes are the page the picture was held on.
+ * A part of one that draws outside it is covered too.
+ *
+ * Nothing in a frame's document is placed on the window (`applyScreen` places the page's own),
+ * so a frame that holds any of them, or whose document could not be read, is covered whole.
  *
  * Nothing when one of them shows with no box the host could read, or when there are more than
  * an answer carries: such a page's picture cannot be made safe, and goes nowhere with a pick.
@@ -114,26 +118,50 @@ export function pageCovers(
   const children = new Set(nodes.flatMap((node) => node.childIds));
   const covers: TaskBrowserCover[] = [];
   let whole = true;
-  /** `within`: the node is inside a typed field or editable part, so all of it is covered. */
-  const visit = (node: BrowserNode, within: boolean): void => {
+  // A choice list shows the choice made in it as a field shows its words.
+  const typed = (node: BrowserNode) =>
+    TYPED.has(node.role) || node.role === "combobox" || Boolean(node.properties.editable);
+  const keyed = (node: BrowserNode) =>
+    [node.name, node.value ?? ""].some((words) => words && hideKeys(words) !== words);
+  const unread = (node: BrowserNode) => FRAMES.has(node.role) && node.childIds.length === 0;
+  /** Whether a node or anything it holds is covered, or is a frame that could not be read. */
+  const hides = (node: BrowserNode): boolean =>
+    typed(node) ||
+    keyed(node) ||
+    unread(node) ||
+    node.childIds.some((id) => {
+      const child = byId.get(id);
+      return child !== undefined && hides(child);
+    });
+  const cover = (box: TaskBrowserCover, covered: readonly TaskBrowserCover[]): boolean => {
+    if (covered.some((outer) => within(box, outer))) return false;
+    if (covers.length >= TASK_BROWSER_PLACES_MAX) whole = false;
+    else covers.push(box);
+    return true;
+  };
+  /**
+   * `inside`: the node is inside a typed field or editable part, so all of it is covered;
+   * `covered`: the covers of the parts it is inside.
+   */
+  const visit = (node: BrowserNode, inside: boolean, covered: readonly TaskBrowserCover[]) => {
     if (!whole) return;
-    // A choice list shows the choice made in it as a field shows its words.
-    const typed =
-      within ||
-      TYPED.has(node.role) ||
-      node.role === "combobox" ||
-      Boolean(node.properties.editable);
-    const key = [node.name, node.value ?? ""].some((words) => words && hideKeys(words) !== words);
+    if (FRAMES.has(node.role)) {
+      // The frame's own box holds everything its document shows.
+      if (node.onScreen === false || !(inside || hides(node))) return;
+      const box = shown(node.box, viewport);
+      if (box) cover(box, covered);
+      else if (node.onScreen === true || covered.length === 0) whole = false;
+      return;
+    }
+    const hidden = inside || typed(node);
+    let around = covered;
     // A part the window does not show needs no cover of its own, but what it holds is still
     // read: a part the page positions shows where the box round it, of no size, does not.
-    if ((typed || key) && node.onScreen !== false) {
-      if (node.box) {
-        const box = shown(node.box, viewport);
-        if (box && covers.length >= TASK_BROWSER_PLACES_MAX) whole = false;
-        else if (box) covers.push(box);
-        // A field covered whole covers what it holds.
-        if (typed) return;
-      } else if (node.onScreen === true) {
+    if ((hidden || keyed(node)) && node.onScreen !== false) {
+      const box = shown(node.box, viewport);
+      if (box) {
+        if (cover(box, covered)) around = [...covered, box];
+      } else if (node.onScreen === true && node.box === undefined && covered.length === 0) {
         whole = false;
         return;
       }
@@ -141,11 +169,23 @@ export function pageCovers(
     // A field the page does not lay out is covered by what inside it shows.
     for (const id of node.childIds) {
       const child = byId.get(id);
-      if (child) visit(child, typed);
+      if (child) visit(child, hidden, around);
     }
   };
-  for (const node of nodes) if (!children.has(node.id)) visit(node, false);
+  for (const node of nodes) if (!children.has(node.id)) visit(node, false, []);
   return whole ? covers : undefined;
+}
+
+const FRAMES = new Set(["Iframe", "IframePresentational"]);
+
+/** Whether one box lies wholly inside another. */
+function within(box: TaskBrowserCover, outer: TaskBrowserCover): boolean {
+  return (
+    box.x >= outer.x &&
+    box.y >= outer.y &&
+    box.x + box.width <= outer.x + outer.width &&
+    box.y + box.height <= outer.y + outer.height
+  );
 }
 
 /** The part of a box the window shows, in whole pixels; nothing for a part too small to point at. */

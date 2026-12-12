@@ -58,6 +58,12 @@ export const notePageSchema = z.object({
    * "Picking an element"; `browser-element-pick.md`), as the core checked it.
    */
   element: pageElementSchema.optional(),
+  /**
+   * A picked part's note's own id, made at random when it is first picked: the note's draft
+   * in another window carries it without `element` or `under`, which stay in the window that
+   * read them until the captain sends, and it is how that window finds them again.
+   */
+  pick: z.string().min(1).max(64).optional(),
 });
 export type NotePage = z.infer<typeof notePageSchema>;
 
@@ -127,9 +133,9 @@ export function placeKey(place: NotePlace | undefined): string {
  * same part picked again is the same mark.
  */
 export function markKey(note: Pick<CardNote, "place" | "page">): string {
-  const element = note.page?.element;
   const place = placeKey(note.place);
-  return element ? JSON.stringify([place, element.tag, element.selector, element.path]) : place;
+  // A picked part's note is its pick, in every window, with or without its read.
+  return note.page?.pick ? JSON.stringify([place, note.page.pick]) : place;
 }
 
 export function placeBounds(place: NotePlace): PlaceBox {
@@ -197,7 +203,7 @@ export function elementLines(element: PageElement): string[] {
     .join("; ");
   // i18n-exempt: served to a model
   return [
-    `  element <${element.tag}>, selector ${quoted(element.selector)}, at ${box.x},${box.y} ${box.width}×${box.height} in the page's own pixels`,
+    `  element <${element.tag}>${element.selector ? `, selector ${quoted(element.selector)}` : ""}, at ${box.x},${box.y} ${box.width}×${box.height} in the page's own pixels`,
     ...(element.path ? [`  path ${quoted(element.path)}`] : []),
     ...(element.text ? [`  text ${quoted(element.text)}`] : []),
     ...(element.react || element.source
