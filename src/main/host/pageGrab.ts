@@ -241,15 +241,17 @@ const READ = `function (styleNames, budget) {
     }
     return out;
   }
-  // The texts the HTML holds in order, with null where a line of words breaks inside it: the one
-  // source of the part's words and of the texts the core finds keys in, so both read the same.
+  // The texts the pick's HTML holds in order, with null where a line of words breaks inside it:
+  // the one source of the part's words and of the texts the core finds keys in, so both read the
+  // same.
   var seen = [];
   // Whatever a line of words cannot run on through: a field, a picture or a line break.
   function breaks(node) {
     var tag = node.tagName.toLowerCase();
     return typed(node) || tag === 'svg' || (VOID.has(tag) && tag !== 'wbr');
   }
-  function html(root) {
+  // The HTML of a part, putting each text it holds, and null at each break, in texts.
+  function html(root, texts) {
     var out = [];
     var size = 0;
     function put(text) { out.push(text); size += text.length; }
@@ -257,7 +259,7 @@ const READ = `function (styleNames, budget) {
       if (size > budget.html) return;
       if (node.nodeType === 3) {
         var words = node.data.replace(/\\s+/g, ' ');
-        seen.push(node);
+        texts.push(node);
         if (words.trim()) put(words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
         return;
       }
@@ -265,7 +267,7 @@ const READ = `function (styleNames, budget) {
       var tag = node.tagName.toLowerCase();
       if (SKIP.has(tag)) return;
       put('<' + tag + attrs(node) + '>');
-      if (breaks(node)) seen.push(null);
+      if (breaks(node)) texts.push(null);
       if (VOID.has(tag)) return;
       if (!typed(node) && tag !== 'svg' && depth < 12) {
         var kids = node.childNodes;
@@ -286,13 +288,16 @@ const READ = `function (styleNames, budget) {
     return holder;
   }
   function collapsed(node) { return node.data.replace(/\\s+/g, ' '); }
-  // The part's words as the page lays them out, from the texts its HTML holds; the core cuts
-  // them to their budget once it has hidden the keys in them.
+  // A part's words as the page lays them out, from the texts its HTML holds: the pick's own, or
+  // those of a part its name is read from; the core cuts the pick's to their budget once it has
+  // hidden the keys in them.
   function text(root) {
     if (typed(root)) return '';
+    var texts = seen;
+    if (root !== el) html(root, (texts = []));
     var out = '';
     var line = null;
-    seen.forEach(function (node) {
+    texts.forEach(function (node) {
       if (!node) { line = null; return; }
       var holder = lineOf(node);
       out += (holder === line ? '' : ' ') + node.data;
@@ -315,7 +320,8 @@ const READ = `function (styleNames, budget) {
     walk(holder);
     return out;
   }
-  // The texts of the part's line just before and after its words, each as the page draws it.
+  // The texts of the part's line just before and after its words, each as the page draws it, a
+  // long one cut to its words nearest the part, where a key the part shows a piece of goes on.
   function around(root) {
     var own = seen.filter(function (node) { return node && node.data.trim(); });
     var first = own[0];
@@ -326,7 +332,8 @@ const READ = `function (styleNames, budget) {
     var line = lineTexts(lineOf(first) || doc.body);
     // A space at either end of the part's words ends any key there.
     for (var i = line.indexOf(first) - 1; i >= 0 && line[i] && reach < LINE && !/^\\s/.test(first.data); i--) {
-      before.unshift(cut(collapsed(line[i]), LINE));
+      var words = collapsed(line[i]);
+      before.unshift(words.length > LINE ? words.slice(-LINE) : words);
       reach += line[i].data.length;
     }
     var after = [];
@@ -339,7 +346,7 @@ const READ = `function (styleNames, budget) {
     }
     return { before: before, after: after };
   }
-  var markup = html(el);
+  var markup = html(el, seen);
   var styles = {};
   var computed = (doc.defaultView || window).getComputedStyle(el);
   for (var s = 0; s < styleNames.length; s++) {
