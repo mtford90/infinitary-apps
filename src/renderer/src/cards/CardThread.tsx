@@ -636,19 +636,28 @@ export function CardThread({
   card,
   working,
   onCollapse,
+  labelOnceWritten = false,
   style,
 }: {
   cardId: string;
   /** The card's author and hold, which the waiting line reads (`useThreadWait`). */
   card: ThreadCard;
   working?: boolean;
+  /**
+   * Draws the thread's label only once a message or a queued note is there.
+   * Beside a task's page the column's own head holds the fold, so an empty
+   * thread's label row would only take the docked card's room.
+   */
+  labelOnceWritten?: boolean;
   /** The head's Collapse thread; `byKey` when a key pressed it. */
   onCollapse?: (byKey: boolean) => void;
   /** Where the column sits in the pair's grid. */
   style?: CSSProperties;
 }) {
   const messages = useShellStore((s) => s.threads[cardId]) ?? [];
+  const noted = useShellStore((s) => (s.replyNotes[cardId]?.length ?? 0) > 0);
   const keys = useCommandKeys("cards.thread");
+  const labelled = !labelOnceWritten || onCollapse !== undefined || messages.length > 0 || noted;
   return (
     <div
       data-card-thread={cardId}
@@ -662,30 +671,32 @@ export function CardThread({
         ...style,
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          // The collapse control's height, so the label stays level with
-          // the card's head beside it.
-          minHeight: 28,
-          padding: "14px 8px 8px 16px",
-        }}
-      >
-        <MicroLabel>{m.cardThreadLabel()}</MicroLabel>
-        {onCollapse && (
-          <IconButton
-            label={m.cardThreadCollapse()}
-            {...keys}
-            size={28}
-            data-thread-collapse=""
-            onClick={(event) => onCollapse(byKey(event))}
-            style={{ marginInlineStart: "auto" }}
-          >
-            {collapseIcon}
-          </IconButton>
-        )}
-      </div>
+      {labelled && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            // The collapse control's height, so the label stays level with
+            // the card's head beside it.
+            minHeight: 28,
+            padding: "14px 8px 8px 16px",
+          }}
+        >
+          <MicroLabel>{m.cardThreadLabel()}</MicroLabel>
+          {onCollapse && (
+            <IconButton
+              label={m.cardThreadCollapse()}
+              {...keys}
+              size={28}
+              data-thread-collapse=""
+              onClick={(event) => onCollapse(byKey(event))}
+              style={{ marginInlineStart: "auto" }}
+            >
+              {collapseIcon}
+            </IconButton>
+          )}
+        </div>
+      )}
       <LiveMessageList card={card} messages={messages} working={working} />
     </div>
   );

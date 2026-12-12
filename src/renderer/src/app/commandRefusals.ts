@@ -105,6 +105,8 @@ export type WindowFacts = {
   browserAddress?: boolean;
   /** Whether the shown browser view docks a card with Back to the card. */
   browserCard?: boolean;
+  /** The targets the column beside the shown browser's page offers in its To. */
+  browserTargets?: readonly string[];
   /** The find field is open on the shown card (docs/keyboard.md, "Finding in the shown card"). */
   cardFinding?: boolean;
   /** The shown entry draws a body whose words can be selected by keys ("Selecting words by keys"). */
@@ -467,6 +469,14 @@ const REFUSALS: Readonly<
       : facts.browserCard
         ? null
         : m.refuseShowACardBesideABrowserPageFirst(),
+  // To's targets (docs/task-browser.md, "To"): This card while one is docked,
+  // the crewmate and the first mate beside any page but the captain's own.
+  "browser.to-card": (_s, facts) =>
+    facts.browserTargets?.includes("card") ? null : m.refuseShowACardBesideABrowserPageFirst(),
+  "browser.to-crewmate": (_s, facts) =>
+    facts.browserTargets?.includes("crewmate") ? null : m.refuseShowATasksBrowserPageFirst(),
+  "browser.to-firstmate": (_s, facts) =>
+    facts.browserTargets?.includes("firstmate") ? null : m.refuseShowATasksBrowserPageFirst(),
   "task.move-computer": (_s, facts) =>
     facts.taskMove ? null : m.refuseShowAStartedTaskThatCanMove(),
   "task.close-done": (_s, facts) =>

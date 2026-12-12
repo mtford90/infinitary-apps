@@ -857,6 +857,12 @@
     <string name="cardBrowserControlName">%2$s. %1$s</string>
     <string name="cardBrowserCopyAddress">نسخ عنوان الصفحة</string>
     <string name="cardBrowserCrewmateCannotSee">لا يرى فرد الطاقم هذه الصفحة.</string>
+    <string name="cardBrowserDoorControl">يفتح الصفحة تحت تحكمك</string>
+    <string name="cardBrowserFirstmateAbout">عن هذه المهمة. يقرأ نائب القبطان كلماتك والأماكن التي تشير إليها، ولا يقرأ الصفحة أبدًا.</string>
+    <string name="cardBrowserFirstmateField">راسل نائب القبطان</string>
+    <string name="cardBrowserFirstmateNotSent">تعذّر إرسال هذه الرسالة الآن.</string>
+    <string name="cardBrowserFirstmateSends">إلى نائب القبطان</string>
+    <string name="cardBrowserFirstmateWorking">نائب القبطان يعمل على ذلك.</string>
     <string name="cardBrowserFit">ملاءمة</string>
     <string name="cardBrowserForward">تقدّم</string>
     <string name="cardBrowserHandFailed">تعذّر على %1$s تسليم المتصفح الآن.</string>
@@ -878,6 +884,9 @@
     <string name="cardBrowserReturnWordsTooLong">الكلمات في الحقل أطول من أن تُرسل مع إعادة التحكم. اختصرها أولًا.</string>
     <string name="cardBrowserStop">إيقاف المتصفح</string>
     <string name="cardBrowserSurface">متصفح المهمة</string>
+    <string name="cardBrowserTo">إلى</string>
+    <string name="cardBrowserToCard">هذه البطاقة</string>
+    <string name="cardBrowserToFirstmate">نائب القبطان</string>
     <string name="cardBrowserToldApp">حاول ‏%1$s فتح تطبيق آخر، وهذا المتصفح لا يفعل ذلك أبدًا. سجّل الدخول بطريقة أخرى، مثل رمز.</string>
     <string name="cardBrowserUnansweredAsked">لا شيء يستجيب على %1$s، لذا طُلب من فرد الطاقم تشغيله من جديد. ستظهر الصفحة هنا حين يستجيب.</string>
     <string name="cardBrowserUnansweredStarting">لا شيء يستجيب على %1$s، لذا يعيد Infinitary تشغيله الآن. ستظهر الصفحة هنا حين يستجيب.</string>
@@ -1451,6 +1460,12 @@
     <string name="commandBrowserControlWords">تسليم, تولّي, إعادة, متصفح</string>
     <string name="commandBrowserPage">الانتقال إلى صفحة المتصفح</string>
     <string name="commandBrowserPageWords">صفحة, متصفح, رجوع, تركيز</string>
+    <string name="commandBrowserToCard">اكتب إلى هذه البطاقة</string>
+    <string name="commandBrowserToCardWords">إلى, بطاقة, رد, متصفح</string>
+    <string name="commandBrowserToCrewmate">اكتب إلى فرد الطاقم</string>
+    <string name="commandBrowserToCrewmateWords">إلى, فرد الطاقم, طاقم, متصفح</string>
+    <string name="commandBrowserToFirstmate">اكتب إلى نائب القبطان</string>
+    <string name="commandBrowserToFirstmateWords">إلى, نائب القبطان, متصفح</string>
     <string name="commandCancel">إلغاء</string>
     <string name="commandCancelWords">هروب, إغلاق, رجوع</string>
     <string name="commandCardsChoice1">ضغط الخيار الموصى به</string>
@@ -4947,6 +4962,7 @@
     <string name="refuseShowAStartedTaskThatCanMove">اعرض أولًا مهمة بدأت ويمكن نقلها إلى حاسوب آخر</string>
     <string name="refuseShowAStartedTasksRecordFirst">اعرض أولًا سجل مهمة بدأت</string>
     <string name="refuseShowATaggableTasksRecordFirst">اعرض أولًا سجل مهمة لمشروعها وسوم</string>
+    <string name="refuseShowATasksBrowserPageFirst">اعرض أولًا صفحة متصفح لمهمة</string>
     <string name="refuseTabIsOnComputer">%2$s على %1$s</string>
     <string name="refuseThatTabIsAlreadyShown">علامة التبويب هذه معروضة بالفعل</string>
     <string name="refuseThereIsNoOtherTabToGo">لا توجد علامة تبويب أخرى للانتقال إليها</string>

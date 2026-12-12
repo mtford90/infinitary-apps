@@ -712,6 +712,12 @@
     <string name="cardBrowserControlName">%2$s。%1$s</string>
     <string name="cardBrowserCopyAddress">复制网页地址</string>
     <string name="cardBrowserCrewmateCannotSee">船员看不到此网页。</string>
+    <string name="cardBrowserDoorControl">打开网页，由你控制</string>
+    <string name="cardBrowserFirstmateAbout">关于这项任务。大副只读你写的话和你指向的位置，从不读取网页。</string>
+    <string name="cardBrowserFirstmateField">给大副发消息</string>
+    <string name="cardBrowserFirstmateNotSent">这条消息暂时无法发送。</string>
+    <string name="cardBrowserFirstmateSends">发给大副</string>
+    <string name="cardBrowserFirstmateWorking">大副正在处理。</string>
     <string name="cardBrowserFit">适应</string>
     <string name="cardBrowserForward">前进</string>
     <string name="cardBrowserHandFailed">%1$s 暂时无法交出浏览器。</string>
@@ -733,6 +739,9 @@
     <string name="cardBrowserReturnWordsTooLong">输入框中的文字太长，无法在交还控制时一起发送。请先缩短。</string>
     <string name="cardBrowserStop">停止浏览器</string>
     <string name="cardBrowserSurface">任务浏览器</string>
+    <string name="cardBrowserTo">发给</string>
+    <string name="cardBrowserToCard">这张卡片</string>
+    <string name="cardBrowserToFirstmate">大副</string>
     <string name="cardBrowserToldApp">%1$s 试图打开另一个应用，而这个浏览器从不这样做。请换一种方式登录，例如使用验证码。</string>
     <string name="cardBrowserUnansweredAsked">%1$s 没有响应，已请船员重新启动它。它一响应，页面就会显示在这里。</string>
     <string name="cardBrowserUnansweredStarting">%1$s 没有响应，Infinitary 正在重新启动它。它一响应，页面就会显示在这里。</string>
@@ -1166,6 +1175,12 @@
     <string name="commandBrowserControlWords">交还, 接管, 归还, 浏览器</string>
     <string name="commandBrowserPage">前往浏览器页面</string>
     <string name="commandBrowserPageWords">页面, 浏览器, 返回, 焦点</string>
+    <string name="commandBrowserToCard">写给这张卡片</string>
+    <string name="commandBrowserToCardWords">发给, 卡片, 回复, 浏览器</string>
+    <string name="commandBrowserToCrewmate">写给船员</string>
+    <string name="commandBrowserToCrewmateWords">发给, 船员, 浏览器</string>
+    <string name="commandBrowserToFirstmate">写给大副</string>
+    <string name="commandBrowserToFirstmateWords">发给, 大副, 浏览器</string>
     <string name="commandCancel">取消</string>
     <string name="commandCancelWords">退出, 关闭, 返回</string>
     <string name="commandCardsChoice1">点击推荐的选项</string>
@@ -4142,6 +4157,7 @@
     <string name="refuseShowAStartedTaskThatCanMove">请先显示一个已开始且可以移到另一台电脑的任务</string>
     <string name="refuseShowAStartedTasksRecordFirst">请先显示一个已开始任务的记录</string>
     <string name="refuseShowATaggableTasksRecordFirst">请先显示一个所在项目有标签的任务的记录</string>
+    <string name="refuseShowATasksBrowserPageFirst">请先显示一项任务的浏览器网页</string>
     <string name="refuseTabIsOnComputer">%2$s 在 %1$s 上</string>
     <string name="refuseThatTabIsAlreadyShown">该标签页已在显示</string>
     <string name="refuseThereIsNoOtherTabToGo">没有其他标签页可前往</string>

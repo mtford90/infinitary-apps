@@ -44,7 +44,6 @@ export function BrowserRequestColumn({
   back = false,
   onAction,
   onPicture,
-  onFold,
 }: {
   card: Card;
   theme: Theme;
@@ -53,8 +52,6 @@ export function BrowserRequestColumn({
   back?: boolean;
   onAction: StackedCardProps["onAction"];
   onPicture: StackedCardProps["onPicture"];
-  /** Folds the column to its latest line under the page; `byKey` when a key pressed it. */
-  onFold: (byKey: boolean) => void;
 }) {
   // Drawn beside the page is seen, as the stage's own card is.
   useSeenReport(card, true);
@@ -120,12 +117,12 @@ export function BrowserRequestColumn({
           </button>
         )}
       </div>
-      {/* Its head carries the fold, ⌘\, before anyone has written too. */}
+      {/* The column's own head above carries To and the fold, ⌘\ (`BrowserColumnHead`). */}
       <CardThread
         cardId={card.id}
         card={card}
         working={working}
-        onCollapse={onFold}
+        labelOnceWritten
         style={{
           flex: talked ? "1 1 0" : "none",
           minHeight: talked ? 96 : undefined,

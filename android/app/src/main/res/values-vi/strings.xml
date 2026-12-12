@@ -712,6 +712,12 @@
     <string name="cardBrowserControlName">%2$s. %1$s</string>
     <string name="cardBrowserCopyAddress">Sao chép địa chỉ trang</string>
     <string name="cardBrowserCrewmateCannotSee">Thủy thủ không thể thấy trang này.</string>
+    <string name="cardBrowserDoorControl">Mở trang dưới quyền điều khiển của bạn</string>
+    <string name="cardBrowserFirstmateAbout">Về tác vụ này. Thuyền phó đọc lời bạn viết và những chỗ bạn chỉ vào, không bao giờ đọc trang.</string>
+    <string name="cardBrowserFirstmateField">Nhắn cho thuyền phó</string>
+    <string name="cardBrowserFirstmateNotSent">Không thể gửi tin nhắn này ngay lúc này.</string>
+    <string name="cardBrowserFirstmateSends">tới thuyền phó</string>
+    <string name="cardBrowserFirstmateWorking">Thuyền phó đang xử lý.</string>
     <string name="cardBrowserFit">Vừa khung</string>
     <string name="cardBrowserForward">Đi tiếp</string>
     <string name="cardBrowserHandFailed">%1$s không thể bàn giao trình duyệt ngay lúc này.</string>
@@ -733,6 +739,9 @@
     <string name="cardBrowserReturnWordsTooLong">Nội dung trong ô quá dài để gửi cùng Trả lại quyền điều khiển. Hãy rút gọn trước.</string>
     <string name="cardBrowserStop">Dừng trình duyệt</string>
     <string name="cardBrowserSurface">Trình duyệt tác vụ</string>
+    <string name="cardBrowserTo">Gửi tới</string>
+    <string name="cardBrowserToCard">Thẻ này</string>
+    <string name="cardBrowserToFirstmate">Thuyền phó</string>
     <string name="cardBrowserToldApp">%1$s đã cố mở một ứng dụng khác, việc trình duyệt này không bao giờ làm. Hãy đăng nhập theo cách khác, chẳng hạn bằng mã.</string>
     <string name="cardBrowserUnansweredAsked">Không có phản hồi tại %1$s, nên thủy thủ của nó đã được yêu cầu khởi chạy lại. Trang sẽ hiện tại đây khi có phản hồi.</string>
     <string name="cardBrowserUnansweredStarting">Không có phản hồi tại %1$s, nên Infinitary đang khởi chạy lại. Trang sẽ hiện tại đây khi có phản hồi.</string>
@@ -1166,6 +1175,12 @@
     <string name="commandBrowserControlWords">bàn giao, tiếp quản, trả lại, trình duyệt</string>
     <string name="commandBrowserPage">Đi tới trang trình duyệt</string>
     <string name="commandBrowserPageWords">trang, trình duyệt, quay lại, tiêu điểm</string>
+    <string name="commandBrowserToCard">Viết cho thẻ này</string>
+    <string name="commandBrowserToCardWords">gửi tới, thẻ, trả lời, trình duyệt</string>
+    <string name="commandBrowserToCrewmate">Viết cho thủy thủ</string>
+    <string name="commandBrowserToCrewmateWords">gửi tới, thủy thủ, thủy thủ đoàn, trình duyệt</string>
+    <string name="commandBrowserToFirstmate">Viết cho thuyền phó</string>
+    <string name="commandBrowserToFirstmateWords">gửi tới, thuyền phó, trình duyệt</string>
     <string name="commandCancel">Hủy</string>
     <string name="commandCancelWords">escape, esc, đóng, quay lại</string>
     <string name="commandCardsChoice1">Nhấn lựa chọn được khuyên dùng</string>
@@ -4142,6 +4157,7 @@
     <string name="refuseShowAStartedTaskThatCanMove">Hãy mở một tác vụ đã khởi chạy có thể di chuyển sang máy tính khác trước</string>
     <string name="refuseShowAStartedTasksRecordFirst">Hãy mở hồ sơ của một tác vụ đã khởi chạy trước</string>
     <string name="refuseShowATaggableTasksRecordFirst">Hãy mở hồ sơ của một tác vụ thuộc dự án có nhãn trước</string>
+    <string name="refuseShowATasksBrowserPageFirst">Hãy mở trang trình duyệt của một tác vụ trước</string>
     <string name="refuseTabIsOnComputer">%2$s nằm trên %1$s</string>
     <string name="refuseThatTabIsAlreadyShown">Thẻ mục đó đang hiển thị rồi</string>
     <string name="refuseThereIsNoOtherTabToGo">Không có thẻ mục nào khác để chuyển tới</string>

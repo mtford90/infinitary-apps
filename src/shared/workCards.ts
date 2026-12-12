@@ -83,6 +83,8 @@ export const placedCardSchema = z.object({
     .optional(),
   /** The page from its task's project that its browser button opens (docs/task-browser.md, "A page from the project"). */
   browserPage: z.string().optional(),
+  /** Its door opens with the captain in control (`card-browser-control.md`); an older home drops it, so the door opens to watch. */
+  browserControl: z.literal(true).optional(),
   /** The live reads and views its body may use while open (`card-live-reads.md`); an older home drops them. */
   reads: cardReadsSchema.optional(),
   sql: cardViewsSchema.optional(),

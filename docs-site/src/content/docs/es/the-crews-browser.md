@@ -7,11 +7,11 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "5c437ad4a0b07294"
+    "811fcd48daf14de6"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "510b7d8da72dba9b"
+    "fde27eb345b0c4e1"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -76,16 +76,20 @@ Cuando una página que la tarea necesita pregunta si es una persona, el tripulan
 ## Míralo trabajar {#watch-it-work}
 
 Abre la tarjeta de la tarea y elige su pestaña **Navegador**, que muestra **Navegador** y el título de la página.
-Desde una tarjeta sobre la tarea, **Mostrar navegador** en la búsqueda de comandos también la abre.
+Desde una tarjeta sobre la tarea, **Mostrar navegador** en la búsqueda de comandos también la abre, con la tarjeta de un tripulante al lado de la página.
 La tarjeta de un tripulante también puede llevar un botón, como «Pruébalo» o «Ver reserva», que abre el navegador al lado de esa tarjeta.
+Cuando el tripulante construyó la página para que la pruebes, su botón puede abrirla bajo tu control.
 
 La fila sobre la página tiene **Atrás**, **Adelante** y **Recargar**, el campo de dirección, **Señalar** y **Más**.
 El campo de dirección empieza con **Tomar el control**, cuyo punto dice quién lo maneja, y luego muestra la dirección de la página y lo último que hizo el tripulante.
 Mientras miras, la página es una imagen de lo que ve el tripulante, y tus clics no la alcanzan.
 **Más** contiene **Ajustar** o **Tamaño real**, **Detener el navegador**, **Copiar la dirección de la página** e **Informar de un problema**, que empieza un mensaje para tu primer oficial que terminas tú.
 
-Debajo de la página, una línea plegada del tripulante muestra sus últimas palabras.
-Ábrela para leer la sesión del tripulante al lado de la página y escribirle.
+Al lado de la página, una columna muestra la sesión del tripulante y un cuadro para escribirle, siempre que la ventana deje a la página espacio suficiente.
+En una ventana estrecha se pliega en una línea del tripulante debajo de la página con sus últimas palabras, y ⌘\ (Ctrl+\ en Linux y Windows) la abre o la pliega.
+**Para**, arriba en la columna, elige a quién van tus palabras: **Esta tarjeta**, la tarjeta al lado de la página, mientras haya una; **Tripulante**, la sesión del tripulante; o **Primer oficial**, tu primer oficial, sobre esta tarea.
+Tu primer oficial lee tus palabras y los lugares que señalas, nunca la página.
+Tab y las flechas llegan a **Para**, y ⇧⌘L (Ctrl+Shift+L en Linux y Windows) te lleva al cuadro que muestra.
 Ocultar o Escape guarda la vista, y el navegador sigue funcionando.
 
 Un navegador detenido dice por qué se detuvo.
@@ -128,10 +132,11 @@ Para hablarle al tripulante de un lugar de la página, señálalo.
 
 Escape sale de **Señalar** sin dejar una nota.
 
-Con una tarjeta al lado de la página, la nota espera con las notas de esa tarjeta y sale con tu respuesta.
-Sin una tarjeta ahí, espera encima del cuadro de mensaje del tripulante, al lado de la página, y sale con tu próximo mensaje al tripulante.
+La nota espera encima del cuadro que muestra **Para**, y sale con lo que envíes ahí.
+En **Esta tarjeta** sale con tu respuesta a la tarjeta al lado de la página; en **Tripulante**, con tu próximo mensaje al tripulante.
 Nada le llega al tripulante antes de que envíes.
 Entonces el tripulante recibe la imagen con tus marcas, la dirección y el título de la página, y el nombre de lo que marcaste.
+En **Primer oficial**, tu primer oficial recibe la dirección y el título de la página y el nombre de lo que marcaste, nunca la imagen.
 
 **Señalar** funciona mientras miras y mientras tienes el control.
 Mientras tienes el control, la nota dice «Al enviar, el tripulante ve esta imagen de la página.»

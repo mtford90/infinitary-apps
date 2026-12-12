@@ -21,6 +21,7 @@ import {
   pointedAtLines,
 } from "../../src/shared/cardNotes";
 import { CREWMATE_TAB_LABEL } from "../../src/shared/crewTranscript";
+import * as m from "../../src/shared/i18n/messages.generated";
 import {
   ACTIVITY_TAB_LABEL,
   browserTabLabel,
@@ -55,11 +56,14 @@ import {
   MOCK_BROWSER_RAISED_STEP,
   MOCK_BROWSER_RAISED_TITLE,
   MOCK_BROWSER_WATCH_REPORT_PREFIX,
+  MOCK_CONTROL_CARD_REPORT,
+  MOCK_CONTROL_CARD_TITLE,
   MOCK_PAGES_REPORT_PREFIX,
   MOCK_PAGES_SAID,
   MOCK_UNANSWERED_REPORT,
   TASK_BROWSER_APPROVE_WORDS,
   TASK_BROWSER_CARD_MARKER,
+  TASK_BROWSER_CONTROL_MARKER,
   TASK_BROWSER_PAGES_MARKER,
   TASK_BROWSER_READY_WORDS,
   TASK_BROWSER_WATCH_MARKER,
@@ -274,9 +278,16 @@ test("the captain opens a task's browser from its record and watches the crewmat
     const crewDock = browser.locator("[data-browser-crew]");
     const field = crewComposer(crewDock);
     const steer = "Keep the confirmation visible after sending the form.";
-    await test.step("the cardless browser starts folded and the reply key sends on the Crewmate tab's lane", async () => {
-      await expect(foldedCrew).toBeVisible();
-      await expect(field).toHaveCount(0);
+    // INFI-93's plan, part 1: the Crewmate column opens wherever the page keeps 720 px.
+    await test.step("the cardless browser opens with the Crewmate column beside the page, and the reply key sends on its lane", async () => {
+      await expect(crewDock).toBeVisible();
+      await expect(foldedCrew).toHaveCount(0);
+      // No card is docked: To offers the crewmate and the first mate, and opens on the crewmate.
+      await expect(browser.locator("[data-browser-to]")).toHaveAttribute(
+        "data-browser-to",
+        "crewmate",
+      );
+      await expect(browser.locator("[data-browser-to] input")).toHaveCount(2);
       await pressWindowKey(app, "l", ["meta", "shift"]);
       await expect(field).toBeFocused();
       await field.fill(steer);
@@ -384,6 +395,9 @@ test("the captain opens a task's browser from its record and watches the crewmat
 });
 
 const KEYS_NOTE = "Say what happens after this";
+/** The captain's words to the first mate from beside a page, and the note on the place pointed at. */
+const FIRSTMATE_WORDS = "Is the sign-up page ready to show people?";
+const FIRSTMATE_NOTE = "This heading could say what the page is for";
 const POINTER_NOTE = "Make this easier to see";
 const PAGE_NOTE_WORDS = "Two things on the sign-up page.";
 
@@ -780,6 +794,104 @@ test("a crewmate's card opens its task's browser and answers nothing", async () 
       await expect(
         raisedRegion.getByRole("button", { name: MOCK_BROWSER_RAISED_DEFAULT }),
       ).toBeEnabled();
+    });
+
+    // INFI-93's plan, part 1: Show Browser from any open crewmate card about
+    // the task docks that card beside the page, though it has no door.
+    await test.step("Show Browser from the follow-up card, which has no door, docks it beside the page", async () => {
+      const raised = (await page.evaluate(() => window.infinitary.cards.list())).find(
+        (card) => card.title === MOCK_BROWSER_RAISED_TITLE,
+      );
+      expect(raised?.attachment).toBeUndefined();
+      await runFromSearch(app, page, "cards.show-browser");
+      await expect(view(page, task.id)).toBeVisible();
+      await shoot(view(page, task.id), "view-show-browser-dark.png");
+      await expect(column).toHaveAttribute("data-browser-request", raised?.id ?? "");
+      await expect(cardBody(column, MOCK_BROWSER_RAISED_TITLE).locator("body")).toContainText(
+        MOCK_BROWSER_RAISED_STEP,
+      );
+    });
+
+    // INFI-93's plan, part 1: the column's To picks where words written beside the page go.
+    await test.step("To moves the column from this card to the crewmate and the first mate, whose words carry the task and the place pointed at, never the page", async () => {
+      const browser = view(page, task.id);
+      const to = browser.locator("[data-browser-to]");
+      const pill = (target: string) => to.locator(`input[value="${target}"]`);
+      const lane = browser.locator("[data-browser-firstmate]");
+      await expect(to).toHaveAttribute("data-browser-to", "card");
+      await expect(to.locator("input")).toHaveCount(3);
+      await expect(pill("card")).toBeChecked();
+      // One Tab stop for the group, and the arrow keys move along it.
+      await focusOn(pill("card"));
+      await pressKey(pill("card"), "ArrowRight");
+      await expect(to).toHaveAttribute("data-browser-to", "crewmate");
+      await expect(browser.locator("[data-browser-crew]")).toBeVisible();
+      await pressKey(pill("crewmate"), "ArrowRight");
+      await expect(to).toHaveAttribute("data-browser-to", "firstmate");
+      await expect(lane).toBeVisible();
+      await expect(lane).toContainText(m.cardBrowserFirstmateAbout());
+      await runFromSearch(app, page, "browser.to-crewmate");
+      await expect(to).toHaveAttribute("data-browser-to", "crewmate");
+      await runFromSearch(app, page, "browser.to-firstmate");
+      await expect(to).toHaveAttribute("data-browser-to", "firstmate");
+
+      // A place pointed at here waits above the first mate's field, with no picture kept.
+      const layer = browser.locator("[data-browser-pointing]");
+      const pop = page.getByRole("dialog", { name: new RegExp(`^${ANNOTATE} `) });
+      const comment = pop.getByRole("textbox", { name: NOTE_COMMENT_LABEL });
+      await pressWindowKey(app, "A", ["meta", "shift"]);
+      await expect(layer).toBeVisible();
+      await expect.poll(() => layer.getAttribute("data-browser-places")).not.toBe("0");
+      await untilFocused(layer);
+      await page.keyboard.press("ArrowRight");
+      await expect(layer).toHaveAttribute("data-browser-stepped", "heading Sign up");
+      await page.keyboard.press("Enter");
+      await expect(pop).toBeVisible();
+      await expect(pop.locator("[data-note-page-picture]")).toHaveCount(0);
+      await untilFocused(comment);
+      await typeInto(comment, FIRSTMATE_NOTE);
+      await pressKey(comment, "Enter");
+      await expect(lane.locator("[data-crew-notes]")).toHaveAttribute("data-crew-notes", "1");
+
+      const heard = () =>
+        (launched.mockProvider?.requestBodies() ?? []).filter((body) =>
+          providerMessages(body)
+            .findLast((message) => message.role === "user")
+            ?.text.includes(FIRSTMATE_WORDS),
+        );
+      const field = lane.locator("[data-firstmate-composer] textarea");
+      await pressWindowKey(app, "l", ["meta", "shift"]);
+      await expect(field).toBeFocused();
+      await field.fill(FIRSTMATE_WORDS);
+      await pressKey(field, "Enter");
+      // The first mate hears the words about this task, and the place as its line alone.
+      await expect
+        .poll(async () => (await detail())?.asks.map((ask) => ask.text) ?? [], { timeout: 30_000 })
+        .toContainEqual(expect.stringContaining(FIRSTMATE_WORDS));
+      await expect.poll(() => heard().length, { timeout: 30_000 }).toBeGreaterThan(0);
+      const request = heard()[0] ?? "";
+      const said =
+        providerMessages(request).findLast((message) => message.role === "user")?.text ?? "";
+      expect(said).toContain(`${POINTED_AT}:`);
+      expect(said).toContain(FIRSTMATE_NOTE);
+      expect(newestPictures(request)).toHaveLength(0);
+      await expect(lane.locator("[data-crew-notes]")).toHaveAttribute("data-crew-notes", "0");
+      await expect(field).toHaveValue("");
+      await shoot(browser, "view-to-firstmate-dark.png");
+      if (evidence) {
+        await setThemeViaSettings(page, "light");
+        await shoot(browser, "view-to-firstmate-light.png");
+        await setThemeViaSettings(page, "dark");
+        await heroShot(app, page, {
+          region: browser,
+          name: "browser-column-to",
+          ready: () => page.mouse.move(1, 1),
+        });
+      }
+      await runFromSearch(app, page, "browser.to-card");
+      await expect(to).toHaveAttribute("data-browser-to", "card");
+      await runFromSearch(app, page, "browser.card");
+      await expect(shownCard(page, MOCK_BROWSER_RAISED_TITLE)).toBeVisible();
       await showCard(page, MOCK_BROWSER_CARD_TITLE);
     });
 
@@ -866,6 +978,111 @@ test("a crewmate's card opens its task's browser and answers nothing", async () 
       expect(wakes()).toBe(1);
       // The next journey shares this window: leave the card in view, as the steps before did.
       await view(page, task.id).getByRole("button", { name: "Hide" }).click();
+      await expect(cardRegion).toBeVisible();
+    });
+  } finally {
+    await stopTaskBrowsers(page);
+    await closeSite(watched);
+  }
+});
+
+/**
+ * Intent: INFI-93's plan, part 1 - a card's browser door the crewmate asks
+ * for with `browser_control` "opens the view with the captain in control, a
+ * stopped browser opening again in control" (docs/task-browser.md, "From a
+ * card"). Promised result: the door says it opens in control, and each press
+ * gives the captain the page, open or stopped, without answering the card.
+ * Data: the sign-up page this journey serves and the scripted crewmate's
+ * note. Completion signal: the view's own state, the captain's. Portable: a
+ * local page and the window's own pointer. The app is this file's shared
+ * one; the task, its page and its browser are this test's.
+ */
+test("a crewmate's door for trying a page opens it with the captain in control, stopped or not", async () => {
+  const { page, app } = launched;
+  const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
+  const shoot = async (target: Locator, name: string): Promise<void> => {
+    if (evidence) await target.screenshot({ path: join(evidence, name) });
+  };
+  const watched = createServer((request, response) => {
+    if (request.url === "/ready") {
+      response.writeHead(200, { "content-type": "text/plain" });
+      response.end("yes");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(WATCHED_PAGE);
+  });
+  await new Promise<void>((resolve) => watched.listen(0, "127.0.0.1", resolve));
+  const watchedUrl = `http://127.0.0.1:${(watched.address() as AddressInfo).port}/`;
+  try {
+    await resizeWindow(app, page, { width: 1280, height: 900 });
+    const title = `${TASK_BROWSER_CONTROL_MARKER}${watchedUrl}`;
+    const detail = async (): Promise<TaskDetail | null> =>
+      page.evaluate(async (wanted) => {
+        const row = (await window.infinitary.tasks.board()).tasks.find(
+          (task) => task.title === wanted,
+        );
+        return row ? window.infinitary.tasks.detail(row.id) : null;
+      }, title);
+    const savedCard = async () =>
+      (await page.evaluate(() => window.infinitary.cards.list())).find(
+        (card) => card.title === MOCK_CONTROL_CARD_TITLE,
+      );
+    const cardRegion = shownCard(page, MOCK_CONTROL_CARD_TITLE);
+    const door = page
+      .locator(`${SHOWN_ENTRY} [data-card-attachment="browser"]`)
+      .getByRole("button", { name: MOCK_BROWSER_BUTTON });
+
+    const task =
+      await test.step("the crewmate leaves a note whose Try it says it opens the page in control", async () => {
+        await promptInput(page).fill(`${SPAWN_PROMPT_MARKER} ${title}`);
+        await promptInput(page).press("Enter");
+        await expect
+          .poll(async () => (await detail())?.outcome ?? "", { timeout: 60_000 })
+          .toContain(MOCK_CONTROL_CARD_REPORT);
+        const current = (await detail()) as TaskDetail;
+        expect(await savedCard()).toMatchObject({
+          attachment: {
+            kind: "browser",
+            label: MOCK_BROWSER_BUTTON,
+            taskId: current.id,
+            control: true,
+          },
+        });
+        await showCard(page, MOCK_CONTROL_CARD_TITLE);
+        await expect(door).toHaveAttribute("data-attachment-control", "");
+        await expect(door).toHaveAccessibleDescription(m.cardBrowserDoorControl());
+        await shoot(page.locator(SHOWN_ENTRY), "card-control-door-dark.png");
+        return current;
+      });
+
+    const browser = view(page, task.id);
+    await test.step("Try it opens the page with the captain in control and the page holding the keyboard", async () => {
+      await door.click();
+      await expect(browser).toHaveAttribute("data-browser-state", "captain");
+      await expect(browser.locator("[data-browser-page]")).toBeFocused();
+      await expect(browser.locator("[data-browser-sharing]")).toContainText(RETURN_CONTROL_NOTICE);
+      await expect.poll(async () => (await canvasReading(page)).frames).toBeGreaterThan(0);
+      await shoot(browser, "view-control-door-dark.png");
+      expect(await savedCard()).toMatchObject({ status: "ready" });
+      await browser.getByRole("button", { name: RETURN_CONTROL_LABEL }).click();
+      await expect(browser).not.toHaveAttribute("data-browser-state", "captain");
+    });
+
+    await test.step("once its browser stops, Try it opens it again with the captain in control", async () => {
+      await browser.locator('[aria-haspopup="menu"]').click();
+      await page.locator('[role="menu"] [data-menu-item="stop"]').click();
+      await expect(browser).toHaveAttribute("data-browser-state", "stopped");
+      await browser.getByRole("button", { name: "Hide" }).click();
+      await expect(cardRegion).toBeVisible();
+      await door.click();
+      await expect(browser).toHaveAttribute("data-browser-state", "captain", { timeout: 30_000 });
+      await expect.poll(async () => (await detail())?.browser?.state).toBe("open");
+      await shoot(browser, "view-control-reopened-dark.png");
+      await browser.getByRole("button", { name: RETURN_CONTROL_LABEL }).click();
+      await expect(browser).not.toHaveAttribute("data-browser-state", "captain");
+      // The next journey shares this window: leave the card in view.
+      await browser.getByRole("button", { name: "Hide" }).click();
       await expect(cardRegion).toBeVisible();
     });
   } finally {

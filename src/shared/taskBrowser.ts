@@ -41,7 +41,7 @@ export type TaskBrowserStop = (typeof TASK_BROWSER_STOPS)[number];
  */
 /**
  * Which browser a fact is about, as a card's attachment names it
- * (`LiveAttachment` in `./cards`): the run of this Mac's task browsers it
+ * (`LiveAttachment` in `./cardAttachment`): the run of this Mac's task browsers it
  * was open in, a new one each time the app starts, and which of the task's
  * browsers in that run it was. Optional on the wire, so a view on a newer
  * build still reads a home that sends neither.

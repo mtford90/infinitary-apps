@@ -142,6 +142,12 @@ export type ComposerSlice = {
   beginDraft: (text: string) => void;
   showComposerNotice: (notice: ComposerNotice) => void;
   dismissComposerNotice: () => void;
+  /**
+   * Words written beside a task's page for the first mate (docs/task-browser.md,
+   * "To"): the message box's own way, with the task as the hint, and nothing of
+   * the box's own draft, pictures or files. Answers why they stayed, or null once sent.
+   */
+  sendToFirstmate: (taskId: string, text: string) => Promise<ComposerNotice | null>;
 };
 
 /**
@@ -407,6 +413,20 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
         };
       }),
     showComposerNotice: (composerNotice) => set({ composerNotice }),
+    sendToFirstmate: async (taskId, text) => {
+      if (text.length > CONVERSE_TEXT_MAX_CHARS) return "too-long";
+      // Two versions apart, the first mate there still hears plain words (docs/view.md "Read only").
+      const wordsOnly = messagesWhileReading(get().thisMac);
+      if (changesOff(get().thisMac) && !wordsOnly) return "away";
+      const roundsBefore = get().lastTurnSeq;
+      get().markFirstTurn();
+      await window.infinitary.conversation.send(
+        wordsOnly ? text : { text, taskId, ...messageProjectFilter() },
+      );
+      // The receipt brings the round; a home that sent none is read again.
+      if (get().lastTurnSeq === roundsBefore) await get().loadLastTurn();
+      return null;
+    },
     dismissComposerNotice: () => set({ composerNotice: null }),
     keystroke: () => set((s) => ({ kick: s.kick + 1 })),
     submit: () => {

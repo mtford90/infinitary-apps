@@ -39,6 +39,7 @@
   "refuseShowAStartedTaskThatCanMove": "Primero muestra una tarea iniciada que pueda pasar a otra computadora",
   "refuseShowAStartedTasksRecordFirst": "Primero muestra el registro de una tarea iniciada",
   "refuseShowATaggableTasksRecordFirst": "Primero muestra el registro de una tarea cuyo proyecto tenga etiquetas",
+  "refuseShowATasksBrowserPageFirst": "Primero muestra la página del navegador de una tarea",
   "refuseTabIsOnComputer": "{tab} está en {computer}",
   "refuseThatTabIsAlreadyShown": "Esa pestaña ya se muestra",
   "refuseThereIsNoOtherTabToGo": "No hay otra pestaña a la que ir",

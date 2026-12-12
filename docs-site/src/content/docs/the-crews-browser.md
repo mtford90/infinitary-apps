@@ -51,16 +51,20 @@ When a page the task needs asks whether it is a person, the crewmate asks you ([
 ## Watch it work
 
 Open the task's card and choose its **Browser** tab, which reads **Browser** and the page's title.
-From a card about the task, **Show Browser** in command search opens it too.
+From a card about the task, **Show Browser** in command search opens it too, with a crewmate's card beside the page.
 A crewmate's card can also carry a button, such as "Try it" or "View booking", that opens the browser beside that card.
+When the crewmate built the page for you to try, its button can open the page with you in control.
 
 The row above the page has **Back**, **Forward** and **Reload**, the address field, **Point at** and **More**.
 The address field starts with **Take control**, whose dot says who is driving, then shows the page's address and what the crewmate just did.
 While you watch, the page is a picture of what the crewmate sees, and your clicks do not reach it.
 **More** holds **Fit** or **Actual size**, **Stop browser**, **Copy page address** and **Report a problem**, which starts a message to your first mate for you to finish.
 
-Under the page, a folded Crewmate line shows the crewmate's latest words.
-Open it to read the crewmate's session beside the page and write to it.
+Beside the page, a column shows the crewmate's session and a box to write to it, wherever the window leaves the page enough room.
+On a narrow window it folds to a Crewmate line under the page with the crewmate's latest words, and ⌘\ (Ctrl+\ on Linux and Windows) opens or folds it.
+**To** at the top of the column picks who your words go to: **This card**, the card beside the page, while one is there; **Crewmate**, the crewmate's session; or **First mate**, your first mate, about this task.
+Your first mate reads your words and the places you point at, never the page.
+Tab and the arrow keys reach **To**, and ⇧⌘L (Ctrl+Shift+L on Linux and Windows) puts you in the box it shows.
 Hide or Escape puts the view away, and the browser keeps running.
 
 A stopped browser says why it stopped.
@@ -103,10 +107,11 @@ To tell the crewmate about one place on the page, point at it.
 
 Escape leaves **Point at** without a note.
 
-With a card beside the page, the note waits with that card's notes and goes with your reply.
-With no card there, it waits above the Crewmate message box beside the page, and goes with your next message to the crewmate.
+The note waits above the box **To** shows, and goes with what you send there.
+On **This card** it goes with your reply to the card beside the page; on **Crewmate**, with your next message to the crewmate.
 Nothing reaches the crewmate before you send.
 The crewmate then gets the picture with your marks, the page's address and title, and the name of what you marked.
+On **First mate**, your first mate gets the page's address and title and the name of what you marked, never the picture.
 
 **Point at** works while you watch and while you have control.
 While you have control, the note says "Sending shows this picture of the page to the crewmate."

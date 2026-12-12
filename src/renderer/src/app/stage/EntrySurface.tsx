@@ -252,15 +252,12 @@ export function EntrySurface({
           taskId={entry.browserTaskId}
           from={entry.browserFrom}
           onDrawn={drew}
-          crew={
-            view.crewColumn
-              ? {
-                  open: !view.collapsed,
-                  width: view.thread,
-                  onToggle: (open, byKey) => onThread?.(open, byKey),
-                }
-              : undefined
-          }
+          // The column's place and fold, whichever lane its To shows.
+          crew={{
+            open: !view.collapsed,
+            width: view.thread,
+            onToggle: (open, byKey) => onThread?.(open, byKey),
+          }}
           request={
             docked.card
               ? {
@@ -286,7 +283,6 @@ export function EntrySurface({
                       back={!docked.request}
                       onAction={onAction}
                       onPicture={onPicture}
-                      onFold={(byKey) => onThread?.(false, byKey)}
                     />
                   ),
                   line: (

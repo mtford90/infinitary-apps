@@ -657,6 +657,12 @@ public enum PhoneMessages {
     public static func `cardBrowserControlName`(`action`: String, `holder`: String) -> String { PhoneWords.format("cardBrowserControlName", [`action`, `holder`]) }
     public static func `cardBrowserCopyAddress`() -> String { PhoneWords.format("cardBrowserCopyAddress", []) }
     public static func `cardBrowserCrewmateCannotSee`() -> String { PhoneWords.format("cardBrowserCrewmateCannotSee", []) }
+    public static func `cardBrowserDoorControl`() -> String { PhoneWords.format("cardBrowserDoorControl", []) }
+    public static func `cardBrowserFirstmateAbout`() -> String { PhoneWords.format("cardBrowserFirstmateAbout", []) }
+    public static func `cardBrowserFirstmateField`() -> String { PhoneWords.format("cardBrowserFirstmateField", []) }
+    public static func `cardBrowserFirstmateNotSent`() -> String { PhoneWords.format("cardBrowserFirstmateNotSent", []) }
+    public static func `cardBrowserFirstmateSends`() -> String { PhoneWords.format("cardBrowserFirstmateSends", []) }
+    public static func `cardBrowserFirstmateWorking`() -> String { PhoneWords.format("cardBrowserFirstmateWorking", []) }
     public static func `cardBrowserFit`() -> String { PhoneWords.format("cardBrowserFit", []) }
     public static func `cardBrowserForward`() -> String { PhoneWords.format("cardBrowserForward", []) }
     public static func `cardBrowserHandFailed`(`place`: String) -> String { PhoneWords.format("cardBrowserHandFailed", [`place`]) }
@@ -678,6 +684,9 @@ public enum PhoneMessages {
     public static func `cardBrowserReturnWordsTooLong`() -> String { PhoneWords.format("cardBrowserReturnWordsTooLong", []) }
     public static func `cardBrowserStop`() -> String { PhoneWords.format("cardBrowserStop", []) }
     public static func `cardBrowserSurface`() -> String { PhoneWords.format("cardBrowserSurface", []) }
+    public static func `cardBrowserTo`() -> String { PhoneWords.format("cardBrowserTo", []) }
+    public static func `cardBrowserToCard`() -> String { PhoneWords.format("cardBrowserToCard", []) }
+    public static func `cardBrowserToFirstmate`() -> String { PhoneWords.format("cardBrowserToFirstmate", []) }
     public static func `cardBrowserToldApp`(`site`: String) -> String { PhoneWords.format("cardBrowserToldApp", [`site`]) }
     public static func `cardBrowserUnansweredAsked`(`site`: String) -> String { PhoneWords.format("cardBrowserUnansweredAsked", [`site`]) }
     public static func `cardBrowserUnansweredStarting`(`site`: String) -> String { PhoneWords.format("cardBrowserUnansweredStarting", [`site`]) }
@@ -1055,6 +1064,12 @@ public enum PhoneMessages {
     public static func `commandBrowserControlWords`() -> String { PhoneWords.format("commandBrowserControlWords", []) }
     public static func `commandBrowserPage`() -> String { PhoneWords.format("commandBrowserPage", []) }
     public static func `commandBrowserPageWords`() -> String { PhoneWords.format("commandBrowserPageWords", []) }
+    public static func `commandBrowserToCard`() -> String { PhoneWords.format("commandBrowserToCard", []) }
+    public static func `commandBrowserToCardWords`() -> String { PhoneWords.format("commandBrowserToCardWords", []) }
+    public static func `commandBrowserToCrewmate`() -> String { PhoneWords.format("commandBrowserToCrewmate", []) }
+    public static func `commandBrowserToCrewmateWords`() -> String { PhoneWords.format("commandBrowserToCrewmateWords", []) }
+    public static func `commandBrowserToFirstmate`() -> String { PhoneWords.format("commandBrowserToFirstmate", []) }
+    public static func `commandBrowserToFirstmateWords`() -> String { PhoneWords.format("commandBrowserToFirstmateWords", []) }
     public static func `commandCancel`() -> String { PhoneWords.format("commandCancel", []) }
     public static func `commandCancelWords`() -> String { PhoneWords.format("commandCancelWords", []) }
     public static func `commandCardsChoice1`() -> String { PhoneWords.format("commandCardsChoice1", []) }
@@ -3823,6 +3838,7 @@ public enum PhoneMessages {
     public static func `refuseShowAStartedTaskThatCanMove`() -> String { PhoneWords.format("refuseShowAStartedTaskThatCanMove", []) }
     public static func `refuseShowAStartedTasksRecordFirst`() -> String { PhoneWords.format("refuseShowAStartedTasksRecordFirst", []) }
     public static func `refuseShowATaggableTasksRecordFirst`() -> String { PhoneWords.format("refuseShowATaggableTasksRecordFirst", []) }
+    public static func `refuseShowATasksBrowserPageFirst`() -> String { PhoneWords.format("refuseShowATasksBrowserPageFirst", []) }
     public static func `refuseTabIsOnComputer`(`computer`: String, `tab`: String) -> String { PhoneWords.format("refuseTabIsOnComputer", [`computer`, `tab`]) }
     public static func `refuseThatTabIsAlreadyShown`() -> String { PhoneWords.format("refuseThatTabIsAlreadyShown", []) }
     public static func `refuseThereIsNoOtherTabToGo`() -> String { PhoneWords.format("refuseThereIsNoOtherTabToGo", []) }
@@ -7524,6 +7540,12 @@ extension PhoneWords {
         "cardBrowserControlName": ["action", "holder"],
         "cardBrowserCopyAddress": [],
         "cardBrowserCrewmateCannotSee": [],
+        "cardBrowserDoorControl": [],
+        "cardBrowserFirstmateAbout": [],
+        "cardBrowserFirstmateField": [],
+        "cardBrowserFirstmateNotSent": [],
+        "cardBrowserFirstmateSends": [],
+        "cardBrowserFirstmateWorking": [],
         "cardBrowserFit": [],
         "cardBrowserForward": [],
         "cardBrowserHandFailed": ["place"],
@@ -7545,6 +7567,9 @@ extension PhoneWords {
         "cardBrowserReturnWordsTooLong": [],
         "cardBrowserStop": [],
         "cardBrowserSurface": [],
+        "cardBrowserTo": [],
+        "cardBrowserToCard": [],
+        "cardBrowserToFirstmate": [],
         "cardBrowserToldApp": ["site"],
         "cardBrowserUnansweredAsked": ["site"],
         "cardBrowserUnansweredStarting": ["site"],
@@ -7922,6 +7947,12 @@ extension PhoneWords {
         "commandBrowserControlWords": [],
         "commandBrowserPage": [],
         "commandBrowserPageWords": [],
+        "commandBrowserToCard": [],
+        "commandBrowserToCardWords": [],
+        "commandBrowserToCrewmate": [],
+        "commandBrowserToCrewmateWords": [],
+        "commandBrowserToFirstmate": [],
+        "commandBrowserToFirstmateWords": [],
         "commandCancel": [],
         "commandCancelWords": [],
         "commandCardsChoice1": [],
@@ -10690,6 +10721,7 @@ extension PhoneWords {
         "refuseShowAStartedTaskThatCanMove": [],
         "refuseShowAStartedTasksRecordFirst": [],
         "refuseShowATaggableTasksRecordFirst": [],
+        "refuseShowATasksBrowserPageFirst": [],
         "refuseTabIsOnComputer": ["computer", "tab"],
         "refuseThatTabIsAlreadyShown": [],
         "refuseThereIsNoOtherTabToGo": [],

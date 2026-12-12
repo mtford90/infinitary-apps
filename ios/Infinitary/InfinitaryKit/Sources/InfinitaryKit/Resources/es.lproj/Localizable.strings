@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "Copiar la dirección de la página";
 "cardBrowserCrewmateCannotSee" = "El tripulante no ve esta página.";
+"cardBrowserDoorControl" = "Abre la página bajo tu control";
+"cardBrowserFirstmateAbout" = "Sobre esta tarea. El primer oficial lee tus palabras y los lugares que señalas, nunca la página.";
+"cardBrowserFirstmateField" = "Escribe al primer oficial";
+"cardBrowserFirstmateNotSent" = "No se pudo enviar este mensaje en este momento.";
+"cardBrowserFirstmateSends" = "para el primer oficial";
+"cardBrowserFirstmateWorking" = "El primer oficial está trabajando en ello.";
 "cardBrowserFit" = "Ajustar";
 "cardBrowserForward" = "Adelante";
 "cardBrowserHandFailed" = "%1$@ no pudo ceder el navegador en este momento.";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "Las palabras del campo son demasiado largas para enviarse al devolver el control. Acórtalas primero.";
 "cardBrowserStop" = "Detener el navegador";
 "cardBrowserSurface" = "Navegador de la tarea";
+"cardBrowserTo" = "Para";
+"cardBrowserToCard" = "Esta tarjeta";
+"cardBrowserToFirstmate" = "Primer oficial";
 "cardBrowserToldApp" = "%1$@ intentó abrir otra app, algo que este navegador nunca hace. Inicia sesión de otra forma, como con un código.";
 "cardBrowserUnansweredAsked" = "Nada responde en %1$@, así que se pidió al tripulante que lo vuelva a iniciar. La página aparecerá aquí en cuanto responda.";
 "cardBrowserUnansweredStarting" = "Nada responde en %1$@, así que Infinitary lo está volviendo a iniciar. La página aparecerá aquí en cuanto responda.";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "devolver, tomar, control, navegador";
 "commandBrowserPage" = "Ir a la página del navegador";
 "commandBrowserPageWords" = "página, navegador, volver, foco";
+"commandBrowserToCard" = "Escribir a esta tarjeta";
+"commandBrowserToCardWords" = "para, tarjeta, respuesta, navegador";
+"commandBrowserToCrewmate" = "Escribir al tripulante";
+"commandBrowserToCrewmateWords" = "para, tripulante, tripulación, navegador";
+"commandBrowserToFirstmate" = "Escribir al primer oficial";
+"commandBrowserToFirstmateWords" = "para, primer oficial, oficial, navegador";
 "commandCancel" = "Cancelar";
 "commandCancelWords" = "escape, cerrar, volver, atrás";
 "commandCardsChoice1" = "Presionar la opción recomendada";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "Primero muestra una tarea iniciada que pueda pasar a otra computadora";
 "refuseShowAStartedTasksRecordFirst" = "Primero muestra el registro de una tarea iniciada";
 "refuseShowATaggableTasksRecordFirst" = "Primero muestra el registro de una tarea cuyo proyecto tenga etiquetas";
+"refuseShowATasksBrowserPageFirst" = "Primero muestra la página del navegador de una tarea";
 "refuseTabIsOnComputer" = "%2$@ está en %1$@";
 "refuseThatTabIsAlreadyShown" = "Esa pestaña ya se muestra";
 "refuseThereIsNoOtherTabToGo" = "No hay otra pestaña a la que ir";

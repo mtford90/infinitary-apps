@@ -37,6 +37,14 @@ export function pageQueue(taskId: string): string {
   return `page:${taskId}`;
 }
 
+/**
+ * The queue beside a task's page whose notes go to the first mate (docs/task-browser.md, "To"):
+ * they leave as words with the captain's own, and no picture of the page goes with them.
+ */
+export function firstmateQueue(taskId: string): string {
+  return `firstmate:${taskId}`;
+}
+
 export function rememberMarked(owner: string, note: CardNote, source: MarkedSource): void {
   sources.set(idOf(owner, note), source);
 }

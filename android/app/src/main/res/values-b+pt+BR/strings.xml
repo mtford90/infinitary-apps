@@ -770,6 +770,12 @@
     <string name="cardBrowserControlName">%2$s. %1$s</string>
     <string name="cardBrowserCopyAddress">Copiar o endereço da página</string>
     <string name="cardBrowserCrewmateCannotSee">O tripulante não vê esta página.</string>
+    <string name="cardBrowserDoorControl">Abre a página sob seu controle</string>
+    <string name="cardBrowserFirstmateAbout">Sobre esta tarefa. O imediato lê suas palavras e os lugares para onde você aponta, nunca a página.</string>
+    <string name="cardBrowserFirstmateField">Escreva ao imediato</string>
+    <string name="cardBrowserFirstmateNotSent">Não foi possível enviar esta mensagem agora.</string>
+    <string name="cardBrowserFirstmateSends">ao imediato</string>
+    <string name="cardBrowserFirstmateWorking">O imediato está trabalhando nisso.</string>
     <string name="cardBrowserFit">Ajustar</string>
     <string name="cardBrowserForward">Avançar</string>
     <string name="cardBrowserHandFailed">%1$s não conseguiu passar o navegador agora.</string>
@@ -791,6 +797,9 @@
     <string name="cardBrowserReturnWordsTooLong">As palavras do campo são longas demais para ir quando você devolver o controle. Encurte-as primeiro.</string>
     <string name="cardBrowserStop">Parar o navegador</string>
     <string name="cardBrowserSurface">Navegador da tarefa</string>
+    <string name="cardBrowserTo">Para</string>
+    <string name="cardBrowserToCard">Este cartão</string>
+    <string name="cardBrowserToFirstmate">Imediato</string>
     <string name="cardBrowserToldApp">%1$s tentou abrir outro app, algo que este navegador nunca faz. Faça login de outro jeito, como com um código.</string>
     <string name="cardBrowserUnansweredAsked">Nada responde em %1$s, então o tripulante foi chamado para iniciá-lo de novo. A página aparece aqui assim que responder.</string>
     <string name="cardBrowserUnansweredStarting">Nada responde em %1$s, então o Infinitary está iniciando-o de novo. A página aparece aqui assim que responder.</string>
@@ -1280,6 +1289,12 @@
     <string name="commandBrowserControlWords">devolver, assumir, retornar, navegador</string>
     <string name="commandBrowserPage">Ir para a página do navegador</string>
     <string name="commandBrowserPageWords">página, navegador, voltar, foco</string>
+    <string name="commandBrowserToCard">Escrever para este cartão</string>
+    <string name="commandBrowserToCardWords">para, cartão, resposta, navegador</string>
+    <string name="commandBrowserToCrewmate">Escrever para o tripulante</string>
+    <string name="commandBrowserToCrewmateWords">para, tripulante, tripulação, navegador</string>
+    <string name="commandBrowserToFirstmate">Escrever para o imediato</string>
+    <string name="commandBrowserToFirstmateWords">para, imediato, navegador</string>
     <string name="commandCancel">Cancelar</string>
     <string name="commandCancelWords">sair, fechar, voltar</string>
     <string name="commandCardsChoice1">Pressionar a escolha recomendada</string>
@@ -4464,6 +4479,7 @@
     <string name="refuseShowAStartedTaskThatCanMove">Mostre primeiro uma tarefa iniciada que possa ir para outro computador</string>
     <string name="refuseShowAStartedTasksRecordFirst">Mostre primeiro o registro de uma tarefa iniciada</string>
     <string name="refuseShowATaggableTasksRecordFirst">Mostre primeiro o registro de uma tarefa cujo projeto tenha etiquetas</string>
+    <string name="refuseShowATasksBrowserPageFirst">Mostre primeiro a página do navegador de uma tarefa</string>
     <string name="refuseTabIsOnComputer">%2$s está em %1$s</string>
     <string name="refuseThatTabIsAlreadyShown">Essa aba já está sendo mostrada</string>
     <string name="refuseThereIsNoOtherTabToGo">Não há outra aba para onde ir</string>

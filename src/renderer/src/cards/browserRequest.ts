@@ -46,8 +46,9 @@ export function dockedRequestOf(cards: readonly Card[], entry: BrowserEntry): Ca
  * card beside the page"), and whether it is the task's request: the request
  * the view came from comes first, with its own rule (`dockedRequestOf`);
  * then the newest card the task raised while the view was shown; then the
- * card whose own browser button opened the view (`Try it`, `View booking`);
- * then the task's open request. Only cards still up dock.
+ * card the view was opened from - by its own browser button (`Try it`,
+ * `View booking`), or by Show Browser from any crewmate card about the
+ * task; then the task's open request. Only cards still up dock.
  */
 export function dockedCardOf(
   cards: readonly Card[],
@@ -67,8 +68,11 @@ export function dockedCardOf(
   const from = byId(entry.browserFrom?.cardId);
   const arrived = byId(entry.browserArrived);
   if (arrived && arrived.taskId === taskId) return { card: arrived, request: false };
-  const door = from?.attachment;
-  if (from && door && door.taskId === taskId) return { card: from, request: false };
+  if (
+    from &&
+    (from.attachment?.taskId === taskId || (from.author === "crewmate" && from.taskId === taskId))
+  )
+    return { card: from, request: false };
   const request = cards.find((candidate) => asksForBrowser(candidate, taskId));
   return request ? { card: request, request: true } : undefined;
 }
@@ -109,4 +113,38 @@ export function arrivedInBrowser(
 export function dockedRequestShown(card: Card): Card {
   const { attachment: _door, asked: _asked, ...words } = card;
   return { ...words, actions: [] };
+}
+
+/**
+ * Where the words written beside a task's page go (docs/task-browser.md,
+ * "To"): the docked card's thread, the Crewmate tab's lane, or the first
+ * mate through the message box's path.
+ */
+export type BrowserColumnTo = "card" | "crewmate" | "firstmate";
+
+/**
+ * The targets the column's To offers, in its order: This card while a card
+ * is docked, then the crewmate and the first mate - except beside the
+ * captain's own page, which no crewmate or first mate reads.
+ */
+export function columnTargets(docked: boolean, own: boolean): BrowserColumnTo[] {
+  return [
+    ...(docked ? (["card"] as const) : []),
+    ...(own ? [] : (["crewmate", "firstmate"] as const)),
+  ];
+}
+
+/**
+ * The target the column shows: the captain's pick while the card it was
+ * made beside is still the one docked, else the first target - This card
+ * once a card docks, the crewmate with none.
+ */
+export function columnTo(
+  targets: readonly BrowserColumnTo[],
+  picked: { to: BrowserColumnTo; cardId: string | null } | undefined,
+  dockedCardId: string | undefined,
+): BrowserColumnTo | undefined {
+  if (picked && picked.cardId === (dockedCardId ?? null) && targets.includes(picked.to))
+    return picked.to;
+  return targets[0];
 }

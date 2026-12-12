@@ -799,6 +799,12 @@
     <string name="cardBrowserControlName">%2$s. %1$s</string>
     <string name="cardBrowserCopyAddress">Скопировать адрес страницы</string>
     <string name="cardBrowserCrewmateCannotSee">Член экипажа не видит эту страницу.</string>
+    <string name="cardBrowserDoorControl">Открывает страницу под вашим управлением</string>
+    <string name="cardBrowserFirstmateAbout">Об этой задаче. Старпом читает ваши слова и места, на которые вы указали, но никогда не саму страницу.</string>
+    <string name="cardBrowserFirstmateField">Написать старпому</string>
+    <string name="cardBrowserFirstmateNotSent">Это сообщение сейчас не удалось отправить.</string>
+    <string name="cardBrowserFirstmateSends">старпому</string>
+    <string name="cardBrowserFirstmateWorking">Старпом над этим работает.</string>
     <string name="cardBrowserFit">По размеру</string>
     <string name="cardBrowserForward">Вперёд</string>
     <string name="cardBrowserHandFailed">%1$s сейчас не может передать браузер.</string>
@@ -820,6 +826,9 @@
     <string name="cardBrowserReturnWordsTooLong">Текст в поле слишком длинный, чтобы отправить его вместе с «Вернуть управление». Сначала сократите его.</string>
     <string name="cardBrowserStop">Остановить браузер</string>
     <string name="cardBrowserSurface">Браузер задачи</string>
+    <string name="cardBrowserTo">Кому</string>
+    <string name="cardBrowserToCard">Эта карточка</string>
+    <string name="cardBrowserToFirstmate">Старпом</string>
     <string name="cardBrowserToldApp">%1$s пытался открыть другое приложение, а этот браузер никогда этого не делает. Войдите иначе, например с кодом.</string>
     <string name="cardBrowserUnansweredAsked">По адресу %1$s никто не отвечает, поэтому члена экипажа попросили снова его запустить. Страница появится здесь, как только сайт ответит.</string>
     <string name="cardBrowserUnansweredStarting">По адресу %1$s никто не отвечает, поэтому Infinitary снова его запускает. Страница появится здесь, как только сайт ответит.</string>
@@ -1337,6 +1346,12 @@
     <string name="commandBrowserControlWords">передать, взять, вернуть, браузер</string>
     <string name="commandBrowserPage">Перейти к странице в браузере</string>
     <string name="commandBrowserPageWords">страница, браузер, назад, фокус</string>
+    <string name="commandBrowserToCard">Написать в эту карточку</string>
+    <string name="commandBrowserToCardWords">кому, карточка, ответ, браузер</string>
+    <string name="commandBrowserToCrewmate">Написать члену экипажа</string>
+    <string name="commandBrowserToCrewmateWords">кому, член экипажа, экипаж, браузер</string>
+    <string name="commandBrowserToFirstmate">Написать старпому</string>
+    <string name="commandBrowserToFirstmateWords">кому, старпом, браузер</string>
     <string name="commandCancel">Отменить</string>
     <string name="commandCancelWords">escape, esc, закрыть, назад</string>
     <string name="commandCardsChoice1">Нажать рекомендуемый вариант</string>
@@ -4625,6 +4640,7 @@
     <string name="refuseShowAStartedTaskThatCanMove">Сначала покажите запущенную задачу, которую можно перенести на другой компьютер</string>
     <string name="refuseShowAStartedTasksRecordFirst">Сначала покажите журнал запущенной задачи</string>
     <string name="refuseShowATaggableTasksRecordFirst">Сначала покажите журнал задачи, в проекте которой есть метки</string>
+    <string name="refuseShowATasksBrowserPageFirst">Сначала покажите страницу браузера задачи</string>
     <string name="refuseTabIsOnComputer">Раздел «%2$s» есть только на компьютере %1$s</string>
     <string name="refuseThatTabIsAlreadyShown">Эта вкладка уже показана</string>
     <string name="refuseThereIsNoOtherTabToGo">Нет другой вкладки для перехода</string>

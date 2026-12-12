@@ -7,11 +7,11 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "5c437ad4a0b07294"
+    "811fcd48daf14de6"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "510b7d8da72dba9b"
+    "fde27eb345b0c4e1"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -76,16 +76,20 @@ Quand une page dont la tâche a besoin demande s’il est une personne, l’équ
 ## Le regarder travailler {#watch-it-work}
 
 Ouvrez la carte de la tâche et choisissez son onglet **Navigateur**, qui indique **Navigateur** et le titre de la page.
-Depuis une carte sur la tâche, **Afficher Navigateur** dans la recherche de commandes l’ouvre aussi.
+Depuis une carte sur la tâche, **Afficher Navigateur** dans la recherche de commandes l’ouvre aussi, avec la carte d’un équipier à côté de la page.
 La carte d’un équipier peut aussi porter un bouton, comme « Essayer » ou « Voir la réservation », qui ouvre le navigateur à côté de cette carte.
+Quand l’équipier a construit la page pour que vous l’essayiez, son bouton peut l’ouvrir sous votre contrôle.
 
 La rangée au-dessus de la page propose **Précédent**, **Suivant** et **Actualiser**, le champ d’adresse, **Désigner** et **Plus**.
 Le champ d’adresse commence par **Prendre le contrôle**, dont le point dit qui pilote, puis affiche l’adresse de la page et ce que l’équipier vient de faire.
 Pendant que vous regardez, la page est une image de ce que voit l’équipier, et vos clics ne l’atteignent pas.
 **Plus** contient **Ajuster** ou **Taille réelle**, **Arrêter le navigateur**, **Copier l’adresse de la page** et **Signaler un problème**, qui commence un message à votre second que vous terminez.
 
-Sous la page, une ligne Équipier repliée affiche les derniers mots de l’équipier.
-Dépliez-la pour lire la conversation de l’équipier à côté de la page et lui écrire.
+À côté de la page, une colonne affiche la conversation de l’équipier et une zone pour lui écrire, dès que la fenêtre laisse assez de place à la page.
+Dans une fenêtre étroite, elle se replie en une ligne Équipier sous la page avec ses derniers mots, et ⌘\ (Ctrl+\ sous Linux et Windows) la déplie ou la replie.
+**À**, en haut de la colonne, choisit à qui vont vos mots : **Cette carte**, la carte à côté de la page, tant qu’il y en a une ; **Équipier**, la conversation de l’équipier ; ou **Second**, votre second, au sujet de cette tâche.
+Votre second lit vos mots et les endroits que vous désignez, jamais la page.
+Tab et les flèches atteignent **À**, et ⇧⌘L (Ctrl+Shift+L sous Linux et Windows) vous place dans la zone qu’il affiche.
 Masquer ou Échap range la vue, et le navigateur continue de tourner.
 
 Un navigateur arrêté dit pourquoi il s’est arrêté.
@@ -128,10 +132,11 @@ Pour parler à l’équipier d’un endroit précis de la page, désignez-le.
 
 Échap quitte **Désigner** sans note.
 
-Avec une carte à côté de la page, la note attend avec les notes de cette carte et part avec votre réponse.
-Sans carte à cet endroit, elle attend au-dessus de la zone de message Équipier à côté de la page, et part avec votre prochain message à l’équipier.
+La note attend au-dessus de la zone qu’affiche **À**, et part avec ce que vous y envoyez.
+Sur **Cette carte**, elle part avec votre réponse à la carte à côté de la page ; sur **Équipier**, avec votre prochain message à l’équipier.
 Rien n’atteint l’équipier avant que vous n’envoyiez.
 L’équipier reçoit alors l’image avec vos repères, l’adresse et le titre de la page, et le nom de ce que vous avez marqué.
+Sur **Second**, votre second reçoit l’adresse et le titre de la page et le nom de ce que vous avez marqué, jamais l’image.
 
 **Désigner** fonctionne pendant que vous regardez et pendant que vous avez le contrôle.
 Pendant que vous avez le contrôle, la note indique « L’envoi montre cette image de la page à l’équipier. »

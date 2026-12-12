@@ -302,6 +302,15 @@ Files written before read the same: an ask without it draws no "How to get it" p
 An older build reads a file holding `how` as unreadable, because its schema is strict, so no ask waits there and no card comes back after the restart, and its next ask rewrites the file without them; such an asker hears nothing more of that ask.
 The format revision therefore stays at 1.
 
+## A card's browser door in control
+
+A card's browser door may carry an optional `control: true` (`docs/task-browser.md`, "From a card"): the door opens the task's browser with the captain in control.
+It is saved wherever the door is, as JSON inside `cards.attachment_json` and a card's `offer` observations, so no migration adds it.
+Cards saved before it read the same, and their doors open to watch.
+An older build reads a door with `control` as unreadable, because its schema is strict, and leaves the door off that card alone (`attachmentOf`): the card shows with its body and buttons, and nothing is rewritten, so the door is there again in a build that knows the field.
+A view or phone connected to a newer home gets the same door without `control` until its hello lists `card-browser-control`, so its door opens to watch.
+The format revision therefore stays at 1.
+
 ## Card pictures with a demo recording
 
 A card picture may carry an optional `demo` (docs/card-authoring.md, "Demo recordings"): the recording its poster stands for - its id, kind, size, length, byte size and SHA-256.

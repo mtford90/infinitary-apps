@@ -98,6 +98,10 @@ describe("the command catalog", () => {
       "browser.control",
       "browser.page",
       "browser.card", // INF-4578's direction A, piece 3: chosen by name.
+      // INFI-93's plan, part 1: a command per To target beside a page, with no keys of its own.
+      "browser.to-card",
+      "browser.to-crewmate",
+      "browser.to-firstmate",
       "task.move-computer",
       "task.close-done",
       "task.edit-tags",
@@ -231,6 +235,10 @@ describe("the command catalog", () => {
       "browser.address",
       "browser.page",
       "browser.card", // INF-4578's direction A, piece 3: chosen by name.
+      // INFI-93's plan, part 1: a command per To target beside a page, with no keys of its own.
+      "browser.to-card",
+      "browser.to-crewmate",
+      "browser.to-firstmate",
       "task.move-computer",
       "task.close-done",
       "task.edit-tags",

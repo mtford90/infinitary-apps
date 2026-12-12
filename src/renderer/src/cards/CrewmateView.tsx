@@ -26,7 +26,7 @@ import { VoiceNotice } from "../app/VoiceNotice";
 import { crewmateDestination } from "../attachments/destinations";
 import { isPreparing } from "../attachments/intake";
 import { useFileIntake } from "../attachments/useFileIntake";
-import { IconButton, type ImageAttachment, KeyCap, StatusDot } from "../design";
+import { type ImageAttachment, KeyCap, StatusDot } from "../design";
 import { CARD_MAX_HEIGHT, cardFloor } from "../design/cards/ResponseCard";
 import { ComposerCount, ComposerField } from "../design/core/ComposerField";
 import { thisDesktop } from "../design/core/desktop";
@@ -40,7 +40,7 @@ import { AttachedFileChip, DictationMark, PastedTextChip } from "../design/voice
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import "./crewmate.css";
 import { AnnotationPopover, NO_NOTES, QueuedNotes } from "./AnnotationControls";
-import { collapseIcon, openIcon } from "./CardThread";
+import { openIcon } from "./CardThread";
 import { CrewmateLines, forgetCrewReads } from "./CrewmateLines";
 import { type CrewState, crewStateOf, liveWords, runningCalls } from "./crewmateState";
 import { forgetMarked, markedPictureCount, markedPictures, pageQueue } from "./markedPictures";
@@ -767,18 +767,6 @@ export function CrewmateView({
         className="fm-crew-browser"
         aria-label={m.cardCrewmateSurface()}
       >
-        <div className="fm-crew-browser-head">
-          {m.cardCrewmateSurface()}
-          <IconButton
-            label={m.cardThreadCollapse()}
-            {...foldKeys}
-            size={28}
-            data-thread-collapse=""
-            onClick={(event) => dock.onToggle(false, event.detail === 0)}
-          >
-            {collapseIcon}
-          </IconButton>
-        </div>
         {transcriptView}
         {composer}
       </section>

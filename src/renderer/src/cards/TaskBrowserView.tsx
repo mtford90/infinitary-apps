@@ -71,6 +71,7 @@ import {
   isView,
 } from "../devices/viewWords";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
+import { BrowserColumnHead, FirstmateLane } from "./BrowserColumn";
 import {
   PagePointAtButton,
   PagePointAtHint,
@@ -78,8 +79,9 @@ import {
   usePagePointAt,
   type WatchedPage,
 } from "./BrowserPointAt";
+import { columnTargets, columnTo } from "./browserRequest";
 import { CrewmateView } from "./CrewmateView";
-import { pageQueue } from "./markedPictures";
+import { firstmateQueue, pageQueue } from "./markedPictures";
 import { RecordPaneChrome } from "./RecordPaneChrome";
 import { recordPillToneOf } from "./recordFooter";
 import { returnWordsOf } from "./returnWords";
@@ -461,6 +463,50 @@ function useHandedOverFocus(
   }, [handed, taskId, session, generation, open, takesKeys, focusable, page]);
 }
 
+/**
+ * A card door in control (docs/task-browser.md, "From a card") takes the
+ * page once its browser is open, as Take control does, then hands the page
+ * the window's focus as a request card's click does. Once: the wish goes
+ * with the attempt, with a browser the captain holds or is taking already,
+ * and with one stopped for good.
+ */
+function useWantedControl(
+  taskId: string,
+  fact: TaskBrowserFact | undefined,
+  driver: TaskBrowserDriver,
+  refuse: (why: string | null) => void,
+  failed: string,
+): void {
+  const wanted = useShellStore((s) => s.browserControlWanted[taskId]);
+  const session = fact?.session;
+  const generation = fact?.generation;
+  const state = fact?.state;
+  const own = fact?.state === "open" && fact.own === true;
+  const reopens = fact !== undefined && canOpenAgain(fact);
+  useEffect(() => {
+    if (!wanted || state === undefined) return;
+    const forget = () => useShellStore.getState().wantBrowserControl(taskId, null);
+    // A stopped browser the press opens again comes back open; wait for it.
+    if (state !== "open") {
+      if (!reopens) forget();
+      return;
+    }
+    if (session === undefined || generation === undefined) return;
+    forget();
+    if (own || driver === "captain" || driver === "taking") return;
+    void window.infinitary.browser.take(taskId, { session, generation }).then(
+      (result) => {
+        if (!result.ok) refuse(result.text);
+        else
+          useShellStore.setState({
+            browserPageFocus: { taskId, session, generation, presses: wanted.presses },
+          });
+      },
+      () => refuse(failed),
+    );
+  }, [wanted, state, reopens, session, generation, own, driver, taskId, refuse, failed]);
+}
+
 const SURFACE: React.CSSProperties = {
   width: "100%",
   maxHeight: CARD_MAX_HEIGHT,
@@ -725,6 +771,11 @@ export function TaskBrowserView({
    */
   from?: { cardId: string; session?: string; generation?: number };
   onDrawn: () => void;
+  /**
+   * The column's place beside the page, whichever lane its To shows
+   * (docs/task-browser.md, "To"): open at the thread column's width, or
+   * folded to its latest line under the page, and its fold.
+   */
   crew?:
     | { open: boolean; width: number; onToggle: (open: boolean, byKey: boolean) => void }
     | undefined;
@@ -830,6 +881,13 @@ export function TaskBrowserView({
   const takesKeys = captain && offWords === null && !point.on;
   const input = useCaptainInput(taskId, takesKeys);
   useHandedOverFocus(taskId, fact, takesKeys, input.ref);
+  useWantedControl(
+    taskId,
+    fact,
+    driver,
+    setRefusal,
+    m.cardBrowserHandFailed({ place: place.This }),
+  );
   // A refusal belongs to the state it answered.
   const factState = fact?.state;
   useEffect(() => {
@@ -895,13 +953,34 @@ export function TaskBrowserView({
         attachmentStanding(handoff, fact) === "same"))
       ? request
       : undefined;
-  const talk = !docked && fact?.state === "open" && !fact.own ? crew : undefined;
-  const column = docked ?? talk;
+  // The column's To (docs/task-browser.md, "To"): the docked card's thread,
+  // the crewmate or the first mate, and beside the captain's own page only
+  // the card that opened it.
+  const picked = useShellStore((s) => s.browserColumnTo[taskId]);
+  const targets =
+    fact?.state === "open" ? columnTargets(docked !== undefined, fact.own === true) : [];
+  const to = columnTo(targets, picked, docked?.cardId);
+  const column =
+    to === undefined
+      ? undefined
+      : (crew ??
+        (docked && {
+          open: docked.open,
+          width: docked.width,
+          onToggle: (open: boolean) => {
+            if (open) docked.onOpen?.();
+          },
+        }));
   const folded = column !== undefined && !column.open;
-  // A note on the page leaves from the card beside it, or from the crewmate's
-  // message box: Point at is offered where one of them is there to take it.
+  // A note on the page leaves with the words of the lane beside it: Point at
+  // is offered where one is there to take it.
   const pointOffered = placesHome && fact?.state === "open" && column !== undefined;
-  const noteOwner = docked?.cardId ?? pageQueue(taskId);
+  const noteOwner =
+    to === "card" && docked
+      ? docked.cardId
+      : to === "firstmate"
+        ? firstmateQueue(taskId)
+        : pageQueue(taskId);
   const endPoint = point.end;
   useEffect(() => {
     if (!pointOffered) endPoint();
@@ -1313,6 +1392,8 @@ export function TaskBrowserView({
       ref={room}
       data-task-browser={taskId}
       data-browser-state={driver === "crewmate" ? "watching" : driver}
+      // The column's To targets, read by its commands while it is folded too.
+      data-browser-targets={targets.join(" ") || undefined}
       aria-label={m.cardBrowserSurface()}
       style={SURFACE}
     >
@@ -1544,10 +1625,9 @@ export function TaskBrowserView({
                 owner={noteOwner}
                 canvas={canvasNode}
                 shows={captain}
+                pictures={to !== "firstmate"}
                 openColumn={() => {
-                  if (!folded) return;
-                  if (docked) docked.onOpen?.();
-                  else talk?.onToggle(true, false);
+                  if (folded) column?.onToggle(true, false);
                 }}
               />
             )}
@@ -1559,9 +1639,19 @@ export function TaskBrowserView({
               ref={lineRef}
               style={{ borderTop: "1px solid var(--line-1)", flexShrink: 0, minWidth: 0 }}
             >
-              {docked?.line ??
-                (talk && (
-                  <CrewmateView taskId={taskId} dock={{ folded: true, onToggle: talk.onToggle }} />
+              {column &&
+                (to === "card" ? (
+                  docked?.line
+                ) : to === "firstmate" ? (
+                  <FirstmateLane
+                    taskId={taskId}
+                    dock={{ folded: true, onToggle: column.onToggle }}
+                  />
+                ) : (
+                  <CrewmateView
+                    taskId={taskId}
+                    dock={{ folded: true, onToggle: column.onToggle }}
+                  />
                 ))}
             </div>
           )}
@@ -1630,10 +1720,36 @@ export function TaskBrowserView({
             <div
               style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}
             >
-              {docked?.column ??
-                (talk && (
-                  <CrewmateView taskId={taskId} dock={{ folded: false, onToggle: talk.onToggle }} />
-                ))}
+              {to && (
+                <BrowserColumnHead
+                  taskId={taskId}
+                  targets={targets}
+                  to={to}
+                  onTo={(next) =>
+                    useShellStore
+                      .getState()
+                      .setBrowserColumnTo(taskId, next, docked?.cardId ?? null)
+                  }
+                  onFold={(byKey) => column.onToggle(false, byKey)}
+                />
+              )}
+              <div
+                style={{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" }}
+              >
+                {to === "card" ? (
+                  docked?.column
+                ) : to === "firstmate" ? (
+                  <FirstmateLane
+                    taskId={taskId}
+                    dock={{ folded: false, onToggle: column.onToggle }}
+                  />
+                ) : (
+                  <CrewmateView
+                    taskId={taskId}
+                    dock={{ folded: false, onToggle: column.onToggle }}
+                  />
+                )}
+              </div>
             </div>
           </aside>
         )}

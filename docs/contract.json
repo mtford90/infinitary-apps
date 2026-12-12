@@ -31721,6 +31721,10 @@
                     "handoff": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "control": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -33407,6 +33411,10 @@
                         "maximum": 9007199254740991
                       },
                       "handoff": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "control": {
                         "type": "boolean",
                         "const": true
                       }
@@ -129029,6 +129037,10 @@
                   "browserPage": {
                     "type": "string"
                   },
+                  "browserControl": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "reads": {
                     "maxItems": 64,
                     "type": "array",
@@ -148216,6 +148228,10 @@
                       "maximum": 9007199254740991
                     },
                     "handoff": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "control": {
                       "type": "boolean",
                       "const": true
                     }

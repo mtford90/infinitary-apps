@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "Copy page address";
 "cardBrowserCrewmateCannotSee" = "The crewmate cannot see this page.";
+"cardBrowserDoorControl" = "Opens the page with you in control";
+"cardBrowserFirstmateAbout" = "About this task. The first mate reads your words and the places you point at, never the page.";
+"cardBrowserFirstmateField" = "Message the first mate";
+"cardBrowserFirstmateNotSent" = "This message could not be sent right now.";
+"cardBrowserFirstmateSends" = "to the first mate";
+"cardBrowserFirstmateWorking" = "The first mate is working on it.";
 "cardBrowserFit" = "Fit";
 "cardBrowserForward" = "Forward";
 "cardBrowserHandFailed" = "%1$@ could not hand the browser over right now.";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "The words in the field are too long to go with Return control. Shorten them first.";
 "cardBrowserStop" = "Stop browser";
 "cardBrowserSurface" = "Task browser";
+"cardBrowserTo" = "To";
+"cardBrowserToCard" = "This card";
+"cardBrowserToFirstmate" = "First mate";
 "cardBrowserToldApp" = "%1$@ tried to open another app, which this browser never does. Sign in another way, such as a code.";
 "cardBrowserUnansweredAsked" = "Nothing answers at %1$@, so its crewmate was asked to start it again. The page shows here once it answers.";
 "cardBrowserUnansweredStarting" = "Nothing answers at %1$@, so Infinitary is starting it again. The page shows here once it answers.";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "handback, take, return, browser";
 "commandBrowserPage" = "Go to the browser page";
 "commandBrowserPageWords" = "page, browser, back, focus";
+"commandBrowserToCard" = "Write to this card";
+"commandBrowserToCardWords" = "to, card, reply, browser";
+"commandBrowserToCrewmate" = "Write to the crewmate";
+"commandBrowserToCrewmateWords" = "to, crewmate, crew, browser";
+"commandBrowserToFirstmate" = "Write to the first mate";
+"commandBrowserToFirstmateWords" = "to, first mate, firstmate, browser";
 "commandCancel" = "Cancel";
 "commandCancelWords" = "escape, esc, close, back";
 "commandCardsChoice1" = "Press the recommended choice";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "Show a started task that can move to another computer first";
 "refuseShowAStartedTasksRecordFirst" = "Show a started task's record first";
 "refuseShowATaggableTasksRecordFirst" = "Show the record of a task whose project has tags first";
+"refuseShowATasksBrowserPageFirst" = "Show a task's browser page first";
 "refuseTabIsOnComputer" = "%2$@ is on %1$@";
 "refuseThatTabIsAlreadyShown" = "That tab is already shown";
 "refuseThereIsNoOtherTabToGo" = "There is no other tab to go to";

@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "Скопировать адрес страницы";
 "cardBrowserCrewmateCannotSee" = "Член экипажа не видит эту страницу.";
+"cardBrowserDoorControl" = "Открывает страницу под вашим управлением";
+"cardBrowserFirstmateAbout" = "Об этой задаче. Старпом читает ваши слова и места, на которые вы указали, но никогда не саму страницу.";
+"cardBrowserFirstmateField" = "Написать старпому";
+"cardBrowserFirstmateNotSent" = "Это сообщение сейчас не удалось отправить.";
+"cardBrowserFirstmateSends" = "старпому";
+"cardBrowserFirstmateWorking" = "Старпом над этим работает.";
 "cardBrowserFit" = "По размеру";
 "cardBrowserForward" = "Вперёд";
 "cardBrowserHandFailed" = "%1$@ сейчас не может передать браузер.";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "Текст в поле слишком длинный, чтобы отправить его вместе с «Вернуть управление». Сначала сократите его.";
 "cardBrowserStop" = "Остановить браузер";
 "cardBrowserSurface" = "Браузер задачи";
+"cardBrowserTo" = "Кому";
+"cardBrowserToCard" = "Эта карточка";
+"cardBrowserToFirstmate" = "Старпом";
 "cardBrowserToldApp" = "%1$@ пытался открыть другое приложение, а этот браузер никогда этого не делает. Войдите иначе, например с кодом.";
 "cardBrowserUnansweredAsked" = "По адресу %1$@ никто не отвечает, поэтому члена экипажа попросили снова его запустить. Страница появится здесь, как только сайт ответит.";
 "cardBrowserUnansweredStarting" = "По адресу %1$@ никто не отвечает, поэтому Infinitary снова его запускает. Страница появится здесь, как только сайт ответит.";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "передать, взять, вернуть, браузер";
 "commandBrowserPage" = "Перейти к странице в браузере";
 "commandBrowserPageWords" = "страница, браузер, назад, фокус";
+"commandBrowserToCard" = "Написать в эту карточку";
+"commandBrowserToCardWords" = "кому, карточка, ответ, браузер";
+"commandBrowserToCrewmate" = "Написать члену экипажа";
+"commandBrowserToCrewmateWords" = "кому, член экипажа, экипаж, браузер";
+"commandBrowserToFirstmate" = "Написать старпому";
+"commandBrowserToFirstmateWords" = "кому, старпом, браузер";
 "commandCancel" = "Отменить";
 "commandCancelWords" = "escape, esc, закрыть, назад";
 "commandCardsChoice1" = "Нажать рекомендуемый вариант";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "Сначала покажите запущенную задачу, которую можно перенести на другой компьютер";
 "refuseShowAStartedTasksRecordFirst" = "Сначала покажите журнал запущенной задачи";
 "refuseShowATaggableTasksRecordFirst" = "Сначала покажите журнал задачи, в проекте которой есть метки";
+"refuseShowATasksBrowserPageFirst" = "Сначала покажите страницу браузера задачи";
 "refuseTabIsOnComputer" = "Раздел «%2$@» есть только на компьютере %1$@";
 "refuseThatTabIsAlreadyShown" = "Эта вкладка уже показана";
 "refuseThereIsNoOtherTabToGo" = "Нет другой вкладки для перехода";

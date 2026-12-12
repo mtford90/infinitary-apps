@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "نسخ عنوان الصفحة";
 "cardBrowserCrewmateCannotSee" = "لا يرى فرد الطاقم هذه الصفحة.";
+"cardBrowserDoorControl" = "يفتح الصفحة تحت تحكمك";
+"cardBrowserFirstmateAbout" = "عن هذه المهمة. يقرأ نائب القبطان كلماتك والأماكن التي تشير إليها، ولا يقرأ الصفحة أبدًا.";
+"cardBrowserFirstmateField" = "راسل نائب القبطان";
+"cardBrowserFirstmateNotSent" = "تعذّر إرسال هذه الرسالة الآن.";
+"cardBrowserFirstmateSends" = "إلى نائب القبطان";
+"cardBrowserFirstmateWorking" = "نائب القبطان يعمل على ذلك.";
 "cardBrowserFit" = "ملاءمة";
 "cardBrowserForward" = "تقدّم";
 "cardBrowserHandFailed" = "تعذّر على %1$@ تسليم المتصفح الآن.";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "الكلمات في الحقل أطول من أن تُرسل مع إعادة التحكم. اختصرها أولًا.";
 "cardBrowserStop" = "إيقاف المتصفح";
 "cardBrowserSurface" = "متصفح المهمة";
+"cardBrowserTo" = "إلى";
+"cardBrowserToCard" = "هذه البطاقة";
+"cardBrowserToFirstmate" = "نائب القبطان";
 "cardBrowserToldApp" = "حاول ‏%1$@ فتح تطبيق آخر، وهذا المتصفح لا يفعل ذلك أبدًا. سجّل الدخول بطريقة أخرى، مثل رمز.";
 "cardBrowserUnansweredAsked" = "لا شيء يستجيب على %1$@، لذا طُلب من فرد الطاقم تشغيله من جديد. ستظهر الصفحة هنا حين يستجيب.";
 "cardBrowserUnansweredStarting" = "لا شيء يستجيب على %1$@، لذا يعيد Infinitary تشغيله الآن. ستظهر الصفحة هنا حين يستجيب.";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "تسليم, تولّي, إعادة, متصفح";
 "commandBrowserPage" = "الانتقال إلى صفحة المتصفح";
 "commandBrowserPageWords" = "صفحة, متصفح, رجوع, تركيز";
+"commandBrowserToCard" = "اكتب إلى هذه البطاقة";
+"commandBrowserToCardWords" = "إلى, بطاقة, رد, متصفح";
+"commandBrowserToCrewmate" = "اكتب إلى فرد الطاقم";
+"commandBrowserToCrewmateWords" = "إلى, فرد الطاقم, طاقم, متصفح";
+"commandBrowserToFirstmate" = "اكتب إلى نائب القبطان";
+"commandBrowserToFirstmateWords" = "إلى, نائب القبطان, متصفح";
 "commandCancel" = "إلغاء";
 "commandCancelWords" = "هروب, إغلاق, رجوع";
 "commandCardsChoice1" = "ضغط الخيار الموصى به";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "اعرض أولًا مهمة بدأت ويمكن نقلها إلى حاسوب آخر";
 "refuseShowAStartedTasksRecordFirst" = "اعرض أولًا سجل مهمة بدأت";
 "refuseShowATaggableTasksRecordFirst" = "اعرض أولًا سجل مهمة لمشروعها وسوم";
+"refuseShowATasksBrowserPageFirst" = "اعرض أولًا صفحة متصفح لمهمة";
 "refuseTabIsOnComputer" = "%2$@ على %1$@";
 "refuseThatTabIsAlreadyShown" = "علامة التبويب هذه معروضة بالفعل";
 "refuseThereIsNoOtherTabToGo" = "لا توجد علامة تبويب أخرى للانتقال إليها";
