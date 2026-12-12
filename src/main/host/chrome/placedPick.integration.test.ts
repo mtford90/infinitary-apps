@@ -83,6 +83,8 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <p id="glued-key" aria-hidden="true" style="margin: 0">Key<span id="glued-start">${KEY.slice(0, 11)}</span><code id="glued-code">${KEY.slice(11)}</code></p>
 <p id="late-key" aria-hidden="true" style="margin: 0"><svg width="12" height="12"><desc>${"Words ".repeat(800)}</desc></svg>${"Words ".repeat(40)}<span>${KEY.slice(0, 11)}</span><b>${KEY.slice(11)}</b></p>
 <p id="long-key" aria-hidden="true" style="margin: 0; font-size: 2px">${"Words ".repeat(200)}${KEY.slice(0, 11)}<b id="long-end" style="font-size: 16px">${KEY.slice(11)}</b></p>
+<p style="margin: 0">Saved <span>${KEY.slice(0, 11)}</span><span id="paste-as">${KEY.slice(11)}</span></p>
+<button id="paste" type="button" aria-labelledby="paste-as">Paste</button>
 <script>
 let code;
 customElements.define("locker-code", class extends HTMLElement {
@@ -300,6 +302,9 @@ it.skipIf(!chrome)(
     // A button named by a label elsewhere in the page that holds nothing typed keeps that name.
     const pickedSave = await pickAt(await middleOf(engine, url, "save"));
     expect(pickedSave.name).toBe("Save draft");
+    // A button named by a label elsewhere that shows a key's end, its start drawn just before.
+    const pickedPaste = await pickAt(await middleOf(engine, url, "paste"));
+    expect(pickedPaste.name).toBe(KEY_HIDDEN);
 
     // A part whose name the browser reads through a closed shadow root, here a field's words.
     const locker = await middleOf(engine, url, "locker");
@@ -385,6 +390,7 @@ it.skipIf(!chrome)(
       noteOf(pickedNotes.element, "The notes need a hint"),
       noteOf(pickedKeep.element, "Keep needs its own name"),
       noteOf(pickedSave, "Save should say where"),
+      noteOf(pickedPaste, "Paste should not be named by a key"),
       noteOf(pickedLocker.element, "Open needs a label"),
       noteOf(pickedVault.element, "The vault needs a label"),
       noteOf(pickedGuests.element, "Guests needs a hint"),
@@ -402,6 +408,7 @@ it.skipIf(!chrome)(
     expect(said).toContain('element <button>, selector "button#keep"');
     expect(said).toContain(`on button "Send as ${KEY_HIDDEN}"`);
     expect(said).toContain('on button "Save draft"');
+    expect(said).toContain(`on button "${KEY_HIDDEN}"`);
     expect(said).toContain(`title=\\"${REDACTED}\\"`);
     expect(said).toContain('element <div>, selector "div#vault"');
     expect(said).toContain(`on group "Guests"`);
