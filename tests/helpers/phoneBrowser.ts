@@ -17,6 +17,7 @@ import { FakePage } from "./taskBrowserStandIn";
 
 const TASK_ID = "phone-browser";
 export const BROWSER_CARD_TITLE = "Check the harbour deck's Save button";
+const DOOR_CARD_TITLE = "Try the harbour deck's Save button";
 /** The made-up address the phone's own copy opens: only the test home's proxy answers it. */
 export const DIRECT_SITE = "deck.harbour.test";
 const DIRECT_PORT = 8473;
@@ -268,6 +269,36 @@ export function phoneBrowserControls(
             directOrigin: DIRECT_ORIGIN,
             directTitle: DIRECT_TITLE,
           };
+        }
+        // A second card whose door opens in control (`browser_control`), at the browser as it is now.
+        case "POST browser-door-card": {
+          const fact = browsers().fact(TASK_ID);
+          if (fact?.state !== "open" || !fact.session || fact.generation === undefined)
+            throw new Error("The task's browser is not open for a door");
+          const cards = core.services.supervisor.cards;
+          cards.emitCrewmateCard(
+            TASK_ID,
+            {
+              id: "phone-browser-door",
+              title: DOOR_CARD_TITLE,
+              body: "<p>Try the deck's Save button yourself.</p>",
+              actions: [],
+              attachment: {
+                kind: "browser",
+                label: "Try it",
+                taskId: TASK_ID,
+                session: fact.session,
+                generation: fact.generation,
+                control: true,
+              },
+            },
+            "Make the harbour deck's buttons easier to press",
+            "Opus 5.5",
+            "on Mac mini",
+          );
+          cards.closeOut({ kind: "crewmate", taskId: TASK_ID }, "idle");
+          cards.flushBroadcast();
+          return { title: DOOR_CARD_TITLE, ...state() };
         }
         // The crewmate moves its browser: to the deck, which a phone that trusts its address opens itself.
         case "POST browser-deck":

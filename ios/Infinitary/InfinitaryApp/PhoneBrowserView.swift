@@ -14,6 +14,14 @@ struct PhoneQueuedNote: Identifiable {
     let picture: UIImage
 }
 
+/// Which of the captain's input to a held page may still go: Return control and leaving the view end every input
+/// queued before them, and none is taken while a Return is on its way. A class, so input already waiting reads the
+/// view's latest word even after the view is gone.
+@MainActor final class PhoneInputGate {
+    var epoch = 0
+    var returning = false
+}
+
 /// INFI-93's part 2 (docs/ios.md, "A task's page on the phone"): a task's page beside its card's thread. On an iPad the
 /// page sits on the left and the column on the right; on an iPhone the page is full width and the column is a sheet over
 /// its foot. The page is this phone's own copy when its address is https or an http address on Trusted web addresses,
@@ -38,6 +46,7 @@ struct PhoneBrowserView: View {
     @State private var area: (width: Int, height: Int)?
     /// The captain's input to the held page, sent one after another so a press's release never passes the next press.
     @State private var inputChain: Task<Void, Never>?
+    @State private var inputGate = PhoneInputGate()
     @State private var took = false
     @State private var direct = PhoneDirectPageModel()
     @State private var to: PhoneBrowserTo = .crewmate
@@ -115,7 +124,7 @@ struct PhoneBrowserView: View {
         }
         // A drop ends every watch, so each welcome that names the view watches again.
         .task(id: "\(session.browserWelcomes)|\(directURL == nil)|\(fact?.open == true)") { await watch() }
-        .onDisappear { session.unwatchBrowser(taskId) }
+        .onDisappear { inputGate.epoch += 1; session.unwatchBrowser(taskId) }
     }
 
     // MARK: The bar over the page
@@ -173,7 +182,7 @@ struct PhoneBrowserView: View {
                         .phoneStop("browser-take", PhoneStopRing(at: ring), outset: 3)
                 }
             }
-            if directURL != nil || picture != nil {
+            if !fact.asksSignIn, directURL != nil || picture != nil {
                 Toggle(PhoneMessages.phoneBrowserPointAt(), isOn: Binding(get: { pointAt }, set: { on in on ? startPointAt() : leavePointAt() }))
                     .toggleStyle(.button).tint(PhoneTheme.accent).fixedSize().accessibilityIdentifier("browser-point-at")
                     .phoneStop("browser-point-at", PhoneStopRing(at: ring), outset: 3)
@@ -197,7 +206,8 @@ struct PhoneBrowserView: View {
                     .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).padding(PhoneTheme.space5)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            if pointAt, let held {
+            // A sign-in comes first: the held picture waits under it, with its marks and unsent notes kept.
+            if pointAt, let held, fact?.asksSignIn != true {
                 PhoneHeldPicture(picture: held, marks: marks(on: held), pick: pickSpot, mark: mark).accessibilityIdentifier("browser-held")
             }
             if typing, fact?.takesInput == true {
@@ -216,9 +226,9 @@ struct PhoneBrowserView: View {
     /// What the page area says over the page: a refused download or address of the copy, how to mark, or what the
     /// captain's watching allows.
     private var pageLine: String? {
-        if pointAt { return held == nil ? nil : PhoneMessages.phoneBrowserPointHint() }
-        // A sign-in happens on the computer whoever holds the page and whichever copy shows it.
+        // A sign-in happens on the computer whoever holds the page, so its line comes before any other.
         if let fact, fact.open, fact.asksSignIn { return PhoneMessages.phoneBrowserSignInOn(computer: computer) }
+        if pointAt { return held == nil ? nil : PhoneMessages.phoneBrowserPointHint() }
         if directURL != nil { return direct.refusal }
         guard let fact, fact.open, picture != nil else { return nil }
         return fact.heldByCaptain ? nil : PhoneMessages.phoneBrowserWatching()
@@ -322,7 +332,7 @@ struct PhoneBrowserView: View {
                 if fact.heldByCaptain { list += fact.takesInput ? ["browser-return", "browser-keyboard"] : ["browser-return"] }
                 else if !fact.asksSignIn { list.append("browser-take") }
             }
-            if directURL != nil || picture != nil { list.append("browser-point-at") }
+            if !fact.asksSignIn, directURL != nil || picture != nil { list.append("browser-point-at") }
         }
         return list + ["browser-to", "browser-field"]
     }
@@ -407,9 +417,11 @@ struct PhoneBrowserView: View {
     private func hand(_ channel: PhoneRequest) {
         guard let fact else { return }
         problem = nil
-        // Input still queued when the captain gives the page back goes nowhere.
-        if case .browserReturn = channel { inputChain?.cancel(); inputChain = nil }
+        // Input still queued when the captain gives the page back goes nowhere, and none is taken until it is back.
+        let returning = channel == .browserReturn
+        if returning { inputGate.epoch += 1; inputGate.returning = true }
         Task {
+            defer { if returning { inputGate.returning = false } }
             do {
                 let answer: PhoneAnswer = try await session.request(channel, args: [taskId, fact.handle])
                 try answer.accepted()
@@ -421,13 +433,13 @@ struct PhoneBrowserView: View {
     /// The captain's input, in order; the computer refuses it unless the captain holds the page, and the view sends
     /// none then.
     private func send(_ inputs: [[String: Any]]) {
-        guard fact?.takesInput == true, !pointAt else { return }
-        let before = inputChain
+        guard fact?.takesInput == true, !pointAt, !inputGate.returning else { return }
+        let before = inputChain, gate = inputGate, epoch = gate.epoch
         inputChain = Task {
             await before?.value
             for input in inputs {
                 // Control can end while earlier input waits: each input checks it again as it goes.
-                guard !Task.isCancelled, fact?.takesInput == true, !pointAt else { return }
+                guard gate.epoch == epoch, !gate.returning, fact?.takesInput == true, !pointAt else { return }
                 do {
                     let answer: PhoneAnswer = try await session.request(.browserInput, args: [taskId, input])
                     try answer.accepted()

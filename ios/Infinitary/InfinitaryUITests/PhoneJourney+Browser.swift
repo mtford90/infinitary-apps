@@ -19,7 +19,8 @@ extension PhoneJourney {
     ///    refuses an address that is not one; then the phone opens the page itself, in a store that keeps nothing once
     ///    the view goes, and keeps no download and no address off the list. Point at marks the copy too, and the
     ///    crewmate gets its marked picture. A sign-in request takes the copy away for the computer's pictures until it
-    ///    ends. Removing the address sends the page back to pictures.
+    ///    ends. A door in control to the deck the captain already holds shows the computer's page and Return control.
+    ///    Removing the address sends the page back to pictures.
     /// 4. The task record's Browser line opens the same view, without This card.
     /// 5. A sign-in request leaves Take control off and names the computer to sign in on; once the computer holds the
     ///    page for it, the phone offers no keyboard and a touch sends nothing.
@@ -208,6 +209,27 @@ extension PhoneJourney {
         _ = try await home("browser-withdraw")
         XCTAssertTrue(waitForLabel(source, prefix: "This phone's own copy of the page"), source.label)
         XCTAssertTrue(app.webViews["browser-direct-page"].waitForPresence(timeout: 20), app.debugDescription)
+        tapOnPhone(app.buttons["browser-done"])
+
+        // A door in control to the trusted deck, which the captain already holds on the computer: the view shows the
+        // computer's page it names, not the phone's copy, and offers Return control with no Take to press.
+        state = try await home("browser-take-on-computer")
+        XCTAssertEqual((state["fact"] as? [String: Any])?["control"] as? String, "captain", "\(state)")
+        let door = try await home("browser-door-card")
+        showCard(try XCTUnwrap(door["title"] as? String))
+        try openBrowserFromCard()
+        XCTAssertTrue(waitForLabel(source, prefix: "Pictures of the page on"), source.label)
+        XCTAssertFalse(app.webViews["browser-direct-page"].exists, app.debugDescription)
+        XCTAssertTrue(app.buttons["browser-return"].waitForPresence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["browser-take"].exists, app.debugDescription)
+        picture("browser-door-held")
+        tapOnPhone(app.buttons["browser-return"])
+        state = try await browserState { ($0["fact"] as? [String: Any])?["control"] == nil }
+        // The door took its browser once: given back, it stays the crewmate's.
+        XCTAssertTrue(app.buttons["browser-take"].waitForPresence(timeout: 10), app.debugDescription)
+        try await Task.sleep(for: .seconds(3))
+        state = try await home("browser-state", method: "GET")
+        XCTAssertNil((state["fact"] as? [String: Any])?["control"], "\(state)")
         tapOnPhone(app.buttons["browser-done"])
 
         // Removing the address from the list sends the deck back to pictures.
