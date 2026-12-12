@@ -124,8 +124,11 @@ const FRAME_DEPTH = 4;
 /** Elements whose box breaks a line of words wherever they are laid out. */
 const BREAK_TAGS = new Set(["BR", "HR", "IMG", "INPUT", "TEXTAREA", "SELECT", "BUTTON"]);
 
-/** Where a key shows in one text, from and to, in the words the page lays out for it. */
-export type TextStretch = { from: number; to: number };
+/**
+ * Where a key shows in one text, from and to, in the words the page lays out for it, and the
+ * whole key the stretch is part of, as the line of words it was found in spells it.
+ */
+export type TextStretch = { from: number; to: number; key: string };
 
 /**
  * Where the texts of a document show a key or part of one (`keyStretches`), by text: each
@@ -166,7 +169,9 @@ export function keyRanges(snapshot: PageSnapshot, at: number): Map<number, TextS
       starts.push(length);
       length += each.length;
     }
-    for (const { from, to } of keyStretches(words.join(""), new Set([...starts, length]))) {
+    const joined = words.join("");
+    for (const { from, to } of keyStretches(joined, new Set([...starts, length]))) {
+      const key = joined.slice(from, to);
       words.forEach((each, index) => {
         const start = starts[index] ?? 0;
         const first = Math.max(from, start) - start;
@@ -174,7 +179,7 @@ export function keyRanges(snapshot: PageSnapshot, at: number): Map<number, TextS
         const text = texts[index];
         if (first >= last || text === undefined) return;
         const stretches = keyed.get(text) ?? [];
-        stretches.push({ from: first, to: last });
+        stretches.push({ from: first, to: last, key });
         keyed.set(text, stretches);
       });
     }

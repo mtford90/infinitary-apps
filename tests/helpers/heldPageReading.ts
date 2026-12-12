@@ -8,9 +8,9 @@ import type { HostPageName } from "../../src/core/host";
  * (`tests/fixtures/point-at-held/page.html`, laid out at 800 by 600 with a name typed into its
  * field and words typed into its editable notes): the snapshot the host's `pageElements` read,
  * the role, name and name source it read for each part with an id, and the node its hit test
- * found at the middle of each. The page's key reads `{{key}}` in the files, and its pieces as the
- * page shows them apart `{{key 0 11}}` and `{{key 11}}`; they are put back here, so no scanner
- * reads the files as holding a key.
+ * found at the middle of each. The page's key reads `{{key}}` in the files, and each piece of it
+ * the page shows apart reads `{{key from to}}`, such as `{{key 0 11}}`, or `{{key from}}` to its
+ * end; they are put back here, so no scanner reads the files as holding a key.
  */
 export type HeldReading = {
   viewport: { width: number; height: number };

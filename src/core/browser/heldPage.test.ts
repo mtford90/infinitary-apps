@@ -165,6 +165,25 @@ describe("Part of the page on the page its picture holds", () => {
     expect(all).not.toContain(HELD_KEY.slice(11));
   });
 
+  // Intent: review of the element-grab change - a piece of a key the page shows is hidden in an
+  // attribute a pick carries, as in its words, where no key format alone would find it.
+  it("hides a piece of a key the page shows in every attribute a pick carries, and makes no selector, path or label of one", async () => {
+    expect(await pick(ref("paste-key"))).toMatchObject({
+      html: `<button id="paste-key" type="button" aria-label="Paste ${KEY_HIDDEN}">Paste key</button>`,
+      name: `Paste ${KEY_HIDDEN}`,
+    });
+    expect(await pick(ref("pieces"))).toMatchObject({
+      html: `<p id="pieces"><button id="paste-key" type="button" aria-label="Paste ${KEY_HIDDEN}">Paste key</button><span class="tag-${KEY_HIDDEN}" title="Copy ${KEY_HIDDEN}" role="note" aria-label="Copy ${KEY_HIDDEN}"><b id="copy-words">Copy key</b></span></p>`,
+    });
+    // The span is named by its role in the path, and by its tag alone in its label.
+    expect(await pick(ref("copy-words"))).toMatchObject({
+      path: '#sign-up > #pieces > span[role="note"] > #copy-words',
+    });
+    const span = await ask({ from: ref("copy-words"), step: "parent" });
+    expect(span?.label).toBe("span");
+    expect(span && (await pick(span.ref))).toMatchObject({ selector: "p#pieces > span" });
+  });
+
   it("keeps a name only where the held page spells it from the source the browser named", async () => {
     expect(await pick(ref("save"))).toMatchObject({ name: "Save draft" });
     expect(await pick(ref("shout"))).toMatchObject({ name: "SEND NOW" });
@@ -191,6 +210,12 @@ describe("Part of the page on the page its picture holds", () => {
       }),
     ).toBe("");
     expect(await named("billing", { role: "link", name: "Billing" })).toBe("");
+    // Its labelling words, its title and its own words spell one name: Chrome reads the first.
+    expect(await pick(ref("twin"))).toMatchObject({ name: "Done" });
+    const twin = (source: HostPageName["source"]) =>
+      named("twin", { role: "button", name: "Done", source });
+    expect(await twin({ type: "attribute", attribute: "aria-label" })).toBe("");
+    expect(await twin({ type: "attribute", attribute: "title" })).toBe("Done");
   });
 
   it("covers each field, part written to, key and frame holding one in its picture", () => {

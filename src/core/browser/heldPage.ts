@@ -68,6 +68,11 @@ const HTML_DEPTH = 12;
 const WORDS_MOST = 4_000;
 /** Where a key was hidden in a part's words while they are joined, before it reads `KEY_HIDDEN`. */
 const HIDDEN = "";
+/**
+ * The fewest characters of a key the page shows that an attribute's value is hidden for: fewer
+ * hold too little of one to use, and match the page's own words too often.
+ */
+const KEY_PIECE_LEAST = 8;
 
 type Box = { x: number; y: number; width: number; height: number };
 type Part = { tag: string; id?: string; classes: string[]; nth?: number };
@@ -123,6 +128,7 @@ export class HeldPage {
   private readonly shadowed = new Set<number>();
   private readonly drawn = new Set<number>();
   private readonly keys: ReadonlyMap<number, readonly TextStretch[]>;
+  private readonly shownKeys: readonly string[];
   private children?: number[][];
   private found?: Map<number, { document: number; node: number }>;
 
@@ -131,9 +137,11 @@ export class HeldPage {
     private readonly viewport: PageSize,
     covers: Box[],
     keys: ReadonlyMap<number, readonly TextStretch[]>,
+    shownKeys: readonly string[],
   ) {
     this.covers = covers;
     this.keys = keys;
+    this.shownKeys = shownKeys;
     this.strings = snapshot.strings ?? [];
     this.document = snapshot.documents?.[0] ?? {};
     const nodes = this.document.nodes ?? {};
@@ -361,7 +369,8 @@ export class HeldPage {
     const out: string[] = [];
     for (const name of (this.attribute(node, "class") ?? "").split(/\s+/)) {
       if (out.length >= most) break;
-      if (!name || name.length > 60 || holdsSecret(name) || fleeting(name)) continue;
+      if (!name || name.length > 60 || holdsSecret(name) || this.keyed(name) || fleeting(name))
+        continue;
       out.push(name);
     }
     return out;
@@ -369,7 +378,7 @@ export class HeldPage {
 
   private ownId(node: number): string | undefined {
     const id = this.attribute(node, "id");
-    return id && !holdsSecret(id) ? id : undefined;
+    return id && !holdsSecret(id) && !this.keyed(id) ? id : undefined;
   }
 
   /** The part's short label, as tag, id and steady classes. */
@@ -471,9 +480,9 @@ export class HeldPage {
       const classes = this.steady(at, 1);
       let label = tag;
       if (id !== undefined) label = `#${cssEscape(id)}`;
-      else if (aria && !holdsSecret(aria))
+      else if (aria && !holdsSecret(aria) && !this.keyed(aria))
         label = `${tag}[aria-label="${cut(aria, 40).replace(/"/g, '\\"')}"]`;
-      else if (role && !holdsSecret(role))
+      else if (role && !holdsSecret(role) && !this.keyed(role))
         label = `${tag}[role="${cut(role, 30).replace(/"/g, '\\"')}"]`;
       else if (classes[0]) label = `.${cssEscape(classes[0])}`;
       parts.unshift(label);
@@ -573,7 +582,7 @@ export class HeldPage {
     if (source.type === "attribute" || source.type === "placeholder") {
       if (!source.attribute || !NAMING_ATTRIBUTES.has(source.attribute)) return "";
       const value = collapse(this.attribute(node, source.attribute) ?? "");
-      return value === wanted && !holdsSecret(value) ? hideKeys(value) : "";
+      return value === wanted && !holdsSecret(value) ? this.unkeyed(value) : "";
     }
     let parts: (number | undefined)[];
     if (source.type === "contents") parts = [node];
@@ -588,6 +597,36 @@ export class HeldPage {
     return words.plain === wanted && !holdsSecret(words.shown) ? words.shown : "";
   }
 
+  /**
+   * An attribute's value with each key in it hidden: one whole (`hideKeys`), and each run of
+   * `KEY_PIECE_LEAST` characters or more of a key the page's words show, which the covers and the
+   * part's words hide as a key, so a value holding only a piece of one hides that piece as well.
+   */
+  private unkeyed(value: string): string {
+    if (this.shownKeys.length === 0) return hideKeys(value);
+    const hidden = new Array<boolean>(value.length).fill(false);
+    for (const key of this.shownKeys) {
+      for (let at = 0; at + KEY_PIECE_LEAST <= value.length; ) {
+        if (!key.includes(value.slice(at, at + KEY_PIECE_LEAST))) {
+          at += 1;
+          continue;
+        }
+        let end = at + KEY_PIECE_LEAST;
+        while (end < value.length && key.includes(value.slice(at, end + 1))) end += 1;
+        hidden.fill(true, at, end);
+        at = end;
+      }
+    }
+    let out = "";
+    for (let at = 0; at < value.length; at += 1) out += hidden[at] ? HIDDEN : value.charAt(at);
+    return hideKeys(shown(out));
+  }
+
+  /** Whether an attribute's value holds a key, or a piece of one the page shows (`unkeyed`). */
+  private keyed(value: string): boolean {
+    return this.unkeyed(value) !== value;
+  }
+
   /** An attribute as a pick's HTML carries it, its address taken from the page's own base first. */
   private attributeHtml(name: string, value: string): string {
     let kept = value;
@@ -598,10 +637,10 @@ export class HeldPage {
         kept = "";
       }
     }
-    const safe = safeAttribute(name, kept);
-    return safe === undefined
-      ? ""
-      : ` ${name}="${safe.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}"`;
+    const checked = safeAttribute(name, kept);
+    if (checked === undefined) return "";
+    const safe = this.unkeyed(checked);
+    return ` ${name}="${safe.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}"`;
   }
 
   /**
@@ -664,7 +703,11 @@ export function holdPage(snapshot: PageSnapshot, viewport: PageSize): HeldPage |
   };
   const covers = fieldsFromSnapshot(snapshot, viewport, keysOf, EDITING);
   if (!covers) return null;
-  const held = new HeldPage(snapshot, viewport, covers, keysOf(0));
+  const shownKeys = new Set<string>();
+  for (const each of keys.values())
+    for (const stretches of each.values())
+      for (const { key } of stretches) if (key.length >= KEY_PIECE_LEAST) shownKeys.add(key);
+  const held = new HeldPage(snapshot, viewport, covers, keysOf(0), [...shownKeys]);
   return held.frame ? held : null;
 }
 
