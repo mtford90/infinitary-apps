@@ -6,6 +6,7 @@
  * signed-out page logs on its own.
  */
 
+import { hideKeys } from "../keyFormats";
 import type { BrowserNode } from "./outline";
 
 /** One element's machine-readable time and title tooltip, keyed by the host's node id. */
@@ -47,8 +48,11 @@ export type PageSnapshot = {
       /** A frame's own node, and the index in `documents` of the document it shows. */
       contentDocumentIndex?: { index?: number[]; value?: number[] };
     };
-    /** The laid-out nodes: each one's index in `nodes`, and its box on the page. */
-    layout?: { nodeIndex?: number[]; bounds?: number[][] };
+    /**
+     * The laid-out nodes: each one's index in `nodes`, its box on the page, and the words a
+     * laid-out text shows, as drawn (-1 for none).
+     */
+    layout?: { nodeIndex?: number[]; bounds?: number[][]; text?: number[] };
     /** How far the document is scrolled, in the page's own pixels. */
     scrollOffsetX?: number;
     scrollOffsetY?: number;
@@ -109,12 +113,14 @@ const FRAME_TAGS = new Set(["IFRAME", "FRAME", "OBJECT", "EMBED", "FENCEDFRAME",
 const FRAME_DEPTH = 4;
 
 /**
- * Where the page's own document shows a field, an editable part, or a frame that holds either or
- * whose document the snapshot does not carry, from a page snapshot, which lays out every shadow
- * tree, closed ones too, and the frames that run in the page's own process: each one's box, and
- * the box of each part inside one, cut to the viewport in whole pixels rounded outward. Read
- * from the page's elements rather than its outline, so a field the outline leaves out is still
- * found. Null when the snapshot carries no laid-out document.
+ * Where the page's own document shows a field, an editable part, words that show a key
+ * (`hideKeys`), or a frame that holds any of them or whose document the snapshot does not carry,
+ * from a page snapshot, which lays out every shadow tree, closed ones too, and the frames that
+ * run in the page's own process: each one's box, and the box of each part inside one, cut to the
+ * viewport in whole pixels rounded outward. Read from the page's elements and the words it draws
+ * rather than its outline, so a field or a key the outline leaves out is still found. Null when
+ * the snapshot carries no laid-out document, or lays one of them out with no box: that page's
+ * picture cannot be covered.
  */
 export function fieldsFromSnapshot(
   snapshot: PageSnapshot,
@@ -128,6 +134,12 @@ export function fieldsFromSnapshot(
   const hidingOf = (at: number, depth: number): boolean[] => {
     const nodes = documents[at]?.nodes;
     const names = nodes?.nodeName ?? [];
+    const layout = documents[at]?.layout;
+    const keyed = new Set<number>();
+    for (let row = 0; row < (layout?.nodeIndex?.length ?? 0); row += 1) {
+      const words = textAt(strings, layout?.text?.[row]);
+      if (words && hideKeys(words) !== words) keyed.add(layout?.nodeIndex?.[row] ?? -1);
+    }
     const attributes = nodes?.attributes ?? [];
     const shows = new Map<number, number>();
     const owners = nodes?.contentDocumentIndex;
@@ -137,6 +149,7 @@ export function fieldsFromSnapshot(
       if (node !== undefined && document !== undefined) shows.set(node, document);
     }
     return names.map((name, index) => {
+      if (keyed.has(index)) return true;
       const tag = textAt(strings, name).toUpperCase();
       const pairs = attributes[index] ?? [];
       const attribute = (wanted: string): string | undefined => {
@@ -173,7 +186,8 @@ export function fieldsFromSnapshot(
   for (let at = 0; at < indexes.length; at += 1) {
     const index = indexes[at] ?? -1;
     const box = bounds[at];
-    if (!(hiding[index] || inside[index]) || !box || box.length < 4) continue;
+    if (!(hiding[index] || inside[index])) continue;
+    if (!box || box.length < 4) return null;
     const [x = 0, y = 0, width = 0, height = 0] = box;
     const x0 = Math.max(0, Math.floor(x - left));
     const y0 = Math.max(0, Math.floor(y - top));
