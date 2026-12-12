@@ -124,6 +124,8 @@ export class SavedSignInGrants {
   private readonly pendingReturn = new WeakSet<Browser>();
   /** Browsers the captain opened whose sign-in may still be writing to the kept profile, ended ones too (`keepLaunched`). */
   private readonly carries = new Set<Browser>();
+  /** How many Remove alls have started, so a Remove that began before one puts no entry back after it. */
+  private emptied = 0;
 
   constructor(private readonly core: BrowsersCore) {}
 
@@ -745,11 +747,13 @@ export class SavedSignInGrants {
    * through and the names under it task browsers opened, where no other
    * entry names them; each affected crewmate is told on its next command.
    * A kept profile that cannot sign out puts the entry back on the list,
-   * asking first, for Remove to try again.
+   * asking first and under a new id, for Remove to try again, unless a
+   * Remove all started meanwhile.
    */
   async remove(site: string): Promise<TaskBrowserCommandResult> {
     const key = signInSite(site);
     const store = this.core.options.signIns;
+    const emptied = this.emptied;
     const removed = store?.remove(key);
     // By id too: a browser may hold an entry by a narrower name it had before it folded into this one.
     // Also any browser whose passed-through pages name the site.
@@ -821,7 +825,7 @@ export class SavedSignInGrants {
     } catch {
       failed = true;
       // Settings removes it again from its row; no grant a browser held comes back.
-      if (removed) store?.putBack(removed);
+      if (removed && this.emptied === emptied) store?.putBack(removed);
     }
     for (const [taskId, browser] of using) {
       if (this.core.browsers.get(taskId) !== browser) continue;
@@ -840,9 +844,10 @@ export class SavedSignInGrants {
     if (!failed) return { ok: true };
     return {
       ok: false,
-      text: removed
-        ? `${HERE.This} could not sign the kept profile out of ${key}, so it stays on the list, and tasks ask you before they use it. Remove it again.`
-        : `${HERE.This} could not sign the kept profile out of ${key}. Remove it again.`,
+      text:
+        removed && this.emptied === emptied
+          ? `${HERE.This} could not sign the kept profile out of ${key}, so it stays on the list, and tasks ask you before they use it. Remove it again.`
+          : `${HERE.This} could not sign the kept profile out of ${key}. Remove it again.`,
     };
   }
 
@@ -856,6 +861,7 @@ export class SavedSignInGrants {
    */
   async removeAll(): Promise<TaskBrowserCommandResult> {
     const store = this.core.options.signIns;
+    this.emptied += 1;
     for (const record of store?.records() ?? []) store?.remove(record.site);
     // Every grant goes before anything waits, so no open while the kept
     // profile empties - and none after a failed try - finds its way back in.

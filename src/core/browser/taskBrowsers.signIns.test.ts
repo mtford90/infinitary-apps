@@ -704,13 +704,54 @@ describe('signed-in sites in the kept profile (docs/task-browser.md, "Signed-in 
     // The site's own page storage went, though its cookies stayed.
     expect([...h.kept.store.origins.keys()]).toEqual([]);
     expect(h.kept.cookies.cookies.map((cookie) => cookie.name)).toEqual(["sid", "idp", "tracker"]);
-    const { automatic: _automatic, ...asked } = before;
-    expect(h.signIns.records()).toEqual([asked]);
+    const { automatic: _automatic, id: _id, ...asked } = before;
+    expect(h.signIns.records()).toEqual([{ ...asked, id: expect.any(String) }]);
+    expect(h.signIns.get("localhost:5173")?.id).not.toBe(before.id);
     expect(h.browsers.fact("t2")).not.toHaveProperty("saved");
     h.kept.cookies.refuseRemove = false;
     expect(await h.browsers.removeSavedSignIn("localhost:5173")).toEqual({ ok: true });
     expect(h.signIns.records()).toEqual([]);
     expect(h.kept.cookies.cookies.map((cookie) => cookie.name)).toEqual(["tracker"]);
+  });
+
+  it("opens a task's next browser signed out when a refused Remove put back the site its stopped browser held", async () => {
+    const h = onThisComputer();
+    await signedInAndReturned(h);
+    const { browser, handle } = await asking(h);
+    await h.browsers.grantSavedSignIn("t2", handle);
+    expect(h.browsers.fact("t2")).toMatchObject({ saved: ["localhost:5173"] });
+    await browser.close({});
+    h.kept.cookies.refuseRemove = true;
+    expect(await h.browsers.removeSavedSignIn("localhost:5173")).toMatchObject({ ok: false });
+    expect(h.signIns.records()).toEqual([expect.objectContaining({ site: "localhost:5173" })]);
+    await browser.navigate({ url: "http://localhost:5173/account" });
+    expect(h.browsers.fact("t2")).not.toHaveProperty("saved");
+    expect(h.browsers.fact("t2")).not.toHaveProperty("kept");
+  });
+
+  it("puts no site back after a Remove all that started while a refused Remove still ran", async () => {
+    const h = onThisComputer();
+    const { browser } = await signedInAndReturned(h);
+    await browser.close({});
+    h.kept.cookies.refuseRemove = true;
+    let release: (() => void) | undefined;
+    const all = h.kept.cookies.all;
+    h.kept.cookies.all = async () => {
+      h.kept.cookies.all = all;
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return all();
+    };
+    const removing = h.browsers.removeSavedSignIn("localhost:5173");
+    await expect.poll(() => release).toBeDefined();
+    expect(await h.browsers.removeAllSavedSignIns()).toEqual({ ok: true });
+    release?.();
+    expect(await removing).toEqual({
+      ok: false,
+      text: "This computer could not sign the kept profile out of localhost:5173. Remove it again.",
+    });
+    expect(h.signIns.records()).toEqual([]);
   });
 
   it("keeps a sign-in page another kept site still names when one site is removed", async () => {

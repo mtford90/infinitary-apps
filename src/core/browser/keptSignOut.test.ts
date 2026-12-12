@@ -40,6 +40,22 @@ describe("a kept profile signing out of a site", () => {
     expect(jar.cookies).toEqual([SESSION]);
   });
 
+  it("clears the site's page storage and then fails when the profile's jar cannot be read", async () => {
+    const jar = new FakeJar();
+    jar.cookies = [{ ...SESSION }];
+    jar.all = async () => {
+      throw new Error("the cookie store is locked");
+    };
+    const cleared: string[] = [];
+    await expect(
+      signOutOfKept(jar, bank, async () => {
+        cleared.push("https://online.bank.example");
+      }),
+    ).rejects.toThrow("the cookie store is locked");
+    expect(cleared).toEqual(["https://online.bank.example"]);
+    expect(jar.cookies).toEqual([SESSION]);
+  });
+
   it("signs out when its browser removes the cookie", async () => {
     const jar = new FakeJar();
     jar.cookies = [{ ...SESSION }];
