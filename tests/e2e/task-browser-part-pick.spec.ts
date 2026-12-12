@@ -110,7 +110,7 @@ const HIDDEN_KEY_WORDS = "One part of the page that shows a key.";
 /** The page's own background, which its first style rule gives it. */
 const PAGE_GREEN = "rgb(43, 138, 62)";
 const SEATS_NOTE = "Send sits under the seats";
-const SEATS_FIRST_MATE_NOTE = "Name sits under the seats";
+const SEATS_LINE_NOTE = "Name sits over this line";
 const SEATS_WORDS = "One part of the page of seats.";
 /** A button's color no other part of the page shows. */
 const LATE_COLOR = [214, 40, 160];
@@ -706,7 +706,7 @@ test("a part picked beside a crewmate's card waits with the card's notes and goe
   }
 });
 
-test("Point at offers a page's parts only on the picture the host read them on, a later picture's pick is its own note, and a page whose fields cannot all be covered offers no part and sends no picture", async () => {
+test("Point at offers a page's parts only on the picture the host read them on, a later picture's pick is its own note, and a page whose fields cannot all be covered offers no part, leaving Box and Line as they were", async () => {
   test.setTimeout(240_000);
   const { page, app } = launched;
   let ready = false;
@@ -1007,7 +1007,7 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await onPage(app, url, `document.getElementById("hidden-key").remove()`);
     });
 
-    await test.step("on a page showing more fields than a picture's covers can hold, Part of the page is not offered, Box and Line still are, and a marked box goes as words alone to the crewmate and the first mate", async () => {
+    await test.step("on a page showing more fields than a picture's covers can hold, Part of the page is not offered, and Box and Line mark and send as they always have", async () => {
       await onPage(
         app,
         url,
@@ -1031,53 +1031,52 @@ test("Point at offers a page's parts only on the picture the host read them on, 
         .poll(async () => Number(await layer.getAttribute("data-browser-places")))
         .toBeGreaterThan(0);
       await expect(partTool).toHaveCount(0);
-      await expect(browser.locator('[data-browser-tool="box"]')).toBeVisible();
-      await expect(browser.locator('[data-browser-tool="line"]')).toBeVisible();
+      await expect(surface).toHaveCount(0);
       await expect(layer).toHaveAttribute("data-browser-pointing", "box");
       const drawn = (await layer.boundingBox()) as Rect;
-      /** Drags a box on the picture round a part, a few of the page's own pixels out from it. */
-      const boxRound = async (id: string) => {
-        const box = await boxOnPage(id);
-        const at = (x: number, y: number) =>
-          [drawn.x + (x * drawn.width) / 1280, drawn.y + (y * drawn.height) / 800] as const;
-        await page.mouse.move(...at(box.x - 4, box.y - 4));
+      const at = (x: number, y: number) =>
+        [drawn.x + (x * drawn.width) / 1280, drawn.y + (y * drawn.height) / 800] as const;
+      /** Drags on the picture from one point of the page's own pixels to another. */
+      const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+        await page.mouse.move(...at(...from));
         await page.mouse.down();
-        await page.mouse.move(...at(box.x + box.width + 4, box.y + box.height + 4), { steps: 4 });
+        await page.mouse.move(...at(...to), { steps: 4 });
         await page.mouse.up();
       };
-      await boxRound("send");
+      // A box round Send is a mark of the captain's own: its note shows the picture it goes
+      // with and offers no part's details and no Tell your first mate.
+      const send = await boxOnPage("send");
+      await drag([send.x - 4, send.y - 4], [send.x + send.width + 4, send.y + send.height + 4]);
       await expect(pop).toBeVisible();
-      await expect(pop.locator('[data-note-page-withheld=""]')).toHaveText(
-        m.cardNotePageWithheld(),
-      );
-      await expect(pop.locator("[data-note-page-picture]")).toHaveCount(0);
+      await expect(pop.locator("[data-note-page-picture]")).toHaveCount(1);
+      await expect(pop.locator("[data-note-page-withheld]")).toHaveCount(0);
+      await expect(pop.locator("[data-note-tell-first-mate]")).toHaveCount(0);
       await untilFocused(comment);
       await typeInto(comment, SEATS_NOTE);
       await pressKey(comment, "Enter");
       await expect(queued).toHaveAttribute("data-crew-notes", "1");
-      await boxRound("name");
+      // A line under Name is one too.
+      await browser.locator('[data-browser-tool="line"]').click();
+      await expect(layer).toHaveAttribute("data-browser-pointing", "line");
+      const name = await boxOnPage("name");
+      await drag(
+        [name.x, name.y + name.height + 4],
+        [name.x + name.width, name.y + name.height + 4],
+      );
       await expect(pop).toBeVisible();
+      await expect(pop.locator("[data-note-tell-first-mate]")).toHaveCount(0);
       await untilFocused(comment);
-      await typeInto(comment, SEATS_FIRST_MATE_NOTE);
-      await pop.locator("[data-note-tell-first-mate]").click();
-      await expect(pop).toHaveCount(0);
-      await expect(layer).toHaveCount(0);
-      // Staged in the first mate's box with its words alone.
-      await untilFocused(promptInput(page));
-      const dock = page.locator("[data-prompt-dock]");
-      await expect(dock.locator("[data-voice-input-paste]")).toHaveCount(1);
-      await expect(dock.locator("[data-voice-input-attachment]")).toHaveCount(0);
-      await promptInput(page).fill("Look at this part of the page.");
-      await promptInput(page).press("Enter");
-      const toFirstMate = () =>
-        (launched.mockProvider?.requestBodies() ?? []).filter((body) =>
-          body.includes(SEATS_FIRST_MATE_NOTE),
-        );
-      await expect.poll(() => toFirstMate().length, { timeout: 30_000 }).toBeGreaterThan(0);
-      expect(newestPictures(toFirstMate()[0] ?? "")).toHaveLength(0);
+      await typeInto(comment, SEATS_LINE_NOTE);
+      await pressKey(comment, "Enter");
+      await expect(queued).toHaveAttribute("data-crew-notes", "2");
+      await leavePointAt(page, browser);
+      // Both go with the picture they were marked on, and neither carries a part's details.
       const request = await sendToCrewmate(SEATS_WORDS);
-      expect(lastSaid(request)).toContain(SEATS_NOTE);
-      expect(newestPictures(request)).toHaveLength(0);
+      const said = lastSaid(request);
+      expect(said).toContain(SEATS_NOTE);
+      expect(said).toContain(SEATS_LINE_NOTE);
+      expect(said).not.toContain("element <");
+      expect(newestPictures(request)).toHaveLength(1);
       await onPage(app, url, `document.getElementById("seats").remove()`);
     });
   } finally {
