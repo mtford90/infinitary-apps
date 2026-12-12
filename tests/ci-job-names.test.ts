@@ -729,6 +729,11 @@ const SCENARIOS: JobScenario[] = [
     };
     return { file: "fork-stable-sync.yml", trigger: "Manual request", scenario };
   }),
+  {
+    file: "fork-stable-pr-title.yml",
+    trigger: "Pull request",
+    scenario: { github: { event_name: "pull_request", repository: "mtford90/infinitary-apps" } },
+  },
 ];
 
 describe("CI job names (INF-2410 scheme A, trigger first)", () => {
