@@ -78,11 +78,9 @@ test("a line still leaving holds the one send in the Crewmate tab and the browse
   await userEvent.keyboard("{Enter}");
   await expect.poll(() => steers().length).toBe(1);
 
-  // While the line is leaving, the same task's box beside its browser page holds it too.
+  // While the line is leaving, the same task's box beside its browser page holds it too. The
+  // window leaves the page its 720 px, so the column opens beside it unfolded.
   useShellStore.getState().openBrowserView(TASK_ID);
-  const cue = () => document.querySelector<HTMLElement>("[data-browser-crew-folded] button");
-  await expect.poll(cue).not.toBeNull();
-  await userEvent.click(cue() as HTMLElement);
   await expect.poll(dock).not.toBeNull();
   await stageAtRest();
   const docked = page.getByRole("textbox", { name: CREWMATE_WORDS.field });
