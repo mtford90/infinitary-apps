@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "be3a42ccc7c23f4d"
+    "1157d0d6e71bcd4e"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -131,13 +131,14 @@ Para falar com o tripulante sobre um lugar da página, aponte para ele.
    A nota mostra a imagem exata que será enviada.
 
 Para apontar para uma parte da página, como um botão, um título ou uma linha, escolha **Parte da página**.
+Ela aparece quando a página fica parada; numa página que não para de se mexer, aponte com uma caixa ou uma linha.
 A parte sob o ponteiro se acende com o nome dela, e pressioná-la a escolhe.
 No teclado, as setas para cima e para baixo saem para a parte ao redor e entram na primeira parte dentro dela, as setas para a esquerda e para a direita passam para as partes ao lado, e Enter escolhe a parte acesa.
 **Apontar para** continua ativo depois de cada escolha, então você pode escolher várias partes, e a imagem enviada é recortada bem perto das partes escolhidas.
 Além da imagem, o tripulante recebe o que a parte é: o lugar dela na página, as palavras, o papel e o nome, o tamanho e a aparência e, numa página feita com React em modo de desenvolvimento, o componente que a desenhou.
 Ele nunca recebe o que você digitou: um campo em que você escreveu é escolhido como campo, sem as palavras.
-Na imagem dela, cada campo fica coberto e, onde não é possível encontrar todos os campos, a parte vai sem imagem e a nota dela avisa.
-A nota de uma parte escolhida também oferece **Copiar**, que copia o que a nota diz, e **Conte ao seu imediato**, que coloca a nota e a imagem dela na caixa de mensagem do seu imediato.
+Na imagem dela, cada campo fica coberto, assim como um quadro que contém um campo; e, onde não é possível encontrar todos os campos, a parte vai sem imagem e a nota dela avisa.
+A nota de uma parte escolhida também oferece **Copiar**, que copia o que a nota diz, e **Conte ao seu imediato**, que coloca a nota e uma imagem só daquela parte na caixa de mensagem do seu imediato, onde você a vê antes de enviar.
 
 Escape sai de **Apontar para** sem deixar uma nota.
 

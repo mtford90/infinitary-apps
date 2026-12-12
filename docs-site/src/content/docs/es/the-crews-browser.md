@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "be3a42ccc7c23f4d"
+    "1157d0d6e71bcd4e"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -131,13 +131,14 @@ Para hablarle al tripulante de un lugar de la página, señálalo.
    La nota muestra la imagen exacta que se enviará.
 
 Para señalar una parte de la página, como un botón, un título o una fila, elige **Parte de la página**.
+Aparece cuando la página se queda quieta; en una página que no deja de moverse, señala con un recuadro o una línea.
 La parte bajo el puntero se ilumina con su nombre, y al presionarla la eliges.
 Con el teclado, las flechas arriba y abajo salen a la parte que la rodea y entran a la primera parte de dentro, las flechas izquierda y derecha pasan a las partes de al lado, y Enter elige la parte iluminada.
 **Señalar** sigue activo tras cada elección, así que puedes elegir varias partes, y la imagen que se envía se recorta de cerca alrededor de las partes elegidas.
 Además de la imagen, el tripulante recibe qué es la parte: su lugar en la página, sus palabras, su rol y su nombre, su tamaño y su aspecto y, en una página hecha con React en modo de desarrollo, el componente que la dibujó.
 Nunca recibe lo que escribiste: un campo en el que escribiste se elige como campo, sin sus palabras.
-En su imagen cada campo queda tapado, y donde no se pueden encontrar todos los campos, la parte va sin imagen y su nota lo dice.
-La nota de una parte elegida también ofrece **Copiar**, que copia lo que dice la nota, y **Díselo a tu primer oficial**, que pone la nota y su imagen en el cuadro de mensaje de tu primer oficial.
+En su imagen cada campo queda tapado, y también un marco que contiene un campo; donde no se pueden encontrar todos los campos, la parte va sin imagen y su nota lo dice.
+La nota de una parte elegida también ofrece **Copiar**, que copia lo que dice la nota, y **Díselo a tu primer oficial**, que pone la nota y una imagen solo de esa parte en el cuadro de mensaje de tu primer oficial, donde la ves antes de enviarla.
 
 Escape sale de **Señalar** sin dejar una nota.
 

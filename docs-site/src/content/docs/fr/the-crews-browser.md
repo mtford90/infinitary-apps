@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "be3a42ccc7c23f4d"
+    "1157d0d6e71bcd4e"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -131,13 +131,14 @@ Pour parler à l’équipier d’un endroit précis de la page, désignez-le.
    La note montre l’image exacte qui sera envoyée.
 
 Pour désigner une partie de la page, comme un bouton, un titre ou une ligne, choisissez **Partie de la page**.
+Elle apparaît une fois que la page ne bouge plus ; sur une page qui bouge sans cesse, désignez plutôt avec un cadre ou une ligne.
 La partie sous le pointeur s’allume avec son nom, et appuyer dessus la choisit.
 Au clavier, les flèches haut et bas sortent vers la partie qui l’entoure et entrent dans la première partie qu’elle contient, les flèches gauche et droite passent aux parties voisines, et Entrée choisit la partie allumée.
 **Désigner** reste actif après chaque choix, pour que vous puissiez choisir plusieurs parties, et l’image envoyée est recadrée au plus près des parties choisies.
 En plus de l’image, l’équipier reçoit ce qu’est la partie : sa place dans la page, ses mots, son rôle et son nom, sa taille et son apparence, et, sur une page construite avec React en mode développement, le composant qui l’a dessinée.
 Il ne reçoit jamais ce que vous avez saisi : un champ où vous avez écrit est choisi comme champ, sans ses mots.
-Sur son image, chaque champ est masqué, et là où tous les champs ne peuvent pas être trouvés, la partie part sans image et sa note le dit.
-La note d’une partie choisie propose aussi **Copier**, qui copie ce que dit la note, et **Dites-le à votre second**, qui place la note et son image dans la zone de message de votre second.
+Sur son image, chaque champ est masqué, tout comme un cadre qui contient un champ ; là où tous les champs ne peuvent pas être trouvés, la partie part sans image et sa note le dit.
+La note d’une partie choisie propose aussi **Copier**, qui copie ce que dit la note, et **Dites-le à votre second**, qui place la note et une image de cette seule partie dans la zone de message de votre second, où vous la voyez avant d’envoyer.
 
 Échap quitte **Désigner** sans note.
 
