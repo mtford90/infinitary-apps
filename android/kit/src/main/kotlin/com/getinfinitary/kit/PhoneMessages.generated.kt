@@ -676,6 +676,7 @@ object PhoneMessages {
     fun `cardBrowserLaunchKeep`(`site`: String): String = PhoneWords.format("cardBrowserLaunchKeep", listOf(`site`))
     fun `cardBrowserLaunchKeepHint`(): String = PhoneWords.format("cardBrowserLaunchKeepHint", listOf())
     fun `cardBrowserLaunchKeeping`(`site`: String): String = PhoneWords.format("cardBrowserLaunchKeeping", listOf(`site`))
+    fun `cardBrowserLaunchMoved`(): String = PhoneWords.format("cardBrowserLaunchMoved", listOf())
     fun `cardBrowserLaunchNoProfile`(): String = PhoneWords.format("cardBrowserLaunchNoProfile", listOf())
     fun `cardBrowserLaunchNoSignIn`(`site`: String): String = PhoneWords.format("cardBrowserLaunchNoSignIn", listOf(`site`))
     fun `cardBrowserLaunchNoSite`(): String = PhoneWords.format("cardBrowserLaunchNoSite", listOf())

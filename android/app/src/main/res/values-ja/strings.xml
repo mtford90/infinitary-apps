@@ -731,6 +731,7 @@
     <string name="cardBrowserLaunchKeep">%1$s のサインインを残す</string>
     <string name="cardBrowserLaunchKeepHint">このコンピューターに残るのはそのサイトだけです</string>
     <string name="cardBrowserLaunchKeeping">ブラウザを閉じても、%1$s のサインインはこのコンピューターに残ります。</string>
+    <string name="cardBrowserLaunchMoved">選択が届く前にページが移動しました。今開いているページについて、もう一度選んでください。</string>
     <string name="cardBrowserLaunchNoProfile">このコンピューターの保存済みサインインを今は開けませんでした。もう一度お試しください。</string>
     <string name="cardBrowserLaunchNoSignIn">このコンピューターには %1$s のサインインが残っていません。</string>
     <string name="cardBrowserLaunchNoSite">先にウェブサイトを開いてから、そのサインインを選んでください。</string>

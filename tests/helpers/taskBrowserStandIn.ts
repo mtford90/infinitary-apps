@@ -365,6 +365,7 @@ export function harness(
     now?: () => number;
     workingCopy?: string;
     chooseFiles?: HostTaskBrowser["chooseFiles"];
+    chooseSave?: HostTaskBrowser["chooseSave"];
     serve?: TaskBrowsersOptions["serve"];
     privateSites?: TaskBrowsersOptions["privateSites"];
     /** Set when the host should open no page, as one that cannot start a browser. */
@@ -410,6 +411,7 @@ export function harness(
       return page;
     },
     ...(options.chooseFiles ? { chooseFiles: options.chooseFiles } : {}),
+    ...(options.chooseSave ? { chooseSave: options.chooseSave } : {}),
     kept: {
       forget: async (pick, origins) => {
         await kept.cookies.remove(pick(kept.cookies.cookies));

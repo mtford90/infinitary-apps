@@ -569,6 +569,7 @@
   {"said":{"m":"cardBrowserLaunchKeep","a":{"site":"‹site›"}},"words":"Keep my sign-in at ‹site›"},
   {"said":{"m":"cardBrowserLaunchKeepHint"},"words":"Only that site stays on this computer"},
   {"said":{"m":"cardBrowserLaunchKeeping","a":{"site":"‹site›"}},"words":"Your sign-in at ‹site› stays on this computer when you close the browser."},
+  {"said":{"m":"cardBrowserLaunchMoved"},"words":"The page moved before your choice reached it. Choose again for the page it is on now."},
   {"said":{"m":"cardBrowserLaunchNoProfile"},"words":"This computer's saved sign-ins could not be opened right now. Please try again."},
   {"said":{"m":"cardBrowserLaunchNoSignIn","a":{"site":"‹site›"}},"words":"This computer keeps no sign-in at ‹site›."},
   {"said":{"m":"cardBrowserLaunchNoSite"},"words":"Open a website first, then choose a sign-in for it."},

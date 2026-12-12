@@ -731,6 +731,7 @@
     <string name="cardBrowserLaunchKeep">保留我在 %1$s 的登录</string>
     <string name="cardBrowserLaunchKeepHint">只有该网站保留在这台电脑上</string>
     <string name="cardBrowserLaunchKeeping">关闭浏览器后，你在 %1$s 的登录仍保留在这台电脑上。</string>
+    <string name="cardBrowserLaunchMoved">在你的选择送达前，页面已经变了。请为现在打开的页面重新选择。</string>
     <string name="cardBrowserLaunchNoProfile">暂时无法打开这台电脑保存的登录。请再试一次。</string>
     <string name="cardBrowserLaunchNoSignIn">这台电脑没有保留 %1$s 的登录。</string>
     <string name="cardBrowserLaunchNoSite">请先打开一个网站，再为它选择登录。</string>

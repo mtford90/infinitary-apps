@@ -731,6 +731,7 @@
     <string name="cardBrowserLaunchKeep">保留我在 %1$s 的登入</string>
     <string name="cardBrowserLaunchKeepHint">只有該網站會留在這台電腦上</string>
     <string name="cardBrowserLaunchKeeping">關閉瀏覽器後，你在 %1$s 的登入仍會留在這台電腦上。</string>
+    <string name="cardBrowserLaunchMoved">在你的選擇送達前，頁面已經變了。請為現在開啟的頁面重新選擇。</string>
     <string name="cardBrowserLaunchNoProfile">現在無法開啟這台電腦儲存的登入。請再試一次。</string>
     <string name="cardBrowserLaunchNoSignIn">這台電腦沒有保留 %1$s 的登入。</string>
     <string name="cardBrowserLaunchNoSite">請先開啟一個網站，再為它選擇登入。</string>

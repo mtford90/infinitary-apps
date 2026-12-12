@@ -642,6 +642,7 @@
 "cardBrowserLaunchKeep" = "%1$@ のサインインを残す";
 "cardBrowserLaunchKeepHint" = "このコンピューターに残るのはそのサイトだけです";
 "cardBrowserLaunchKeeping" = "ブラウザを閉じても、%1$@ のサインインはこのコンピューターに残ります。";
+"cardBrowserLaunchMoved" = "選択が届く前にページが移動しました。今開いているページについて、もう一度選んでください。";
 "cardBrowserLaunchNoProfile" = "このコンピューターの保存済みサインインを今は開けませんでした。もう一度お試しください。";
 "cardBrowserLaunchNoSignIn" = "このコンピューターには %1$@ のサインインが残っていません。";
 "cardBrowserLaunchNoSite" = "先にウェブサイトを開いてから、そのサインインを選んでください。";

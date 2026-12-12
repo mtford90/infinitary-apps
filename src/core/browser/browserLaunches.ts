@@ -28,6 +28,14 @@ export const ASK_WORDS = {
   refused: (why: string) => `No browser opened: ${why}`,
 } as const;
 
+/**
+ * What one launch opened: the browser's task, `again` when it was already
+ * open, or the refusal in the captain's words and, `served`, the first mate's.
+ */
+type Opened =
+  | { ok: true; taskId: string; again?: true }
+  | { ok: false; text: string; served: string };
+
 /** The first mate's asked launch, waiting for the window to answer it by its id. */
 type Ask = {
   address?: string;
@@ -45,9 +53,11 @@ const defaultTimer = (ms: number, fn: () => void): (() => void) => {
  * The captain's Open browser (docs/task-browser.md, "A browser you open"):
  * the one way a browser of the captain's own opens on this computer, from
  * the window's command or the first mate's asked launch, which the window
- * answers. Each launch files the short task that holds the browser, with no
- * checkout and no crewmate, opens a blank page the captain holds from the
- * start, and closes that task when the browser ends. A refusal files nothing.
+ * answers. Each launch opens a blank page the captain holds from the start,
+ * then files the short task that holds the browser, with no checkout and no
+ * crewmate, and closes that task when the browser ends. A refusal, or a
+ * browser that does not open, files nothing. One launch opens at a time, so
+ * two that overlap show the same browser.
  *
  * The first mate's ask is broadcast to every window by its id alone; only
  * this computer's own window answers it, within `LAUNCH_ASK_MS`, and an ask
@@ -56,6 +66,8 @@ const defaultTimer = (ms: number, fn: () => void): (() => void) => {
 export class BrowserLaunches {
   private readonly asks = new Map<string, Ask>();
   private readonly timer: (ms: number, fn: () => void) => () => void;
+  /** The launch opening now, which the next one waits for. */
+  private opening: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly options: {
@@ -105,12 +117,7 @@ export class BrowserLaunches {
     ask?.answer({
       text: opened.again ? ASK_WORDS.again : address ? ASK_WORDS.openedAt : ASK_WORDS.opened,
     });
-    return {
-      ok: true,
-      taskId: opened.taskId,
-      ...(opened.again ? { again: true as const } : {}),
-      ...(address ? { address } : {}),
-    };
+    return { ok: true, taskId: opened.taskId, ...(address ? { address } : {}) };
   }
 
   /**
@@ -145,16 +152,18 @@ export class BrowserLaunches {
     });
   }
 
+  /** The browser the window shows, once the launch before it has finished opening. */
+  private open(title: string, actor: "captain" | "firstmate"): Promise<Opened> {
+    const run = this.opening.then(() => this.openNow(title, actor));
+    this.opening = run.catch(() => undefined);
+    return run;
+  }
+
   /**
-   * The browser the window shows: the one already open, or a new one in a
-   * task filed for it, which closes again if the browser does not open.
+   * The browser the window shows: the one already open, or a new one, whose
+   * task is filed once it opened.
    */
-  private async open(
-    title: string,
-    actor: "captain" | "firstmate",
-  ): Promise<
-    { ok: true; taskId: string; again?: true } | { ok: false; text: string; served: string }
-  > {
+  private async openNow(title: string, actor: "captain" | "firstmate"): Promise<Opened> {
     const browsers = this.options.browsers();
     // Each refusal twice: in the captain's words for the window, in English for the first mate.
     const refused = (word: () => string) => ({
@@ -166,14 +175,9 @@ export class BrowserLaunches {
     const open = browsers.launchedOpen();
     if (open) return { ok: true, taskId: open, again: true };
     if (browsers.launchRefusal()) return refused(() => browsers.launchRefusal() ?? "");
-    const task = this.options.capture.fileLaunchedBrowser({
-      id: this.options.newId?.() ?? randomUUID().slice(0, 8),
-      title,
-      actor,
-    });
-    const started = await browsers.launch(task.id);
+    const id = this.options.newId?.() ?? randomUUID().slice(0, 8);
+    const started = await browsers.launch(id);
     if (!started.ok) {
-      this.options.capture.closeLaunchedBrowser(task.id);
       return {
         ok: false,
         text: started.text,
@@ -183,6 +187,9 @@ export class BrowserLaunches {
         ),
       };
     }
-    return { ok: true, taskId: task.id };
+    this.options.capture.fileLaunchedBrowser({ id, title, actor });
+    // A browser that already ended told its end before its task was there to close.
+    if (browsers.launchedOpen() !== id) this.options.capture.closeLaunchedBrowser(id);
+    return { ok: true, taskId: id };
   }
 }

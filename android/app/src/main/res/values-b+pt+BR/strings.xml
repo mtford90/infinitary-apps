@@ -789,6 +789,7 @@
     <string name="cardBrowserLaunchKeep">Manter meu login em %1$s</string>
     <string name="cardBrowserLaunchKeepHint">Só esse site fica neste computador</string>
     <string name="cardBrowserLaunchKeeping">Seu login em %1$s fica neste computador quando você fechar o navegador.</string>
+    <string name="cardBrowserLaunchMoved">A página mudou antes de sua escolha chegar. Escolha de novo para a página aberta agora.</string>
     <string name="cardBrowserLaunchNoProfile">Não foi possível abrir agora os logins salvos deste computador. Tente novamente.</string>
     <string name="cardBrowserLaunchNoSignIn">Este computador não guarda nenhum login em %1$s.</string>
     <string name="cardBrowserLaunchNoSite">Abra um site primeiro e depois escolha um login para ele.</string>

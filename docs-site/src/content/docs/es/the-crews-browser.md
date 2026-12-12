@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "6f05f40ae01d04f2"
+    "419d7c08d7cb6bf2"
 title: El navegador de la tripulación
 description: Un tripulante puede abrir sitios web en un navegador propio para su tarea. Míralo trabajar, toma el control cuando una página te necesite y decide cuáles de tus inicios de sesión pueden usar las tareas posteriores.
 ---
@@ -260,10 +260,12 @@ Solo se abre en la ventana de Infinitary en la computadora donde vive tu primer 
   Eso nunca ocurre por sí solo.
 - **Conservar mi inicio de sesión** conserva en esta computadora aquello en lo que inicias sesión en ese sitio, en [Sitios con sesión iniciada](#signed-in-sites).
   Las tareas posteriores te preguntan antes de usarlo, a menos que ya les hayas permitido usar ese sitio sin preguntar.
+  Si quitas ese sitio de Sitios con sesión iniciada mientras el navegador está abierto, deja de conservarlo.
 - Ocultar o Escape lo guarda mientras la página sigue funcionando, y **Abrir navegador** lo trae de vuelta.
 - **Cerrar el navegador** lo cierra, y su historial y los inicios de sesión que no conservaste se van con él.
-  Cerrar la ventana de Infinitary o salir de la app también lo cierra.
+  Cerrar la ventana de Infinitary, salir de la app o un fallo de su página también lo cierra.
+- Ocultar y **Cerrar el navegador** te devuelven a donde lo abriste, como una sección de Configuración.
 
 Para contarle a tu primer oficial sobre la página, escríbelo tú mismo en tu mensaje.
 Una computadora ejecuta un navegador solo para ti a la vez, y cuenta entre los cuatro navegadores de tareas de esa computadora.
-No guarda descargas.
+Una descarga te pregunta dónde guardarla, se guarda solo allí y se queda después de que cierras el navegador.

@@ -127,6 +127,11 @@ export class PageEvents {
       onGone: (reason) => {
         if (!live()) return;
         if (entry === browser.pages[0]) {
+          // A browser the captain opened is never opened again: its task ends with it.
+          if (browser.launched) {
+            void this.core.endLaunched(taskId);
+            return;
+          }
           this.core.stop(taskId, "gone");
           this.core.stopped.set(taskId, `stopped working (${reason})`);
           this.core.options.note?.(taskId, "its browser stopped working and was closed");

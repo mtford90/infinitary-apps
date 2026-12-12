@@ -24432,6 +24432,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your sign-in at ${site} stays on this computer when you close the browser.`;
   }
+  function cardBrowserLaunchMoved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّرت الصفحة قبل أن يصل اختيارك. اختر من جديد للصفحة المفتوحة الآن.`;
+      case "de":
+        return `Die Seite hat sich geändert, bevor deine Auswahl ankam. Wähle erneut für die Seite, die jetzt offen ist.`;
+      case "es":
+        return `La página cambió antes de que llegara tu elección. Vuelve a elegir para la página que está abierta ahora.`;
+      case "fr":
+        return `La page a changé avant que votre choix n’arrive. Choisissez à nouveau pour la page ouverte maintenant.`;
+      case "ja":
+        return `選択が届く前にページが移動しました。今開いているページについて、もう一度選んでください。`;
+      case "ko":
+        return `선택이 전달되기 전에 페이지가 바뀌었어요. 지금 열린 페이지에 대해 다시 골라 주세요.`;
+      case "pt-BR":
+        return `A página mudou antes de sua escolha chegar. Escolha de novo para a página aberta agora.`;
+      case "ru":
+        return `Страница сменилась до того, как дошёл ваш выбор. Выберите снова для открытой сейчас страницы.`;
+      case "vi":
+        return `Trang đã chuyển trước khi lựa chọn của bạn đến. Hãy chọn lại cho trang đang mở bây giờ.`;
+      case "zh-Hans":
+        return `在你的选择送达前，页面已经变了。请为现在打开的页面重新选择。`;
+      case "zh-Hant":
+        return `在你的選擇送達前，頁面已經變了。請為現在開啟的頁面重新選擇。`;
+      case "en-XA":
+        return `[Ţĥé þáĝé ɱöṽéð ƀéƒöŕé ýöûŕ çĥöîçé ŕéáçĥéð îţ. Çĥööšé áĝáîñ ƒöŕ ţĥé þáĝé îţ îš öñ ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The page moved before your choice reached it. Choose again for the page it is on now.‬`;
+    }
+    return `The page moved before your choice reached it. Choose again for the page it is on now.`;
+  }
   function cardBrowserLaunchNoProfile() {
     switch (currentLanguage()) {
       case "ar":
@@ -197081,6 +197112,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserLaunchKeep,
     cardBrowserLaunchKeepHint,
     cardBrowserLaunchKeeping,
+    cardBrowserLaunchMoved,
     cardBrowserLaunchNoProfile,
     cardBrowserLaunchNoSignIn,
     cardBrowserLaunchNoSite,
@@ -202715,6 +202747,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserLaunchKeep": ["site"],
     "cardBrowserLaunchKeepHint": [],
     "cardBrowserLaunchKeeping": ["site"],
+    "cardBrowserLaunchMoved": [],
     "cardBrowserLaunchNoProfile": [],
     "cardBrowserLaunchNoSignIn": ["site"],
     "cardBrowserLaunchNoSite": [],
@@ -224180,13 +224213,6 @@ ${FRAME_KEYBOARD_SCRIPT}
        */
       own: literal(true).optional(),
       /**
-       * Opened by the captain's Open browser, or the first mate's asked launch,
-       * as a browser of its own (docs/task-browser.md, "A browser you open"):
-       * only this computer's window reads it, over `inf:browser:launched`,
-       * and its Close ends its task.
-       */
-      launched: literal(true).optional(),
-      /**
        * On a browser the captain opened, the site whose sign-in its Close keeps
        * on this computer, from their Keep my sign-in; absent until they choose it.
        */
@@ -224355,12 +224381,19 @@ ${FRAME_KEYBOARD_SCRIPT}
     strictObject({
       ok: literal(true),
       taskId: string().min(1).max(64),
-      again: literal(true).optional(),
       address: browserLaunchAddressSchema.optional()
     }),
     strictObject({ ok: literal(false), text: string() })
   ]);
-  const BROWSER_LAUNCHED_SIGN_INS = ["use", "keep"];
+  const browserLaunchedSignInSchema = discriminatedUnion("choice", [
+    strictObject({
+      choice: literal("use"),
+      page: string().min(1).max(300),
+      site: string().min(1).max(300),
+      savedAt: number()
+    }),
+    strictObject({ choice: literal("keep"), page: string().min(1).max(300) })
+  ]);
   union([
     object({
       ok: literal(true),
@@ -225880,12 +225913,13 @@ ${FRAME_KEYBOARD_SCRIPT}
       response: taskBrowserFactSchema.nullable()
     },
     // The captain's Use my sign-in or Keep my sign-in at the site a browser
-    // they opened is on (docs/task-browser.md, "A browser you open").
+    // they opened is on, as their view showed it (docs/task-browser.md, "A
+    // browser you open").
     "inf:browser:launched-sign-in": {
       request: tuple([
         string().min(1).max(64),
         taskBrowserHandleSchema,
-        _enum(BROWSER_LAUNCHED_SIGN_INS)
+        browserLaunchedSignInSchema
       ])
     },
     // The website sign-ins saved on this Mac for task browsers, and the

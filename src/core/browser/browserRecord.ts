@@ -189,8 +189,17 @@ export type Browser = {
   launched?: true;
   /** The site whose sign-in this launched browser's Close keeps, from the captain's Keep my sign-in. */
   keeping?: string;
+  /** The names that sign-in handed over to, which it may open in the kept profile and lists with it. */
+  handedOver?: Set<string>;
   /** Ends a launched browser no window watches once its grace runs out. */
   cancelGrace?: () => void;
+  /**
+   * How many of the captain's windows hold a launched browser, each while it
+   * lives (`holdLaunched`): its view's Hide stops the pictures, not the page.
+   */
+  holders?: number;
+  /** A launched browser on its way out (`LaunchedBrowsers.end`), which nothing ends twice. */
+  ending?: true;
 };
 
 /**
@@ -233,6 +242,7 @@ export type BrowsersCore = {
     opened: string,
     options?: {
       captains?: boolean;
+      launched?: boolean;
       kept?: boolean;
       cancelled?: () => boolean;
       stillOpening?: () => boolean;
@@ -261,6 +271,8 @@ export type BrowsersCore = {
   handBackBooks(taskId: string, browser: Browser): void;
   /** The browser goes back to its crewmate, woken once to take a fresh look. */
   handBack(taskId: string, browser: Browser, back: HandBack): void;
+  /** A browser the captain opened ends, and its task with it (`LaunchedBrowsers.end`). */
+  endLaunched(taskId: string): Promise<void>;
   /** One command at a time per task, in the order they came. */
   serial<T>(taskId: string, run: () => Promise<T>): Promise<T>;
   /** Whether a name is on the captain's private sites list, as last read. */

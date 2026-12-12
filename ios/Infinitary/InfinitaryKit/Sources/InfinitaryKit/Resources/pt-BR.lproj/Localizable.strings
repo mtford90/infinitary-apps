@@ -642,6 +642,7 @@
 "cardBrowserLaunchKeep" = "Manter meu login em %1$@";
 "cardBrowserLaunchKeepHint" = "Só esse site fica neste computador";
 "cardBrowserLaunchKeeping" = "Seu login em %1$@ fica neste computador quando você fechar o navegador.";
+"cardBrowserLaunchMoved" = "A página mudou antes de sua escolha chegar. Escolha de novo para a página aberta agora.";
 "cardBrowserLaunchNoProfile" = "Não foi possível abrir agora os logins salvos deste computador. Tente novamente.";
 "cardBrowserLaunchNoSignIn" = "Este computador não guarda nenhum login em %1$@.";
 "cardBrowserLaunchNoSite" = "Abra um site primeiro e depois escolha um login para ele.";

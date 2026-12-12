@@ -233,10 +233,12 @@ It opens only in Infinitary's window on the computer where your first mate lives
   It never does that by itself.
 - **Keep my sign-in** keeps what you sign in to at that site on this computer, under [Signed-in sites](#signed-in-sites).
   Later tasks ask you before they use it, unless you already let them use that site without asking.
+  Removing that site under Signed-in sites while the browser is open stops keeping it.
 - Hide or Escape puts it away while the page keeps running, and **Open browser** brings it back.
 - **Close browser** closes it, and its history and the sign-ins you did not keep go with it.
-  Closing Infinitary's window or quitting closes it too.
+  Closing Infinitary's window, quitting, or a crash of its page closes it too.
+- Hide and **Close browser** take you back to where you opened it, such as a section of Settings.
 
 To tell your first mate about the page, write it in your message yourself.
 A computer runs one browser of your own at a time, and it counts toward that computer's four task browsers.
-It does not save downloads.
+A download asks you where to save it, goes only there, and stays after you close the browser.

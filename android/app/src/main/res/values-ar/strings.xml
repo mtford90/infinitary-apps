@@ -876,6 +876,7 @@
     <string name="cardBrowserLaunchKeep">احتفظ بتسجيل دخولي إلى %1$s</string>
     <string name="cardBrowserLaunchKeepHint">يبقى ذلك الموقع وحده على هذا الحاسوب</string>
     <string name="cardBrowserLaunchKeeping">يبقى تسجيل دخولك إلى %1$s على هذا الحاسوب عندما تغلق المتصفح.</string>
+    <string name="cardBrowserLaunchMoved">تغيّرت الصفحة قبل أن يصل اختيارك. اختر من جديد للصفحة المفتوحة الآن.</string>
     <string name="cardBrowserLaunchNoProfile">تعذّر فتح تسجيلات الدخول المحفوظة على هذا الحاسوب الآن. حاول مرة أخرى.</string>
     <string name="cardBrowserLaunchNoSignIn">لا يحتفظ هذا الحاسوب بتسجيل دخول إلى %1$s.</string>
     <string name="cardBrowserLaunchNoSite">افتح موقعًا أولًا، ثم اختر تسجيل دخول له.</string>

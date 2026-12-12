@@ -760,6 +760,7 @@
     <string name="cardBrowserLaunchKeep">Keep my sign-in at %1$s</string>
     <string name="cardBrowserLaunchKeepHint">Only that site stays on this computer</string>
     <string name="cardBrowserLaunchKeeping">Your sign-in at %1$s stays on this computer when you close the browser.</string>
+    <string name="cardBrowserLaunchMoved">The page moved before your choice reached it. Choose again for the page it is on now.</string>
     <string name="cardBrowserLaunchNoProfile">This computer\'s saved sign-ins could not be opened right now. Please try again.</string>
     <string name="cardBrowserLaunchNoSignIn">This computer keeps no sign-in at %1$s.</string>
     <string name="cardBrowserLaunchNoSite">Open a website first, then choose a sign-in for it.</string>

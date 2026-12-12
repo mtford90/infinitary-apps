@@ -789,6 +789,7 @@
     <string name="cardBrowserLaunchKeep">Conservar mi inicio de sesión en %1$s</string>
     <string name="cardBrowserLaunchKeepHint">Solo ese sitio se queda en esta computadora</string>
     <string name="cardBrowserLaunchKeeping">Tu inicio de sesión en %1$s se queda en esta computadora cuando cierres el navegador.</string>
+    <string name="cardBrowserLaunchMoved">La página cambió antes de que llegara tu elección. Vuelve a elegir para la página que está abierta ahora.</string>
     <string name="cardBrowserLaunchNoProfile">No se pudieron abrir ahora los inicios de sesión guardados de esta computadora. Inténtalo de nuevo.</string>
     <string name="cardBrowserLaunchNoSignIn">Esta computadora no guarda ningún inicio de sesión en %1$s.</string>
     <string name="cardBrowserLaunchNoSite">Abre primero un sitio web y luego elige un inicio de sesión para él.</string>

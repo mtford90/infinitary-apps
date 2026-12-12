@@ -642,6 +642,7 @@
 "cardBrowserLaunchKeep" = "Giữ đăng nhập của tôi tại %1$@";
 "cardBrowserLaunchKeepHint" = "Chỉ trang đó được giữ trên máy tính này";
 "cardBrowserLaunchKeeping" = "Đăng nhập của bạn tại %1$@ được giữ trên máy tính này khi bạn đóng trình duyệt.";
+"cardBrowserLaunchMoved" = "Trang đã chuyển trước khi lựa chọn của bạn đến. Hãy chọn lại cho trang đang mở bây giờ.";
 "cardBrowserLaunchNoProfile" = "Không thể mở các đăng nhập đã lưu của máy tính này ngay lúc này. Vui lòng thử lại.";
 "cardBrowserLaunchNoSignIn" = "Máy tính này không giữ đăng nhập nào tại %1$@.";
 "cardBrowserLaunchNoSite" = "Hãy mở một trang web trước, rồi chọn đăng nhập cho trang đó.";

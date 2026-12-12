@@ -113,6 +113,7 @@
   "cardBrowserLaunchKeep": "Conservar mi inicio de sesión en {site}",
   "cardBrowserLaunchKeepHint": "Solo ese sitio se queda en esta computadora",
   "cardBrowserLaunchKeeping": "Tu inicio de sesión en {site} se queda en esta computadora cuando cierres el navegador.",
+  "cardBrowserLaunchMoved": "La página cambió antes de que llegara tu elección. Vuelve a elegir para la página que está abierta ahora.",
   "cardBrowserLaunchNoProfile": "No se pudieron abrir ahora los inicios de sesión guardados de esta computadora. Inténtalo de nuevo.",
   "cardBrowserLaunchNoSignIn": "Esta computadora no guarda ningún inicio de sesión en {site}.",
   "cardBrowserLaunchNoSite": "Abre primero un sitio web y luego elige un inicio de sesión para él.",

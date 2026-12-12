@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "6f05f40ae01d04f2"
+    "419d7c08d7cb6bf2"
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---
@@ -260,10 +260,12 @@ Il ne s’ouvre que dans la fenêtre d’Infinitary sur l’ordinateur où vit v
   Cela ne se fait jamais tout seul.
 - **Garder ma connexion** garde sur cet ordinateur ce à quoi vous vous connectez sur ce site, sous [Sites connectés](#signed-in-sites).
   Les tâches suivantes vous demandent avant de l’utiliser, sauf si vous les avez déjà laissées utiliser ce site sans demander.
+  Si vous retirez ce site des Sites connectés pendant que le navigateur est ouvert, il cesse de le garder.
 - Masquer ou Échap le range pendant que la page continue de tourner, et **Ouvrir le navigateur** le fait revenir.
 - **Fermer le navigateur** le ferme, et son historique et les connexions que vous n’avez pas gardées partent avec lui.
-  Fermer la fenêtre d’Infinitary ou quitter l’app le ferme aussi.
+  Fermer la fenêtre d’Infinitary, quitter l’app ou un plantage de sa page le ferme aussi.
+- Masquer et **Fermer le navigateur** vous ramènent là où vous l’avez ouvert, comme une section des Réglages.
 
 Pour parler de la page à votre second, écrivez-le vous-même dans votre message.
 Un ordinateur ne fait tourner qu’un navigateur pour vous seul à la fois, et il compte parmi les quatre navigateurs de tâche de cet ordinateur.
-Il n’enregistre pas les téléchargements.
+Un téléchargement vous demande où l’enregistrer, ne va que là, et reste après la fermeture du navigateur.

@@ -1,3 +1,5 @@
+import { copyFile } from "node:fs/promises";
+import { join } from "node:path";
 import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
 import type { SecretClipboard } from "@core/secrets/clipboard";
@@ -5,6 +7,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { type BuildFlavor, userDataFolderFor } from "@shared/userDataFolders";
 import { app, clipboard, dialog, Notification, shell } from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
+import { markDownload } from "../ipc/downloadMark";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { followProcessesGone } from "../processesGone";
 import { endForGood } from "../programEnd";
@@ -388,15 +391,32 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     // A page the captain holds that asks for a file gets it from the app's own
     // picker, a sheet over the app's window, never one on the page's hidden
     // window (docs/task-browser.md, "A page that asks for a file").
-    browser: createTaskBrowserHost(async ({ multiple }) => {
-      const owner = frontWindows().find((win) => win.isFocused()) ?? frontWindows()[0];
-      if (!owner) return [];
-      const picked = await dialog.showOpenDialog(owner, {
-        properties: multiple ? ["openFile", "multiSelections"] : ["openFile"],
-        buttonLabel: m.dialogAttach(),
-      });
-      return picked.canceled ? [] : picked.filePaths;
-    }),
+    browser: createTaskBrowserHost(
+      async ({ multiple }) => {
+        const owner = frontWindows().find((win) => win.isFocused()) ?? frontWindows()[0];
+        if (!owner) return [];
+        const picked = await dialog.showOpenDialog(owner, {
+          properties: multiple ? ["openFile", "multiSelections"] : ["openFile"],
+          buttonLabel: m.dialogAttach(),
+        });
+        return picked.canceled ? [] : picked.filePaths;
+      },
+      // A download from a browser the captain opened goes only where they
+      // choose, in the same sheet over the app's window, as Save picture's does.
+      async (name) => {
+        const owner = frontWindows().find((win) => win.isFocused()) ?? frontWindows()[0];
+        if (!owner) return undefined;
+        const picked = await dialog.showSaveDialog(owner, {
+          defaultPath: join(app.getPath("downloads"), name),
+        });
+        if (picked.canceled || !picked.filePath) return undefined;
+        const to = picked.filePath;
+        return async (file) => {
+          await copyFile(file, to);
+          await markDownload(to);
+        };
+      },
+    ),
     ...(diskVolumeProcessPath ? { diskDiscovery: diskDiscovery(diskVolumeProcessPath) } : {}),
     ...(recordProcessPath ? { recordProcess: createSqlProcessSpawner(recordProcessPath) } : {}),
     ...(sqlProcessPath ? { sqlProcess: createSqlProcessSpawner(sqlProcessPath) } : {}),

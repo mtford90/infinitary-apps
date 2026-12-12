@@ -760,6 +760,7 @@
     <string name="cardBrowserLaunchKeep">Meine Anmeldung bei %1$s behalten</string>
     <string name="cardBrowserLaunchKeepHint">Nur diese Website bleibt auf diesem Computer</string>
     <string name="cardBrowserLaunchKeeping">Deine Anmeldung bei %1$s bleibt auf diesem Computer, wenn du den Browser schließt.</string>
+    <string name="cardBrowserLaunchMoved">Die Seite hat sich geändert, bevor deine Auswahl ankam. Wähle erneut für die Seite, die jetzt offen ist.</string>
     <string name="cardBrowserLaunchNoProfile">Die gespeicherten Anmeldungen dieses Computers konnten gerade nicht geöffnet werden. Bitte versuche es noch einmal.</string>
     <string name="cardBrowserLaunchNoSignIn">Dieser Computer hat keine Anmeldung bei %1$s gespeichert.</string>
     <string name="cardBrowserLaunchNoSite">Öffne zuerst eine Website und wähle dann eine Anmeldung dafür.</string>

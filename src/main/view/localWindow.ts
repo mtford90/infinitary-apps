@@ -199,7 +199,9 @@ export class LocalWindow {
     if (viewer && isBrowserWatchChannel(channel))
       return (await this.browsers.view(channel, rawArgs, viewer)) as InvokeResponse<C>;
     // The window's preload reads the answer against the contract, as before.
-    return (await this.link.invoke(channel, rawArgs)) as InvokeResponse<C>;
+    const answer = await this.link.invoke(channel, rawArgs);
+    if (viewer && channel === "inf:browser:launch") this.browsers.launchedFrom(viewer, answer);
+    return answer as InvokeResponse<C>;
   }
 
   close(): void {

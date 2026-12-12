@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "6f05f40ae01d04f2"
+    "419d7c08d7cb6bf2"
 title: Der Browser der Crew
 description: Ein Crewmitglied kann für seine Aufgabe Websites in einem eigenen Browser öffnen. Sieh ihm zu, übernimm die Steuerung, wenn eine Seite dich braucht, und entscheide, welche deiner Anmeldungen spätere Aufgaben nutzen dürfen.
 ---
@@ -260,10 +260,12 @@ Er öffnet sich nur im Fenster von Infinitary auf dem Computer, auf dem dein ers
   Das geschieht nie von selbst.
 - **Meine Anmeldung behalten** behält deine Anmeldung bei dieser Website auf diesem Computer, unter [Angemeldete Websites](#signed-in-sites).
   Spätere Aufgaben fragen dich, bevor sie sie nutzen, außer du hast ihnen schon erlaubt, diese Website ohne Nachfrage zu nutzen.
+  Entfernst du diese Website unter „Angemeldete Websites“, während der Browser offen ist, behält er sie nicht mehr.
 - Mit „Ausblenden“ oder Esc legst du ihn weg, während die Seite weiterläuft, und **Browser öffnen** holt ihn zurück.
 - **Browser schließen** schließt ihn, und sein Verlauf und die Anmeldungen, die du nicht behalten hast, verschwinden mit ihm.
-  Auch wenn du das Fenster von Infinitary schließt oder die App beendest, wird er geschlossen.
+  Auch wenn du das Fenster von Infinitary schließt, die App beendest oder seine Seite abstürzt, wird er geschlossen.
+- „Ausblenden“ und **Browser schließen** bringen dich dorthin zurück, wo du ihn geöffnet hast, etwa zu einem Bereich der Einstellungen.
 
 Um deinem ersten Offizier von der Seite zu erzählen, schreib es selbst in deine Nachricht.
 Auf einem Computer läuft jeweils ein Browser nur für dich, und er zählt zu den vier Aufgabenbrowsern dieses Computers.
-Er speichert keine Downloads.
+Ein Download fragt dich, wo er gespeichert werden soll, landet nur dort und bleibt, nachdem du den Browser geschlossen hast.

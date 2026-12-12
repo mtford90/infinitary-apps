@@ -731,6 +731,7 @@
     <string name="cardBrowserLaunchKeep">Giữ đăng nhập của tôi tại %1$s</string>
     <string name="cardBrowserLaunchKeepHint">Chỉ trang đó được giữ trên máy tính này</string>
     <string name="cardBrowserLaunchKeeping">Đăng nhập của bạn tại %1$s được giữ trên máy tính này khi bạn đóng trình duyệt.</string>
+    <string name="cardBrowserLaunchMoved">Trang đã chuyển trước khi lựa chọn của bạn đến. Hãy chọn lại cho trang đang mở bây giờ.</string>
     <string name="cardBrowserLaunchNoProfile">Không thể mở các đăng nhập đã lưu của máy tính này ngay lúc này. Vui lòng thử lại.</string>
     <string name="cardBrowserLaunchNoSignIn">Máy tính này không giữ đăng nhập nào tại %1$s.</string>
     <string name="cardBrowserLaunchNoSite">Hãy mở một trang web trước, rồi chọn đăng nhập cho trang đó.</string>

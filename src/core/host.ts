@@ -626,6 +626,14 @@ export type HostTaskBrowser = {
    * runs work for another Mac.
    */
   chooseFiles?: (options: { multiple: boolean }) => Promise<string[]>;
+  /**
+   * The captain's own choice of where a download from a browser they opened
+   * goes, in the app's save sheet over the app's window, opening in their
+   * Downloads with the site's file name: what puts a finished file there,
+   * marked as downloaded, or nothing when they cancelled. Absent where
+   * `chooseFiles` is.
+   */
+  chooseSave?: (name: string) => Promise<((file: string) => Promise<void>) | undefined>;
   /** The kept profiles; absent on a host that keeps none, where no browser opens in one. */
   kept?: HostKeptProfiles;
 };

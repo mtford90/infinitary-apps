@@ -259,13 +259,6 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
      */
     own: z.literal(true).optional(),
     /**
-     * Opened by the captain's Open browser, or the first mate's asked launch,
-     * as a browser of its own (docs/task-browser.md, "A browser you open"):
-     * only this computer's window reads it, over `inf:browser:launched`,
-     * and its Close ends its task.
-     */
-    launched: z.literal(true).optional(),
-    /**
      * On a browser the captain opened, the site whose sign-in its Close keeps
      * on this computer, from their Keep my sign-in; absent until they choose it.
      */
@@ -470,25 +463,37 @@ export const browserLaunchSchema = z.strictObject({
 export type BrowserLaunch = z.infer<typeof browserLaunchSchema>;
 
 /**
- * What a launch answers: the task whose browser the window shows, with
- * `again` when it was already open, and `address`, the one the first mate
- * asked for, which the window opens through its address field as if typed;
- * or why nothing opened, in words.
+ * What a launch answers: the task whose browser the window shows, new or
+ * already open, and `address`, the one the first mate asked for, which the
+ * window opens through its address field as if typed; or why nothing
+ * opened, in words.
  */
 export const browserLaunchResultSchema = z.union([
   z.strictObject({
     ok: z.literal(true),
     taskId: z.string().min(1).max(64),
-    again: z.literal(true).optional(),
     address: browserLaunchAddressSchema.optional(),
   }),
   z.strictObject({ ok: z.literal(false), text: z.string() }),
 ]);
 export type BrowserLaunchResult = z.infer<typeof browserLaunchResultSchema>;
 
-/** The captain's sign-in choice on a browser they opened, at the site its page is on. */
-export const BROWSER_LAUNCHED_SIGN_INS = ["use", "keep"] as const;
-export type BrowserLaunchedSignIn = (typeof BROWSER_LAUNCHED_SIGN_INS)[number];
+/**
+ * The captain's sign-in choice on a browser they opened, bound to what their
+ * view showed: `page`, the site the page was on, and for Use the offered
+ * sign-in by its site and when it was saved. A page or sign-in that changed
+ * since refuses it.
+ */
+export const browserLaunchedSignInSchema = z.discriminatedUnion("choice", [
+  z.strictObject({
+    choice: z.literal("use"),
+    page: z.string().min(1).max(300),
+    site: z.string().min(1).max(300),
+    savedAt: z.number(),
+  }),
+  z.strictObject({ choice: z.literal("keep"), page: z.string().min(1).max(300) }),
+]);
+export type BrowserLaunchedSignIn = z.infer<typeof browserLaunchedSignInSchema>;
 
 /**
  * What the captain's input answers (docs/task-browser.md, "Copy"): done, with

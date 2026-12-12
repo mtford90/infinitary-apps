@@ -794,11 +794,13 @@ function cookieJar(ses: Session): HostBrowserCookies {
  * The desktop's task browser: a fresh page per open, in the engine this
  * computer chooses for it ("./engineChoice.ts"): the built-in engine's
  * hidden window, or an installed browser's when an internal trial selects it
- * and it can open. `chooseFiles` is the captain's own picker, over the app's
- * window; a computer that runs work with no window of the app's has none.
+ * and it can open. `chooseFiles` and `chooseSave` are the captain's own
+ * pickers, over the app's window; a computer that runs work with no window
+ * of the app's has neither.
  */
 export function createTaskBrowserHost(
   chooseFiles?: HostTaskBrowser["chooseFiles"],
+  chooseSave?: HostTaskBrowser["chooseSave"],
 ): HostTaskBrowser {
   // A page a website opens loads its first document with the identity its
   // renderer and session start from: Electron's per-page override does not
@@ -829,6 +831,7 @@ export function createTaskBrowserHost(
       });
     },
     ...(chooseFiles ? { chooseFiles } : {}),
+    ...(chooseSave ? { chooseSave } : {}),
     kept: {
       // Each engine keeps separate sign-ins, even after the preferred engine changes.
       forget: async (pick, origins) => {

@@ -1371,6 +1371,14 @@ export class HomeBrowsers {
     return this.local.launchedOpen();
   }
 
+  isLaunched(taskId: string): boolean {
+    return this.local.isLaunched(taskId);
+  }
+
+  holdLaunched(taskId: string): (() => void) | undefined {
+    return this.there.holds(taskId) ? undefined : this.local.holdLaunched(taskId);
+  }
+
   async launch(
     taskId: string,
   ): Promise<{ ok: true; handle: TaskBrowserHandle } | { ok: false; text: string }> {

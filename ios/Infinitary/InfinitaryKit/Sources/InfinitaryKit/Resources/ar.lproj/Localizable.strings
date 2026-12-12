@@ -642,6 +642,7 @@
 "cardBrowserLaunchKeep" = "احتفظ بتسجيل دخولي إلى %1$@";
 "cardBrowserLaunchKeepHint" = "يبقى ذلك الموقع وحده على هذا الحاسوب";
 "cardBrowserLaunchKeeping" = "يبقى تسجيل دخولك إلى %1$@ على هذا الحاسوب عندما تغلق المتصفح.";
+"cardBrowserLaunchMoved" = "تغيّرت الصفحة قبل أن يصل اختيارك. اختر من جديد للصفحة المفتوحة الآن.";
 "cardBrowserLaunchNoProfile" = "تعذّر فتح تسجيلات الدخول المحفوظة على هذا الحاسوب الآن. حاول مرة أخرى.";
 "cardBrowserLaunchNoSignIn" = "لا يحتفظ هذا الحاسوب بتسجيل دخول إلى %1$@.";
 "cardBrowserLaunchNoSite" = "افتح موقعًا أولًا، ثم اختر تسجيل دخول له.";

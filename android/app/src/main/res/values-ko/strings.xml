@@ -731,6 +731,7 @@
     <string name="cardBrowserLaunchKeep">%1$s 로그인 유지</string>
     <string name="cardBrowserLaunchKeepHint">그 사이트만 이 컴퓨터에 남아요</string>
     <string name="cardBrowserLaunchKeeping">브라우저를 닫아도 %1$s 로그인은 이 컴퓨터에 남아요.</string>
+    <string name="cardBrowserLaunchMoved">선택이 전달되기 전에 페이지가 바뀌었어요. 지금 열린 페이지에 대해 다시 골라 주세요.</string>
     <string name="cardBrowserLaunchNoProfile">이 컴퓨터에 저장된 로그인을 지금 열 수 없었어요. 다시 시도해 주세요.</string>
     <string name="cardBrowserLaunchNoSignIn">이 컴퓨터에는 %1$s 로그인이 남아 있지 않아요.</string>
     <string name="cardBrowserLaunchNoSite">먼저 웹사이트를 연 다음 그 사이트의 로그인을 고르세요.</string>

@@ -789,6 +789,7 @@
     <string name="cardBrowserLaunchKeep">Garder ma connexion à %1$s</string>
     <string name="cardBrowserLaunchKeepHint">Seul ce site reste sur cet ordinateur</string>
     <string name="cardBrowserLaunchKeeping">Votre connexion à %1$s reste sur cet ordinateur quand vous fermez le navigateur.</string>
+    <string name="cardBrowserLaunchMoved">La page a changé avant que votre choix n’arrive. Choisissez à nouveau pour la page ouverte maintenant.</string>
     <string name="cardBrowserLaunchNoProfile">Les connexions enregistrées de cet ordinateur n’ont pas pu être ouvertes pour l’instant. Veuillez réessayer.</string>
     <string name="cardBrowserLaunchNoSignIn">Cet ordinateur ne garde aucune connexion à %1$s.</string>
     <string name="cardBrowserLaunchNoSite">Ouvrez d’abord un site web, puis choisissez une connexion pour lui.</string>

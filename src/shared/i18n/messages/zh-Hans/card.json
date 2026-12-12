@@ -103,6 +103,7 @@
   "cardBrowserLaunchKeep": "保留我在 {site} 的登录",
   "cardBrowserLaunchKeepHint": "只有该网站保留在这台电脑上",
   "cardBrowserLaunchKeeping": "关闭浏览器后，你在 {site} 的登录仍保留在这台电脑上。",
+  "cardBrowserLaunchMoved": "在你的选择送达前，页面已经变了。请为现在打开的页面重新选择。",
   "cardBrowserLaunchNoProfile": "暂时无法打开这台电脑保存的登录。请再试一次。",
   "cardBrowserLaunchNoSignIn": "这台电脑没有保留 {site} 的登录。",
   "cardBrowserLaunchNoSite": "请先打开一个网站，再为它选择登录。",

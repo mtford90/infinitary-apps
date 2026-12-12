@@ -670,6 +670,7 @@ cardBrowserLaunchGone
 cardBrowserLaunchKeep	site	
 cardBrowserLaunchKeepHint		
 cardBrowserLaunchKeeping	site	
+cardBrowserLaunchMoved		
 cardBrowserLaunchNoProfile		
 cardBrowserLaunchNoSignIn	site	
 cardBrowserLaunchNoSite		

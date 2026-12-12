@@ -33,9 +33,10 @@ export function browserViewHandlers(
   noBrowsers: string,
 ): BrowserViewHandlers {
   // A browser the captain opened is this computer's window's alone
-  // (docs/task-browser.md, "A browser you open"): a paired view reaches nothing of it.
+  // (docs/task-browser.md, "A browser you open"): a paired view reaches
+  // nothing of it, from before it starts to after it ends.
   const viewRefused = (taskId: string): { ok: false; text: string } | undefined =>
-    askedFromAView() && services.browsers?.launchedOpen() === taskId
+    askedFromAView() && services.browsers?.isLaunched(taskId)
       ? { ok: false, text: m.cardBrowserLaunchOnlyHere() }
       : undefined;
   return {

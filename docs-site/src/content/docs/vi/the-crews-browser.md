@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "6f05f40ae01d04f2"
+    "419d7c08d7cb6bf2"
 title: Trình duyệt của thủy thủ đoàn
 description: Một thủy thủ có thể mở trang web trong trình duyệt riêng cho tác vụ của mình. Hãy theo dõi nó, tiếp quản khi một trang cần bạn, và quyết định những đăng nhập nào của bạn mà các tác vụ sau được dùng.
 ---
@@ -260,10 +260,12 @@ Nó chỉ mở trong cửa sổ Infinitary trên máy tính nơi thuyền phó c
   Việc này không bao giờ tự xảy ra.
 - **Giữ đăng nhập của tôi** giữ trên máy tính này những gì bạn đăng nhập vào ở trang web đó, trong [Trang đã đăng nhập](#signed-in-sites).
   Các tác vụ sau sẽ hỏi bạn trước khi dùng, trừ khi bạn đã cho phép chúng dùng trang web đó mà không cần hỏi.
+  Nếu bạn gỡ trang web đó khỏi Trang đã đăng nhập khi trình duyệt đang mở, trang web đó sẽ thôi được giữ.
 - Ẩn hoặc Escape cất nó đi trong khi trang vẫn tiếp tục chạy, và **Mở trình duyệt** đưa nó trở lại.
 - **Đóng trình duyệt** đóng nó, và lịch sử của nó cùng những đăng nhập bạn không giữ cũng mất theo.
-  Đóng cửa sổ Infinitary hoặc thoát ứng dụng cũng đóng nó.
+  Đóng cửa sổ Infinitary, thoát ứng dụng hoặc trang của nó bị lỗi cũng đóng nó.
+- Ẩn và **Đóng trình duyệt** đưa bạn trở lại nơi bạn đã mở nó, chẳng hạn một mục trong Cài đặt.
 
 Để cho thuyền phó biết về trang này, hãy tự viết điều đó trong tin nhắn của bạn.
 Mỗi máy tính chỉ chạy một trình duyệt chỉ dành cho bạn tại một thời điểm, và nó được tính vào bốn trình duyệt tác vụ của máy tính đó.
-Nó không lưu tệp tải xuống.
+Một tệp tải xuống sẽ hỏi bạn lưu ở đâu, chỉ được lưu ở đó và vẫn còn sau khi bạn đóng trình duyệt.

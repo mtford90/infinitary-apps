@@ -14,8 +14,8 @@ import {
   privateSitesViewSchema,
 } from "../privateSites";
 import {
-  BROWSER_LAUNCHED_SIGN_INS,
   browserLaunchAddressSchema,
+  browserLaunchedSignInSchema,
   browserLaunchResultSchema,
   browserLaunchSchema,
   savedSignInsViewSchema,
@@ -316,7 +316,8 @@ export const taskChannels = {
     response: taskBrowserFactSchema.nullable(),
   },
   // The captain's Use my sign-in or Keep my sign-in at the site a browser
-  // they opened is on (docs/task-browser.md, "A browser you open").
+  // they opened is on, as their view showed it (docs/task-browser.md, "A
+  // browser you open").
   "inf:browser:launched-sign-in": {
     effect: "change",
     surface: "core",
@@ -324,7 +325,7 @@ export const taskChannels = {
     request: z.tuple([
       z.string().min(1).max(64),
       taskBrowserHandleSchema,
-      z.enum(BROWSER_LAUNCHED_SIGN_INS),
+      browserLaunchedSignInSchema,
     ]),
     response: taskBrowserCommandResultSchema,
   },

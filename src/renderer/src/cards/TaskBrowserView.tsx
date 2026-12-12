@@ -6,7 +6,6 @@ import {
   ASK_FAILED_WORDS,
   askWords,
   attachmentStanding,
-  type BrowserLaunchedSignIn,
   blockedWords,
   browserDriverOf,
   CLOSE_PAGE_LABEL,
@@ -83,7 +82,6 @@ import {
   type WatchedPage,
 } from "./BrowserPointAt";
 import { columnTargets, columnTo } from "./browserRequest";
-import { holdBrowserWatch } from "./browserWatch";
 import { CrewmateView } from "./CrewmateView";
 import { firstmateQueue, pageQueue } from "./markedPictures";
 import { RecordPaneChrome } from "./RecordPaneChrome";
@@ -670,10 +668,10 @@ function useWatchedPage(taskId: string): WatchedPage {
       waiting.current = frame;
       void paint();
     });
-    const release = holdBrowserWatch(taskId);
+    void window.infinitary.browser.watch(taskId).catch(() => undefined);
     return () => {
       off();
-      release();
+      void window.infinitary.browser.unwatch(taskId).catch(() => undefined);
     };
   }, [taskId, paint]);
 
@@ -857,7 +855,7 @@ export function TaskBrowserView({
   /** The captain's answer to the page's ask is on its way. */
   const [answering, setAnswering] = useState<TaskBrowserAskAnswer | null>(null);
   /** The captain's Use my sign-in or Keep my sign-in is on its way, on a browser they opened. */
-  const [signingIn, setSigningIn] = useState<BrowserLaunchedSignIn | null>(null);
+  const [signingIn, setSigningIn] = useState<"use" | "keep" | null>(null);
   const watch = useWatchedPage(taskId);
   // Point at holds the page's picture still and marks a place on it
   // (docs/task-browser.md, "Pointing at a page").
@@ -1232,12 +1230,20 @@ export function TaskBrowserView({
       setMoving(null);
     }
   };
-  const signIn = async (choice: BrowserLaunchedSignIn) => {
-    if (!handle) return;
+  const signIn = async (choice: "use" | "keep") => {
+    if (!handle || fact.state !== "open") return;
+    // The choice names the page and sign-in this view shows, so one that
+    // changed before it arrives is refused, never applied to another site.
+    const offer = fact.offer;
+    const shown =
+      choice === "use"
+        ? offer && { choice, page: fact.site, site: offer.site, savedAt: offer.savedAt }
+        : { choice, page: fact.site };
+    if (!shown) return;
     setSigningIn(choice);
     setRefusal(null);
     try {
-      const result = await window.infinitary.browser.launchedSignIn(taskId, handle, choice);
+      const result = await window.infinitary.browser.launchedSignIn(taskId, handle, shown);
       if (!result.ok) setRefusal(result.text);
     } catch {
       setRefusal(m.cardBrowserHandFailed({ place: place.This }));

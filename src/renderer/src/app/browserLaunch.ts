@@ -1,9 +1,10 @@
 import * as m from "@shared/i18n/messages.generated";
 import type { BrowserLaunch, BrowserLaunchResult, TaskBrowserFact } from "@shared/taskBrowser";
-import { holdBrowserWatch } from "../cards/browserWatch";
 import { isView } from "../devices/viewWords";
+import { giveFocusBack } from "../plugins/frames/frameFocus";
 import { windowCommandRefusal } from "./shellCommands";
-import { useShellStore } from "./store";
+import { centerView, type EntryFrom, stackEntry, taskEntryFrom } from "./stack";
+import { type ShellState, type ShellView, useShellStore } from "./store";
 
 /**
  * What the view of a browser the captain opened does once its address field
@@ -20,17 +21,45 @@ export type LaunchPending = { focus: true } | { open: string };
 export type LaunchedBrowser = { taskId: string; pending?: LaunchPending; fact?: TaskBrowserFact };
 
 /**
- * The watch this window holds on the browser the captain opened, from its
- * launch until it ends: Hide puts the view away and the page keeps running,
- * while the window's loss lets the core end it (docs/task-browser.md, "A
+ * Where the browser the captain opened was opened from, until its view
+ * leaves the stage: the window's view, its Settings section and the
+ * control that had focus. A card or the conversation it came from comes
+ * back by the stage's own return (`from`, the conversation's `opened`);
+ * Hide and Close then bring back the rest (docs/task-browser.md, "A
  * browser you open").
  */
-let held: { taskId: string; release: () => void } | null = null;
+type LaunchSource = {
+  taskId: string;
+  view: ShellView;
+  section?: string;
+  focus: Element | null;
+  place?: number[];
+};
+let source: LaunchSource | null = null;
 
-function hold(taskId: string): void {
-  if (held?.taskId === taskId) return;
-  held?.release();
-  held = { taskId, release: holdBrowserWatch(taskId) };
+/** Where `element` stands under the stage, child by child. */
+function placeOf(element: Element | null): number[] | undefined {
+  const stage = document.querySelector("[data-stage]");
+  if (!element || !stage?.contains(element)) return undefined;
+  const place: number[] = [];
+  let at: Element = element;
+  while (at !== stage && at.parentElement) {
+    place.unshift([...at.parentElement.children].indexOf(at));
+    at = at.parentElement;
+  }
+  return place;
+}
+
+/** The control that had focus: itself, or one of its kind at its place once its view drew anew. */
+function focusOf(back: LaunchSource): Element | null {
+  if (back.focus?.isConnected || !back.place) return back.focus;
+  let at: Element | null = document.querySelector("[data-stage]");
+  for (const index of back.place) at = at?.children[index] ?? null;
+  return at && at.tagName === back.focus?.tagName ? at : null;
+}
+
+function browserShown(s: ShellState, taskId: string): boolean {
+  return s.view === "home" && centerView(s) === "stack" && stackEntry(s)?.browserTaskId === taskId;
 }
 
 /**
@@ -41,6 +70,20 @@ function hold(taskId: string): void {
  * input.
  */
 export async function openBrowser(ask?: string): Promise<void> {
+  const start = useShellStore.getState();
+  const section = document
+    .querySelector('[data-settings-tab][aria-selected="true"]')
+    ?.getAttribute("data-settings-tab");
+  const focus = document.activeElement;
+  const place = placeOf(focus);
+  const from: Omit<LaunchSource, "taskId"> = {
+    view: start.view,
+    ...(start.view === "settings" && section ? { section } : {}),
+    focus,
+    ...(place ? { place } : {}),
+  };
+  const shown =
+    start.view === "home" && centerView(start) === "stack" ? stackEntry(start) : undefined;
   const request: BrowserLaunch = { title: m.cardBrowserWord(), ...(ask ? { ask } : {}) };
   const result: BrowserLaunchResult = await window.infinitary.browser
     .launch(request)
@@ -49,7 +92,12 @@ export async function openBrowser(ask?: string): Promise<void> {
     useShellStore.setState({ browserLaunchNotice: result.text });
     return;
   }
-  hold(result.taskId);
+  // Opened again from its own view, it keeps where it first came from.
+  const again = shown?.browserTaskId === result.taskId;
+  if (!again) source = { taskId: result.taskId, ...from };
+  const opener: EntryFrom | undefined = again
+    ? taskEntryFrom(start, result.taskId)
+    : shown && { cardId: shown.id };
   const pending: LaunchPending = result.address ? { open: result.address } : { focus: true };
   const before = useShellStore.getState().launchedBrowser;
   const fact = before?.taskId === result.taskId ? before.fact : undefined;
@@ -60,7 +108,33 @@ export async function openBrowser(ask?: string): Promise<void> {
   readFact(result.taskId);
   const s = useShellStore.getState();
   if (s.view !== "home") s.setView("home");
-  s.openBrowserView(result.taskId);
+  s.openBrowserView(result.taskId, opener);
+}
+
+/**
+ * The view of the browser the captain opened left the stage while it was
+ * shown, by Hide or Close: the view it was opened from comes back, then
+ * the control that had focus (`focusOf`). Left in another way, nothing
+ * moves.
+ */
+function returnToSource(before: ShellState, now: ShellState): void {
+  const back = source;
+  if (!back) return;
+  const held = (s: ShellState) =>
+    s.records.some((record) => "browserTaskId" in record && record.browserTaskId === back.taskId);
+  if (held(now) || !held(before)) return;
+  source = null;
+  if (!browserShown(before, back.taskId)) return;
+  if (back.view === "settings")
+    useShellStore.setState({ view: "settings", settingsSection: back.section ?? null });
+  if (!back.focus || back.focus === document.body) return;
+  // The view it returns to draws over the next frames.
+  let frames = 30;
+  const land = () => {
+    if (giveFocusBack(focusOf(back)) || --frames <= 0) return;
+    requestAnimationFrame(land);
+  };
+  requestAnimationFrame(land);
 }
 
 /** Each read's turn: only the newest read's answer is kept. */
@@ -96,10 +170,6 @@ export function launchPendingDone(taskId: string): void {
 export function launchedBrowserEnded(taskId: string): void {
   const s = useShellStore.getState();
   if (s.launchedBrowser?.taskId !== taskId) return;
-  if (held?.taskId === taskId) {
-    held.release();
-    held = null;
-  }
   useShellStore.setState({ launchedBrowser: null });
   s.closeBrowserView(taskId);
 }
@@ -130,11 +200,12 @@ export function answerLaunchAsk(ask: string): void {
 }
 
 /**
- * While the window runs: answers the first mate's asked browsers, and reads
- * the launched browser's fact again on each change to it, shown or hidden.
+ * While the window runs: answers the first mate's asked browsers, reads
+ * the launched browser's fact again on each change to it, shown or hidden,
+ * and brings back where it was opened from when its view leaves.
  */
 export function followLaunchedBrowser(): () => void {
-  return window.infinitary.events.on((event) => {
+  const off = window.infinitary.events.on((event) => {
     if (event.type === "browser_launch_asked") answerLaunchAsk(event.ask);
     if (
       event.type === "task_browser" &&
@@ -142,4 +213,9 @@ export function followLaunchedBrowser(): () => void {
     )
       readFact(event.taskId);
   });
+  const offStage = useShellStore.subscribe((now, before) => returnToSource(before, now));
+  return () => {
+    off();
+    offStage();
+  };
 }

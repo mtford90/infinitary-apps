@@ -1583,7 +1583,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       const [taskId] = parseInvokeRequest("inf:browser:watch", rawArgs);
       // A browser the captain opened shows in this computer's own window alone.
       const view = actor?.kind === "captain" ? actor.view : undefined;
-      if (view && services.browsers?.launchedOpen() === taskId) return { watching: false };
+      if (view && services.browsers?.isLaunched(taskId)) return { watching: false };
       return browserViews.watch(viewer, taskId);
     }
     if (channel === "inf:browser:unwatch") {

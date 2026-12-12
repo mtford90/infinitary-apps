@@ -4,7 +4,7 @@
       "id": "open-your-own-browser",
       "kind": "feature",
       "title": "Open a browser of your own beside the conversation",
-      "body": "Press ⌘K (Ctrl+K on Linux) and choose Open browser, or ask the first mate to open one for you, at a web address if you like. It opens beside the conversation with its address field ready, and the message you were writing stays. Only you can see its pages: no crewmate or first mate reads them, and the task record keeps nothing of them. It starts signed out, and uses or keeps a sign-in only when you click Use my sign-in or Keep my sign-in. Hide or Escape puts it away while the page keeps running; Close browser, closing the window or quitting ends it. Downloads are not saved.",
+      "body": "Press ⌘K (Ctrl+K on Linux) and choose Open browser, or ask the first mate, to open a browser of your own beside the conversation, with the message you were writing kept. Only you can see its pages: no crewmate or first mate reads them, and the task record keeps nothing of them. It starts signed out, and uses or keeps a sign-in only when you click Use my sign-in or Keep my sign-in. Hide puts it away while the page keeps running, and Hide or Close browser takes you back to where you were. A download goes only where you choose to save it.",
       "area": "tasks",
       "picture": {
         "dark": "open-your-own-browser-dark.webp",

@@ -108,6 +108,7 @@
   "cardBrowserLaunchKeep": "Keep my sign-in at {site}",
   "cardBrowserLaunchKeepHint": "Only that site stays on this computer",
   "cardBrowserLaunchKeeping": "Your sign-in at {site} stays on this computer when you close the browser.",
+  "cardBrowserLaunchMoved": "The page moved before your choice reached it. Choose again for the page it is on now.",
   "cardBrowserLaunchNoProfile": "This computer's saved sign-ins could not be opened right now. Please try again.",
   "cardBrowserLaunchNoSignIn": "This computer keeps no sign-in at {site}.",
   "cardBrowserLaunchNoSite": "Open a website first, then choose a sign-in for it.",

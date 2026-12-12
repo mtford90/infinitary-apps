@@ -818,6 +818,7 @@
     <string name="cardBrowserLaunchKeep">Сохранить мой вход на %1$s</string>
     <string name="cardBrowserLaunchKeepHint">На этом компьютере останется только этот сайт</string>
     <string name="cardBrowserLaunchKeeping">Ваш вход на %1$s останется на этом компьютере, когда вы закроете браузер.</string>
+    <string name="cardBrowserLaunchMoved">Страница сменилась до того, как дошёл ваш выбор. Выберите снова для открытой сейчас страницы.</string>
     <string name="cardBrowserLaunchNoProfile">Сохранённые входы этого компьютера сейчас не открываются. Попробуйте снова.</string>
     <string name="cardBrowserLaunchNoSignIn">На этом компьютере нет сохранённого входа на %1$s.</string>
     <string name="cardBrowserLaunchNoSite">Сначала откройте сайт, затем выберите для него вход.</string>

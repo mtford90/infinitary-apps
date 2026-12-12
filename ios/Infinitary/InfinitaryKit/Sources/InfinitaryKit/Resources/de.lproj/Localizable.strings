@@ -642,6 +642,7 @@
 "cardBrowserLaunchKeep" = "Meine Anmeldung bei %1$@ behalten";
 "cardBrowserLaunchKeepHint" = "Nur diese Website bleibt auf diesem Computer";
 "cardBrowserLaunchKeeping" = "Deine Anmeldung bei %1$@ bleibt auf diesem Computer, wenn du den Browser schließt.";
+"cardBrowserLaunchMoved" = "Die Seite hat sich geändert, bevor deine Auswahl ankam. Wähle erneut für die Seite, die jetzt offen ist.";
 "cardBrowserLaunchNoProfile" = "Die gespeicherten Anmeldungen dieses Computers konnten gerade nicht geöffnet werden. Bitte versuche es noch einmal.";
 "cardBrowserLaunchNoSignIn" = "Dieser Computer hat keine Anmeldung bei %1$@ gespeichert.";
 "cardBrowserLaunchNoSite" = "Öffne zuerst eine Website und wähle dann eine Anmeldung dafür.";

@@ -118,6 +118,7 @@
   "cardBrowserLaunchKeep": "Сохранить мой вход на {site}",
   "cardBrowserLaunchKeepHint": "На этом компьютере останется только этот сайт",
   "cardBrowserLaunchKeeping": "Ваш вход на {site} останется на этом компьютере, когда вы закроете браузер.",
+  "cardBrowserLaunchMoved": "Страница сменилась до того, как дошёл ваш выбор. Выберите снова для открытой сейчас страницы.",
   "cardBrowserLaunchNoProfile": "Сохранённые входы этого компьютера сейчас не открываются. Попробуйте снова.",
   "cardBrowserLaunchNoSignIn": "На этом компьютере нет сохранённого входа на {site}.",
   "cardBrowserLaunchNoSite": "Сначала откройте сайт, затем выберите для него вход.",

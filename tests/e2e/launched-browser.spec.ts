@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -23,20 +23,25 @@ import { commandSearch, pressKey, pressWindowKey, runFromSearch } from "./window
  * holds from its first page, beside the conversation with the draft kept;
  * only that window reads the page; Hide keeps it, while Close, the window
  * loading again or a quit end it and its task with nothing of the page kept;
- * a sign-in is used or kept only on the captain's click.
+ * Hide and Close bring back the view it was opened from; a download goes
+ * only where the captain chooses; a sign-in is used or kept only on the
+ * captain's click.
  *
  * Data: a made-up bank page this journey serves on this Mac, whose sign-in
- * address sets a session cookie. The first mate is the mock provider's
- * catalog script, which calls `app_change open-browser` with the value the
- * message names, so it proves the host's side only. Completion signals: the
- * view's typed hooks, the task's record, the bank page's own words read in
- * the hidden page, the tool answer the first mate was sent, and the files
- * the app home holds.
+ * address sets a session cookie and which offers a statement to download;
+ * the system's save sheet is stood in for by the path it answers. The first
+ * mate is the mock provider's catalog script, which calls `app_change
+ * open-browser` with the value the message names, so it proves the host's
+ * side only. Completion signals: the view's typed hooks, the task's record,
+ * the bank page's own words read in the hidden page, the tool answer the
+ * first mate was sent, and the files the app home and the chosen place hold.
  */
 
 /** The bank page's title, which must never reach the record or the disk. */
 const BANK_TITLE = "Harbour Savings statements";
 const SESSION = "harbour_session";
+/** The statement the bank offers as a download, saved only where the captain chooses. */
+const STATEMENT = "Harbour Savings statement 0417";
 
 function bankPage(signedIn: boolean): string {
   return `<!doctype html><title>${BANK_TITLE}</title><body><p id="state">${signedIn ? "Signed in" : "Signed out"}</p></body>`;
@@ -87,6 +92,14 @@ async function closeBrowser(app: LaunchedApp, view: Locator, taskId: string): Pr
 
 test("a browser you open is yours alone, and ends with nothing of its page kept", async () => {
   const site = createServer((request, response) => {
+    if (request.url === "/statement.txt") {
+      response.writeHead(200, {
+        "content-type": "text/plain",
+        "content-disposition": 'attachment; filename="statement.txt"',
+      });
+      response.end(STATEMENT);
+      return;
+    }
     const signedIn =
       request.url === "/sign-in" || (request.headers.cookie ?? "").includes(`${SESSION}=`);
     response.writeHead(200, {
@@ -223,6 +236,39 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
       await use.click();
       await expect.poll(() => pageSays(app.app, bankUrl, "state")).toBe("Signed in");
       await closeBrowser(app, launchedView(app.page), next.taskId);
+    });
+
+    await test.step("Hide and Close bring back Settings at the section it was opened from, its tab focused", async () => {
+      await app.page.getByRole("button", { name: m.shellTopBarSettings(), exact: true }).click();
+      const tab = app.page.locator('[data-settings-tab="keyboard"]');
+      await tab.click();
+      await expect(tab).toBeFocused();
+      const fromSettings = await openBrowser(app);
+      await fromSettings.view.getByRole("button", { name: "Hide", exact: true }).click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      await expect(tab).toBeFocused();
+      const again = await openBrowser(app);
+      expect(again.taskId).toBe(fromSettings.taskId);
+      await closeBrowser(app, again.view, again.taskId);
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      await expect(tab).toBeFocused();
+      await pressKey(tab, "Escape");
+      await expect(tab).toHaveCount(0);
+    });
+
+    await test.step("a download goes only where you choose in the save sheet, and stays after Close", async () => {
+      const chosen = join(app.homeDir, "Chosen", "statement.txt");
+      mkdirSync(join(app.homeDir, "Chosen"), { recursive: true });
+      await app.app.evaluate(({ dialog }, to) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: to });
+      }, chosen);
+      const own = await openBrowser(app);
+      await typeAddress(own.view, `${bankUrl}statement.txt`);
+      await expect.poll(() => existsSync(chosen) && readFileSync(chosen, "utf8")).toBe(STATEMENT);
+      await closeBrowser(app, own.view, own.taskId);
+      expect(readFileSync(chosen, "utf8")).toBe(STATEMENT);
+      expect(filesHolding(app.userDataDir, STATEMENT)).toEqual([]);
+      expect(JSON.stringify(await detailOf(app.page, own.taskId))).not.toContain("statement");
     });
 
     await test.step("a window that loads again ends the browser it showed, and its task", async () => {

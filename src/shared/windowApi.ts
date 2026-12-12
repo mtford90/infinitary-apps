@@ -1003,7 +1003,7 @@ export type FirstmateApi = {
     launch: (request: BrowserLaunch) => Promise<BrowserLaunchResult>;
     /** The browser the captain opened, as only this window reads it; null once it has ended. */
     launched: (taskId: string) => Promise<TaskBrowserFact | null>;
-    /** Use my sign-in or Keep my sign-in at the site the browser the captain opened is on. */
+    /** Use my sign-in or Keep my sign-in, for the page and sign-in the view showed. */
     launchedSignIn: (
       taskId: string,
       handle: TaskBrowserHandle,

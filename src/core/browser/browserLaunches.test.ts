@@ -10,14 +10,15 @@ import { BrowserLaunches, LAUNCH_ASK_MS, type LaunchBrowsers } from "./browserLa
  * "A browser you open"), over a real task record and stand-in browsers. The
  * captain's approved plan: each launch files one ordinary short task that
  * holds the browser, with no checkout and no crewmate, and closes it when the
- * browser ends; a refusal files nothing; the first mate's ask opens a browser
- * only through this computer's own window, in time, and never hears a page.
+ * browser ends; a refusal, or a browser that does not open, files nothing;
+ * the first mate's ask opens a browser only through this computer's own
+ * window, in time, and never hears a page.
  */
 
 const FULL =
   "This computer already runs as many task browsers as it can. Stop one, then open a browser again.";
 
-function setup(options: { refusal?: string; fails?: boolean } = {}) {
+function setup(options: { refusal?: string; fails?: boolean; starting?: Promise<void> } = {}) {
   const tasks = new TaskService({ db: openInMemoryDatabase(), strict: true, now: () => 1_000 });
   let open: string | undefined;
   const launched: string[] = [];
@@ -26,6 +27,7 @@ function setup(options: { refusal?: string; fails?: boolean } = {}) {
     launchedOpen: () => open,
     launch: async (taskId) => {
       launched.push(taskId);
+      await options.starting;
       if (options.fails)
         return { ok: false, text: "Infinitary could not open a browser right now." };
       open = taskId;
@@ -83,13 +85,26 @@ describe("Open browser files one short task that holds the browser", () => {
   it("shows the browser already open on a second launch, filing nothing", async () => {
     const { tasks, launches, launched } = setup();
     await launches.launch({ title: "Browser" });
-    expect(await launches.launch({ title: "Browser" })).toEqual({
-      ok: true,
-      taskId: "b1",
-      again: true,
-    });
+    expect(await launches.launch({ title: "Browser" })).toEqual({ ok: true, taskId: "b1" });
     expect(launched).toEqual(["b1"]);
     expect(tasks.get("b2")).toBeUndefined();
+  });
+
+  it("opens one browser and files one task for two launches that overlap", async () => {
+    let started = () => {};
+    const starting = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const { tasks, launches, launched } = setup({ starting });
+    const first = launches.launch({ title: "Browser" });
+    const second = launches.launch({ title: "Browser" });
+    started();
+    expect(await Promise.all([first, second])).toEqual([
+      { ok: true, taskId: "b1" },
+      { ok: true, taskId: "b1" },
+    ]);
+    expect(launched).toEqual(["b1"]);
+    expect(tasks.listActive().map((task) => task.id)).toEqual(["b1"]);
   });
 
   it("files nothing when the limit refuses, and says why", async () => {
@@ -99,13 +114,13 @@ describe("Open browser files one short task that holds the browser", () => {
     expect(tasks.listActive()).toEqual([]);
   });
 
-  it("closes the task it filed when the browser does not open", async () => {
+  it("files nothing when the browser does not open", async () => {
     const { tasks, launches } = setup({ fails: true });
     expect(await launches.launch({ title: "Browser" })).toEqual({
       ok: false,
       text: "Infinitary could not open a browser right now.",
     });
-    expect(tasks.get("b1")?.status).toBe("done");
+    expect(tasks.get("b1")).toBeUndefined();
   });
 
   it("closes, at a start, every task a quit or a crash left holding a browser, and no other", async () => {
@@ -183,7 +198,6 @@ describe("the first mate's ask opens a browser only through this computer's wind
     expect(await launches.launch({ title: "Browser", ask: asked() })).toEqual({
       ok: true,
       taskId: "b1",
-      again: true,
     });
     expect((await answer).text).toContain("was already open");
     expect(launched).toEqual(["b1"]);

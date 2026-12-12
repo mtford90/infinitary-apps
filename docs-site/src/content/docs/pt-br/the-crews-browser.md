@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "6f05f40ae01d04f2"
+    "419d7c08d7cb6bf2"
 title: O navegador da tripulação
 description: Um tripulante pode abrir sites em um navegador próprio para a tarefa dele. Acompanhe o trabalho, assuma o controle quando uma página precisar de você e decida quais dos seus logins as próximas tarefas podem usar.
 ---
@@ -260,10 +260,12 @@ Ele só abre na janela do Infinitary no computador onde fica o seu imediato.
   Isso nunca acontece sozinho.
 - **Manter meu login** guarda neste computador aquilo em que você faz login nesse site, em [Sites com login](#signed-in-sites).
   As próximas tarefas perguntam a você antes de usá-lo, a menos que você já tenha deixado que elas usem esse site sem perguntar.
+  Se você remover esse site de Sites com login enquanto o navegador está aberto, ele deixa de ser mantido.
 - Ocultar ou Escape tira o navegador da frente enquanto a página continua rodando, e **Abrir navegador** o traz de volta.
 - **Fechar o navegador** o fecha, e o histórico dele e os logins que você não manteve vão junto.
-  Fechar a janela do Infinitary ou sair do app também o fecha.
+  Fechar a janela do Infinitary, sair do app ou uma falha da página dele também o fecha.
+- Ocultar e **Fechar o navegador** levam você de volta para onde o abriu, como uma seção de Ajustes.
 
 Para contar ao seu imediato sobre a página, escreva isso você mesmo na sua mensagem.
 Um computador roda um navegador só seu por vez, e ele conta entre os quatro navegadores de tarefa desse computador.
-Ele não salva downloads.
+Um download pergunta onde você quer salvá-lo, vai só para lá e continua lá depois que você fecha o navegador.

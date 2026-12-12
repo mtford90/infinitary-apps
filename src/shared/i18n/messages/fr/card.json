@@ -113,6 +113,7 @@
   "cardBrowserLaunchKeep": "Garder ma connexion à {site}",
   "cardBrowserLaunchKeepHint": "Seul ce site reste sur cet ordinateur",
   "cardBrowserLaunchKeeping": "Votre connexion à {site} reste sur cet ordinateur quand vous fermez le navigateur.",
+  "cardBrowserLaunchMoved": "La page a changé avant que votre choix n’arrive. Choisissez à nouveau pour la page ouverte maintenant.",
   "cardBrowserLaunchNoProfile": "Les connexions enregistrées de cet ordinateur n’ont pas pu être ouvertes pour l’instant. Veuillez réessayer.",
   "cardBrowserLaunchNoSignIn": "Cet ordinateur ne garde aucune connexion à {site}.",
   "cardBrowserLaunchNoSite": "Ouvrez d’abord un site web, puis choisissez une connexion pour lui.",
