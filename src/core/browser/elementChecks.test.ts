@@ -153,6 +153,29 @@ describe("what a picked part of the page carries (approved element-grab plan)", 
     expect(answer.element.text).toBe(`${KEY_HIDDEN} Settings expires soon`);
   });
 
+  it("hides a whole key the part shows right after a word, with nothing between them", () => {
+    // Joined to the word before it, the key no longer starts a word; the text the host reads it
+    // in on its own (`runs`) still shows it whole.
+    const answer = checkedAnswer(
+      keyRowRead({
+        tag: "p",
+        selector: "p#key",
+        path: "main > section.keys > p#key",
+        html: `<p id="key">Key<code>${KEY}</code></p>`,
+        text: `Key${KEY}`,
+        role: "",
+        name: "",
+        runs: ["Key", KEY],
+      }),
+      LAID_OUT,
+      true,
+    );
+    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
+    expect(answer.element.text).toBe(`Key${KEY_HIDDEN}`);
+    expect(answer.element.html).toBe(`<p id="key">Key<code>${KEY_HIDDEN}</code></p>`);
+    expect(JSON.stringify(answer)).not.toContain(KEY.slice(11));
+  });
+
   it("reads a name or path naming a credential as redacted, and keeps the page's own words", () => {
     const answer = checkedAnswer(
       {

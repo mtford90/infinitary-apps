@@ -293,6 +293,11 @@ describe("where a held page's picture is covered", () => {
     ]);
   });
 
+  it("covers a whole key a run shows right after a word, with nothing between them", () => {
+    const covers = fieldsFromSnapshot(page("Settings", ["Your key", KEY, ""]), viewport);
+    expect(covers).toEqual([{ x: 80, y: 40, width: 96, height: 20 }]);
+  });
+
   it("answers no covers when it lays out a field with no box, so the picture goes nowhere", () => {
     const field = (box: number[]) => ({
       strings: ["#document", "HTML", "BODY", "INPUT"],

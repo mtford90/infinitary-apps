@@ -79,6 +79,8 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <input type="radio" name="theme" id="dark" style="position: absolute; left: 0; top: 0; margin: 0">
 <p id="theme-words" style="margin: 0 0 0 30px">Theme</p>
 </div>
+<p id="glued-key" aria-hidden="true" style="margin: 0">Key<code id="glued-code">${KEY}</code></p>
+<p id="late-key" aria-hidden="true" style="margin: 0">${"Words ".repeat(40)}<span>${KEY.slice(0, 11)}</span><b>${KEY.slice(11)}</b></p>
 <script>
 let code;
 customElements.define("locker-code", class extends HTMLElement {
@@ -230,6 +232,15 @@ it.skipIf(!chrome)(
     });
     expect(places.picture?.data.startsWith("iVBORw0KGgo")).toBe(true);
     const document = places.document ?? "";
+    const browsers = home;
+    /** Lights the part at a spot of the page and picks it: the part the pick answers. */
+    const pickAt = async ({ at }: { at: { x: number; y: number } }) => {
+      const lit = await browsers.element(task, { at, document });
+      if (!lit.ok || !lit.ref) throw new Error(`nothing lit at ${at.x}, ${at.y}`);
+      const pick = await browsers.element(task, { pick: lit.ref, document });
+      if (!pick.ok || !pick.element) throw new Error(`nothing picked at ${at.x}, ${at.y}`);
+      return pick.element;
+    };
     expect(document).not.toBe("");
     // The picture's covers there: the field and the editable notes, each where it shows, and a
     // field and a key the page hides from its outline, found among the page's own elements.
@@ -245,13 +256,14 @@ it.skipIf(!chrome)(
         height: expect.any(Number),
       });
     // A key the page draws in two styled parts after a heading, left out of its outline, is
-    // covered part by part, and neither the heading's words nor the button right after it are.
+    // covered part by part, and neither the heading's words nor the button right after it are;
+    // so is a whole key drawn right after a word, with nothing between them.
     const covered = ({ x, y }: { x: number; y: number }) =>
       (places.covers ?? []).some(
         (cover) =>
           x >= cover.x && x < cover.x + cover.width && y >= cover.y && y < cover.y + cover.height,
       );
-    for (const part of ["key-start", "key-end"])
+    for (const part of ["key-start", "key-end", "glued-code"])
       expect(covered((await middleOf(engine, url, part)).at)).toBe(true);
     for (const part of ["key-title", "key-copy"])
       expect(covered((await middleOf(engine, url, part)).at)).toBe(false);
@@ -332,6 +344,11 @@ it.skipIf(!chrome)(
     const pickedEnd = await home.element(task, { pick: litEnd.ref, document });
     if (!pickedEnd.ok || !pickedEnd.element) throw new Error("the key's end was not picked");
     expect(pickedEnd.element.text).toBe(KEY_HIDDEN);
+    // A whole key drawn right after a word, and a key styled in parts past the words' budget.
+    const pickedGlued = await pickAt(await middleOf(engine, url, "glued-key"));
+    expect(pickedGlued.text).toBe(`Key${KEY_HIDDEN}`);
+    const pickedLate = await pickAt(await middleOf(engine, url, "late-key"));
+    expect(pickedLate.html).toContain(`<b>${KEY_HIDDEN}</b>`);
 
     // What the crewmate reads: each pick's note as Point at makes it beside the page, over a
     // picture held at the page's own size, named by the part's role and name.
@@ -359,6 +376,8 @@ it.skipIf(!chrome)(
       noteOf(pickedGuests.element, "Guests needs a hint"),
       noteOf(pickedLine.element, "The key should not show here"),
       noteOf(pickedEnd.element, "Nor its end"),
+      noteOf(pickedGlued, "Nor a key after a word"),
+      noteOf(pickedLate, "Nor a key past the words' budget"),
     ];
     const said = pointedAtLines(picks).join("\n");
     expect(said).toContain(`in the ${places.width}×${places.height} picture`);
