@@ -5,6 +5,14 @@ import { allows, type BrowserPolicy, policyRequestOf } from "../host/pagePolicy"
 /** Without the `persist:` prefix a partition's site data lives in memory only. */
 export const LIVE_PAGE_PARTITION_PREFIX = "fm-live-page-";
 
+/**
+ * How long an ended session waits for its service workers to stop. Chromium
+ * stops a running worker a moment after clearing its registration, usually
+ * within a second, but keeps it running for as long as a debugger is
+ * attached to it.
+ */
+export const WORKERS_STOP_WITHIN_MS = 5_000;
+
 /** Whether a page of the browser may load this request: the browser's policy. */
 export type LivePagePolicy = BrowserPolicy;
 
@@ -29,8 +37,11 @@ export function openLivePageSession(
 ): LivePageSession {
   const partition = `${LIVE_PAGE_PARTITION_PREFIX}${randomUUID()}`;
   const ses = fromPartition(partition);
-  let open = true;
-  const allow: LivePagePolicy = (request) => open && allows(policy, request);
+  // The browser's policy until the session ends; Electron keeps the session,
+  // and these hooks with it, for the program's life, so the ended session
+  // refuses everything without keeping the policy or what it reaches.
+  let held: LivePagePolicy | null = policy;
+  const allow: LivePagePolicy = (request) => held !== null && allows(held, request);
   ses.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   ses.setPermissionCheckHandler(() => false);
   ses.setDevicePermissionHandler(() => false);
@@ -49,10 +60,10 @@ export function openLivePageSession(
     allow,
     end: () => {
       ending ??= (async () => {
-        open = false;
+        held = null;
         const problems: string[] = [];
         // In this order: nothing new starts, what is under way stops, then what was
-        // kept goes, service workers' registrations among it, which stops them.
+        // kept goes, service workers' registrations among it.
         // i18n-exempt: each step's name in a diagnostics line, read by no person in the app
         for (const [what, step] of [
           ["connections", () => ses.closeAllConnections()],
@@ -66,9 +77,33 @@ export function openLivePageSession(
             problems.push(`${what}: ${error instanceof Error ? error.message : String(error)}`);
           }
         }
+        // Clearing a registration answers before Chromium stops its running worker.
+        const running = await workersRunningAfter(ses, WORKERS_STOP_WITHIN_MS);
+        // i18n-exempt: a diagnostics line, read by no person in the app
+        if (running > 0) problems.push(`service workers: ${running} still running`);
         return problems;
       })();
       return ending;
     },
   };
+}
+
+/** How many of the session's service workers still run once each stopped, or `withinMs` passed. */
+function workersRunningAfter(ses: Session, withinMs: number): Promise<number> {
+  // By version, as Chromium names each worker both in the list and in a change of its state.
+  const running = new Set(Object.keys(ses.serviceWorkers.getAllRunning()).map(Number));
+  if (running.size === 0) return Promise.resolve(0);
+  return new Promise((resolve) => {
+    const settle = () => {
+      clearTimeout(cut);
+      ses.serviceWorkers.off("running-status-changed", changed);
+      resolve(running.size);
+    };
+    const changed = (details: { versionId: number; runningStatus: string }) => {
+      if (details.runningStatus === "stopped") running.delete(details.versionId);
+      if (running.size === 0) settle();
+    };
+    const cut = setTimeout(settle, withinMs);
+    ses.serviceWorkers.on("running-status-changed", changed);
+  });
 }

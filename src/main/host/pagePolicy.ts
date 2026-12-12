@@ -96,6 +96,6 @@ export function guardNavigations(contents: WebContents, allow: BrowserPolicy): v
     if (!allows(allow, { url, topLevel })) event.preventDefault();
   };
   contents.on("will-navigate", (event) => refuse(event, event.url, true));
-  contents.on("will-redirect", (event) => refuse(event, event.url, true));
+  contents.on("will-redirect", (event) => refuse(event, event.url, event.isMainFrame));
   contents.on("will-frame-navigate", (event) => refuse(event, event.url, event.isMainFrame));
 }

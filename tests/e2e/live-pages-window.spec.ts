@@ -1,12 +1,16 @@
 import { spawn } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import electronPath from "electron";
 import { WebSocket } from "ws";
+import { RESET_MARK_SUFFIX } from "../../src/core/reset/mark";
+import { START_HERE_ARG } from "../../src/main/besideRun";
 import type { LivePagesTrial } from "../../src/main/livePages/windowProgram";
+import { COMMAND_NOTICE_WORDS } from "../../src/shared/commandNotice";
+import * as m from "../../src/shared/i18n/messages.generated";
 import { claimedPort } from "../helpers/claimedPort";
 import { scratchDir } from "../helpers/scratchDirs";
 import { endCommands, run, runEnv } from "./commandRun";
@@ -18,14 +22,18 @@ import {
   launchApp,
 } from "./launch";
 import { writeMockClaudeClient } from "./mockClaudeClient";
+import { launchSecrets, type SecretsJourneyGlobal } from "./secretsHarness";
+import { settingRow } from "./settings";
+import { pressKey, pressKeyEndingApp } from "./windowKeys";
 
 /**
  * The window opened beside a command keeps live task pages
  * (docs/task-browser.md, "A live page in the window"; INFI-68's plan for
  * the window's live pages). Nothing opens one yet but this journey, through
  * the source build's trial switch. Data: a loopback fixture site with one
- * page. Shared resources: one command and its window on their own loopback
- * port; each relay client is this test's own socket.
+ * page and a service worker, and, for the reset, disposable Secrets with a
+ * stand-in system confirmation. Shared resources: one command and its window
+ * on their own loopback port; each relay client is this test's own socket.
  */
 
 test.afterEach(endCommands);
@@ -33,11 +41,16 @@ test.afterEach(endCommands);
 /** Lets a source build's journey reach the window program's live pages (src/main/livePages/windowProgram.ts). */
 const TRIAL_ENV = { INFINITARY_LIVE_PAGES_TRIAL: "1" };
 
-/** A loopback site with one page and a text field, counting the requests it answered. */
+/** A loopback site with one page and a text field, and a service worker, counting the requests it answered. */
 async function fixtureSite() {
   let answered = 0;
-  const server = createServer((_request, response) => {
+  const server = createServer((request, response) => {
     answered++;
+    if (request.url === "/worker.js") {
+      response.writeHead(200, { "content-type": "text/javascript" });
+      response.end(`self.addEventListener("fetch", () => {});`);
+      return;
+    }
     response.writeHead(200, { "content-type": "text/html" });
     response.end("<!doctype html><title>fixture</title><input id=typed><p>fixture</p>");
   });
@@ -191,10 +204,59 @@ function livePageIds(opened: LaunchedApp): Promise<string[]> {
   );
 }
 
-async function startBeside(dir: string) {
+/** The service workers running in a browser's kept session. */
+function workersRunning(opened: LaunchedApp, browser: string): Promise<number> {
+  return opened.app.evaluate(
+    (_electron, input) => {
+      const kept = (globalThis as Record<symbol, unknown>)[Symbol.for(input.slot)] as Record<
+        string,
+        Electron.Session
+      >;
+      return Object.keys(kept[input.browser]?.serviceWorkers.getAllRunning() ?? {}).length;
+    },
+    { slot: KEPT_SESSIONS, browser },
+  );
+}
+
+/**
+ * Says on the window program's output what it hears from here on, which the
+ * journey still reads once the program is gone (`heardSaid`).
+ */
+function tapHeard(opened: LaunchedApp): Promise<void> {
+  return opened.app.evaluate(() => {
+    const { heard } = (globalThis as Record<symbol, unknown>)[
+      Symbol.for("infinitary.livePages")
+    ] as LivePagesTrial;
+    const keep = heard.push.bind(heard);
+    heard.push = (...lines: string[]) => {
+      for (const line of lines) process.stdout.write(`live page heard: ${line}\n`);
+      return keep(...lines);
+    };
+  });
+}
+
+function heardSaid(said: () => string): string[] {
+  return said()
+    .split("\n")
+    .flatMap((line) => line.match(/live page heard: (.*)$/)?.slice(1) ?? []);
+}
+
+async function startBeside(
+  dir: string,
+  window: {
+    env?: Record<string, string>;
+    launch?: (options: {
+      userDataDir: string;
+      env: Record<string, string>;
+    }) => Promise<LaunchedApp>;
+  } = {},
+) {
   const ran = run(await runEnv(dir));
   await ran.started();
-  const opened = await launchApp({ userDataDir: dir, env: TRIAL_ENV });
+  const opened = await (window.launch ?? launchApp)({
+    userDataDir: dir,
+    env: { ...TRIAL_ENV, ...window.env },
+  });
   // What the window program says from here on, where a relay's key must never appear.
   let said = "";
   const hear = (chunk: unknown) => {
@@ -207,6 +269,20 @@ async function startBeside(dir: string) {
     opened,
     said: () => `${said}${ran.lines().join("\n")}${ran.notes().join("\n")}${ran.error()}`,
   };
+}
+
+/** Ends the window program, whose live pages would hold its quit: every page closes first. */
+async function endWindowProgram(opened: LaunchedApp): Promise<void> {
+  await opened.app
+    .evaluate(() =>
+      (
+        (globalThis as Record<symbol, unknown>)[
+          Symbol.for("infinitary.livePages")
+        ] as LivePagesTrial
+      ).pages.closeAll(),
+    )
+    .catch(() => {});
+  await opened.close().catch(() => {});
 }
 
 /** The text files under `dir` that hold `needle`: logs and diagnostics, never a database. */
@@ -323,6 +399,16 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
     const contentsBefore = await opened.app.evaluate(
       ({ webContents }) => webContents.getAllWebContents().length,
     );
+    // A service worker of browser b's runs from here. This journey's own Playwright connection to
+    // the program attaches a debugger to every service worker, and Chromium keeps running a worker
+    // whose registration is gone for as long as one is attached: the session's end clears this
+    // one's registration, waits its time for it, and names it as still running.
+    expect(
+      await b1.evaluate(
+        `navigator.serviceWorker.register("/worker.js").then(() => navigator.serviceWorker.ready).then((ready) => Boolean(ready.active))`,
+      ),
+    ).toBe(true);
+    await expect.poll(() => workersRunning(opened, "b")).toBe(1);
     const waiting = await b1.pending();
     await opened.app.evaluate(() =>
       (
@@ -338,6 +424,17 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
     await expect
       .poll(() => opened.app.evaluate(({ webContents }) => webContents.getAllWebContents().length))
       .toBe(contentsBefore - 2);
+    // The session waited its time for the worker, then named it before the page was gone.
+    await expect
+      .poll(() => heard(opened), { timeout: 15_000 })
+      .toEqual([
+        "ready a1",
+        "ready a2",
+        "ready b1",
+        expect.stringMatching(/^session-ended b fm-live-page-[0-9a-f-]+ 1$/),
+        "gone b1 closed",
+      ]);
+    expect(said()).toContain("service workers: 1 still running");
 
     // Section: a page whose client leaves ends; a page whose renderer crashes ends.
     a2.close();
@@ -354,14 +451,15 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
       await opened.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length),
     ).toBe(windowsBefore.all);
     // Each page was ready once and gone once, and each browser's session ended with its last
-    // page, wholly cleared, before that page was heard gone: browser a's cookie is gone with it.
+    // page, before that page was heard gone; browser a's, with no worker, wholly cleared: its
+    // cookie is gone with it.
     await expect
       .poll(() => heard(opened))
       .toEqual([
         "ready a1",
         "ready a2",
         "ready b1",
-        expect.stringMatching(/^session-ended b fm-live-page-[0-9a-f-]+ 0$/),
+        expect.stringMatching(/^session-ended b fm-live-page-[0-9a-f-]+ 1$/),
         "gone b1 closed",
         "gone a2 client-gone",
         expect.stringMatching(/^session-ended a fm-live-page-[0-9a-f-]+ 0$/),
@@ -380,18 +478,9 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
 
     // Section: the computer shuts down with a page open: a quit for good is never held, and the
     // program ends the page and clears its browser's session before it exits, answering what its
-    // client still waits for; the command goes on. What the program hears from here on is also
-    // said on its output, which the journey still reads once the program is gone.
-    await opened.app.evaluate(() => {
-      const { heard } = (globalThis as Record<symbol, unknown>)[
-        Symbol.for("infinitary.livePages")
-      ] as LivePagesTrial;
-      const keep = heard.push.bind(heard);
-      heard.push = (...lines: string[]) => {
-        for (const line of lines) process.stdout.write(`live page heard: ${line}\n`);
-        return keep(...lines);
-      };
-    });
+    // client still waits for; the command goes on. The shutdown is the program's own event, so
+    // this is the quit the shutdown marks, not macOS's own order of ending programs.
+    await tapHeard(opened);
     const last = await connectRelay(await openLivePage(opened, "c", "c1", site.origin));
     const lastWaiting = await last.pending();
     const ended = opened.app.waitForEvent("close", { timeout: 60_000 });
@@ -404,28 +493,14 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
     await ended;
     expect(ran.child.exitCode).toBeNull();
     await expect
-      .poll(() =>
-        said()
-          .split("\n")
-          .flatMap((line) => line.match(/live page heard: (.*)$/)?.slice(1) ?? []),
-      )
+      .poll(() => heardSaid(said))
       .toEqual([
         "ready c1",
         expect.stringMatching(/^session-ended c fm-live-page-[0-9a-f-]+ 0$/),
         "gone c1 program-ends",
       ]);
   } finally {
-    // A live page would hold the window program's quit; close every page before it quits.
-    await opened.app
-      .evaluate(() =>
-        (
-          (globalThis as Record<symbol, unknown>)[
-            Symbol.for("infinitary.livePages")
-          ] as LivePagesTrial
-        ).pages.closeAll(),
-      )
-      .catch(() => {});
-    await opened.close().catch(() => {});
+    await endWindowProgram(opened);
     await site.close();
   }
 });
@@ -585,6 +660,16 @@ test("a live page outlasts the window's reload, close and quit, and a launch bri
         }, SHOWN_WHILE_HELD),
       )
       .toBe(false);
+    // The hold sits on the window itself while it waits; a window that closes meanwhile is let
+    // go then, keeping nothing of the hold, and the quit stays held.
+    const holdOn = () =>
+      opened.app.evaluate((_electron, slot) => {
+        const win = (globalThis as Record<symbol, unknown>)[
+          Symbol.for(slot)
+        ] as Electron.BrowserWindow;
+        return Object.hasOwn(win, "show") || Object.hasOwn(win, "showInactive");
+      }, SHOWN_WHILE_HELD);
+    expect(await holdOn()).toBe(true);
     expect(
       await opened.app.evaluate((_electron, slot) => {
         const win = (globalThis as Record<symbol, unknown>)[
@@ -598,6 +683,7 @@ test("a live page outlasts the window's reload, close and quit, and a launch bri
         ).lifetime.holdsQuit();
       }, SHOWN_WHILE_HELD),
     ).toBe(true);
+    await expect.poll(holdOn).toBe(false);
 
     // Section: a launch while it waits brings the same program's window back, and its Dock icon.
     const again = spawn(
@@ -653,17 +739,116 @@ test("a live page outlasts the window's reload, close and quit, and a launch bri
     await ended;
     expect(ran.child.exitCode).toBeNull();
   } finally {
-    // A live page would hold the window program's quit; close every page before it quits.
-    await opened.app
-      .evaluate(() =>
-        (
-          (globalThis as Record<symbol, unknown>)[
-            Symbol.for("infinitary.livePages")
-          ] as LivePagesTrial
-        ).pages.closeAll(),
-      )
-      .catch(() => {});
-    await opened.close().catch(() => {});
+    await endWindowProgram(opened);
     await site.close();
+  }
+});
+
+/**
+ * The person stops the command while a page is open (docs/run.md, "When the
+ * command stops"): the command stops as it does with none, and the window
+ * says so and keeps the page until its client leaves, as the stopped
+ * command's own would. Start it here then starts the app again for good: the
+ * page ends with the program, its browser's session cleared, and the quit is
+ * never held. An isolated window notes the start it asks for in a file.
+ */
+test("a live page leaves the command's Stop as it was, and Start it here ends the page with its program", async () => {
+  test.setTimeout(240_000);
+  const site = await fixtureSite();
+  const dir = scratchDir("infinitary-live-pages-stop-");
+  const relaunchNote = join(scratchDir("infinitary-live-pages-stop-relaunch-"), "relaunch.json");
+  const { ran, opened, said } = await startBeside(dir, {
+    env: { INFINITARY_RELAUNCH_NOTE: relaunchNote },
+  });
+  try {
+    await tapHeard(opened);
+    const page = await connectRelay(await openLivePage(opened, "a", "s1", site.origin));
+    await page.goTo(`${site.origin}/`);
+    await page.evaluate("window.kept = 7; 1");
+
+    // Section: the person stops the command; the window says so and still holds the page.
+    ran.child.kill("SIGTERM");
+    expect(await ran.exited, ran.error()).toBe(0);
+    const notice = opened.page.locator("[data-command-stopped]");
+    await expect(notice).toHaveAttribute("data-command-stopped", "stopped", { timeout: 60_000 });
+    expect(await page.evaluate("window.kept")).toBe(7);
+    expect(await livePageIds(opened)).toEqual(["s1"]);
+
+    // Section: Start it here, by key, while a command of the page's client still waits.
+    const waiting = await page.pending();
+    const quit = notice.getByRole("button", { name: COMMAND_NOTICE_WORDS.quit });
+    const startHere = notice.getByRole("button", { name: COMMAND_NOTICE_WORDS.startHere });
+    await expect(quit).toBeFocused();
+    await pressKey(quit, "Tab");
+    await expect(startHere).toBeFocused();
+    await pressKeyEndingApp(opened.app, startHere, "Enter");
+    await expect(waiting.answer).rejects.toThrow("refused: the page's relay ended");
+    expect(await page.closed).toBe(1001);
+    await expect
+      .poll(() => heardSaid(said))
+      .toEqual([
+        "ready s1",
+        expect.stringMatching(/^session-ended a fm-live-page-[0-9a-f-]+ 0$/),
+        "gone s1 program-ends",
+      ]);
+    expect(JSON.parse(readFileSync(relaunchNote, "utf8"))).toContain(START_HERE_ARG);
+  } finally {
+    await endWindowProgram(opened);
+    await site.close();
+  }
+});
+
+/**
+ * The person resets Infinitary from the window beside the command while a
+ * page is open (docs/reset.md, "A first mate with no window"): the window's
+ * own reset, confirmed by the system's confirmation stand-in, ends the run
+ * and starts the app again for good, so the page ends with the program, its
+ * browser's session cleared, and the quit is never held. An isolated window
+ * notes the start it asks for in a file, and an isolated folder's reset
+ * reaches nothing outside it.
+ */
+test("a reset from the window beside a command ends its live page with the program", async () => {
+  test.setTimeout(240_000);
+  const site = await fixtureSite();
+  const dir = scratchDir("infinitary-live-pages-reset-");
+  const relaunchNote = join(scratchDir("infinitary-live-pages-reset-relaunch-"), "relaunch.json");
+  const { ran, opened, said } = await startBeside(dir, {
+    env: { INFINITARY_RELAUNCH_NOTE: relaunchNote },
+    launch: (options) => launchSecrets(options),
+  });
+  try {
+    await tapHeard(opened);
+    const page = await connectRelay(await openLivePage(opened, "a", "r1", site.origin));
+    await page.goTo(`${site.origin}/`);
+    const waiting = await page.pending();
+
+    await opened.app.evaluate(() => {
+      (globalThis as SecretsJourneyGlobal).secretsJourney.confirmation = true;
+    });
+    const exited = new Promise<void>((done) => opened.app.process().once("exit", () => done()));
+    await opened.page.getByRole("button", { name: "Settings" }).click();
+    const row = settingRow(opened.page, "reset-infinitary");
+    await row.getByRole("button", { name: m.settingsGeneralResetButton(), exact: true }).click();
+    await row.getByRole("button", { name: m.settingsGeneralReset(), exact: true }).click();
+    await expect(waiting.answer).rejects.toThrow("refused: the page's relay ended");
+    expect(await page.closed).toBe(1001);
+    await exited;
+    expect(await ran.exited, ran.error()).toBe(0);
+    await expect
+      .poll(() => heardSaid(said))
+      .toEqual([
+        "ready r1",
+        expect.stringMatching(/^session-ended a fm-live-page-[0-9a-f-]+ 0$/),
+        "gone r1 program-ends",
+      ]);
+    // The start it asks for is the program's own on its folder, never the command's.
+    const asked = JSON.parse(readFileSync(relaunchNote, "utf8")) as string[];
+    expect(asked).toContain(`--user-data-dir=${dir}`);
+    expect(asked).not.toContain("run");
+  } finally {
+    await endWindowProgram(opened);
+    await site.close();
+    // The app's next start would finish the reset; this journey starts none.
+    rmSync(`${dir}${RESET_MARK_SUFFIX}`, { force: true });
   }
 });

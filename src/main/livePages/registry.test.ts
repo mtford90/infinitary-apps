@@ -9,7 +9,8 @@ import { type LivePageSpec, LivePages } from "./registry";
 // tearing down its relay, views, subscriptions and its browser's session; the review of INFI-81
 // asked that a page ending while it opens, or failing to be made, leaves nothing listening or
 // kept, that a page moved or closed lets go of the window it left, that a live page refuses an
-// address off the web as a task page does, and that the program's end ends every page.
+// address off the web as a task page does, and that the program's end ends every page; its second
+// review asked that the program's end wait for every open and end still under way.
 
 const electron = await vi.hoisted(async () => {
   const { EventEmitter } = await import("node:events");
@@ -104,10 +105,10 @@ vi.mock("electron", () => ({
   WebContentsView: electron.FakeView,
 }));
 
-/** Every relay the registry started, and a step to take while the next one starts. */
+/** Every relay the registry started, and a step to take, and wait for, before the next one starts. */
 const relays = vi.hoisted(() => ({
   started: [] as PageRelay[],
-  whileStarting: null as (() => void) | null,
+  whileStarting: null as (() => unknown) | null,
 }));
 
 vi.mock("./pageRelay", async (importOriginal) => {
@@ -117,7 +118,7 @@ vi.mock("./pageRelay", async (importOriginal) => {
     startPageRelay: async (options: Parameters<typeof actual.startPageRelay>[0]) => {
       const step = relays.whileStarting;
       relays.whileStarting = null;
-      step?.();
+      await step?.();
       const relay = await actual.startPageRelay(options);
       relays.started.push(relay);
       return relay;
@@ -139,7 +140,7 @@ function spec(page: string, browser = "browser-1"): LivePageSpec {
 
 let registries: LivePages[] = [];
 
-function livePages() {
+function livePages(standIn: Parameters<typeof sessionStandIn>[1] = {}) {
   const heard: string[] = [];
   const sessions = new Map<string, ReturnType<typeof sessionStandIn>>();
   const pages = new LivePages({
@@ -151,9 +152,9 @@ function livePages() {
         `session-ended ${browser} ${sessions.get(partition)?.steps.join(",")} ${problems.length}`,
       ),
     fromPartition: (partition) => {
-      const standIn = sessionStandIn(partition);
-      sessions.set(partition, standIn);
-      return standIn.session;
+      const made = sessionStandIn(partition, standIn);
+      sessions.set(partition, made);
+      return made.session;
     },
   });
   registries.push(pages);
@@ -269,4 +270,71 @@ it("ends every page with the program, clearing each browser's session, and opens
   await expect(pages.open(spec("page-3"))).rejects.toThrow(
     "live pages are closing with the program",
   );
+});
+
+it("ends with the program only once a page still opening has closed the relay it started late", async () => {
+  const { pages, heard } = livePages();
+  let disposing!: (disposed: Promise<void>) => void;
+  const disposed = new Promise<Promise<void>>((resolve) => {
+    disposing = resolve;
+  });
+  // The program ends while the page's relay starts, and the relay goes on starting only once
+  // that end has ended the page: the relay comes too late, and the open must close it.
+  relays.whileStarting = () => {
+    disposing(pages.dispose());
+    return pages.close("page-1");
+  };
+  let openSettled = false;
+  const opening = pages.open(spec("page-1")).finally(() => {
+    openSettled = true;
+  });
+  opening.catch(() => undefined);
+
+  await await disposed;
+
+  expect(openSettled).toBe(true);
+  await expect(opening).rejects.toThrow("live page page-1 ended while it opened");
+  const [relay] = relays.started;
+  if (!relay) throw new Error("no relay started");
+  expect(await answers(relay.port)).toBe(false);
+  expect(heard).toEqual([`session-ended browser-1 ${cleared} 0`, "gone page-1 program-ends"]);
+});
+
+it("ends with the program only once a page that ended before it has cleared its browser's session", async () => {
+  let clearing!: () => void;
+  let letClear!: () => void;
+  const started = new Promise<void>((resolve) => {
+    clearing = resolve;
+  });
+  const { pages, heard } = livePages({
+    onStep: (step) => {
+      if (step === "clearStorageData") clearing();
+    },
+    holds: {
+      clearStorageData: new Promise<void>((resolve) => {
+        letClear = resolve;
+      }),
+    },
+  });
+  await pages.open(spec("page-1"));
+  const closed = pages.close("page-1");
+  await started;
+  expect(pages.size()).toBe(0);
+
+  let disposed = false;
+  const disposing = pages.dispose().then(() => {
+    disposed = true;
+  });
+  // Every step the program's end takes on its own settles within this turn.
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(disposed).toBe(false);
+
+  letClear();
+  await disposing;
+  await closed;
+  expect(heard).toEqual([
+    "ready page-1",
+    `session-ended browser-1 ${cleared} 0`,
+    "gone page-1 closed",
+  ]);
 });

@@ -13,6 +13,8 @@ type RequestDetails = {
   initiatorOrigin?: string;
 };
 
+type WorkerStatusListener = (details: { versionId: number; runningStatus: string }) => void;
+
 type BeforeRequest = (
   details: RequestDetails,
   callback: (response: { cancel?: boolean }) => void,
@@ -21,8 +23,11 @@ type BeforeRequest = (
 /**
  * Electron's `Session`, as far as a live page's session reads it
  * (src/main/livePages/session.ts): each clearing step it takes is noted in
- * order, a step named in `fails` rejects as Electron's does, and `request`
- * puts a request to its `onBeforeRequest` hook as Chromium would.
+ * order, a step named in `fails` rejects as Electron's does, one named in
+ * `holds` settles only once its promise does, and `refuses` puts a request
+ * to its `onBeforeRequest` hook as Chromium would. The service worker
+ * versions in `running` run until `stopWorker` stops one, which tells its
+ * listeners as Electron's `running-status-changed` does.
  */
 export function sessionStandIn(
   partition: string,
@@ -30,13 +35,18 @@ export function sessionStandIn(
     fails?: Partial<Record<SessionClearStep, Error>>;
     /** Runs as each clearing step starts, before it settles. */
     onStep?: (step: SessionClearStep) => void;
+    holds?: Partial<Record<SessionClearStep, Promise<void>>>;
+    running?: number[];
   } = {},
 ) {
   const steps: SessionClearStep[] = [];
   let beforeRequest: BeforeRequest | null = null;
+  const running = new Set(options.running ?? []);
+  const statusListeners = new Set<WorkerStatusListener>();
   const clear = (step: SessionClearStep) => async (): Promise<void> => {
     steps.push(step);
     options.onStep?.(step);
+    await options.holds?.[step];
     const failure = options.fails?.[step];
     if (failure) throw failure;
   };
@@ -52,6 +62,25 @@ export function sessionStandIn(
         beforeRequest = listener;
       },
     },
+    serviceWorkers: {
+      getAllRunning: () =>
+        Object.fromEntries(
+          [...running].map((versionId) => [
+            versionId,
+            {
+              scope: "https://example.com/",
+              scriptUrl: "https://example.com/worker.js",
+              renderProcessId: 1,
+            },
+          ]),
+        ),
+      on: (event: string, listener: WorkerStatusListener) => {
+        if (event === "running-status-changed") statusListeners.add(listener);
+      },
+      off: (event: string, listener: WorkerStatusListener) => {
+        if (event === "running-status-changed") statusListeners.delete(listener);
+      },
+    },
     closeAllConnections: clear("closeAllConnections"),
     clearStorageData: clear("clearStorageData"),
     clearCache: clear("clearCache"),
@@ -61,6 +90,14 @@ export function sessionStandIn(
     partition,
     session: session as unknown as Session,
     steps,
+    /** Stops a running service worker, as Chromium does once nothing keeps it. */
+    stopWorker(versionId: number): void {
+      running.delete(versionId);
+      for (const listener of [...statusListeners])
+        listener({ versionId, runningStatus: "stopped" });
+    },
+    /** How many listen for a service worker's change of state. */
+    statusListeners: () => statusListeners.size,
     /** Whether the session's hook cancelled the request. */
     refuses(details: RequestDetails): boolean {
       if (!beforeRequest) throw new Error("no onBeforeRequest hook was set");

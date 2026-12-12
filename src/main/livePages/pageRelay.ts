@@ -84,6 +84,13 @@ const MAX_PENDING = 256;
 const MAX_BUFFERED_BYTES = 32 * 1024 * 1024;
 /** How long the relay waits for its one client before it closes. */
 const CONNECT_WITHIN_MS = 30_000;
+/**
+ * How long a client has, once the relay ends, to read its last answers and
+ * answer the close before it is cut; ws alone waits 30 seconds for a peer
+ * that never answers, and the relay's end, the program's quit among them,
+ * waits for its socket.
+ */
+const CLOSE_WITHIN_MS = 1_000;
 
 /** A browser's own key, which every relay of its pages shares and only its paired background holds. */
 export function relayKey(): string {
@@ -145,6 +152,7 @@ export type PageRelayOptions = {
   /** A refused upgrade, by reason only; the key is never in it. */
   onRefused?: (refusal: RelayRefusal) => void;
   connectWithinMs?: number;
+  closeWithinMs?: number;
   maxBufferedBytes?: number;
 };
 
@@ -268,11 +276,13 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
     client = null;
     upgrading?.destroy();
     upgrading = null;
+    let cut: ReturnType<typeof setTimeout> | undefined;
     if (leaving && leaving.readyState === leaving.OPEN) {
       // Each command still waiting is answered, so the client's own wait settles.
       for (const { id } of pending)
         send(leaving, { id, error: { code: -32000, message: `refused: ${REFUSED.ended}` } });
       leaving.close(1001);
+      cut = setTimeout(() => leaving.terminate(), options.closeWithinMs ?? CLOSE_WITHIN_MS);
     } else leaving?.terminate();
     pending.clear();
     closing = new Promise<void>((resolve) => {
@@ -280,6 +290,7 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
       server.close(() => resolve());
       server.closeAllConnections();
     }).then(() => {
+      clearTimeout(cut);
       markClosed();
       if (gone) options.onClientGone?.();
     });
@@ -310,6 +321,9 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
   }
 
   const onCommand = (ws: WebSocket, data: RawData): void => {
+    // Once the relay ends nothing more reaches the page, though ws still
+    // hands over what the client sent before it read the close.
+    if (client !== ws) return;
     const command = commandOf(data);
     if (command === null) {
       // A frame that is not a command at all ends the client: nothing it sends can be trusted.

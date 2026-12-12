@@ -92,6 +92,12 @@ export class LivePages {
   /** Each window showing pages, with what undoes its listeners. */
   private readonly windows = new Map<BrowserWindow, () => void>();
   private disposing: Promise<void> | null = null;
+  /**
+   * Every open and every end until it settles, its rollback, late relay and
+   * session clearing included: a page leaves `pages` before its session is
+   * cleared, so the program's end waits on these, not on the pages left.
+   */
+  private readonly settling = new Set<Promise<unknown>>();
 
   constructor(private readonly deps: LivePagesDeps) {}
 
@@ -109,7 +115,11 @@ export class LivePages {
    * leaves nothing behind: what was made is ended, a relay made too late is
    * closed, and a browser left with no page ends its session.
    */
-  async open(spec: LivePageSpec): Promise<{ endpoint: string }> {
+  open(spec: LivePageSpec): Promise<{ endpoint: string }> {
+    return this.settles(this.opening(spec));
+  }
+
+  private async opening(spec: LivePageSpec): Promise<{ endpoint: string }> {
     if (this.disposing) throw new Error("live pages are closing with the program");
     if (this.pages.has(spec.page)) throw new Error(`live page ${spec.page} is already open`);
     const browser = this.browserFor(spec);
@@ -262,10 +272,26 @@ export class LivePages {
     await Promise.all([...this.pages.values()].map((page) => this.end(page, why)));
   }
 
-  /** The program ends: every page ends, each browser's session is cleared, and no page opens after. */
+  /**
+   * The program ends: every page ends, each browser's session is cleared,
+   * and no page opens after. It settles only once every open and end under
+   * way has, so what follows it finds nothing still listening or clearing.
+   */
   dispose(): Promise<void> {
-    this.disposing ??= this.closeAll("program-ends");
+    this.disposing ??= (async () => {
+      await this.closeAll("program-ends");
+      while (this.settling.size > 0) await Promise.allSettled([...this.settling]);
+    })();
     return this.disposing;
+  }
+
+  private settles<T>(work: Promise<T>): Promise<T> {
+    this.settling.add(work);
+    const settled = (): void => {
+      this.settling.delete(work);
+    };
+    work.then(settled, settled);
+    return work;
   }
 
   private browserFor(spec: LivePageSpec): Browser {
@@ -397,28 +423,30 @@ export class LivePages {
   /** Ends a page once: relay, listeners, debugger, views, owner, and its browser's session with its last page. */
   private end(page: Page, why: LivePageEnd): Promise<void> {
     if (page.ending) return page.ending;
-    page.ending = (async () => {
-      await page.relay?.close();
-      page.unfollow();
-      if (!page.contents.isDestroyed()) {
-        if (page.contents.debugger.isAttached()) {
-          try {
-            page.contents.debugger.detach();
-          } catch {
-            // Already detached by the page's own end.
+    page.ending = this.settles(
+      (async () => {
+        await page.relay?.close();
+        page.unfollow();
+        if (!page.contents.isDestroyed()) {
+          if (page.contents.debugger.isAttached()) {
+            try {
+              page.contents.debugger.detach();
+            } catch {
+              // Already detached by the page's own end.
+            }
           }
         }
-      }
-      this.detach(page);
-      if (page.shield && !page.shield.webContents.isDestroyed()) page.shield.webContents.close();
-      if (!page.contents.isDestroyed()) page.contents.close();
-      if (!page.owner.isDestroyed()) page.owner.destroy();
-      this.pages.delete(page.id);
-      this.browsers.get(page.browser)?.pages.delete(page.id);
-      await this.release(page.browser);
-      this.deps.gone?.(page.id, why);
-      if (this.pages.size === 0) this.deps.emptied?.();
-    })();
+        this.detach(page);
+        if (page.shield && !page.shield.webContents.isDestroyed()) page.shield.webContents.close();
+        if (!page.contents.isDestroyed()) page.contents.close();
+        if (!page.owner.isDestroyed()) page.owner.destroy();
+        this.pages.delete(page.id);
+        this.browsers.get(page.browser)?.pages.delete(page.id);
+        await this.release(page.browser);
+        this.deps.gone?.(page.id, why);
+        if (this.pages.size === 0) this.deps.emptied?.();
+      })(),
+    );
     return page.ending;
   }
 }

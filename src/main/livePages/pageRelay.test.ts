@@ -17,17 +17,18 @@ import {
 type Sent = { method: string; params: Record<string, unknown>; sessionId?: string };
 
 /**
- * The page's debugger as the relay sees it: answers each command with its own method, but never
- * answers `Runtime.awaitPromise`, and sends events on demand.
+ * The page's debugger as the relay sees it: answers each command with its own method and
+ * whatever `extra` it is given, but never answers `Runtime.awaitPromise`, and sends events on
+ * demand.
  */
-function pageDebugger() {
+function pageDebugger(extra: Record<string, unknown> = {}) {
   const sent: Sent[] = [];
   let hear: ((method: string, params: unknown, sessionId?: string) => void) | null = null;
   const target: RelayTarget = {
     send: (method, params, sessionId) => {
       sent.push({ method, params, ...(sessionId ? { sessionId } : {}) });
       if (method === "Runtime.awaitPromise") return new Promise(() => undefined);
-      return Promise.resolve({ answered: method });
+      return Promise.resolve({ answered: method, ...extra });
     },
     listen: (onEvent) => {
       hear = onEvent;
@@ -361,8 +362,18 @@ it("still closes when a handshake failed and no client came in time", async () =
   }
 });
 
-/** A client that completes its handshake at the relay's own path, then never reads again. */
-function stalledClient(relay: PageRelay): Promise<{ closed: Promise<void> }> {
+/**
+ * A client that completes its handshake at the relay's own path, then never
+ * reads again, or, when it `reads`, reads everything and never answers.
+ */
+function stalledClient(
+  relay: PageRelay,
+  reads = false,
+): Promise<{
+  closed: Promise<void>;
+  send: (command: Record<string, unknown>) => void;
+  destroy: () => void;
+}> {
   const { port, pathname } = new URL(relay.endpoint);
   return new Promise((resolve, reject) => {
     const socket = connectTcp(Number(port), "127.0.0.1", () =>
@@ -373,24 +384,85 @@ function stalledClient(relay: PageRelay): Promise<{ closed: Promise<void> }> {
     const closed = new Promise<void>((done) => socket.once("close", () => done()));
     socket.once("data", (data) => {
       if (!String(data).startsWith("HTTP/1.1 101")) reject(new Error(String(data)));
-      socket.pause();
-      resolve({ closed });
+      if (reads) socket.on("data", () => undefined);
+      else socket.pause();
+      resolve({
+        closed,
+        send: (command) => socket.write(clientFrame(command)),
+        destroy: () => socket.destroy(),
+      });
     });
     socket.on("error", () => undefined);
   });
 }
 
-it("cuts a client that stops reading instead of keeping what waits for it", async () => {
-  const page = pageDebugger();
+/** A client's text frame holding `message`, masked as a client's must be; under 64 KiB. */
+function clientFrame(message: unknown): Buffer {
+  const payload = Buffer.from(JSON.stringify(message));
+  const mask = Buffer.from([1, 2, 3, 4]);
+  const length =
+    payload.length < 126
+      ? Buffer.from([0x80 | payload.length])
+      : Buffer.from([0x80 | 126, payload.length >> 8, payload.length & 0xff]);
+  const masked = payload.map((byte, at) => byte ^ (mask[at % 4] ?? 0));
+  return Buffer.concat([Buffer.from([0x81]), length, mask, masked]);
+}
+
+it("cuts a client that stops reading once what waits for it passes the bound, though each answer and event fits", async () => {
+  // Each answer and event is a quarter of the bound: only what builds up behind the stalled
+  // reader, once the computer's own socket buffers are full, can pass it.
+  const quarter = "x".repeat(16 * 1024);
+  const page = pageDebugger({ data: quarter });
   const { relay, gone } = await relayFor(page, { maxBufferedBytes: 64 * 1024 });
   const client = await stalledClient(relay);
-  const frame = "x".repeat(256 * 1024);
-  for (let sent = 0; sent < 400 && gone() === 0; sent++) {
-    page.event("Page.screencastFrame", { data: frame });
+  // An answer is among what waits from the start: the computer hands the relay its client's
+  // frames on its own schedule, and under load the events alone could pass the bound first.
+  client.send({ id: 0, method: "Page.captureScreenshot", params: {} });
+  await vi.waitFor(() => expect(page.sent).toHaveLength(1));
+  for (let sent = 1; sent < 8_000 && gone() === 0; sent++) {
+    if (sent % 2 === 0) client.send({ id: sent, method: "Page.captureScreenshot", params: {} });
+    else page.event("Page.screencastFrame", { data: quarter });
     await new Promise((resolve) => setImmediate(resolve));
   }
 
-  await relay.closed;
   expect(gone()).toBe(1);
-  await client.closed;
+  // The relay closes only once it let go of the client's socket; the client, whose window is
+  // full, would read that end only after everything still in flight, so it lets go itself.
+  await relay.closed;
+  client.destroy();
+});
+
+it("forwards nothing its client sends once its owner ends it", async () => {
+  const page = pageDebugger();
+  const { relay } = await relayFor(page);
+  const ws = await connect(relay.endpoint);
+  ws.send(JSON.stringify({ id: 1, method: "Runtime.awaitPromise", params: {} }));
+  await vi.waitFor(() => expect(page.sent).toHaveLength(1));
+  // The client answers its ended command with another, which reaches the relay after its close
+  // went out and before the client's own close comes back.
+  ws.once("message", () =>
+    ws.send(JSON.stringify({ id: 2, method: "Runtime.evaluate", params: { expression: "1" } })),
+  );
+
+  await relay.close();
+
+  expect(page.sent.map((each) => each.method)).toEqual(["Runtime.awaitPromise"]);
+});
+
+it("cuts a client that never answers its close once its last answers had their time", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const page = pageDebugger();
+    const { relay, gone } = await relayFor(page, { closeWithinMs: 1_000 });
+    const client = await stalledClient(relay, true);
+    const closing = relay.close();
+
+    vi.advanceTimersByTime(1_000);
+
+    await closing;
+    await client.closed;
+    expect(gone()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
 });

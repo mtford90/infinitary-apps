@@ -6,7 +6,8 @@ import { type BrowserPolicy, guardNavigations } from "./pagePolicy";
 // Intent: a task page's browser decides every address its pages reach (docs/task-browser.md, "A
 // page on a refused address"); the review of INFI-81 asked that a live page in the window refuses
 // an address off the web the way a task page does, for a main frame, a frame and a redirect alike,
-// and that a policy that throws refuses.
+// and that a policy that throws refuses; its second review asked that a redirect tell its policy
+// whether it moves the page or one of its frames.
 
 type Navigation = { url: string; isMainFrame: boolean; preventDefault: () => void };
 
@@ -49,4 +50,10 @@ it("refuses an address off the web when the browser's policy throws", () => {
   });
   expect(refuses("will-navigate", "data:text/html,<p>hi</p>")).toBe(true);
   expect(refuses("will-frame-navigate", "about:srcdoc", false)).toBe(true);
+});
+
+it("tells the browser's policy whether a redirect moves the page or one of its frames", () => {
+  const { refuses } = guarded(({ topLevel }) => !topLevel);
+  expect(refuses("will-redirect", "data:text/html,<p>hi</p>", false)).toBe(false);
+  expect(refuses("will-redirect", "data:text/html,<p>hi</p>", true)).toBe(true);
 });

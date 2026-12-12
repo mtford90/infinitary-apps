@@ -941,8 +941,8 @@ No task's page opens there yet: only a source build's journey reaches it, throug
 
 - **Its session.**
   Each browser's pages share one session of their own, in memory only, in a partition unique to that browser (`fm-live-page-`), and nothing else does (`openLivePageSession`, `src/main/livePages/session.ts`).
-  It refuses every permission, device permission, screen capture and download, and asks the browser's policy before every request and before a navigation to any address that is not on the web, as a task page does (`guardNavigations`, `src/main/host/pagePolicy.ts`); a policy that throws refuses.
-  When the browser's last page ends, the session refuses everything from then on, closes its connections, then clears its site data, cache and sign-ins, and what it could not clear is logged before the page is reported gone.
+  It refuses every permission, device permission, screen capture and download, and asks the browser's policy before every request and before a navigation or redirect to any address that is not on the web, saying whether it moves the page or one of its frames, as a task page does (`guardNavigations`, `src/main/host/pagePolicy.ts`); a policy that throws refuses.
+  When the browser's last page ends, the session refuses everything from then on and lets go of the browser's policy, since Electron keeps the session until the program ends; it then closes its connections and clears its site data, its service workers among it, its cache and its sign-ins, and waits up to five seconds for each service worker it ran to stop, since Chromium stops one a moment after its registration goes and keeps it running while a debugger is attached; what it could not clear, and any worker still running, is logged before the page is reported gone.
   A page has the same preferences as a task page (`PAGE_PREFERENCES`, `src/main/host/pagePolicy.ts`): sandboxed, context isolation and web security on, no preload, no Node.
 - **Its owner.**
   A page is a view kept by a hidden window of its own while it is not shown, at the page's size, so it goes on drawing and running unseen; `appWindows()` leaves these owners out (`isLivePageOwner`, `src/main/livePages/owners.ts`).
@@ -953,13 +953,13 @@ No task's page opens there yet: only a source build's journey reaches it, throug
   It refuses an upgrade with an `Origin`, one whose `Host` is not that loopback port, one without the key and page, and any after its one client; a handshake that fails takes no seat.
   It forwards only the commands the page protocol above sends, to that page's own debugger and the frames it attached, and refuses any other by name, `Page.navigate` and every browser-wide command included; another target the page attached, such as a worker, is only let run or detached through the session it came through, and a target that detaches takes every target attached through it along.
   A client that stops reading is cut once 32 MiB of answers and events wait for it, as the connection cuts a device that falls behind.
-  The page ends when its client leaves or is cut, or when none came within 30 seconds; when the relay ends, each command still waiting is answered as ended.
+  The page ends when its client leaves or is cut, or when none came within 30 seconds; when the relay ends, each command still waiting is answered as ended, nothing its client sends after reaches the page, and a client that has not answered the close a second later is cut.
 - **The person's input.**
   A shown page starts fenced: a transparent view sits above it, so the person's pointer lands on it and never the page, and the page's `before-input-event` holds back the person's keys.
   The relay's input passes the fence: a protocol key event never reaches `before-input-event`, though a protocol mouse event does reach `before-mouse-event`, which is why the pointer fence is a view and not that hook.
 - **Its end.**
   A page ends once, closed, crashed, gone or with its debugger taken away, and its end closes its relay, its listeners, its debugger, its views, its owner and, with its browser's last page, its session; a page that ends while it opens, or fails to, leaves nothing listening.
-  A quit that goes on ends every page first (`LivePages.dispose`), and no page opens after.
+  A quit that goes on ends every page first and waits for every open and end still under way, the session each clears included (`LivePages.dispose`); no page opens after.
 
 ## Installed browser engines
 

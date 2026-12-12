@@ -100,13 +100,20 @@ function unseen(reopened: () => void, reopen: () => void): () => void {
       if (openMainWindows().includes(win)) reopened();
       else if (!win.isDestroyed()) win.hide();
     };
+    // A window that closes while it waits, such as a helper's, is let go then, not at the end.
+    const closed = (): void => {
+      held.get(win)?.();
+      held.delete(win);
+    };
     win.show = asked("show");
     win.showInactive = asked("showInactive");
     win.on("show", shown);
+    win.once("closed", closed);
     held.set(win, () => {
       Reflect.deleteProperty(win, "show");
       Reflect.deleteProperty(win, "showInactive");
       win.off("show", shown);
+      win.off("closed", closed);
     });
   };
   const created = (_event: unknown, win: BrowserWindow): void => hold(win);

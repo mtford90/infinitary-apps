@@ -845,7 +845,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a command past 256 unanswered is answered with a refusal naming why; the client sends it again once earlier answers arrive",
     ),
     MAX_BUFFERED_BYTES: physical(
-      "a client this far behind is cut, as a device's connection is; its page reads as gone and its background opens it again",
+      "a client this far behind is cut, as a device's connection is; its page ends and its background reads it as gone",
     ),
   },
   "src/main/keyboard.ts": {
