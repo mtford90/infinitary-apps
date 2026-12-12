@@ -67,13 +67,22 @@ import { markedGroups, markedSource, rememberMarked } from "./markedPictures";
 /** Point at's tools: a box or spot, a freehand line, or an element of the page. */
 export type PageTool = MarkTool | "element";
 
+/** The picture a hold keeps still, and how that hold shows another in its place. */
+export type HeldFrame = {
+  frame: TaskBrowserFrame;
+  /**
+   * Paints a PNG, as base64, in the held picture's place until this hold ends: true once it is
+   * painted, false when it does not decode or this hold ended first, which leaves the canvas as
+   * it was.
+   */
+  show: (png: string) => Promise<boolean>;
+};
+
 /** The page's pictures as the view paints them, and the hold Point at puts on them. */
 export type WatchedPage = {
   canvas: (node: HTMLCanvasElement | null) => void;
   /** Holds the picture shown still and answers it, or lets the newest through again. */
-  hold: (on: boolean) => TaskBrowserFrame | null;
-  /** Shows a PNG, as base64, in the held picture's place until the hold ends. */
-  show: (png: string) => void;
+  hold: (on: boolean) => HeldFrame | null;
 };
 
 /** The picture Point at holds: the page as it was shown, and what its outline names on it. */
@@ -132,11 +141,12 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
 
   const start = useCallback(
     (site: string) => {
-      const frame = watch.hold(true);
-      if (!frame) {
+      const holding = watch.hold(true);
+      if (!holding) {
         watch.hold(false);
         return false;
       }
+      const { frame } = holding;
       const first: HeldPage = {
         src: `data:image/jpeg;base64,${frame.data}`,
         size: { width: frame.width, height: frame.height },
@@ -146,13 +156,16 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
       setHeld(first);
       const read = window.infinitary.browser
         .places(taskId)
-        .then((answer): HeldPage => {
+        .then(async (answer): Promise<HeldPage> => {
           if (!answer.ok) return first;
-          // Part of the page holds the picture the host took while the page's layout held
-          // still, which its covers and every element read match; the streamed one may be of
-          // a moment before. A page offering none keeps the streamed picture, with no parts.
-          const shot =
+          // Part of the page holds the picture the host took while the page held still, which
+          // its covers and every element read match; the streamed one may be of a moment
+          // before. Its parts are offered only once that picture is the one painted for this
+          // hold, so the captain never points at another; a page offering none, or a picture
+          // that does not paint, keeps the streamed picture with no parts, for a box or a line.
+          const offered =
             answer.elements && answer.document && answer.elementPage ? answer.picture : undefined;
+          const shot = offered && (await holding.show(offered.data)) ? offered : undefined;
           const shown: HeldPage = shot
             ? {
                 ...first,
@@ -200,9 +213,7 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
         .catch(() => first);
       reading.current = read;
       void read.then((whole) => {
-        if (reading.current !== read) return;
-        setHeld(whole);
-        if (whole.elements) watch.show(whole.src.slice(whole.src.indexOf(",") + 1));
+        if (reading.current === read) setHeld(whole);
       });
       return true;
     },
@@ -417,9 +428,12 @@ function elementPlace(held: HeldPage, answer: Extract<PageElementAnswer, { ok: t
   };
 }
 
-/** Whether two picks read the same part of the page. */
-const samePart = (a: PageElement, b: PageElement) =>
-  a.tag === b.tag && a.selector === b.selector && a.path === b.path;
+/**
+ * The part each queued pick read, by its note's pick id: the held page's document and the
+ * node the host resolved there. A pick is the queued note again only where it read that same
+ * node on that same held page; a note kept from before, whose part is not here, never is.
+ */
+const pickedParts = new Map<string, string>();
 
 /** Whether an element read measured the page at the size the held picture shows it. */
 function measuredOn(held: HeldPage, answer: Extract<PageElementAnswer, { ok: true }>): boolean {
@@ -644,6 +658,7 @@ export function PagePointAtLayer({
       placeClientBox(place, layer.current.getBoundingClientRect()),
       undefined,
       answer.element,
+      JSON.stringify([shownDocument, answer.ref.frame, answer.ref.node]),
     );
   };
 
@@ -652,6 +667,7 @@ export function PagePointAtLayer({
     box: ClientBox,
     named?: TaskBrowserPlace,
     element?: PageElement,
+    part?: string,
   ) => {
     if (sending || full) return;
     // The outline's one read, which the mark's name and the page's address come from.
@@ -673,16 +689,18 @@ export function PagePointAtLayer({
     // A pick's note names the page with every key hidden (`elementPage`).
     const page = element ? whole.elementPage : whole.page;
     if (!page) return;
-    // The same mark again - the same place, or the same part picked there - is the queued note
-    // it already is, with its words and, for a pick, its id.
+    // The same mark again - the same place, or the same node picked there on the same held
+    // picture - is the queued note it already is, with its words and, for a pick, its id.
     const place = placeKey(drawn);
     const queued = useShellStore
       .getState()
       .replyNotes[owner]?.find((note) =>
         element
-          ? note.page?.element !== undefined &&
-            placeKey(note.place) === place &&
-            samePart(note.page.element, element)
+          ? note.page?.pick !== undefined &&
+            part !== undefined &&
+            pickedParts.get(note.page.pick) === part &&
+            markedSource(owner, note)?.src === held.src &&
+            placeKey(note.place) === place
           : note.page !== undefined && markKey(note) === place,
       );
     const note: CardNote = {
@@ -702,6 +720,7 @@ export function PagePointAtLayer({
         ...(element ? { element, pick: queued?.page?.pick ?? crypto.randomUUID() } : {}),
       },
     };
+    if (part && note.page?.pick) pickedParts.set(note.page.pick, part);
     // A note still open is kept first; one whose words are past their limit stays open to trim.
     const open = useShellStore.getState().annotationPick;
     const same = open?.cardId === owner && sameNote(open.note, note);

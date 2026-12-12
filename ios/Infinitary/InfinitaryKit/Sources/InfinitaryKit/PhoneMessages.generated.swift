@@ -848,6 +848,7 @@ public enum PhoneMessages {
     public static func `cardNoteMarkedPicture`() -> String { PhoneWords.format("cardNoteMarkedPicture", []) }
     public static func `cardNoteNotSent`() -> String { PhoneWords.format("cardNoteNotSent", []) }
     public static func `cardNotePageHint`() -> String { PhoneWords.format("cardNotePageHint", []) }
+    public static func `cardNotePageNoPicture`() -> String { PhoneWords.format("cardNotePageNoPicture", []) }
     public static func `cardNotePagePicture`() -> String { PhoneWords.format("cardNotePagePicture", []) }
     public static func `cardNotePageShows`() -> String { PhoneWords.format("cardNotePageShows", []) }
     public static func `cardNotePageWithheld`() -> String { PhoneWords.format("cardNotePageWithheld", []) }
@@ -7737,6 +7738,7 @@ extension PhoneWords {
         "cardNoteMarkedPicture": [],
         "cardNoteNotSent": [],
         "cardNotePageHint": [],
+        "cardNotePageNoPicture": [],
         "cardNotePagePicture": [],
         "cardNotePageShows": [],
         "cardNotePageWithheld": [],

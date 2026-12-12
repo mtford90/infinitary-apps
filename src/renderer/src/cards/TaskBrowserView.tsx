@@ -73,6 +73,7 @@ import {
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { BrowserColumnHead, FirstmateLane } from "./BrowserColumn";
 import {
+  type HeldFrame,
   PagePointAtButton,
   PagePointAtHint,
   PagePointAtLayer,
@@ -612,7 +613,8 @@ function bitmapOf(
  * newest is kept for a canvas that mounts later (after Open again). Point at
  * holds the picture shown still (`hold`): newer ones wait, and the newest is
  * painted when it lets go. While it holds, the picture the host read the page's parts on
- * (`show`) takes the streamed one's place, so the captain points at what is picked and sent.
+ * (the hold's `show`) takes the streamed one's place, so the captain points at what is picked
+ * and sent.
  */
 function useWatchedPage(taskId: string): WatchedPage {
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -683,34 +685,44 @@ function useWatchedPage(taskId: string): WatchedPage {
     },
     [paint],
   );
+  // Each hold is numbered: a picture shown for one hold never paints over a later one.
+  const holds = useRef(0);
+  const show = useCallback(async (png: string, hold: number): Promise<boolean> => {
+    const target = canvas.current;
+    const current = () => held.current && holds.current === hold && canvas.current === target;
+    if (!target || !current()) return false;
+    try {
+      const bitmap = await bitmapOf({ data: png }, "image/png");
+      try {
+        const context = target.getContext("2d");
+        if (!current() || !context) return false;
+        // Drawn over the canvas as it is, so the view keeps its size and the pointer its scale.
+        context.drawImage(bitmap, 0, 0, target.width, target.height);
+        target.dataset.browserHeld = "read";
+        return true;
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      return false;
+    }
+  }, []);
   const hold = useCallback(
-    (on: boolean) => {
+    (on: boolean): HeldFrame | null => {
       held.current = on;
+      holds.current += 1;
+      const hold = holds.current;
       if (!on) {
         if (canvas.current) delete canvas.current.dataset.browserHeld;
         void paint();
+        return null;
       }
-      return on ? shown.current : null;
+      const frame = shown.current;
+      return frame ? { frame, show: (png) => show(png, hold) } : null;
     },
-    [paint],
+    [paint, show],
   );
-  const show = useCallback(async (png: string) => {
-    const target = canvas.current;
-    if (!held.current || !target) return;
-    try {
-      const bitmap = await bitmapOf({ data: png }, "image/png");
-      // Let go while it decoded: the stream has the canvas again.
-      if (held.current && canvas.current === target) {
-        // Drawn over the canvas as it is, so the view keeps its size and the pointer its scale.
-        target.getContext("2d")?.drawImage(bitmap, 0, 0, target.width, target.height);
-        target.dataset.browserHeld = "read";
-      }
-      bitmap.close();
-    } catch {
-      // A picture that does not decode leaves the streamed one up.
-    }
-  }, []);
-  return useMemo(() => ({ canvas: mount, hold, show }), [mount, hold, show]);
+  return useMemo(() => ({ canvas: mount, hold }), [mount, hold]);
 }
 
 /** How long a maximized view's room holds still before the page lays out at it again. */

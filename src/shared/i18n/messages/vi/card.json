@@ -320,6 +320,7 @@
   "cardNoteMarkedPicture": "Ảnh đã đánh dấu",
   "cardNoteNotSent": "Chưa gửi",
   "cardNotePageHint": "Trang đang được giữ đứng yên · nhấn vào một điểm, kéo khung hoặc vẽ · phím mũi tên di chuyển qua trang, Enter viết ghi chú",
+  "cardNotePageNoPicture": "Phần đã chọn này được gửi không kèm ảnh: không vẽ được ảnh của phần này.",
   "cardNotePagePicture": "Ảnh sẽ được gửi",
   "cardNotePageShows": "Khi gửi, ảnh chụp trang này sẽ được gửi cho thủy thủ.",
   "cardNotePageWithheld": "Phần đã chọn này được gửi không kèm ảnh: không tìm được các ô nhập trên ảnh để che đi.",

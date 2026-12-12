@@ -1021,6 +1021,7 @@
     <string name="cardNoteMarkedPicture">Image avec ses repères</string>
     <string name="cardNoteNotSent">Non envoyée</string>
     <string name="cardNotePageHint">La page est figée · appuyez sur un point, tracez un cadre ou dessinez · les flèches parcourent la page, Enter écrit la note</string>
+    <string name="cardNotePageNoPicture">Aucune image ne part avec cette partie choisie : son image n’a pas pu être dessinée.</string>
     <string name="cardNotePagePicture">L’image qui sera envoyée</string>
     <string name="cardNotePageShows">L’envoi montre cette image de la page à l’équipier.</string>
     <string name="cardNotePageWithheld">Aucune image ne part avec cette partie choisie : ses champs de saisie n’ont pas pu être trouvés pour être masqués.</string>

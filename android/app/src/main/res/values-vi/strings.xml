@@ -933,6 +933,7 @@
     <string name="cardNoteMarkedPicture">Ảnh đã đánh dấu</string>
     <string name="cardNoteNotSent">Chưa gửi</string>
     <string name="cardNotePageHint">Trang đang được giữ đứng yên · nhấn vào một điểm, kéo khung hoặc vẽ · phím mũi tên di chuyển qua trang, Enter viết ghi chú</string>
+    <string name="cardNotePageNoPicture">Phần đã chọn này được gửi không kèm ảnh: không vẽ được ảnh của phần này.</string>
     <string name="cardNotePagePicture">Ảnh sẽ được gửi</string>
     <string name="cardNotePageShows">Khi gửi, ảnh chụp trang này sẽ được gửi cho thủy thủ.</string>
     <string name="cardNotePageWithheld">Phần đã chọn này được gửi không kèm ảnh: không tìm được các ô nhập trên ảnh để che đi.</string>

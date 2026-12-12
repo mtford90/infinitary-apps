@@ -799,6 +799,7 @@
 "cardNoteMarkedPicture" = "Imagen marcada";
 "cardNoteNotSent" = "Sin enviar";
 "cardNotePageHint" = "La página está detenida · pulsa un punto, arrastra un recuadro o dibuja · las flechas recorren la página, Enter escribe la nota";
+"cardNotePageNoPicture" = "Con esta parte elegida no se envía ninguna imagen: no se pudo dibujar su imagen.";
 "cardNotePagePicture" = "La imagen que se enviará";
 "cardNotePageShows" = "Al enviar, el tripulante ve esta imagen de la página.";
 "cardNotePageWithheld" = "Con esta parte elegida no se envía ninguna imagen: no se pudieron encontrar sus campos de texto para ocultarlos.";

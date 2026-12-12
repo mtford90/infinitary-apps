@@ -933,6 +933,7 @@
     <string name="cardNoteMarkedPicture">マーク付きの画像</string>
     <string name="cardNoteNotSent">未送信</string>
     <string name="cardNotePageHint">ページは静止中 · クリックで一点、ドラッグで枠、または線を描く · 矢印キーでページ内を移動、Enter でメモを書く</string>
+    <string name="cardNotePageNoPicture">この選んだ部分には画像が付きません。画像を描けませんでした。</string>
     <string name="cardNotePagePicture">送信される画像</string>
     <string name="cardNotePageShows">送信すると、このページの画像が乗組員に見えます。</string>
     <string name="cardNotePageWithheld">この選んだ部分には画像が付きません。画像の入力欄を見つけて隠せませんでした。</string>

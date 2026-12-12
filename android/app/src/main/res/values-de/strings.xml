@@ -977,6 +977,7 @@
     <string name="cardNoteMarkedPicture">Bild mit Markierungen</string>
     <string name="cardNoteNotSent">Nicht gesendet</string>
     <string name="cardNotePageHint">Die Seite steht still · Stelle drücken, Rahmen ziehen oder zeichnen · Pfeile gehen durch die Seite, Enter schreibt die Notiz</string>
+    <string name="cardNotePageNoPicture">Mit diesem gewählten Teil wird kein Bild gesendet: Sein Bild ließ sich nicht zeichnen.</string>
     <string name="cardNotePagePicture">Das Bild, das gesendet wird</string>
     <string name="cardNotePageShows">Beim Senden sieht das Crewmitglied dieses Bild der Seite.</string>
     <string name="cardNotePageWithheld">Mit diesem gewählten Teil wird kein Bild gesendet: Die Eingabefelder darauf ließen sich nicht finden, um sie zu verdecken.</string>

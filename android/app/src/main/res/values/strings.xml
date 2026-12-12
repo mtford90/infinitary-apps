@@ -977,6 +977,7 @@
     <string name="cardNoteMarkedPicture">Marked picture</string>
     <string name="cardNoteNotSent">Not sent</string>
     <string name="cardNotePageHint">The page is held still · press a spot, drag a box or draw · arrows step through the page, Enter writes the note</string>
+    <string name="cardNotePageNoPicture">No picture goes with this picked part: its picture could not be drawn.</string>
     <string name="cardNotePagePicture">The picture that will be sent</string>
     <string name="cardNotePageShows">Sending shows this picture of the page to the crewmate.</string>
     <string name="cardNotePageWithheld">No picture goes with this picked part: the typed fields on it could not be found to hide.</string>

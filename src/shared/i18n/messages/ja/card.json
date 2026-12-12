@@ -320,6 +320,7 @@
   "cardNoteMarkedPicture": "マーク付きの画像",
   "cardNoteNotSent": "未送信",
   "cardNotePageHint": "ページは静止中 · クリックで一点、ドラッグで枠、または線を描く · 矢印キーでページ内を移動、Enter でメモを書く",
+  "cardNotePageNoPicture": "この選んだ部分には画像が付きません。画像を描けませんでした。",
   "cardNotePagePicture": "送信される画像",
   "cardNotePageShows": "送信すると、このページの画像が乗組員に見えます。",
   "cardNotePageWithheld": "この選んだ部分には画像が付きません。画像の入力欄を見つけて隠せませんでした。",

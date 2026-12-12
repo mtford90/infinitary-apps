@@ -1153,6 +1153,7 @@
     <string name="cardNoteMarkedPicture">الصورة مع علاماتها</string>
     <string name="cardNoteNotSent">لم تُرسل</string>
     <string name="cardNotePageHint">الصفحة مثبّتة · اضغط على موضع أو اسحب إطارًا أو ارسم · الأسهم تنتقل بين أجزاء الصفحة، Enter يكتب الملاحظة</string>
+    <string name="cardNotePageNoPicture">لن تُرسل صورة مع هذا الجزء المختار: تعذّر رسم صورته.</string>
     <string name="cardNotePagePicture">الصورة التي ستُرسل</string>
     <string name="cardNotePageShows">عند الإرسال يرى فرد الطاقم هذه الصورة للصفحة.</string>
     <string name="cardNotePageWithheld">لن تُرسل صورة مع هذا الجزء المختار: تعذّر العثور على حقول الإدخال فيها لإخفائها.</string>

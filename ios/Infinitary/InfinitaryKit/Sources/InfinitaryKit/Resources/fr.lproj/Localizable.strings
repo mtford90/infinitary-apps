@@ -799,6 +799,7 @@
 "cardNoteMarkedPicture" = "Image avec ses repères";
 "cardNoteNotSent" = "Non envoyée";
 "cardNotePageHint" = "La page est figée · appuyez sur un point, tracez un cadre ou dessinez · les flèches parcourent la page, Enter écrit la note";
+"cardNotePageNoPicture" = "Aucune image ne part avec cette partie choisie : son image n’a pas pu être dessinée.";
 "cardNotePagePicture" = "L’image qui sera envoyée";
 "cardNotePageShows" = "L’envoi montre cette image de la page à l’équipier.";
 "cardNotePageWithheld" = "Aucune image ne part avec cette partie choisie : ses champs de saisie n’ont pas pu être trouvés pour être masqués.";

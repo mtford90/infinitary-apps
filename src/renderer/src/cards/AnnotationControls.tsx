@@ -213,7 +213,8 @@ function MarkedCopy({ cardId, note, mark }: { cardId: string; note: CardNote; ma
  * The picture a page's note will send with the queue, drawn by the very step that draws it for
  * the send (`sentPicture`): the same part of the picture, what it fills in and every numbered
  * mark the queue puts on it, under `caption`. A picture that goes nowhere says so instead, with
- * no caption, and one that cannot be drawn shows nothing.
+ * no caption; one that cannot be drawn says so for a picked part, whose note goes without one,
+ * and shows nothing for another mark.
  */
 function SentCopy({
   cardId,
@@ -257,7 +258,12 @@ function SentCopy({
       current = false;
     };
   }, [cardId, marks]);
-  if (drawn === "gone") return null;
+  if (drawn === "gone")
+    return note.page?.element ? (
+      <p className="inf-annotation-withheld" data-note-page-withheld="drawn">
+        {m.cardNotePageNoPicture()}
+      </p>
+    ) : null;
   if (drawn === "withheld")
     return (
       <p className="inf-annotation-withheld" data-note-page-withheld="">

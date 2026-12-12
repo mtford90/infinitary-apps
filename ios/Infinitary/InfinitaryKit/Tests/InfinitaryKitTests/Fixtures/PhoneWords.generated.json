@@ -786,6 +786,7 @@
   {"said":{"m":"cardNoteMarkedPicture"},"words":"Marked picture"},
   {"said":{"m":"cardNoteNotSent"},"words":"Not sent"},
   {"said":{"m":"cardNotePageHint"},"words":"The page is held still · press a spot, drag a box or draw · arrows step through the page, Enter writes the note"},
+  {"said":{"m":"cardNotePageNoPicture"},"words":"No picture goes with this picked part: its picture could not be drawn."},
   {"said":{"m":"cardNotePagePicture"},"words":"The picture that will be sent"},
   {"said":{"m":"cardNotePageShows"},"words":"Sending shows this picture of the page to the crewmate."},
   {"said":{"m":"cardNotePageWithheld"},"words":"No picture goes with this picked part: the typed fields on it could not be found to hide."},

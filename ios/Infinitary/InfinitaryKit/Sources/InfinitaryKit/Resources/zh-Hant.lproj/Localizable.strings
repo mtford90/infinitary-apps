@@ -799,6 +799,7 @@
 "cardNoteMarkedPicture" = "帶標記的圖片";
 "cardNoteNotSent" = "尚未送出";
 "cardNotePageHint" = "頁面已定格 · 按一下某處、拖出一個框或畫線 · 方向鍵在頁面各部分之間移動，Enter 寫備註";
+"cardNotePageNoPicture" = "這個選取的部分不附帶圖片：無法繪製它的圖片。";
 "cardNotePagePicture" = "即將送出的圖片";
 "cardNotePageShows" = "送出後，船員會看到這張頁面圖片。";
 "cardNotePageWithheld" = "這個選取的部分不附帶圖片：找不到圖片上的輸入框來遮住。";

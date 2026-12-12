@@ -799,6 +799,7 @@
 "cardNoteMarkedPicture" = "Bild mit Markierungen";
 "cardNoteNotSent" = "Nicht gesendet";
 "cardNotePageHint" = "Die Seite steht still · Stelle drücken, Rahmen ziehen oder zeichnen · Pfeile gehen durch die Seite, Enter schreibt die Notiz";
+"cardNotePageNoPicture" = "Mit diesem gewählten Teil wird kein Bild gesendet: Sein Bild ließ sich nicht zeichnen.";
 "cardNotePagePicture" = "Das Bild, das gesendet wird";
 "cardNotePageShows" = "Beim Senden sieht das Crewmitglied dieses Bild der Seite.";
 "cardNotePageWithheld" = "Mit diesem gewählten Teil wird kein Bild gesendet: Die Eingabefelder darauf ließen sich nicht finden, um sie zu verdecken.";

@@ -1021,6 +1021,7 @@
     <string name="cardNoteMarkedPicture">Imagen marcada</string>
     <string name="cardNoteNotSent">Sin enviar</string>
     <string name="cardNotePageHint">La página está detenida · pulsa un punto, arrastra un recuadro o dibuja · las flechas recorren la página, Enter escribe la nota</string>
+    <string name="cardNotePageNoPicture">Con esta parte elegida no se envía ninguna imagen: no se pudo dibujar su imagen.</string>
     <string name="cardNotePagePicture">La imagen que se enviará</string>
     <string name="cardNotePageShows">Al enviar, el tripulante ve esta imagen de la página.</string>
     <string name="cardNotePageWithheld">Con esta parte elegida no se envía ninguna imagen: no se pudieron encontrar sus campos de texto para ocultarlos.</string>
