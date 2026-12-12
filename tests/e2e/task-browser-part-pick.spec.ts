@@ -706,7 +706,7 @@ test("a part picked beside a crewmate's card waits with the card's notes and goe
   }
 });
 
-test("Point at offers a page's parts only on the picture the host read them on, a later picture's pick is its own note, and a page whose fields cannot all be covered sends no picture", async () => {
+test("Point at offers a page's parts only on the picture the host read them on, a later picture's pick is its own note, and a page whose fields cannot all be covered offers no part and sends no picture", async () => {
   test.setTimeout(240_000);
   const { page, app } = launched;
   let ready = false;
@@ -1007,7 +1007,7 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await onPage(app, url, `document.getElementById("hidden-key").remove()`);
     });
 
-    await test.step("on a page showing more fields than a picture's covers can hold, a pick's note says no picture goes, and none goes to the crewmate or the first mate", async () => {
+    await test.step("on a page showing more fields than a picture's covers can hold, Part of the page is not offered, Box and Line still are, and a marked box goes as words alone to the crewmate and the first mate", async () => {
       await onPage(
         app,
         url,
@@ -1027,8 +1027,25 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await pointAt.click();
       await expect(layer).toBeVisible();
       await atRest(page, layer);
-      await expect(partTool).toHaveAttribute("aria-pressed", "true");
-      await pick("send");
+      await expect
+        .poll(async () => Number(await layer.getAttribute("data-browser-places")))
+        .toBeGreaterThan(0);
+      await expect(partTool).toHaveCount(0);
+      await expect(browser.locator('[data-browser-tool="box"]')).toBeVisible();
+      await expect(browser.locator('[data-browser-tool="line"]')).toBeVisible();
+      await expect(layer).toHaveAttribute("data-browser-pointing", "box");
+      const drawn = (await layer.boundingBox()) as Rect;
+      /** Drags a box on the picture round a part, a few of the page's own pixels out from it. */
+      const boxRound = async (id: string) => {
+        const box = await boxOnPage(id);
+        const at = (x: number, y: number) =>
+          [drawn.x + (x * drawn.width) / 1280, drawn.y + (y * drawn.height) / 800] as const;
+        await page.mouse.move(...at(box.x - 4, box.y - 4));
+        await page.mouse.down();
+        await page.mouse.move(...at(box.x + box.width + 4, box.y + box.height + 4), { steps: 4 });
+        await page.mouse.up();
+      };
+      await boxRound("send");
       await expect(pop).toBeVisible();
       await expect(pop.locator('[data-note-page-withheld=""]')).toHaveText(
         m.cardNotePageWithheld(),
@@ -1038,7 +1055,7 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       await typeInto(comment, SEATS_NOTE);
       await pressKey(comment, "Enter");
       await expect(queued).toHaveAttribute("data-crew-notes", "1");
-      await pick("name");
+      await boxRound("name");
       await expect(pop).toBeVisible();
       await untilFocused(comment);
       await typeInto(comment, SEATS_FIRST_MATE_NOTE);
@@ -1057,12 +1074,9 @@ test("Point at offers a page's parts only on the picture the host read them on, 
           body.includes(SEATS_FIRST_MATE_NOTE),
         );
       await expect.poll(() => toFirstMate().length, { timeout: 30_000 }).toBeGreaterThan(0);
-      const told = toFirstMate()[0] ?? "";
-      expect(everythingSaid(told)).toContain('element <input>, selector "input#name"');
-      expect(newestPictures(told)).toHaveLength(0);
+      expect(newestPictures(toFirstMate()[0] ?? "")).toHaveLength(0);
       const request = await sendToCrewmate(SEATS_WORDS);
       expect(lastSaid(request)).toContain(SEATS_NOTE);
-      expect(lastSaid(request)).toContain('element <button>, selector "button#send"');
       expect(newestPictures(request)).toHaveLength(0);
       await onPage(app, url, `document.getElementById("seats").remove()`);
     });
