@@ -116,7 +116,8 @@ function listedSites(app: LaunchedApp): string[] {
 
 /** The download folders the app stages a browser's downloads in under its temporary folder. */
 async function stagedDownloads(app: LaunchedApp): Promise<string[]> {
-  const temp = await app.app.evaluate(({ app: electron }) => electron.getPath("temp"));
+  // The core stages under Node's tmpdir, which follows TMPDIR; Electron's temp path on a Mac ignores it.
+  const temp = await app.app.evaluate(() => process.getBuiltinModule("node:os").tmpdir());
   return readdirSync(temp).filter((name) => name.startsWith("infinitary-download-"));
 }
 
@@ -171,7 +172,8 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
         "content-length": "1000000",
         "content-disposition": 'attachment; filename="archive.txt"',
       });
-      response.write("partial archive");
+      // Chromium holds a text body back to sniff its type until 512 bytes or its end arrive, so the part sent passes that.
+      response.write(`partial archive\n${".".repeat(2048)}`);
       unfinished.push(response);
       return;
     }
