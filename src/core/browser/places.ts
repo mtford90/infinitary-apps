@@ -109,7 +109,7 @@ export function pagePlaces(
  *
  * Nothing when one of them shows with no box the host could read, when the host placed nothing
  * of the page at all, or when there are more than an answer carries: such a page's picture
- * cannot be made safe, and goes nowhere with a pick.
+ * cannot be made safe, so Part of the page is not offered on it.
  */
 export function pageCovers(
   nodes: readonly BrowserNode[],
@@ -186,9 +186,10 @@ const FRAMES = new Set(["Iframe", "IframePresentational"]);
 
 /**
  * The outline's covers (`pageCovers`) with the boxes the page's own elements show a field, an
- * editable part or a frame in (`HostBrowserPage.fields`), so a field the outline leaves out is
- * covered too: nothing where either read is missing, or where together they are more than an
- * answer carries, since that picture cannot be made safe.
+ * editable part, a key or a frame in, read from the page held with the picture
+ * (`fieldsFromSnapshot`, `HeldPage.covers`), so a field the outline leaves out is covered too:
+ * nothing where either read is missing, or where together they are more than an answer carries,
+ * since that picture cannot be made safe.
  */
 export function heldCovers(
   covers: readonly TaskBrowserCover[] | undefined,

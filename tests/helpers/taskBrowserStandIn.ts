@@ -139,6 +139,14 @@ export class FakeStore {
   }
 }
 
+/** The stand-in form as the page's window shows it: each part the page lays out, at its box. */
+export function shownForm(page: FakePage): BrowserNode[] {
+  return formNodes().map((node) => {
+    const box = node.target === undefined ? undefined : page.boxes.get(node.target);
+    return box ? { ...node, onScreen: true, box } : node;
+  });
+}
+
 /** A page that answers like a real one and writes down what it was asked to do. */
 export class FakePage implements HostBrowserPage {
   effects: string[] = [];
@@ -285,13 +293,17 @@ export class FakePage implements HostBrowserPage {
       ? { kind: "chosen" as const }
       : { kind: "no-match" as const, options: ["Aisle", "Window"] };
   };
-  /** The host's read of a page's parts, which an older host lacks: a test that picks one gives it. */
-  element?: HostBrowserPage["element"];
+  /**
+   * The host's reads of a page's parts, which an older host lacks: a test that picks one gives
+   * them, as a page Chrome read (`heldReads`, `tests/helpers/heldPageReading.ts`).
+   */
+  snapshot?: HostBrowserPage["snapshot"];
+  nodeAt?: HostBrowserPage["nodeAt"];
+  nameOf?: HostBrowserPage["nameOf"];
+  reactOf?: HostBrowserPage["reactOf"];
   /** The page's layout key: a test that changes it moves the page (`HostBrowserPage.layout`). */
   laidOut = "layout-1";
   layout?: HostBrowserPage["layout"] = async () => this.laidOut;
-  /** Where the page's own elements show fields beyond what its outline places: none unless a test gives them. */
-  fields?: HostBrowserPage["fields"] = async () => [];
   capture = async ({ fullPage, target }: { fullPage: boolean; target?: number }) => {
     if (target !== undefined && !this.boxes.has(target)) return null;
     this.effects.push(

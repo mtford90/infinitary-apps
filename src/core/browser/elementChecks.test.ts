@@ -14,10 +14,7 @@ const LAID_OUT = { width: 1280, height: 800 };
 // Assembled so no scanner reads this file as holding a key, as places.test.ts does.
 const KEY = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
 
-/**
- * What the host's read answers for the key row of a settings page, as pageGrab.ts writes it: the
- * button named by its own words, read in its own line, unless a test says how else.
- */
+/** What the hold reads for the key row of a settings page (`heldPage.ts`), unless a test says how else. */
 function keyRowRead(element: Record<string, unknown> = {}) {
   const read: Record<string, unknown> = {
     tag: "button",
@@ -37,10 +34,7 @@ function keyRowRead(element: Record<string, unknown> = {}) {
     ref: { node: 412, frame: "8A1F6C0E5B2D4F7A9C3E1B0D2F4A6C8E" },
     box: { x: 312.4, y: 188.6, width: 96, height: 32.5 },
     label: "button#copy-key.primary",
-    element: {
-      naming: [[{ text: read.text, around: read.around, runs: read.runs }]],
-      ...read,
-    },
+    element: read,
   };
 }
 
@@ -83,131 +77,6 @@ describe("what a picked part of the page carries (approved element-grab plan)", 
       `<button id="copy-key" class="primary" type="button">Copy ${KEY_HIDDEN}</button>`,
     );
     expect(JSON.stringify(answer)).not.toContain(KEY);
-  });
-
-  it("hides a key the page writes across tags, in the pick's HTML, words and name", () => {
-    // The key row of a page that styles a key's prefix apart, as the host's read writes it: the
-    // HTML's tags between the parts, and the words and name as the line shows them.
-    const start = "github_pat_";
-    const rest = KEY.slice(start.length);
-    const answer = checkedAnswer(
-      keyRowRead({
-        html: `<button id="copy-key" type="button">Copy <span>${start}</span><b>${rest}</b></button>`,
-      }),
-      LAID_OUT,
-      true,
-    );
-    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
-    expect(answer.element.html).toBe(
-      `<button id="copy-key" type="button">Copy <span>${KEY_HIDDEN}</span><b>${KEY_HIDDEN}</b></button>`,
-    );
-    expect(answer.element.text).toBe(`Copy ${KEY_HIDDEN}`);
-    expect(answer.element.name).toBe(`Copy ${KEY_HIDDEN}`);
-    expect(JSON.stringify(answer)).not.toContain(rest);
-  });
-
-  it("hides the piece of a key a picked part shows, read with the line around it", () => {
-    // The same key row with only the bold end picked: the host's read sends the words its line
-    // shows before it, so the end is read as part of the key and never leaves alone.
-    const rest = KEY.slice("github_pat_".length);
-    const answer = checkedAnswer(
-      {
-        ...keyRowRead({
-          tag: "b",
-          selector: "#copy-key > b",
-          path: "main > section.keys > div.key-row > button#copy-key > b",
-          html: `<b>${rest}</b>`,
-          text: rest,
-          role: "",
-          name: "",
-          around: { before: ["Copy ", "github_pat_"], after: [] },
-        }),
-        label: "b",
-      },
-      LAID_OUT,
-      true,
-    );
-    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
-    expect(answer.element.html).toBe(`<b>${KEY_HIDDEN}</b>`);
-    expect(answer.element.text).toBe(KEY_HIDDEN);
-    expect(JSON.stringify(answer)).not.toContain(rest);
-    // The line around the pick is read, never sent.
-    expect(JSON.stringify(answer)).not.toContain("Copy github_pat_");
-  });
-
-  it("hides the end of a key styled in parts that starts right after a word", () => {
-    // The page draws "Key", then the key's prefix and its end apart, with nothing between: the
-    // key's first text starts it though the word before it runs on.
-    const rest = KEY.slice("github_pat_".length);
-    const answer = checkedAnswer(
-      {
-        ...keyRowRead({
-          tag: "b",
-          selector: "#key > b",
-          path: "main > section.keys > p#key > b",
-          html: `<b>${rest}</b>`,
-          text: rest,
-          role: "",
-          name: "",
-          around: { before: ["Key", "github_pat_"], after: [] },
-          runs: [rest],
-        }),
-        label: "b",
-      },
-      LAID_OUT,
-      true,
-    );
-    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
-    expect(answer.element.text).toBe(KEY_HIDDEN);
-    expect(JSON.stringify(answer)).not.toContain(rest);
-  });
-
-  it("keeps the words after a key the page styles in parts", () => {
-    // A key row whose next control sits right after the key's last part, with no space between
-    // them in the HTML: the host's read keeps the control's words apart, so they stay.
-    const start = "github_pat_";
-    const rest = KEY.slice(start.length);
-    const answer = checkedAnswer(
-      keyRowRead({
-        tag: "div",
-        selector: "div.key-row",
-        path: "main > section.keys > div.key-row",
-        html: `<div class="key-row"><span>${start}</span><b>${rest}</b><button>Settings</button> expires soon</div>`,
-        text: `${KEY} Settings expires soon`,
-        role: "",
-        name: "",
-      }),
-      LAID_OUT,
-      true,
-    );
-    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
-    expect(answer.element.html).toBe(
-      `<div class="key-row"><span>${KEY_HIDDEN}</span><b>${KEY_HIDDEN}</b><button>Settings</button> expires soon</div>`,
-    );
-    expect(answer.element.text).toBe(`${KEY_HIDDEN} Settings expires soon`);
-  });
-
-  it("hides a whole key the part shows right after a word, with nothing between them", () => {
-    // Joined to the word before it, the key no longer starts a word; the text the host reads it
-    // in on its own (`runs`) still shows it whole.
-    const answer = checkedAnswer(
-      keyRowRead({
-        tag: "p",
-        selector: "p#key",
-        path: "main > section.keys > p#key",
-        html: `<p id="key">Key<code>${KEY}</code></p>`,
-        text: `Key${KEY}`,
-        role: "",
-        name: "",
-        runs: ["Key", KEY],
-      }),
-      LAID_OUT,
-      true,
-    );
-    if (!answer.ok || !answer.element) throw new Error("the pick was refused");
-    expect(answer.element.text).toBe(`Key${KEY_HIDDEN}`);
-    expect(answer.element.html).toBe(`<p id="key">Key<code>${KEY_HIDDEN}</code></p>`);
-    expect(JSON.stringify(answer)).not.toContain(KEY.slice(11));
   });
 
   it("reads a name or path naming a credential as redacted, and keeps the page's own words", () => {

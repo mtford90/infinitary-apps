@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Sign up</title>
+<base href="http://localhost:5173/app/">
+<style>
+body { margin: 0; font: 16px sans-serif }
+form { padding: 20px; width: 360px }
+.row { display: flex; gap: 8px; margin: 8px 0 }
+p { margin: 4px 0 }
+</style>
+</head>
+<body>
+<form id="sign-up" class="sign-up">
+<label>Name <input id="name" name="name"></label>
+<div id="notes" contenteditable title="Paste your api_key here" style="height: 40px; border: 1px solid"></div>
+<div class="row"><button id="send" type="submit" aria-label="Send as {{key}}">Send</button><button type="button" class="ghost">Cancel</button><button type="button" class="ghost">Later</button></div>
+<a id="billing" href="billing?access_token=tok-5f2a9c#invoice">Billing</a>
+<button id="save" type="button" aria-labelledby="save-as">Save</button><span id="save-as">Save draft</span>
+<button id="keep" type="button" aria-labelledby="keep-as notes">Keep</button><span id="keep-as">Keep as</span>
+<p id="split-key"><span id="key-start">{{key 0 11}}</span><b id="key-end">{{key 11}}</b><button id="key-copy" type="button">Copy</button></p>
+<p>Saved <span>{{key 0 11}}</span><span id="paste-as">{{key 11}}</span></p>
+<button id="paste" type="button" aria-labelledby="paste-as">Paste</button>
+<p id="hidden-key" style="display: none">{{key}}</p>
+<p id="memo" style="-webkit-user-modify: read-write">Memo</p>
+<button id="shout" type="button" style="text-transform: uppercase">Send now</button>
+<img id="logo" alt="Logo" width="24" height="24" src="logo.png?v=3">
+<span id="dial">Dial</span>
+<iframe id="help" srcdoc="<p>Help</p><input id=inner>" style="width: 200px; height: 60px"></iframe>
+</form>
+<script>
+document.getElementById("dial").attachShadow({ mode: "closed" }).innerHTML = "<b>Dial</b> <input>";
+</script>
+</body>
+</html>

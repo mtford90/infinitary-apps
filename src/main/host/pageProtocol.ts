@@ -4,7 +4,6 @@ import type { BrowserKey } from "@core/browser/keys";
 import {
   applyMarks,
   applyScreen,
-  fieldsFromSnapshot,
   fullPageClip,
   marksFromSnapshot,
   type PageSnapshot,
@@ -962,7 +961,6 @@ async function wholePage(
 export type ProtocolCommands = Pick<
   HostBrowserPage,
   | "nodes"
-  | "fields"
   | "box"
   | "setFiles"
   | "click"
@@ -975,7 +973,11 @@ export type ProtocolCommands = Pick<
   | "choose"
   | "capture"
   | "input"
-  | "element"
+  | "layout"
+  | "snapshot"
+  | "nodeAt"
+  | "nameOf"
+  | "reactOf"
 >;
 
 export function protocolCommands(page: ProtocolPage, state: ProtocolState): ProtocolCommands {
@@ -1055,19 +1057,6 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
           return nodes;
         }
       });
-    },
-    fields: async () => {
-      if (!page.alive()) return null;
-      try {
-        // Each laid-out node's display, which tells the lines of words a key is read in apart.
-        const snapshot = await sendTo<PageSnapshot>("DOMSnapshot.captureSnapshot", {
-          computedStyles: ["display"],
-          includeDOMRects: false,
-        });
-        return fieldsFromSnapshot(snapshot, state.size);
-      } catch {
-        return null;
-      }
     },
     box: boxOf,
     setFiles: async (target, paths) => {
@@ -1235,11 +1224,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       const png = Buffer.from(shot.data, "base64");
       return { png, ...pngSize(png) };
     },
-    ...pageElements(
-      (method, params) => sendTo(method, params),
-      () => state.size,
-      page.alive,
-    ),
+    ...pageElements((method, params) => sendTo(method, params), page.alive),
     input: async (input, options) => {
       const copying = state.copying;
       const pressed = (input.kind === "pointer" || input.kind === "key") && input.type === "down";

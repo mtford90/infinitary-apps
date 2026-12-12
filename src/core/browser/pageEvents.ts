@@ -70,6 +70,7 @@ export class PageEvents {
         entry.answered = undefined;
         // A picture Point at holds shows the document before this one.
         entry.document = undefined;
+        entry.holds = undefined;
         // A new document has none of the old one's file fields.
         entry.chooser = undefined;
         entry.lastUrl = url;

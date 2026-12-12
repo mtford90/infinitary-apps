@@ -5,10 +5,12 @@ import { PROTOCOL_VERSION } from "@shared/ipc";
 import type { TaskBrowserFact } from "@shared/taskBrowser";
 import { workRequests } from "@shared/work";
 import { afterEach, describe, expect, it } from "vitest";
+import { HELD_KEY, heldNode, heldReading, heldReads } from "../../../tests/helpers/heldPageReading";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { FakePage, flush } from "../../../tests/helpers/taskBrowserStandIn";
+import { FakePage, flush, shownForm } from "../../../tests/helpers/taskBrowserStandIn";
 import { keptPagesIn } from "../browser/keptPages";
 import type { BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
+import { KEY_HIDDEN } from "../keyFormats";
 import { PlacedBrowsers } from "../placed/placedBrowsers";
 import { ComputerBrowsers } from "./browsers";
 
@@ -268,23 +270,13 @@ describe('a work computer\'s browser stop, heard at the home (docs/task-browser.
 });
 
 // The approved element-grab plan: Part of the page works for a browser on another computer, by
-// an order to it. ComputerBrowsers answers a real PlacedBrowsers, with a stand-in page there.
+// an order to it. ComputerBrowsers answers a real PlacedBrowsers, with a stand-in page there that
+// reads as installed Chrome read a sign-up page (tests/helpers/heldPageReading.ts).
 describe('Part of the page on a work computer\'s page, asked from the home (docs/task-browser.md, "Picking an element")', () => {
-  // Assembled so no scanner reads this file as holding a key.
-  const key = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
-  const ref = { node: 30, frame: "8A1F6C0E5B2D4F7A9C3E1B0D2F4A6C8E" };
-  const box = { x: 10, y: 300, width: 60, height: 30 };
-  const element = {
-    tag: "button",
-    selector: "#send",
-    path: "form#sign-up > button#send",
-    html: `<button id="send" data-session="${key}">Send</button>`,
-    text: "Send",
-    role: "button",
-    name: "Send",
-    box,
-    styles: { display: "inline-block" },
-  };
+  const reading = heldReading();
+  const at = reading.hits.send?.at ?? { x: 0, y: 0 };
+  const ref = { node: heldNode(reading, "send"), frame: reading.hits.send?.hit?.frame ?? "" };
+  const box = { x: 20, y: 91, width: 47, height: 21 };
 
   async function workComputer(changes: string[]) {
     const folders = scratchDir("infinitary-work-part-");
@@ -308,12 +300,19 @@ describe('Part of the page on a work computer\'s page, asked from the home (docs
       host: {
         open: async (input) => {
           const page = new FakePage(input);
-          page.element = async (ask) => {
-            asked.push(ask);
-            // Named by its own words, as the host's read says beside the name.
-            const naming = [[{ text: "Send", around: { before: [], after: [] }, runs: ["Send"] }]];
-            return { ref, box, label: "button#send", element: { ...element, naming } };
-          };
+          // Its outline places the form's fields, so the picture's covers can be placed.
+          page.nodeList = shownForm(page);
+          const reads = heldReads(reading);
+          Object.assign(page, reads, {
+            nodeAt: async (point: { x: number; y: number }) => {
+              asked.push({ nodeAt: point });
+              return reads.nodeAt(point);
+            },
+            nameOf: async (node: number) => {
+              asked.push({ nameOf: node });
+              return reads.nameOf(node);
+            },
+          });
           return page;
         },
       },
@@ -344,7 +343,7 @@ describe('Part of the page on a work computer\'s page, asked from the home (docs
     // The document there is named by that computer, and every ask names it back.
     const document = places.ok ? (places.document ?? "") : "";
     expect(document).not.toBe("");
-    expect(await home.element("t1", { at: { x: 40, y: 310 }, document })).toEqual({
+    expect(await home.element("t1", { at, document })).toEqual({
       ok: true,
       width: 1280,
       height: 800,
@@ -354,21 +353,25 @@ describe('Part of the page on a work computer\'s page, asked from the home (docs
     });
     expect(await home.element("t1", { from: ref, step: "parent", document })).toMatchObject({
       ok: true,
-      ref,
+      label: "div.row",
     });
     const picked = await home.element("t1", { pick: ref, document });
-    // The computer's own core checked the read: the unsafe attribute and the key in it are gone.
+    // That computer's own core checked the read: the key in the button's label is hidden.
     expect(picked).toMatchObject({
       ok: true,
       ref,
-      element: { ...element, html: '<button id="send">Send</button>' },
+      element: {
+        tag: "button",
+        selector: "button#send",
+        html: `<button id="send" type="submit" aria-label="Send as ${KEY_HIDDEN}">Send</button>`,
+        text: "Send",
+        role: "button",
+        name: `Send as ${KEY_HIDDEN}`,
+        box,
+      },
     });
-    expect(JSON.stringify(picked)).not.toContain(key);
-    expect(asked).toEqual([
-      { at: { x: 40, y: 310 } },
-      { from: ref, step: "parent" },
-      { pick: ref },
-    ]);
+    expect(JSON.stringify(picked)).not.toContain(HELD_KEY);
+    expect(asked).toEqual([{ nodeAt: at }, { nameOf: ref.node }]);
   });
 
   it("offers nothing new for a computer not yet updated, and asks its page for no part", async () => {

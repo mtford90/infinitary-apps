@@ -10,20 +10,21 @@ import {
   REDACTED,
   TRUNCATED,
 } from "@shared/pageElement";
-import { hideKeys, KEY_HIDDEN, keyStretches } from "../keyFormats";
+import { hideKeys } from "../keyFormats";
 
 /**
- * The core's check of what the host read of a page element for Point at's Part of the page
+ * The core's check of what the hold read of a page element for Point at's Part of the page
  * (docs/task-browser.md, "Picking an element"), before it reaches any view, note or crewmate.
- * The host's read already keeps to these rules inside the page; the page's own words are
+ * The hold already keeps to these rules as it reads (`heldPage.ts`); the page's own words are
  * still untrusted, so every part is checked again here, as Orca's main process checks its
  * guest's (stablyai/orca, `src/main/browser/element-grab/browser-grab-payload.ts`, MIT,
  * copyright Lovecast Inc.; its notice is in NOTICE).
  *
  * Beyond Orca's checks, a key in a format a service issues reads hidden in every part, as a
- * signed-in page's words do for its crewmate (`hideKeys`), a key the part shows only a piece of
- * or the page styles in parts too (`ownKeys`), and an address in an attribute loses its user,
- * password, query and fragment wherever it is.
+ * signed-in page's words do for its crewmate (`hideKeys`), and an address in an attribute loses
+ * its user, password, query and fragment wherever it is. A key the part shows only a piece of, or
+ * the page styles in parts, was hidden already where the hold read the page's words
+ * (`heldPage.ts`), which these checks cannot see whole.
  */
 
 const SAFE_URL_PROTOCOLS = new Set(["http:", "https:", "file:"]);
@@ -43,13 +44,13 @@ function clampText(value: unknown, max: number): string {
 }
 
 /** Whether a value holds a credential-shaped name (`ELEMENT_SECRET_PATTERNS`). */
-function holdsSecret(value: string): boolean {
+export function holdsSecret(value: string): boolean {
   const lower = value.toLowerCase();
   return ELEMENT_SECRET_PATTERNS.some((pattern) => lower.includes(pattern));
 }
 
 /** An address without its user, password, query and fragment, or nothing for one that is not on the web or a file. */
-function bareElementUrl(value: string): string {
+export function bareElementUrl(value: string): string {
   if (!value) return "";
   try {
     const url = new URL(value);
@@ -68,147 +69,6 @@ function bareElementUrl(value: string): string {
 /** Words the page wrote: keys hidden, then cut to the budget. */
 const words = (value: unknown, max: number): string =>
   clampText(hideKeys(typeof value === "string" ? value : ""), max);
-
-/** The most of the line around a part the core reads, as the host's read cuts it. */
-const LINE = 1024;
-
-const texts = (value: unknown): string[] =>
-  Array.isArray(value) ? value.filter((each): each is string => typeof each === "string") : [];
-
-/**
- * The part's words with every key in them hidden, read with the texts laid out in its line just
- * before and after it (`around` on the host's read), which go no further: a key the part shows
- * only a piece of, or that the page styles in parts, reads `KEY_HIDDEN` once where the part shows
- * it. A key may start or end wherever one text the line lays out meets the next, the part's own
- * (`runs`) included, since joined to the word before it a key's first text no longer starts a
- * word. Also the pieces of keys the part's words held, for the HTML and the name, and where each
- * starts and ends in them. The host reads the words from the texts its HTML holds, so every key
- * there is found before the words are cut.
- */
-function ownKeys(
-  text: string,
-  around: unknown,
-  runs: unknown,
-): { shown: string; pieces: string[]; stretches: { from: number; to: number }[] } {
-  const line = isRecord(around) ? around : {};
-  let joined = "";
-  const edges = new Set<number>();
-  const add = (each: string) => {
-    edges.add(joined.length);
-    joined += each;
-    edges.add(joined.length);
-  };
-  const before: string[] = [];
-  let reach = 0;
-  for (const each of texts(line.before).reverse()) {
-    if (reach >= LINE) break;
-    reach += each.length;
-    before.unshift(each);
-  }
-  before.forEach(add);
-  const start = joined.length;
-  add(text);
-  let cursor = 0;
-  for (const run of texts(runs)) {
-    const at = run ? text.indexOf(run, cursor) : -1;
-    if (at < 0) break;
-    edges.add(start + at);
-    edges.add(start + at + run.length);
-    cursor = at + run.length;
-  }
-  const end = joined.length;
-  reach = 0;
-  for (const each of texts(line.after)) {
-    if (reach >= LINE) break;
-    reach += each.length;
-    add(each);
-  }
-  let shown = "";
-  let at = start;
-  const pieces: string[] = [];
-  const stretches: { from: number; to: number }[] = [];
-  for (const { from, to } of keyStretches(joined, edges)) {
-    const first = Math.max(from, start);
-    const last = Math.min(to, end);
-    if (first >= last) continue;
-    shown += text.slice(at - start, first - start) + KEY_HIDDEN;
-    pieces.push(text.slice(first - start, last - start));
-    stretches.push({ from: first - start, to: last - start });
-    at = last;
-  }
-  return { shown: shown + text.slice(at - start), pieces, stretches };
-}
-
-/** Words with each stretch marked in `hidden` read as `KEY_HIDDEN` once. */
-function masked(words: string, hidden: Uint8Array): string {
-  let out = "";
-  for (let at = 0; at < words.length; at += 1) {
-    if (!hidden[at]) out += words[at];
-    else if (at === 0 || !hidden[at - 1]) out += KEY_HIDDEN;
-  }
-  return out;
-}
-
-/**
- * The pick's name with every key in it hidden (`naming` on the host's read: each way the name
- * was read). A name joined from parts' words (the part's own, what its `aria-labelledby` names
- * or its labels) hides each key those parts show a piece of, read in each part's own line, at its
- * place in the name; a name an attribute gives hides each piece of a key the part's own words
- * show, wherever it occurs there. A name the ways it was read do not spell is left out.
- */
-function nameShown(name: string, naming: unknown, pieces: readonly string[]): string {
-  const ways = Array.isArray(naming) ? naming : [];
-  if (!name || ways.length === 0) return "";
-  const hidden = new Uint8Array(name.length);
-  for (const way of ways) {
-    if (!Array.isArray(way)) {
-      for (const piece of pieces) {
-        for (let at = name.indexOf(piece); piece && at >= 0; at = name.indexOf(piece, at + 1))
-          hidden.fill(1, at, at + piece.length);
-      }
-      continue;
-    }
-    let words = "";
-    for (const part of way.filter(isRecord)) {
-      const text = typeof part.text === "string" ? part.text : "";
-      if (!text) continue;
-      if (words) words += " ";
-      for (const { from, to } of ownKeys(text, part.around, part.runs).stretches)
-        hidden.fill(1, words.length + from, words.length + to);
-      words += text;
-    }
-    if (!words.startsWith(name)) return "";
-  }
-  return masked(name, hidden);
-}
-
-/**
- * The pick's HTML with each piece of a key its words hold (`ownKeys`) hidden where it shows in
- * the texts between tags, read as one text: each text holding part of one reads `KEY_HIDDEN`.
- */
-function htmlKeysHidden(html: string, pieces: readonly string[]): string {
-  if (pieces.length === 0) return html;
-  // Split round each tag, so the even parts are the texts between them in order.
-  const parts = html.split(/(<[^<>]*>)/);
-  const texts = parts.filter((_, index) => index % 2 === 0);
-  const joined = texts.join("");
-  const hidden = new Uint8Array(joined.length);
-  for (const piece of pieces) {
-    for (let at = joined.indexOf(piece); piece && at >= 0; at = joined.indexOf(piece, at + 1))
-      hidden.fill(1, at, at + piece.length);
-  }
-  let start = 0;
-  const shown = texts.map((each) => {
-    let out = "";
-    for (let at = 0; at < each.length; at += 1) {
-      if (!hidden[start + at]) out += each[at];
-      else if (at === 0 || !hidden[start + at - 1]) out += KEY_HIDDEN;
-    }
-    start += each.length;
-    return out;
-  });
-  return parts.map((part, index) => (index % 2 === 0 ? (shown[index / 2] ?? "") : part)).join("");
-}
 
 /** A name or path read off the page's markup: `[redacted]` when it holds a secret's name. */
 const metadata = (value: unknown, max: number): string => {
@@ -255,10 +115,10 @@ function stylesOf(value: unknown): PageElement["styles"] {
 
 /**
  * One attribute as a pick's HTML may carry it, or nothing for one that is not safe to carry
- * (`ELEMENT_SAFE_ATTRIBUTE_NAMES` and `aria-*` but a value's), as the host's read already keeps
- * them in the page.
+ * (`ELEMENT_SAFE_ATTRIBUTE_NAMES` and `aria-*` but a value's): the one rule the hold writes a
+ * pick's HTML by and these checks read it again by.
  */
-function safeAttribute(name: string, value: string): string | undefined {
+export function safeAttribute(name: string, value: string): string | undefined {
   const lower = name.toLowerCase();
   if (!ELEMENT_SAFE_ATTRIBUTE_NAMES.has(lower) && !lower.startsWith("aria-")) return undefined;
   if (ELEMENT_VALUE_ATTRIBUTE_NAMES.has(lower)) return undefined;
@@ -281,7 +141,7 @@ const escapeAttribute = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
- * The pick's HTML with every tag's attributes checked again. The host's read writes each tag as
+ * The pick's HTML with every tag's attributes checked again. The hold writes each tag as
  * `<tag name="value">`, escaping `<`, `>` and quotes in text and values, so every `<` here opens a
  * tag it wrote; an attribute this does not read as `name="value"` is dropped.
  */
@@ -299,7 +159,7 @@ function checkedHtml(html: string): string {
 /**
  * The element's whole read, checked; nothing when it is not one. The HTML and the text are
  * the page's own words, so they are cut and their keys hidden, as Orca keeps them, and the
- * HTML's attributes are checked again; their typed parts were left out by the host's read.
+ * HTML's attributes are checked again; their typed parts were left out where the hold read them.
  */
 export function checkedElement(raw: unknown): PageElement | undefined {
   if (!isRecord(raw)) return undefined;
@@ -308,21 +168,14 @@ export function checkedElement(raw: unknown): PageElement | undefined {
   if (!box || !/^[a-z][a-z0-9-]*$/.test(tag)) return undefined;
   const react = metadata(raw.react, ELEMENT_BUDGET.react);
   const source = metadata(raw.source, ELEMENT_BUDGET.source);
-  const own = ownKeys(typeof raw.text === "string" ? raw.text : "", raw.around, raw.runs);
   return {
     tag,
     selector: selectorOf(raw.selector),
     path: metadata(raw.path, ELEMENT_BUDGET.path),
-    html: words(
-      htmlKeysHidden(checkedHtml(typeof raw.html === "string" ? raw.html : ""), own.pieces),
-      ELEMENT_BUDGET.html,
-    ),
-    text: words(own.shown, ELEMENT_BUDGET.text),
+    html: words(checkedHtml(typeof raw.html === "string" ? raw.html : ""), ELEMENT_BUDGET.html),
+    text: words(raw.text, ELEMENT_BUDGET.text),
     role: metadata(raw.role, 64).slice(0, 64),
-    name: words(
-      nameShown(typeof raw.name === "string" ? raw.name : "", raw.naming, own.pieces),
-      240,
-    ).slice(0, 240),
+    name: words(raw.name, 240).slice(0, 240),
     box,
     styles: stylesOf(raw.styles),
     ...(react ? { react } : {}),

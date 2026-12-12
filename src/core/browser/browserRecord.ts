@@ -18,6 +18,7 @@ import type { ConnectionGuardHandle, GuardRefusal } from "./connectionGuard";
 import type { CrewmateCommands } from "./crewmateCommands";
 import { opensAnotherApp, originKey, type pageBlock } from "./destinations";
 import type { PageDiagnostics } from "./diagnostics";
+import type { HeldPage } from "./heldPage";
 import type { OutlineOptions, RefBook } from "./outline";
 import type { PageNotices } from "./pageNotices";
 import type { ProjectServer } from "./projectServer";
@@ -52,6 +53,11 @@ export type PageEntry = {
    * ask naming the earlier one reads nothing.
    */
   document?: number;
+  /**
+   * The pages Point at holds for Part of the page on this document, by the token their pictures
+   * were offered with (`TaskBrowsers.places`), newest last: cleared with `document`.
+   */
+  holds?: Map<string, HeldPage>;
 };
 
 /**

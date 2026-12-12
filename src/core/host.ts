@@ -1,5 +1,4 @@
 import type { KeymapSnapshot } from "@shared/keymap";
-import type { PageElementQuestion } from "@shared/pageElement";
 import type { FrameLibPins } from "@shared/plugins/frameLib";
 import type { ResourceMemory } from "@shared/resources";
 import type { TaskBrowserInput } from "@shared/taskBrowser";
@@ -7,6 +6,7 @@ import type { BuildFlavor } from "@shared/userDataFolders";
 import type { VoiceDownloadProgress } from "@shared/voice";
 import type { BrowserKey } from "./browser/keys";
 import type { BrowserNode } from "./browser/outline";
+import type { PageSnapshot } from "./browser/reading";
 import type { MediaProbe, TypefaceProbe } from "./pi/cardImages";
 import type { FreshAuthentication } from "./secrets/approvals";
 import type { SecretCustody } from "./secrets/custody";
@@ -191,16 +191,16 @@ export const FORM_RESEND = "form-resend";
 export type HostBrowserBox = { x: number; y: number; width: number; height: number };
 
 /**
- * What a page answered for Point at's Part of the page (docs/task-browser.md, "Picking an
- * element"): the browser's own number for the element and its frame, the part of it the
- * viewport shows, a short label and, for a pick, its whole read. The read is the page's own
- * words, which the core checks before anything else sees them (`browser/elementChecks.ts`).
+ * A part's role and name as the browser's accessibility tree reads them, with the source the
+ * browser took the name from: its kind (`attribute`, `relatedElement`, `contents` and others the
+ * browser names), the attribute or the page's own way it read (`aria-labelledby`, `labelfor`),
+ * and the parts whose words it joined. The core keeps the name only where its hold of the page
+ * spells it from that source (`browser/heldPage.ts`).
  */
-export type HostPageElement = {
-  ref: { node: number; frame: string };
-  box: HostBrowserBox;
-  label: string;
-  element?: Record<string, unknown>;
+export type HostPageName = {
+  role: string;
+  name: string;
+  source?: { type: string; attribute?: string; native?: string; related?: number[] };
 };
 
 export type HostConsoleLevel = "log" | "debug" | "info" | "warning" | "error";
@@ -447,23 +447,27 @@ export type HostBrowserPage = {
     { kind: "chosen" } | { kind: "no-match"; options: string[] } | { kind: "not-a-list" }
   >;
   /**
-   * Point at's Part of the page: the element of the page's own document at a point of the
-   * viewport, the one a step from another leads to, or a pick's whole read; null when
-   * there is none. Read-only, through the host's own functions (`pageGrab.ts`).
-   */
-  element?: (ask: PageElementQuestion) => Promise<HostPageElement | null>;
-  /**
    * The page's layout as one key, read without writing to the page: equal keys before and
    * after a read say the page did not move between them. Null when it cannot be read; a host
    * without it offers no Part of the page.
    */
   layout?: () => Promise<string | null>;
   /**
-   * Where the page's own elements show a field, an editable part or a frame that may hold one,
-   * in the viewport's whole pixels, read without writing to the page (`fieldsFromSnapshot`).
-   * Null when it cannot be read; a host without it offers no picture with a pick.
+   * Point at's Part of the page (docs/task-browser.md, "Picking an element"): the page's own
+   * document and the frames it runs, every node with its box, the words it lays out and the
+   * styles in `HELD_STYLES`, read once without writing to the page, from which the core holds
+   * what a picture shows (`browser/heldPage.ts`). Null when it cannot be read.
    */
-  fields?: () => Promise<{ x: number; y: number; width: number; height: number }[] | null>;
+  snapshot?: () => Promise<PageSnapshot | null>;
+  /** The node the browser finds at a point of the viewport, and its frame; null for none. */
+  nodeAt?: (point: { x: number; y: number }) => Promise<{ node: number; frame: string } | null>;
+  /** A node's role and name, read only (`HostPageName`); null when it cannot be read. */
+  nameOf?: (node: number) => Promise<HostPageName | null>;
+  /**
+   * The React components that drew a node, outermost first, and the source file and line,
+   * where the page is a React development build; read under the browser's side-effect check.
+   */
+  reactOf?: (node: number) => Promise<{ react?: string; source?: string }>;
   capture: (options: {
     fullPage: boolean;
     /** Photograph only this element; null when it has no visible box. */

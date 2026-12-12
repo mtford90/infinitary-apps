@@ -40,6 +40,8 @@ export function applyMarks(
 export type PageSnapshot = {
   documents?: {
     nodes?: {
+      /** The DOM's node type: 1 an element, 3 a text. */
+      nodeType?: number[];
       nodeName?: number[];
       backendNodeId?: number[];
       attributes?: number[][];
@@ -47,6 +49,10 @@ export type PageSnapshot = {
       parentIndex?: number[];
       /** A frame's own node, and the index in `documents` of the document it shows. */
       contentDocumentIndex?: { index?: number[]; value?: number[] };
+      /** The nodes inside a shadow tree, with the kind of tree each is in. */
+      shadowRootType?: { index?: number[]; value?: number[] };
+      /** The nodes a style draws before or after an element, with which each is. */
+      pseudoType?: { index?: number[]; value?: number[] };
     };
     /**
      * The laid-out nodes: each one's index in `nodes`, its box on the page, the words a
@@ -57,6 +63,9 @@ export type PageSnapshot = {
     /** How far the document is scrolled, in the page's own pixels. */
     scrollOffsetX?: number;
     scrollOffsetY?: number;
+    /** The frame that shows the document, and the address its relative links start from. */
+    frameId?: number;
+    baseURL?: number;
   }[];
   strings?: string[];
 };
@@ -115,15 +124,20 @@ const FRAME_DEPTH = 4;
 /** Elements whose box breaks a line of words wherever they are laid out. */
 const BREAK_TAGS = new Set(["BR", "HR", "IMG", "INPUT", "TEXTAREA", "SELECT", "BUTTON"]);
 
+/** Where a key shows in one text, from and to, in the words the page lays out for it. */
+export type TextStretch = { from: number; to: number };
+
 /**
- * The texts of a document whose words show a key or part of one (`keyStretches`). Texts are read
- * together where the page lays them out as one line of words: one after another in the nearest
- * element not laid out inline (`display`), with nothing between them that breaks the line. So a
- * key styled in parts is found whole, and a key ends where its words do, never in the next block
- * or control, and a key may start or end where one text meets the next. A snapshot carrying no
- * `display` reads each element's texts as a line of their own.
+ * Where the texts of a document show a key or part of one (`keyStretches`), by text: each
+ * stretch in the words the page lays out for it. Texts are read together where the page lays
+ * them out as one line of words: one after another in the nearest element not laid out inline
+ * (`display`), with nothing between them that breaks the line. So a key styled in parts is found
+ * whole, and a key ends where its words do, never in the next block or control, and a key may
+ * start or end where one text meets the next. A snapshot carrying no `display` reads each
+ * element's texts as a line of their own. The one reading of keys both a picture's covers
+ * (`fieldsFromSnapshot`) and Part of the page's words (`heldPage.ts`) take.
  */
-function keyedTexts(snapshot: PageSnapshot, at: number): Set<number> {
+export function keyRanges(snapshot: PageSnapshot, at: number): Map<number, TextStretch[]> {
   const strings = snapshot.strings ?? [];
   const document = snapshot.documents?.[at];
   const names = document?.nodes?.nodeName ?? [];
@@ -141,11 +155,11 @@ function keyedTexts(snapshot: PageSnapshot, at: number): Set<number> {
       holder = parents[holder] ?? -1;
     return holder;
   };
-  const keyed = new Set<number>();
+  const keyed = new Map<number, TextStretch[]>();
   let line: { holder: number; texts: number[]; words: string[] } | undefined;
   const read = () => {
     if (!line) return;
-    const words = line.words;
+    const { texts, words } = line;
     const starts: number[] = [];
     let length = 0;
     for (const each of words) {
@@ -155,7 +169,13 @@ function keyedTexts(snapshot: PageSnapshot, at: number): Set<number> {
     for (const { from, to } of keyStretches(words.join(""), new Set([...starts, length]))) {
       words.forEach((each, index) => {
         const start = starts[index] ?? 0;
-        if (start < to && start + each.length > from) keyed.add(line?.texts[index] ?? -1);
+        const first = Math.max(from, start) - start;
+        const last = Math.min(to, start + each.length) - start;
+        const text = texts[index];
+        if (first >= last || text === undefined) return;
+        const stretches = keyed.get(text) ?? [];
+        stretches.push({ from: first, to: last });
+        keyed.set(text, stretches);
       });
     }
     line = undefined;
@@ -180,17 +200,21 @@ function keyedTexts(snapshot: PageSnapshot, at: number): Set<number> {
 }
 /**
  * Where the page's own document shows a field, an editable part, words that show a key or part
- * of one (`keyedTexts`), or a frame that holds any of them or whose document the snapshot
+ * of one (`keyRanges`), or a frame that holds any of them or whose document the snapshot
  * does not carry, from a page snapshot, which lays out every shadow tree, closed ones too, and the
  * frames that run in the page's own process: each one's box, and the box of each part inside
  * one, cut to the viewport in whole pixels rounded outward. Read from the page's elements and
  * the words it draws rather than its outline, so a field or a key the outline leaves out is
  * still found. Null when the snapshot carries no laid-out document, or lays one of them out with
- * no box: that page's picture cannot be covered.
+ * no box: that page's picture cannot be covered. `editing` is where each laid-out part's styles
+ * hold `-webkit-user-modify`, when the snapshot read it, so a part written to is covered too.
  */
 export function fieldsFromSnapshot(
   snapshot: PageSnapshot,
   viewport: PageSize,
+  keysOf: (at: number) => ReadonlyMap<number, readonly TextStretch[]> = (at) =>
+    keyRanges(snapshot, at),
+  editing?: number,
 ): { x: number; y: number; width: number; height: number }[] | null {
   const strings = snapshot.strings ?? [];
   const documents = snapshot.documents ?? [];
@@ -200,7 +224,16 @@ export function fieldsFromSnapshot(
   const hidingOf = (at: number, depth: number): boolean[] => {
     const nodes = documents[at]?.nodes;
     const names = nodes?.nodeName ?? [];
-    const keyed = keyedTexts(snapshot, at);
+    const keyed = keysOf(at);
+    // A part laid out as written to: inside an editable part, on a page made editable whole, or
+    // made so by its style, where the snapshot read `-webkit-user-modify` at `editing`.
+    const written = new Set<number>();
+    const layout = documents[at]?.layout;
+    if (editing !== undefined)
+      (layout?.nodeIndex ?? []).forEach((node, row) => {
+        if (textAt(strings, layout?.styles?.[row]?.[editing]).startsWith("read-write"))
+          written.add(node);
+      });
     const attributes = nodes?.attributes ?? [];
     const shows = new Map<number, number>();
     const owners = nodes?.contentDocumentIndex;
@@ -210,7 +243,7 @@ export function fieldsFromSnapshot(
       if (node !== undefined && document !== undefined) shows.set(node, document);
     }
     return names.map((name, index) => {
-      if (keyed.has(index)) return true;
+      if (keyed.has(index) || written.has(index)) return true;
       const tag = textAt(strings, name).toUpperCase();
       const pairs = attributes[index] ?? [];
       const attribute = (wanted: string): string | undefined => {
