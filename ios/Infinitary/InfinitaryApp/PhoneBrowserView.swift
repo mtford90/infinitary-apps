@@ -6,6 +6,14 @@ import UIKit
 /// crewmate, or the first mate, which hears the words and the places pointed at and never a picture of the page.
 enum PhoneBrowserTo: Hashable { case card, crewmate, firstmate }
 
+/// A note queued beside a task's page, with the picture it was marked on: the marks go out drawn on that picture, and
+/// a send removes only the notes it carried.
+struct PhoneQueuedNote: Identifiable {
+    let id = UUID()
+    let note: PhoneJSON
+    let picture: UIImage
+}
+
 /// INFI-93's part 2 (docs/ios.md, "A task's page on the phone"): a task's page beside its card's thread. On an iPad the
 /// page sits on the left and the column on the right; on an iPhone the page is full width and the column is a sheet over
 /// its foot. The page is this phone's own copy when its address is https or an http address on Trusted web addresses,
@@ -15,6 +23,9 @@ struct PhoneBrowserView: View {
     let taskId: String
     /// The card the view opened from, which This card writes to; none from the task record's Browser line.
     let card: PhoneCard?
+    /// The browser a card's door in control (`browser_control`) names: the view takes control of it once it reads that
+    /// browser open, as the computer's press does. None for an ordinary door or the record's line, which open to watch.
+    var takes: (session: String, generation: Int)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var fact: PhoneBrowserFact?
@@ -23,12 +34,15 @@ struct PhoneBrowserView: View {
     @State private var picture: UIImage?
     @State private var frameSize: (width: Int, height: Int)?
     @State private var watching: Bool?
+    /// The page area's last size, which the computer's page takes once a watch begins and again as the area changes.
+    @State private var area: (width: Int, height: Int)?
+    /// The captain's input to the held page, sent one after another so a press's release never passes the next press.
+    @State private var inputChain: Task<Void, Never>?
+    @State private var took = false
     @State private var direct = PhoneDirectPageModel()
     @State private var to: PhoneBrowserTo = .crewmate
     @State private var words = ""
-    @State private var notes: [PhoneJSON] = []
-    /// The picture each queued note was marked on, in the queue's order: the marks go out drawn on them.
-    @State private var notePictures: [UIImage] = []
+    @State private var notes: [PhoneQueuedNote] = []
     @State private var pointAt = false
     @State private var held: UIImage?
     @State private var pick: PhoneJSON?
@@ -147,9 +161,11 @@ struct PhoneBrowserView: View {
                     Button(PhoneMessages.phoneBrowserReturnControl()) { hand(.browserReturn) }
                         .buttonStyle(PhoneChoiceStyle(.primary)).fixedSize().accessibilityIdentifier("browser-return")
                         .phoneStop("browser-return", PhoneStopRing(at: ring), outset: 3)
-                    Button(PhoneMessages.phoneBrowserKeyboard()) { typing.toggle() }
-                        .buttonStyle(PhoneChoiceStyle(.secondary)).fixedSize().accessibilityIdentifier("browser-keyboard")
-                        .phoneStop("browser-keyboard", PhoneStopRing(at: ring), outset: 3)
+                    if fact.takesInput {
+                        Button(PhoneMessages.phoneBrowserKeyboard()) { typing.toggle() }
+                            .buttonStyle(PhoneChoiceStyle(.secondary)).fixedSize().accessibilityIdentifier("browser-keyboard")
+                            .phoneStop("browser-keyboard", PhoneStopRing(at: ring), outset: 3)
+                    }
                 } else if !fact.asksSignIn {
                     Button(PhoneMessages.phoneBrowserTakeControl()) { hand(.browserTake) }
                         .buttonStyle(PhoneChoiceStyle(.primary)).fixedSize().accessibilityIdentifier("browser-take")
@@ -171,7 +187,7 @@ struct PhoneBrowserView: View {
             if let url = directURL {
                 PhoneDirectPage(url: url, model: direct).accessibilityIdentifier("browser-direct-page")
             } else if let picture, let frameSize {
-                PhoneWatchedPicture(picture: picture, pageSize: frameSize, live: fact?.heldByCaptain == true && !pointAt,
+                PhoneWatchedPicture(picture: picture, pageSize: frameSize, live: fact?.takesInput == true && !pointAt,
                                     tap: { x, y in send(PhoneBrowserInput.tap(x: x, y: y)) },
                                     scroll: { x, y, dx, dy in send([PhoneBrowserInput.wheel(x: x, y: y, deltaX: dx, deltaY: dy)]) })
                     .accessibilityIdentifier("browser-pictures")
@@ -183,7 +199,7 @@ struct PhoneBrowserView: View {
             if pointAt, let held {
                 PhoneHeldPicture(picture: held, marks: marks(on: held), pick: pickSpot, mark: mark).accessibilityIdentifier("browser-held")
             }
-            if typing, fact?.heldByCaptain == true {
+            if typing, fact?.takesInput == true {
                 PhoneBrowserTyping(active: typing) { keys in send(keys) }.frame(width: 1, height: 1).opacity(0.01)
             }
             if let line = pageLine {
@@ -200,9 +216,10 @@ struct PhoneBrowserView: View {
     /// captain's watching allows.
     private var pageLine: String? {
         if pointAt { return held == nil ? nil : PhoneMessages.phoneBrowserPointHint() }
+        // A sign-in happens on the computer whoever holds the page and whichever copy shows it.
+        if let fact, fact.open, fact.asksSignIn { return PhoneMessages.phoneBrowserSignInOn(computer: computer) }
         if directURL != nil { return direct.refusal }
         guard let fact, fact.open, picture != nil else { return nil }
-        if fact.asksSignIn && !fact.heldByCaptain { return PhoneMessages.phoneBrowserSignInOn(computer: computer) }
         return fact.heldByCaptain ? nil : PhoneMessages.phoneBrowserWatching()
     }
 
@@ -243,7 +260,8 @@ struct PhoneBrowserView: View {
     }
 
     @ViewBuilder private var queued: some View {
-        ForEach(Array(notes.enumerated()), id: \.offset) { index, note in
+        ForEach(Array(notes.enumerated()), id: \.element.id) { index, queued in
+            let note = queued.note
             HStack(alignment: .firstTextBaseline, spacing: PhoneTheme.space2) {
                 Text("\(index + 1)").font(PhoneFont.mono).foregroundStyle(PhoneTheme.accent)
                 VStack(alignment: .leading, spacing: 2) {
@@ -252,7 +270,7 @@ struct PhoneBrowserView: View {
                         .font(PhoneFont.callout).foregroundStyle(PhoneTheme.text)
                 }
                 Spacer(minLength: 0)
-                Button { notes.remove(at: index); notePictures.remove(at: index) } label: {
+                Button { notes.removeAll { $0.id == queued.id } } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(PhoneTheme.secondary)
                 }.accessibilityLabel(PhoneMessages.phoneBrowserNoteRemove()).accessibilityIdentifier("browser-note-remove-\(index + 1)")
             }.accessibilityElement(children: .combine).accessibilityIdentifier("browser-note-\(index + 1)")
@@ -300,7 +318,7 @@ struct PhoneBrowserView: View {
         if let fact, fact.open {
             if directURL != nil { list.append("browser-show-computer") } else {
                 if canDirect && !fact.heldByCaptain { list.append("browser-show-phone") }
-                if fact.heldByCaptain { list += ["browser-return", "browser-keyboard"] }
+                if fact.heldByCaptain { list += fact.takesInput ? ["browser-return", "browser-keyboard"] : ["browser-return"] }
                 else if !fact.asksSignIn { list.append("browser-take") }
             }
             if directURL != nil || picture != nil { list.append("browser-point-at") }
@@ -346,7 +364,12 @@ struct PhoneBrowserView: View {
         guard let detail: PhoneJSON = try? await session.request(.detail, args: [taskId]) else { return }
         fact = PhoneBrowserFact(detail["browser"])
         read = true
-        if fact?.heldByCaptain != true { typing = false }
+        if fact?.takesInput != true { typing = false }
+        // A door in control takes the browser its card names once, and shows the computer's page, which it holds.
+        if let takes, !took, let fact, fact.open, fact.session == takes.session, fact.generation == takes.generation {
+            took = true
+            if !fact.heldByCaptain, !fact.own, !fact.asksSignIn { showComputer = true; hand(.browserTake) }
+        }
     }
 
     private func watch() async {
@@ -361,13 +384,20 @@ struct PhoneBrowserView: View {
                 frameSize = (frame.width, frame.height)
             }
         } catch { watching = false }
+        // The computer keeps a viewer's size only once it watches, so each watch sends the area's last size.
+        if watching == true { sendSize() }
     }
 
     /// The computer's page takes the size of the phone's page area, in points, inside the browser's own limits.
     private func sizeTo(_ size: CGSize) {
-        guard directURL == nil, size.width > 0, size.height > 0 else { return }
-        let width = Int(min(max(size.width.rounded(), 320), 3840)), height = Int(min(max(size.height.rounded(), 240), 2400))
-        Task { let _: PhoneAnswer? = try? await session.request(.browserSize, args: [taskId, ["width": width, "height": height]]) }
+        guard size.width > 0, size.height > 0 else { return }
+        area = (Int(min(max(size.width.rounded(), 320), 3840)), Int(min(max(size.height.rounded(), 240), 2400)))
+        if watching == true { sendSize() }
+    }
+
+    private func sendSize() {
+        guard directURL == nil, let area else { return }
+        Task { let _: PhoneAnswer? = try? await session.request(.browserSize, args: [taskId, ["width": area.width, "height": area.height]]) }
     }
 
     // MARK: Control
@@ -387,8 +417,10 @@ struct PhoneBrowserView: View {
     /// The captain's input, in order; the computer refuses it unless the captain holds the page, and the view sends
     /// none then.
     private func send(_ inputs: [[String: Any]]) {
-        guard fact?.heldByCaptain == true, !pointAt else { return }
-        Task {
+        guard fact?.takesInput == true, !pointAt else { return }
+        let before = inputChain
+        inputChain = Task {
+            await before?.value
             for input in inputs {
                 do {
                     let answer: PhoneAnswer = try await session.request(.browserInput, args: [taskId, input])
@@ -433,18 +465,16 @@ struct PhoneBrowserView: View {
     }
 
     private func queueNote() {
-        guard var note = pick, let held, case .object(var fields) = note else { return }
-        fields["comment"] = .string(String(comment.prefix(PhoneLimits.reply)))
-        note = .object(fields)
-        notes.append(note); notePictures.append(held)
+        guard let note = pick, let held else { return }
+        notes.append(PhoneQueuedNote(note: PhoneBrowserNote.commented(note, comment), picture: held))
         pick = nil; comment = ""
     }
 
-    /// The queued marks on one held picture, numbered in the queue's order.
-    private func marks(on image: UIImage) -> [(number: Int, x: Double, y: Double)] {
-        notes.enumerated().compactMap { index, note in
-            guard notePictures[index] === image, let x = note["place"]["box"]["x"].numeric,
-                  let y = note["place"]["box"]["y"].numeric else { return nil }
+    /// The marks of `queue` on one held picture, numbered in that queue's order.
+    private func marks(on image: UIImage, in queue: [PhoneQueuedNote]? = nil) -> [(number: Int, x: Double, y: Double)] {
+        (queue ?? notes).enumerated().compactMap { index, queued in
+            guard queued.picture === image, let x = queued.note["place"]["box"]["x"].numeric,
+                  let y = queued.note["place"]["box"]["y"].numeric else { return nil }
             return (index + 1, x, y)
         }
     }
@@ -454,7 +484,7 @@ struct PhoneBrowserView: View {
     private func sendWords() {
         let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !sending, !text.isEmpty || !notes.isEmpty else { return }
-        let queued = notes
+        let taken = notes, queued = taken.map(\.note)
         sending = true; problem = nil
         Task {
             defer { sending = false }
@@ -464,7 +494,7 @@ struct PhoneBrowserView: View {
                     guard let card else { return }
                     var payload: [String: PhoneJSON] = ["text": .string(text)]
                     if !queued.isEmpty { payload["notes"] = .array(queued) }
-                    let photos = try markedPhotos()
+                    let photos = try markedPhotos(taken)
                     if !photos.isEmpty { payload["images"] = .array(photos.map { .object($0.wire.mapValues(PhoneJSON.string)) }) }
                     if let focus = session.projectFocus { payload["focusedProjectId"] = .string(focus) }
                     _ = try await session.change(.reply(card: card.id, text: PhoneCardNotes.sendingText(text, queued),
@@ -473,7 +503,7 @@ struct PhoneBrowserView: View {
                 case .crewmate:
                     var carried: [String: Any] = [:]
                     if !queued.isEmpty { carried["notes"] = try queued.map { try $0.foundation } }
-                    let photos = try markedPhotos()
+                    let photos = try markedPhotos(taken)
                     if !photos.isEmpty { carried["images"] = photos.map(\.wire) }
                     var args: [Any] = [taskId, text]
                     if !carried.isEmpty { args.append(carried) }
@@ -488,19 +518,19 @@ struct PhoneBrowserView: View {
                     try await session.change(.send(text: message, before: PhoneTurnMark(session.lastTurn)), .converse, args: [payload])
                 }
                 if words.trimmingCharacters(in: .whitespacesAndNewlines) == text { words = "" }
-                // Notes queued while this one was sending come after the ones it took.
-                notes.removeFirst(min(queued.count, notes.count))
-                notePictures.removeFirst(min(queued.count, notePictures.count))
-                leavePointAt()
+                // Only the notes this send carried go; one queued or removed meanwhile stays as the captain left it, and a
+                // mark still being written keeps Point at open.
+                notes.removeAll { note in taken.contains { $0.id == note.id } }
+                if pick == nil { leavePointAt() }
             } catch { problem = (error as? LocalizedError)?.errorDescription ?? PhoneMessages.phoneBrowserNotSent() }
         }
     }
 
-    /// One picture per held picture the queued notes were marked on, its marks drawn and numbered.
-    private func markedPhotos() throws -> [PhonePhoto] {
+    /// One picture per held picture the sent notes were marked on, their marks drawn and numbered as they are sent.
+    private func markedPhotos(_ taken: [PhoneQueuedNote]) throws -> [PhonePhoto] {
         var seen: [UIImage] = []
-        for image in notePictures where !seen.contains(where: { $0 === image }) { seen.append(image) }
-        return try seen.map { try PhonePhoto(image: PhoneMarkedPicture.draw($0, marks: marks(on: $0))) }
+        for queued in taken where !seen.contains(where: { $0 === queued.picture }) { seen.append(queued.picture) }
+        return try seen.map { try PhonePhoto(image: PhoneMarkedPicture.draw($0, marks: marks(on: $0, in: taken))) }
     }
 }
 
@@ -517,23 +547,24 @@ struct PhoneWatchedPicture: View {
     var body: some View {
         GeometryReader { geometry in
             let shown = Self.shown(pageSize, in: geometry.size)
+            // The touches belong to the fitted picture alone, so the margins beside it never reach the page's edges.
             Image(uiImage: picture).resizable().interpolation(.medium)
                 .frame(width: shown.width, height: shown.height)
-                .frame(maxWidth: .infinity, alignment: .center)
                 .contentShape(Rectangle())
                 .gesture(SpatialTapGesture().onEnded { value in
                     guard live else { return }
-                    let point = pagePoint(value.location, shown: shown, in: geometry.size)
+                    let point = pagePoint(value.location, shown: shown)
                     tap(point.x, point.y)
                 }, including: live ? .all : .subviews)
                 .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { value in
                     guard live else { return }
                     let step = CGSize(width: value.translation.width - dragged.width, height: value.translation.height - dragged.height)
                     dragged = value.translation
-                    let point = pagePoint(value.startLocation, shown: shown, in: geometry.size)
+                    let point = pagePoint(value.startLocation, shown: shown)
                     let scale = Double(pageSize.width) / max(shown.width, 1)
                     scroll(point.x, point.y, -step.width * scale, -step.height * scale)
                 }.onEnded { _ in dragged = .zero }, including: live ? .all : .subviews)
+                .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 
@@ -542,9 +573,8 @@ struct PhoneWatchedPicture: View {
         return CGSize(width: CGFloat(page.width) * scale, height: CGFloat(page.height) * scale)
     }
 
-    private func pagePoint(_ location: CGPoint, shown: CGSize, in area: CGSize) -> (x: Double, y: Double) {
-        let left = (area.width - shown.width) / 2
-        return PhoneBrowserInput.pagePoint(x: location.x - left, y: location.y, shown: (shown.width, shown.height), page: pageSize)
+    private func pagePoint(_ location: CGPoint, shown: CGSize) -> (x: Double, y: Double) {
+        PhoneBrowserInput.pagePoint(x: location.x, y: location.y, shown: (shown.width, shown.height), page: pageSize)
     }
 }
 

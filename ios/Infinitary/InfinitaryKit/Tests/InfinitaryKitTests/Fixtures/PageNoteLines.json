@@ -1,6 +1,7 @@
 {
-  "about": "Notes on a task's running page and the lines the first mate hears for them, which no picture goes with: pointedAtLines(notes, { pictures: false }) in src/shared/cardNotes.ts and PhoneBrowserNote.firstmateLines on the phone both replay it. emptyNote is the English catalog's cardNoteEmpty.",
+  "about": "Notes on a task's running page and the lines the first mate hears for them, which no picture goes with: pointedAtLines(notes, { pictures: false }) in src/shared/cardNotes.ts and PhoneBrowserNote.firstmateLines on the phone both replay it. emptyNote is the English catalog's cardNoteEmpty. limits are the longest page note fields the computer's cardNoteSchema takes, in Unicode code points, which PhoneBrowserNote.limits keeps to.",
   "emptyNote": "No comment",
+  "limits": { "url": 2048, "title": 240, "excerpt": 240, "comment": 4000 },
   "notes": [
     {
       "kind": "page", "key": "page", "start": 0, "line": 1,

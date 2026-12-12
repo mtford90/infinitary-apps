@@ -40,6 +40,8 @@ public struct PhoneBrowserFact: Sendable, Equatable {
     public let asks: Bool
     /// The computer that runs work the browser is on, when it is not the first mate's.
     public let computer: String?
+    /// The captain's own browser, which is theirs already: a door in control takes nothing from it.
+    public let own: Bool
     public let session: String
     public let generation: Int
 
@@ -54,11 +56,15 @@ public struct PhoneBrowserFact: Sendable, Equatable {
         asks = value["request"] != .null
         asksSignIn = value["request"]["signIn"].flag
         computer = value["computer"].text
+        own = value["own"].flag
         self.session = session
         self.generation = Int(generation)
     }
 
     public var heldByCaptain: Bool { control == "captain" }
+    /// Whether the phone may send the page input: only while the captain holds it, and never while the crewmate asks
+    /// for a sign-in, which happens on the computer alone.
+    public var takesInput: Bool { heldByCaptain && !asksSignIn }
     /// Which browser a Take control or Return control is about (`taskBrowserHandleSchema`).
     public var handle: [String: Any] { ["session": session, "generation": generation] }
 }
@@ -122,18 +128,42 @@ public enum PhoneBrowserInput {
 public enum PhoneBrowserNote {
     public static let kind = "page"
     public static let key = "page"
+    /// The computer's limits on a page note's words (`cardNoteSchema` in src/shared/cardNotes.ts), in Unicode code
+    /// points, as its schema counts them: a longer one refuses the whole send.
+    public static let limits = (url: 2_048, title: 240, excerpt: 240, comment: 4_000)
 
     public static func note(url: String, title: String, spot: (x: Double, y: Double),
                             picture: (width: Int, height: Int), comment: String = "") -> PhoneJSON {
-        let excerpt = String((title.isEmpty ? url : title).prefix(240))
+        let excerpt = fitted(title.isEmpty ? url : title, limits.excerpt)
         let x = min(max(spot.x.rounded(), 0), Double(picture.width)), y = min(max(spot.y.rounded(), 0), Double(picture.height))
         return .object([
             "kind": .string(kind), "key": .string(key), "start": .number(0), "line": .number(1),
-            "excerpt": .string(excerpt), "comment": .string(comment),
+            "excerpt": .string(excerpt), "comment": .string(fitted(comment, limits.comment)),
             "place": .object(["width": .number(Double(picture.width)), "height": .number(Double(picture.height)),
                               "box": .object(["x": .number(x), "y": .number(y), "width": .number(0), "height": .number(0)])]),
-            "page": .object(["url": .string(String(url.prefix(2_048))), "title": .string(title)]),
+            "page": .object(["url": .string(fitted(url, limits.url)), "title": .string(fitted(title, limits.title))]),
         ])
+    }
+
+    /// The note with the captain's comment on it, inside the computer's limit.
+    public static func commented(_ note: PhoneJSON, _ comment: String) -> PhoneJSON {
+        guard case .object(var fields) = note else { return note }
+        fields["comment"] = .string(fitted(comment, limits.comment))
+        return .object(fields)
+    }
+
+    /// The longest start of `words` that fits `limit` code points, cut between characters, never inside one.
+    static func fitted(_ words: String, _ limit: Int) -> String {
+        guard words.unicodeScalars.count > limit else { return words }
+        var used = 0
+        var end = words.startIndex
+        for index in words.indices {
+            let next = words[index].unicodeScalars.count
+            if used + next > limit { break }
+            used += next
+            end = words.index(after: index)
+        }
+        return String(words[..<end])
     }
 
     /// The lines the first mate hears for page notes, which no picture goes with: `pointedAtLines(notes,

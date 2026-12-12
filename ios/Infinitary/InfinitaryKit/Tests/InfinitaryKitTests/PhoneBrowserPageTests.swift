@@ -6,7 +6,9 @@ import Testing
 /// the captain's "an open thread where I can pass feedback to the crewmate or first mate".
 struct PhoneBrowserPageTests {
     private struct Lines: Decodable {
+        struct Limits: Decodable { let url: Int, title: Int, excerpt: Int, comment: Int }
         let emptyNote: String
+        let limits: Limits
         let notes: [PhoneJSON]
         let lines: [String]
     }
@@ -30,6 +32,31 @@ struct PhoneBrowserPageTests {
         #expect(note["place"]["width"] == .number(390))
         #expect(note["page"]["url"] == .string("http://deck.example.test:8473/picks.html"))
         #expect(note["comment"] == .string("Bigger"))
+    }
+
+    /// A note's words stay inside the computer's limits (the fixture's, which src/shared/pageNoteLines.test.ts checks
+    /// against its schema), cut between characters, so one long title or comment never refuses the whole send.
+    @Test func cutsANotesWordsToTheComputersLimits() throws {
+        let url = try #require(Bundle.module.url(forResource: "PageNoteLines", withExtension: "json", subdirectory: "Fixtures"))
+        let limits = try JSONDecoder().decode(Lines.self, from: Data(contentsOf: url)).limits
+        let longURL = "https://deck.example.test/" + String(repeating: "a", count: 3_000)
+        // One code point short of the limit, then a thumbs-up of two (the sign and its skin tone): it does not fit, and
+        // is not split.
+        let title = String(repeating: "t", count: limits.title - 1) + "👍🏽"
+        let note = PhoneBrowserNote.note(url: longURL, title: title, spot: (x: 10, y: 10), picture: (width: 390, height: 640),
+                                         comment: String(repeating: "c", count: limits.comment + 10))
+        guard case .string(let shownURL) = note["page"]["url"], case .string(let shownTitle) = note["page"]["title"],
+              case .string(let excerpt) = note["excerpt"], case .string(let comment) = note["comment"] else {
+            Issue.record("The note lost a field: \(note)"); return
+        }
+        #expect(shownURL.unicodeScalars.count == limits.url && longURL.hasPrefix(shownURL))
+        #expect(shownTitle == String(repeating: "t", count: limits.title - 1))
+        #expect(excerpt == shownTitle)
+        #expect(comment.unicodeScalars.count == limits.comment)
+        // An emoji is one code point though two UTF-16 units, so a comment of them keeps the whole limit.
+        let commented = PhoneBrowserNote.commented(note, String(repeating: "😀", count: limits.comment + 1))
+        guard case .string(let words) = commented["comment"] else { Issue.record("No comment: \(commented)"); return }
+        #expect(words == String(repeating: "😀", count: limits.comment))
     }
 
     /// A tap on the picture lands on the same place of the page, as a left click.
@@ -68,8 +95,24 @@ struct PhoneBrowserPageTests {
             "title": .string("Picks"), "control": .string("captain"), "session": .string("s-1"), "generation": .number(3),
             "request": .object(["reason": .string("Sign in"), "after": .string("Go on"), "signIn": .bool(true)]),
         ])))
-        #expect(fact.open && fact.heldByCaptain && fact.asks && fact.asksSignIn)
+        #expect(fact.open && fact.heldByCaptain && fact.asks && fact.asksSignIn && !fact.own)
         #expect(fact.handle["session"] as? String == "s-1" && fact.handle["generation"] as? Int == 3)
         #expect(PhoneBrowserFact(.null) == nil)
+    }
+
+    /// The phone's input reaches the page only while the captain holds it, and never during a sign-in, which happens on
+    /// the computer.
+    @Test func takesInputOnlyWhileHeldWithNoSignIn() throws {
+        func fact(_ fields: [String: PhoneJSON]) throws -> PhoneBrowserFact {
+            try #require(PhoneBrowserFact(.object(["state": .string("open"), "site": .string("deck.example.test"),
+                                                   "url": .string("https://deck.example.test/"), "session": .string("s-1"),
+                                                   "generation": .number(1)].merging(fields) { $1 })))
+        }
+        #expect(try fact(["control": .string("captain")]).takesInput)
+        #expect(try !fact([:]).takesInput)
+        #expect(try !fact(["control": .string("waiting"), "request": .object(["signIn": .bool(true)])]).takesInput)
+        #expect(try !fact(["control": .string("captain"), "request": .object(["signIn": .bool(true)])]).takesInput)
+        #expect(try fact(["control": .string("captain"), "request": .object(["reason": .string("Pick a seat")])]).takesInput)
+        #expect(try fact(["own": .bool(true)]).own)
     }
 }

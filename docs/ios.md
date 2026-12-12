@@ -449,9 +449,13 @@ It keeps no download, and a link to an address the rule would show as pictures s
 In the isolated phone check its network is a proxy on the test computer (`INFINITARY_TEST_WEB_PROXY`), which answers the made-up trusted site the browser part opens; a build for a device has none.
 
 Pictures come over the phone's own connection: the phone watches the task's browser (`inf:browser:watch`), the computer sends its page's pictures to that phone alone as live frames (`inf:browser:frame`), and the phone sizes the page to its page area (`inf:browser:size`); a drop ends the watch, and each welcome that lists `phone-browser-view` watches again.
-**Take control** and **Return control** use the computer's own take and return; while the captain holds the page a tap clicks where it touched, a drag scrolls and Keyboard types there (`inf:browser:input`), and otherwise a touch sends nothing.
-A sign-in request leaves Take control off and names the computer to sign in on.
+The phone sends the page area's size again after each watch begins, since the computer keeps a viewer's size only while it watches.
+**Take control** and **Return control** use the computer's own take and return; while the captain holds the page a tap on the picture clicks where it touched, a drag scrolls and Keyboard types there (`inf:browser:input`), one input after another in the order made, and otherwise a touch, or one beside the picture, sends nothing.
+A card's door in control (`browser_control`; `card-browser-control.md`) opens the view on the computer's pictures and takes control of the browser it names, once, when the phone reads that browser open; an ordinary door and the task record's line open to watch, and a page from the project keeps naming the computer.
+A sign-in request names the computer to sign in on, on either copy of the page, and leaves Take control off; while it stands the phone sends the page no input, even if the captain holds it.
 **Point at** holds the shown picture, or a snapshot of the copy; a tap there notes that place, with a comment, in the queue, and the notes go with the next message, their marks drawn and numbered on the pictures.
+A send takes the notes queued when it started and removes only those once the computer accepts it; a note queued or written meanwhile stays.
+A page note's address, title, excerpt and comment are cut between characters to the computer's limits, counted in code points as its schema counts them (`PhoneBrowserNote.limits`), so a long page title never refuses the send.
 Tab and the arrows walk the bar's controls, the To switch and the field, the left and right arrows step To, Return or Space presses the ringed control, and Esc is Done.
 
 ### Files on a card
@@ -530,7 +534,7 @@ The placement is held only while the app runs, never saved or sent to the comput
 Settings is this phone's own sheet, `PhoneSettingsSheet`, opening on Your computer (`PhoneComputerPage`, "Several computers"), then General, Appearance, Projects, Intelligence, Runbooks, Usage, Automation, Integrations and Devices, the desktop's names in the desktop's order.
 The names, the sheet's own Settings title and Back are the catalog's messages, never words typed into the sheet (`docs/i18n.md`, "On the phone").
 The phone's own sections, Your computer among them (`phoneComputerTitle`), Settings, Done and Back to Settings are the phone's own messages (`PhoneMessages.phoneSettings…`, `phoneCommonSettings`, `phoneCommonDone`); the five pages read from the computer take the computer's own tab names (`PhoneMessages.panelSettings…`).
-General lists **Trusted web addresses** (`PhoneTrustedAddressesSection`, "A task's page on the phone" below) on a joined phone, then ends with **Privacy policy** (`phoneSettingsPrivacy`), which opens the published policy in the browser (`docs/sharing.md`), then **Infinitary on the App Store** (`phoneSettingsAppStore`), which opens the App Store listing.
+General lists **Privacy policy** (`phoneSettingsPrivacy`), which opens the published policy in the browser (`docs/sharing.md`), then **Infinitary on the App Store** (`phoneSettingsAppStore`), which opens the App Store listing, and ends with **Trusted web addresses** (`PhoneTrustedAddressesSection`, "A task's page on the phone" below) on a joined phone.
 With no update offered, Return opens the privacy policy with nothing ringed; Tab or the arrows ring one link at a time, and Return opens the ringed one.
 The trusted list's field and each row's Remove are rings too: Return on the field gives it the keys, and Return on a Remove takes that address off.
 Back's spoken name on a page under a section is `phoneSettingsBackTo`, and from a page under a page it is the shared `shellTopBarBack`.

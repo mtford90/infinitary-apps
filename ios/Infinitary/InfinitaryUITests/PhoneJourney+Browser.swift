@@ -9,16 +9,20 @@ extension PhoneJourney {
     /// offers it (`browser-fixture`, tests/helpers/phoneBrowser.ts); the deck, a made-up http site that only the test
     /// home's proxy answers, which the phone's own copy reaches through it (`INFINITARY_TEST_WEB_PROXY`).
     /// Completion:
-    /// 1. The view shows pictures of the computer's page, which the phone watches and sizes to its page area; a touch
-    ///    sends nothing until Take control, then a tap reaches the page at the place it touched and keys type there,
-    ///    until Return control.
-    /// 2. Point at marks the held picture; the note and the marked picture go with a reply on This card, the words alone
-    ///    to the crewmate, and the note's lines without a picture to the first mate.
+    /// 1. The view shows pictures of the computer's page, which the phone watches and sizes to its page area, with the
+    ///    card's column beside the page on an iPad and in a sheet under it on an iPhone; a touch sends nothing until
+    ///    Take control, then a tap reaches the page at the place it touched, a drag scrolls it and keys type there,
+    ///    until Return control, after which a touch sends nothing again.
+    /// 2. Point at marks the held picture; the card's thread keeps the reply with its note and the marked picture, the
+    ///    crewmate hears the words, and the first mate hears the note's lines without a picture.
     /// 3. An http address goes to pictures until Settings, General, Trusted web addresses lists its exact origin, which
     ///    refuses an address that is not one; then the phone opens the page itself, in a store that keeps nothing once
-    ///    the view goes, and keeps no download and no address off the list.
+    ///    the view goes, and keeps no download and no address off the list. Point at marks the copy too, and the
+    ///    crewmate gets its marked picture. A sign-in request names the computer over the copy. Removing the address
+    ///    sends the page back to pictures.
     /// 4. The task record's Browser line opens the same view, without This card.
-    /// 5. A sign-in request leaves Take control off and names the computer to sign in on.
+    /// 5. A sign-in request leaves Take control off and names the computer to sign in on; once the computer holds the
+    ///    page for it, the phone offers no keyboard and a touch sends nothing.
     func testBrowserView() async throws {
         let proxy = try await home("browser-proxy", method: "GET")
         app.launchEnvironment["INFINITARY_TEST_WEB_PROXY"] = try XCTUnwrap(proxy["proxy"] as? String)
@@ -43,6 +47,7 @@ extension PhoneJourney {
         XCTAssertTrue(pictures.waitForPresence(timeout: 10), app.debugDescription)
         XCTAssertEqual(app.staticTexts["browser-page-line"].label, "Take control to tap, scroll or type on the page.")
         picture("browser-pictures")
+        try assertLayout(of: pictures)
 
         // A touch while the crewmate's page is not the captain's sends nothing.
         tapOnPhone(pictures.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
@@ -73,10 +78,23 @@ extension PhoneJourney {
         state = try await browserState { (($0["inputs"] as? [[String: Any]]) ?? []).filter { $0["kind"] as? String == "key" }.count >= 4 }
         let keys = (state["inputs"] as? [[String: Any]] ?? []).filter { $0["kind"] as? String == "key" && $0["type"] as? String == "down" }
         XCTAssertEqual(keys.map { $0["text"] as? String }, ["o", "k"], "\(keys)")
+        // A drag up the picture scrolls the page down where it began.
+        let from = pictures.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        state = try await browserState { (($0["inputs"] as? [[String: Any]]) ?? []).contains { $0["kind"] as? String == "wheel" } }
+        let wheels = (state["inputs"] as? [[String: Any]] ?? []).filter { $0["kind"] as? String == "wheel" }
+        XCTAssertTrue(wheels.allSatisfy { ($0["deltaY"] as? Double ?? 0) > 0 }, "\(wheels)")
+        XCTAssertGreaterThan(wheels.compactMap { $0["deltaY"] as? Double }.reduce(0, +), 40, "\(wheels)")
         picture("browser-control")
         tapOnPhone(giveBack)
         state = try await browserState { ($0["fact"] as? [String: Any])?["control"] == nil }
         XCTAssertTrue(take.waitForPresence(timeout: 10), app.debugDescription)
+        // Once returned, a touch sends nothing again.
+        let returned = (state["inputs"] as? [Any])?.count
+        tapOnPhone(pictures.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        try await Task.sleep(for: .seconds(1))
+        state = try await home("browser-state", method: "GET")
+        XCTAssertEqual((state["inputs"] as? [Any])?.count, returned, "\(state)")
 
         // 2. Point at marks the held picture; This card's reply carries the note and the marked picture.
         try markPage(at: CGVector(dx: 0.5, dy: 0.45), comment: "Make this button bigger")
@@ -93,12 +111,19 @@ extension PhoneJourney {
         XCTAssertEqual((note["page"] as? [String: Any])?["url"] as? String, "http://\(board)/board")
         XCTAssertEqual((payload["images"] as? [Any])?.count, 1, "The note's marked picture goes with it")
         XCTAssertFalse(app.descendants(matching: .any)["browser-note-1"].exists, "A sent note leaves the queue")
+        // The computer kept it: the card's thread holds the reply, its note and its one picture.
+        state = try await browserState { !(($0["thread"] as? [Any]) ?? []).isEmpty }
+        let kept = try XCTUnwrap((state["thread"] as? [[String: Any]])?.last)
+        XCTAssertTrue((kept["text"] as? String ?? "").contains("Bigger, please"), "\(kept)")
+        XCTAssertEqual(kept["notes"] as? Int, 1, "\(kept)")
+        XCTAssertEqual(kept["pictures"] as? Int, 1, "\(kept)")
 
         // The crewmate hears the words; the first mate hears the note's lines and never a picture.
         try send("Check it on a small screen", to: "Crewmate")
         state = try await browserState { (($0["writes"] as? [[String: Any]]) ?? []).contains { $0["channel"] as? String == "inf:task:steer" } }
         let steer = try XCTUnwrap((state["writes"] as? [[String: Any]])?.first { $0["channel"] as? String == "inf:task:steer" }?["args"] as? [Any])
         XCTAssertEqual(steer.prefix(2).compactMap { $0 as? String }, [fixture["taskId"] as? String, "Check it on a small screen"].compactMap { $0 })
+        state = try await browserState { (($0["steered"] as? [[String: Any]]) ?? []).contains { ($0["text"] as? String ?? "").contains("Check it on a small screen") } }
         try markPage(at: CGVector(dx: 0.5, dy: 0.45), comment: "")
         try send("What do you think of the deck?", to: "First mate")
         state = try await browserState { (($0["writes"] as? [[String: Any]]) ?? []).contains { $0["channel"] as? String == "inf:converse" } }
@@ -164,6 +189,32 @@ extension PhoneJourney {
         state = try await home("browser-state", method: "GET")
         let deckVisits = (state["direct"] as? [[String: Any]] ?? []).filter { $0["path"] as? String == "/deck" }
         XCTAssertTrue(deckVisits.allSatisfy { $0["cookie"] is NSNull }, "Each copy starts with no site data: \(deckVisits)")
+        // Point at marks the copy, and the crewmate gets the words with the copy's marked picture.
+        try markPage(at: CGVector(dx: 0.5, dy: 0.3), comment: "This one")
+        try send("The deck's Save button", to: "Crewmate")
+        state = try await browserState { (($0["steered"] as? [[String: Any]]) ?? []).contains { ($0["text"] as? String ?? "").contains("The deck's Save button") } }
+        let marked = try XCTUnwrap((state["steered"] as? [[String: Any]])?.last { ($0["text"] as? String ?? "").contains("The deck's Save button") })
+        XCTAssertEqual(marked["pictures"] as? Int, 1, "\(marked)")
+        // A sign-in request names the computer over the copy, too.
+        _ = try await home("browser-signin")
+        XCTAssertTrue(waitForLabel(line, prefix: "The crewmate asks you to sign in. Do it on"), line.label)
+        picture("browser-direct-sign-in")
+        _ = try await home("browser-withdraw")
+        XCTAssertTrue(waitForPhonePredicate(NSPredicate { _, _ in !line.exists || !line.label.hasPrefix("The crewmate asks you") }, object: nil, timeout: 15) == .completed, line.label)
+        tapOnPhone(app.buttons["browser-done"])
+
+        // Removing the address from the list sends the deck back to pictures.
+        try openGeneralSettings()
+        let remove = app.buttons["trusted-address-remove-\(origin)"]
+        revealInSettings(remove)
+        tapOnPhone(remove)
+        XCTAssertTrue(row.waitForAbsence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(none.waitForPresence(timeout: 10), app.debugDescription)
+        closeBrowserSettings()
+        showCard(title)
+        try openBrowserFromCard()
+        XCTAssertTrue(waitForLabel(source, prefix: "Pictures of the page on"), source.label)
+        XCTAssertFalse(app.webViews["browser-direct-page"].exists, app.debugDescription)
         tapOnPhone(app.buttons["browser-done"])
 
         // 4. The task record's Browser line opens the same view, which writes to the crewmate or the first mate.
@@ -184,9 +235,40 @@ extension PhoneJourney {
         XCTAssertTrue(waitForLabel(app.staticTexts["browser-page-line"], prefix: "The crewmate asks you to sign in. Do it on"), app.debugDescription)
         XCTAssertFalse(app.buttons["browser-take"].exists, "Sign-in happens on the computer")
         picture("browser-sign-in")
+        // The captain takes the page on the computer to sign in: the phone may give it back, but offers no keyboard,
+        // and a touch on the pictures still sends nothing.
+        state = try await home("browser-take-on-computer")
+        XCTAssertEqual((state["fact"] as? [String: Any])?["control"] as? String, "captain", "\(state)")
+        XCTAssertTrue(app.buttons["browser-return"].waitForPresence(timeout: 10), app.debugDescription)
+        _ = try await home("browser-paint")
+        XCTAssertTrue(waitForLabel(app.staticTexts["browser-page-line"], prefix: "The crewmate asks you to sign in. Do it on"), app.debugDescription)
+        XCTAssertFalse(app.buttons["browser-keyboard"].exists, "No typing on the phone during a sign-in")
+        let held = (state["inputs"] as? [Any])?.count
+        let signInPictures = app.descendants(matching: .any).matching(identifier: "browser-pictures").firstMatch
+        XCTAssertTrue(signInPictures.waitForPresence(timeout: 10), app.debugDescription)
+        tapOnPhone(signInPictures.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        try await Task.sleep(for: .seconds(1))
+        state = try await home("browser-state", method: "GET")
+        XCTAssertEqual((state["inputs"] as? [Any])?.count, held, "\(state)")
     }
 
     // MARK: Steps only this part takes
+
+    /// The card's column sits beside the page on an iPad and in a sheet under it on an iPhone.
+    private func assertLayout(of page: XCUIElement) throws {
+        let column = app.descendants(matching: .any).matching(identifier: "browser-column").firstMatch
+        XCTAssertTrue(column.waitForPresence(timeout: 10), app.debugDescription)
+        let window = app.windows.firstMatch.frame, shown = page.frame, side = column.frame
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertGreaterThanOrEqual(side.minX, shown.maxX - 2, "The column is to the right of the page: \(side) \(shown)")
+            XCTAssertLessThan(side.width, window.width / 2, "\(side) \(window)")
+            XCTAssertLessThan(abs(side.minY - shown.minY), 40, "Page and column share the top: \(side) \(shown)")
+        } else {
+            XCTAssertGreaterThan(side.minY, shown.minY + 100, "The column's sheet is under the page's top: \(side) \(shown)")
+            XCTAssertGreaterThan(side.width, window.width * 0.9, "The sheet spans the phone: \(side) \(window)")
+            XCTAssertGreaterThan(shown.width, window.width * 0.9, "The page spans the phone: \(shown) \(window)")
+        }
+    }
 
     private func openBrowserFromCard() throws {
         let open = app.buttons["card-browser"]

@@ -245,7 +245,7 @@ The ledger is empty when every row names a journey, which is the Phase 3 gate.
 | `weak-link` | `PhoneWeakLinkTests` (kit tests) | Phase 1, as JVM kit tests |
 | `sent-rows` | `testSentPicturesAndFiles` | Phase 2 |
 | `tailscale` | `testTailscaleInApp` | Phase 2 |
-| `browser` | `testBrowserView` | Phase 2 |
+| `browser` | `testBrowserView` | Phase 3 |
 | `talk-tasks` | `testTasksAndSteer` | Phase 1 |
 | `cards-carried` | `testCardChoiceCarries` | Phase 1 |
 | `talk-compose` | `testComposeAndSend` | Phase 1 |

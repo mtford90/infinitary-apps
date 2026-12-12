@@ -192,15 +192,25 @@ struct PhoneBrowserStrip: View {
             Spacer(minLength: 0)
             if !attachment["handoff"].flag {
                 Button(attachment["label"].text ?? PhoneMessages.phoneCardOpenBrowser()) {
-                    if session.homeShowsBrowsers, attachment["taskId"].text != nil { viewing = true } else { open() }
+                    if session.homeShowsBrowsers, attachment["kind"].text == "browser", attachment["taskId"].text != nil {
+                        viewing = true
+                    } else { open() }
                 }.buttonStyle(PhoneChoiceStyle(.secondary)).fixedSize().accessibilityIdentifier("card-browser")
             }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("card-browser-strip")
         .task(id: PhoneRecord.browserLineRead(session.board?.tasks.first { $0.id == attachment["taskId"].text })) { await read() }
         .fullScreenCover(isPresented: $viewing) {
-            if let id = attachment["taskId"].text { PhoneBrowserView(session: session, taskId: id, card: card) }
+            if let id = attachment["taskId"].text { PhoneBrowserView(session: session, taskId: id, card: card, takes: takes) }
         }
+    }
+
+    /// The browser a door in control (`browser_control`) names, which the view takes once it reads it open; an
+    /// ordinary door opens to watch.
+    private var takes: (session: String, generation: Int)? {
+        guard attachment["control"].flag, let session = attachment["session"].text,
+              let generation = attachment["generation"].numeric else { return nil }
+        return (session, Int(generation))
     }
 
     private func read() async {

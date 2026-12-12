@@ -172,6 +172,8 @@ export function phoneBrowserControls(
     }),
   );
   const page = () => pages.at(-1);
+  // The card's id as the core keeps it, which the fixture's emit answers.
+  let cardId = "";
   const browsers = () => {
     const held = core.services.browsers;
     if (!held) throw new Error("The phone test home has no task browsers");
@@ -180,6 +182,27 @@ export function phoneBrowserControls(
   const open = async (url: string) => {
     const answer = await browsers().forTask(TASK_ID).navigate({ url });
     if (answer.refused) throw new Error(`The task's browser did not open ${url}: ${answer.text}`);
+  };
+  // What the computer accepted, beside what the phone sent: the card's thread and the crewmate's steers, each picture
+  // counted, so a request the core refused never reads as delivered.
+  const accepted = async () => {
+    const thread = cardId ? await core.dispatch("inf:cards:thread", [cardId]) : { messages: [] };
+    return {
+      thread: thread.messages
+        .filter((message) => message.who === "captain")
+        .map((message) => ({
+          text: message.text,
+          notes: message.notes?.length ?? 0,
+          pictures: message.sent?.pictures.length ?? 0,
+        })),
+      steered: core.services.tasks
+        .timeline(TASK_ID)
+        .filter((event) => event.kind === "steered" && event.actor === "captain")
+        .map((event) => ({
+          text: event.text,
+          pictures: (event.data as { pictures?: unknown[] } | null)?.pictures?.length ?? 0,
+        })),
+    };
   };
   const state = () => ({
     fact: browsers().fact(TASK_ID) ?? null,
@@ -217,7 +240,7 @@ export function phoneBrowserControls(
           if (fact?.state !== "open" || !fact.session || fact.generation === undefined)
             throw new Error("The task's browser did not open");
           const cards = core.services.supervisor.cards;
-          cards.emitCrewmateCard(
+          cardId = cards.emitCrewmateCard(
             task.id,
             {
               id: "phone-browser-card",
@@ -261,15 +284,33 @@ export function phoneBrowserControls(
           return { painted: true, size: shown.size, ...state() };
         }
         case "GET browser-state":
+          return { ...state(), ...(await accepted()) };
+        // The crewmate takes its sign-in request back, keeping its browser where it is.
+        case "POST browser-withdraw": {
+          const answer = await browsers().forTask(TASK_ID).close({ withdraw: true });
+          if (answer.refused)
+            throw new Error(`The crewmate could not withdraw its request: ${answer.text}`);
           return state();
+        }
+        // The captain takes the page on the computer, where a sign-in request stays up while it holds it.
+        case "POST browser-take-on-computer": {
+          const taken = await browsers().takeControl(TASK_ID);
+          if (!taken.ok)
+            throw new Error(`The computer could not take the task's browser: ${taken.text}`);
+          return state();
+        }
+        // The crewmate asks for a sign-in on whichever site its page is on, as browser_handoff names it.
         case "POST browser-signin": {
           const ask = JSON.parse((await body()) || "{}") as { reason?: string };
-          return browsers().requestHelp(TASK_ID, {
-            site: "localhost",
-            reason: ask.reason ?? "Sign in to the board",
-            after: "Read the board",
+          const asked = await browsers().requestHelp(TASK_ID, {
+            site: browsers().fact(TASK_ID)?.site ?? "",
+            reason: ask.reason ?? "Sign in to the page",
+            after: "Read the page",
             signIn: true,
           });
+          if (!asked.ok)
+            throw new Error(`The crewmate's sign-in request was refused: ${asked.text}`);
+          return state();
         }
         default:
           return undefined;
