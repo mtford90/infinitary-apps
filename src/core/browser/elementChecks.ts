@@ -267,6 +267,14 @@ export function checkedElement(raw: unknown): PageElement | undefined {
   const react = metadata(raw.react, ELEMENT_BUDGET.react);
   const source = metadata(raw.source, ELEMENT_BUDGET.source);
   const own = ownKeys(typeof raw.text === "string" ? raw.text : "", raw.around, raw.runs);
+  // A name read from a part elsewhere in the page hides a key that part shows a piece of, read
+  // in that part's own line.
+  const named = (Array.isArray(raw.sources) ? raw.sources : [])
+    .filter(isRecord)
+    .flatMap(
+      (part) =>
+        ownKeys(typeof part.text === "string" ? part.text : "", part.around, part.runs).pieces,
+    );
   return {
     tag,
     selector: selectorOf(raw.selector),
@@ -277,10 +285,10 @@ export function checkedElement(raw: unknown): PageElement | undefined {
     ),
     text: words(own.shown, ELEMENT_BUDGET.text),
     role: metadata(raw.role, 64).slice(0, 64),
-    name: words(piecesHidden(typeof raw.name === "string" ? raw.name : "", own.pieces), 240).slice(
-      0,
+    name: words(
+      piecesHidden(typeof raw.name === "string" ? raw.name : "", [...own.pieces, ...named]),
       240,
-    ),
+    ).slice(0, 240),
     box,
     styles: stylesOf(raw.styles),
     ...(react ? { react } : {}),

@@ -141,7 +141,8 @@ const LABEL = `function () {
  * drawn, and others are apart, read from the very texts the HTML holds and cut to their budget
  * by the core. `around` holds the texts of the part's first and last lines just before and after
  * it, so the core can tell a key the part shows only a piece of, and `runs` each text the part
- * lays out, so it can tell where one text meets the next; the core reads them and sends none.
+ * lays out, so it can tell where one text meets the next, and `sources` the same for each part
+ * elsewhere in the page its name is read from; the core reads them and sends none.
  */
 const READ = `function (styleNames, budget) {
   ${HELPERS}
@@ -288,13 +289,18 @@ const READ = `function (styleNames, budget) {
     return holder;
   }
   function collapsed(node) { return node.data.replace(/\\s+/g, ' '); }
-  // A part's words as the page lays them out, from the texts its HTML holds: the pick's own, or
-  // those of a part its name is read from; the core cuts the pick's to their budget once it has
-  // hidden the keys in them.
+  // The texts a part's HTML holds: the pick's own, or those of a part its name is read from.
+  function textsOf(root) {
+    if (root === el) return seen;
+    var texts = [];
+    html(root, texts);
+    return texts;
+  }
+  // A part's words as the page lays them out, from the texts its HTML holds; the core cuts the
+  // pick's to their budget once it has hidden the keys in them.
   function text(root) {
     if (typed(root)) return '';
-    var texts = seen;
-    if (root !== el) html(root, (texts = []));
+    var texts = textsOf(root);
     var out = '';
     var line = null;
     texts.forEach(function (node) {
@@ -323,7 +329,7 @@ const READ = `function (styleNames, budget) {
   // The texts of the part's line just before and after its words, each as the page draws it, a
   // long one cut to its words nearest the part, where a key the part shows a piece of goes on.
   function around(root) {
-    var own = seen.filter(function (node) { return node && node.data.trim(); });
+    var own = textsOf(root).filter(function (node) { return node && node.data.trim(); });
     var first = own[0];
     var last = own[own.length - 1];
     if (!first || !last || typed(root)) return { before: [], after: [] };
@@ -345,6 +351,12 @@ const READ = `function (styleNames, budget) {
       reach += line[j].data.length;
     }
     return { before: before, after: after };
+  }
+  // Each text a part lays out, so the core can tell where one text meets the next.
+  function runs(root) {
+    if (typed(root)) return [];
+    return textsOf(root).filter(function (node) { return node && node.data.trim(); })
+      .map(function (node) { return cut(collapsed(node).trim(), LINE); });
   }
   var markup = html(el, seen);
   var styles = {};
@@ -385,6 +397,9 @@ const READ = `function (styleNames, budget) {
   // shadow root, a control's value or anything else unseen here is left out.
   function said(value) { return String(value || '').replace(/\\s+/g, ' ').trim(); }
   var names = [];
+  // The words of each part elsewhere in the page a name is read from, with its line around
+  // them, so the core hides there a key that part shows a piece of, as in the pick's own words.
+  var sources = [];
   function offer(value) {
     var words = said(value);
     if (words && !secret(words) && names.indexOf(words) === -1) names.push(words);
@@ -395,6 +410,9 @@ const READ = `function (styleNames, budget) {
       if (!parts[i] || sourceTyped(parts[i], 1)) return '';
       out.push(said(text(parts[i])));
     }
+    parts.forEach(function (part) {
+      if (part !== el) sources.push({ text: text(part), around: around(part), runs: runs(part) });
+    });
     return out.join(' ');
   }
   ['aria-label', 'title', 'alt', 'placeholder'].forEach(function (n) { offer(el.getAttribute(n)); });
@@ -412,8 +430,8 @@ const READ = `function (styleNames, budget) {
     html: markup,
     text: text(el),
     around: around(el),
-    runs: typed(el) ? [] : seen.filter(function (node) { return node && node.data.trim(); })
-      .map(function (node) { return cut(collapsed(node).trim(), LINE); }),
+    runs: runs(el),
+    sources: sources,
     styles: styles,
     names: names.map(function (name) { return cut(name, 240); })
   };
