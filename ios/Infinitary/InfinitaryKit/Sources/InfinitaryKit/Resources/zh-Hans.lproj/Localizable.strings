@@ -1928,9 +1928,11 @@
 "integrationsConnectOfferOpen" = "打开“集成”登录 %1$@。";
 "integrationsConnectOfferTitle" = "连接 %1$@";
 "integrationsForgeSignedIn" = "已登录 %1$@。";
+"integrationsGoogleAccountConnected" = "%1$@ 已在 设置 → 集成 中连接。要添加账号，请用另一个 Google 账号登录。";
 "integrationsGoogleAgentOn" = "Google 现在接受你的客户端了。";
 "integrationsGoogleAgentRefused" = "请把你的客户端标记为供智能体使用";
 "integrationsGoogleAgentRefusedDetail" = "Google 的 Gmail、日历和云端硬盘服务器只接受标记为 AI 代理使用的客户端。在 Google Cloud 中打开你的客户端，勾选“Use this client for an AI-powered agent”并保存。你回来时，Infinitary 会再次检查。";
+"integrationsGoogleAnotherAccount" = "另一个 Google 账号";
 "integrationsGoogleChecking" = "正在检查…";
 "integrationsGoogleClientFileIncomplete" = "这个客户端文件缺少客户端 ID 或密钥。请从 Google 的页面重新下载。";
 "integrationsGoogleClientFileNotJson" = "这不是 Google 客户端文件。请在 Google 的页面上用 Download JSON 下载客户端文件，然后拖到这里。";
@@ -1947,6 +1949,7 @@
 "integrationsGoogleSetUp" = "设置";
 "integrationsGoogleSetUpAgain" = "重新设置";
 "integrationsGoogleSetUpFirst" = "请先设置你自己的 Google 客户端：设置 → 集成 → Google。";
+"integrationsGoogleSetupAnother" = "请在用你要添加的账号登录 Google Cloud 时创建这个客户端：Google 只允许创建客户端的账号用它登录。";
 "integrationsGoogleSetupChoose" = "选择文件";
 "integrationsGoogleSetupChosen" = "%1$@ 已可保存。";
 "integrationsGoogleSetupDrop" = "把客户端文件拖到这里";

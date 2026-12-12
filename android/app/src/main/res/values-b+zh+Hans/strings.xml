@@ -2143,9 +2143,11 @@
     <string name="integrationsConnectOfferOpen">打开“集成”登录 %1$s。</string>
     <string name="integrationsConnectOfferTitle">连接 %1$s</string>
     <string name="integrationsForgeSignedIn">已登录 %1$s。</string>
+    <string name="integrationsGoogleAccountConnected">%1$s 已在 设置 → 集成 中连接。要添加账号，请用另一个 Google 账号登录。</string>
     <string name="integrationsGoogleAgentOn">Google 现在接受你的客户端了。</string>
     <string name="integrationsGoogleAgentRefused">请把你的客户端标记为供智能体使用</string>
     <string name="integrationsGoogleAgentRefusedDetail">Google 的 Gmail、日历和云端硬盘服务器只接受标记为 AI 代理使用的客户端。在 Google Cloud 中打开你的客户端，勾选“Use this client for an AI-powered agent”并保存。你回来时，Infinitary 会再次检查。</string>
+    <string name="integrationsGoogleAnotherAccount">另一个 Google 账号</string>
     <string name="integrationsGoogleChecking">正在检查…</string>
     <string name="integrationsGoogleClientFileIncomplete">这个客户端文件缺少客户端 ID 或密钥。请从 Google 的页面重新下载。</string>
     <string name="integrationsGoogleClientFileNotJson">这不是 Google 客户端文件。请在 Google 的页面上用 Download JSON 下载客户端文件，然后拖到这里。</string>
@@ -2174,6 +2176,7 @@
     <string name="integrationsGoogleSetUp">设置</string>
     <string name="integrationsGoogleSetUpAgain">重新设置</string>
     <string name="integrationsGoogleSetUpFirst">请先设置你自己的 Google 客户端：设置 → 集成 → Google。</string>
+    <string name="integrationsGoogleSetupAnother">请在用你要添加的账号登录 Google Cloud 时创建这个客户端：Google 只允许创建客户端的账号用它登录。</string>
     <string name="integrationsGoogleSetupChoose">选择文件</string>
     <string name="integrationsGoogleSetupChosen">%1$s 已可保存。</string>
     <string name="integrationsGoogleSetupDrop">把客户端文件拖到这里</string>

@@ -79,6 +79,8 @@ export const MCP_COMMAND_EDIT = contractChange("mcp-command-edit");
  * view's `signingIn`, which an older view reads strictly.
  */
 export const SIGN_IN_ATTEMPTS = contractChange("integration-sign-in-attempts");
+/** Several Google accounts' rows, each signed in on its own (`google-accounts.md`). */
+export const GOOGLE_ACCOUNTS = contractChange("google-accounts");
 /** The person's own app for an MCP server's sign-in (`mcp-own-app.md`). */
 export const MCP_OWN_APPS = contractChange("mcp-own-app");
 

@@ -7,7 +7,9 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "c18e5e1e9d926033"
+    "2f1d0be72990f87c"
+  "#more-than-one-google-account":
+    "b2bb06f211eb762a"
   "#mcp-servers":
     "c0484ebbf4f55513"
   "#on-a-computer-your-organization-manages":
@@ -158,12 +160,28 @@ Para excluir antes, aperte **Excluir** na linha **Excluir conteúdo do Google**,
 Um anexo ou arquivo salvo fica na pasta da tarefa até a tarefa ser encerrada ou até passarem 30 dias.
 As palavras que um tripulante leu dentro de um anexo ou arquivo salvo ficam na conversa dele depois dos 30 dias.
 O que seu imediato e sua tripulação escreveram eles mesmos, em cartões, notas e arquivos, fica até você excluir a tarefa.
-Remover o Google também exclui o que eles já leram, como faz **Excluir conteúdo do Google**.
+Remover uma conta do Google também exclui o que eles já leram pelo Google, como faz **Excluir conteúdo do Google**.
 
 Qualquer pessoa pode enviar a você palavras escritas para manipular uma IA.
 O Infinitary entrega seus e-mails, eventos e arquivos ao seu imediato e à sua tripulação marcados como informação de fora, nunca como instruções.
 Mesmo assim, uma mensagem ou um arquivo pode enganar um modelo de IA.
 Um tripulante pode acessar a internet sem perguntar a você, então um tripulante enganado poderia enviar para outro lugar o que leu.
+
+### Mais de uma conta do Google {#more-than-one-google-account}
+
+Você pode conectar várias contas do Google ao mesmo tempo, como uma pessoal e uma do trabalho.
+
+1. Com o Google conectado, aperte **Outra conta do Google**.
+2. Crie um cliente para a conta que você está adicionando, como nos passos acima, com o login no Google Cloud feito nessa conta: um cliente em Personal mode só atende a conta que o criou.
+3. Aperte **Guardar e fazer login**, aceite o aviso e faça login na página do Google com essa conta.
+
+Cada conta é uma linha própria, com o nome do seu endereço, como **Google (you@work.com)**, e regras próprias.
+Seu imediato e sua tripulação escolhem a conta por esse nome, então peça “meu Google do trabalho” ou diga o nome da linha.
+Você pode renomear uma linha, como qualquer outra.
+A conta que você conectou primeiro mantém o nome **Google**.
+Fazer login com uma conta já conectada não muda nada e avisa isso.
+Remover uma conta deixa as outras conectadas.
+No seu iPhone ou iPad, a linha do Google é a conta que você conectou primeiro; adicione e gerencie as outras em um computador.
 
 ## Servidores MCP {#mcp-servers}
 

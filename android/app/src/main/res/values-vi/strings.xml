@@ -2143,9 +2143,11 @@
     <string name="integrationsConnectOfferOpen">Mở Tích hợp để đăng nhập vào %1$s.</string>
     <string name="integrationsConnectOfferTitle">Kết nối %1$s</string>
     <string name="integrationsForgeSignedIn">Đã đăng nhập vào %1$s.</string>
+    <string name="integrationsGoogleAccountConnected">%1$s đã được kết nối trong Cài đặt → Tích hợp. Hãy đăng nhập bằng một tài khoản Google khác để thêm.</string>
     <string name="integrationsGoogleAgentOn">Google hiện đã chấp nhận ứng dụng khách của bạn.</string>
     <string name="integrationsGoogleAgentRefused">Đánh dấu ứng dụng khách cho tác nhân</string>
     <string name="integrationsGoogleAgentRefusedDetail">Các máy chủ Gmail, Lịch và Drive của Google chỉ chấp nhận ứng dụng khách được đánh dấu cho tác nhân dùng AI. Hãy mở ứng dụng khách của bạn trong Google Cloud, đánh dấu “Use this client for an AI-powered agent” rồi lưu. Infinitary sẽ kiểm tra lại khi bạn quay về.</string>
+    <string name="integrationsGoogleAnotherAccount">Tài khoản Google khác</string>
     <string name="integrationsGoogleChecking">Đang kiểm tra…</string>
     <string name="integrationsGoogleClientFileIncomplete">Tệp ứng dụng khách đó không có mã hoặc bí mật ứng dụng khách. Hãy tải lại từ trang của Google.</string>
     <string name="integrationsGoogleClientFileNotJson">Đó không phải tệp ứng dụng khách của Google. Trên trang của Google, hãy tải tệp ứng dụng khách bằng Download JSON, rồi thả vào đây.</string>
@@ -2174,6 +2176,7 @@
     <string name="integrationsGoogleSetUp">Thiết lập</string>
     <string name="integrationsGoogleSetUpAgain">Thiết lập lại</string>
     <string name="integrationsGoogleSetUpFirst">Hãy thiết lập ứng dụng khách Google của riêng bạn trước trong Cài đặt → Tích hợp → Google.</string>
+    <string name="integrationsGoogleSetupAnother">Hãy tạo ứng dụng khách này khi đang đăng nhập Google Cloud bằng tài khoản bạn đang thêm: Google chỉ cho tài khoản đã tạo ứng dụng khách đăng nhập bằng nó.</string>
     <string name="integrationsGoogleSetupChoose">Chọn tệp</string>
     <string name="integrationsGoogleSetupChosen">%1$s đã sẵn sàng để lưu.</string>
     <string name="integrationsGoogleSetupDrop">Thả tệp ứng dụng khách vào đây</string>

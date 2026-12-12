@@ -1928,9 +1928,11 @@
 "integrationsConnectOfferOpen" = "Откройте Интеграции, чтобы войти в %1$@.";
 "integrationsConnectOfferTitle" = "Подключить %1$@";
 "integrationsForgeSignedIn" = "Вход в %1$@ выполнен.";
+"integrationsGoogleAccountConnected" = "%1$@ уже подключён в разделе Настройки → Интеграции. Чтобы добавить аккаунт, войдите в другой аккаунт Google.";
 "integrationsGoogleAgentOn" = "Теперь Google принимает ваш клиент.";
 "integrationsGoogleAgentRefused" = "Отметьте клиент для агентов";
 "integrationsGoogleAgentRefusedDetail" = "Серверы Gmail, Календаря и Диска от Google принимают только клиент, отмеченный для агента на базе ИИ. Откройте свой клиент в Google Cloud, поставьте флажок «Use this client for an AI-powered agent» и сохраните. Infinitary проверит снова, когда вы вернётесь.";
+"integrationsGoogleAnotherAccount" = "Другой аккаунт Google";
 "integrationsGoogleChecking" = "Проверка…";
 "integrationsGoogleClientFileIncomplete" = "В этом файле клиента нет идентификатора клиента или секрета. Скачайте его заново на странице Google.";
 "integrationsGoogleClientFileNotJson" = "Это не файл клиента Google. На странице Google скачайте файл своего клиента кнопкой «Скачать JSON», затем перетащите его сюда.";
@@ -1947,6 +1949,7 @@
 "integrationsGoogleSetUp" = "Настроить";
 "integrationsGoogleSetUpAgain" = "Настроить заново";
 "integrationsGoogleSetUpFirst" = "Сначала настройте собственный клиент Google в разделе Настройки → Интеграции → Google.";
+"integrationsGoogleSetupAnother" = "Создайте этот клиент, войдя в Google Cloud под аккаунтом, который вы добавляете: Google позволяет входить через клиент только аккаунту, который его создал.";
 "integrationsGoogleSetupChoose" = "Выбрать файл";
 "integrationsGoogleSetupChosen" = "Файл %1$@ готов к сохранению.";
 "integrationsGoogleSetupDrop" = "Перетащите файл клиента сюда";

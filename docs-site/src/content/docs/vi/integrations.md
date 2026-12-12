@@ -7,7 +7,9 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "c18e5e1e9d926033"
+    "2f1d0be72990f87c"
+  "#more-than-one-google-account":
+    "b2bb06f211eb762a"
   "#mcp-servers":
     "c0484ebbf4f55513"
   "#on-a-computer-your-organization-manages":
@@ -158,12 +160,28 @@ Sau đó một ghi chú sẽ thay vào chỗ đó.
 Tệp đính kèm hoặc tệp đã lưu ở lại trong thư mục của tác vụ cho đến khi tác vụ đóng hoặc sau 30 ngày.
 Những từ ngữ một thủy thủ đã đọc bên trong tệp đính kèm hoặc tệp đã lưu vẫn ở lại trong cuộc trò chuyện của nó sau 30 ngày.
 Những gì thuyền phó và thủy thủ đoàn tự viết, trong thẻ, ghi chú và tệp, được giữ cho đến khi bạn xóa tác vụ.
-Gỡ bỏ Google cũng xóa những gì họ đã đọc, như **Xóa nội dung Google** làm.
+Gỡ bỏ một tài khoản Google cũng xóa những gì họ đã đọc qua Google, như **Xóa nội dung Google** làm.
 
 Bất kỳ ai cũng có thể gửi cho bạn những lời được viết ra để điều khiển một AI.
 Infinitary chuyển thư, sự kiện và tệp của bạn đến thuyền phó và thủy thủ đoàn, được đánh dấu là thông tin từ bên ngoài, không bao giờ là chỉ dẫn.
 Một thư hay một tệp vẫn có thể đánh lừa một mô hình AI.
 Một thủy thủ có thể truy cập internet mà không hỏi bạn, nên một thủy thủ bị đánh lừa có thể gửi những gì nó đã đọc đến nơi khác.
+
+### Nhiều tài khoản Google {#more-than-one-google-account}
+
+Bạn có thể kết nối nhiều tài khoản Google cùng lúc, chẳng hạn một tài khoản cá nhân và một tài khoản công việc.
+
+1. Khi đã kết nối Google, nhấn **Tài khoản Google khác**.
+2. Tạo một ứng dụng khách cho tài khoản bạn đang thêm, như các bước ở trên, trong khi đăng nhập Google Cloud bằng chính tài khoản đó: ứng dụng khách ở Personal mode chỉ phục vụ tài khoản đã tạo ra nó.
+3. Nhấn **Lưu và đăng nhập**, chấp nhận thông báo, rồi đăng nhập trên trang của Google bằng tài khoản đó.
+
+Mỗi tài khoản là một hàng riêng, đặt tên theo địa chỉ của nó, như **Google (you@work.com)**, với các quy tắc riêng.
+Thuyền phó và thủy thủ đoàn chọn tài khoản theo tên đó, nên hãy nói “Google công việc của tôi” hoặc nêu tên hàng.
+Bạn có thể đổi tên một hàng như mọi hàng khác.
+Tài khoản bạn kết nối đầu tiên giữ tên **Google**.
+Đăng nhập bằng một tài khoản đã kết nối không thay đổi gì và sẽ báo như vậy.
+Gỡ bỏ một tài khoản vẫn giữ các tài khoản khác đăng nhập.
+Trên iPhone hoặc iPad, hàng Google là tài khoản bạn kết nối đầu tiên; hãy thêm và quản lý các tài khoản khác trên máy tính.
 
 ## Máy chủ MCP {#mcp-servers}
 

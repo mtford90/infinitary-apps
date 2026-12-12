@@ -1379,8 +1379,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       services.integrations.add("mcp", server, how?.signIn === true, how?.attempt, how?.app),
     "inf:integrations:sign-in-again": (id) => services.integrations.signInAgain(id),
     "inf:integrations:sign-in-page": (only) => services.integrations.openSignInPage(only?.attempt),
-    "inf:integrations:sign-in": async (kind, consent) => {
-      const signedIn = await services.integrations.signIn(kind, consent);
+    "inf:integrations:sign-in": async (kind, consent, target) => {
+      const signedIn = await services.integrations.signIn(kind, consent, target);
       // Adding the inbox turns its rule on with it (docs/integrations.md, "The inbox").
       if (kind === "inbox") services.integrationInbox.added(say);
       return signedIn;
@@ -1413,7 +1413,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:integrations:check": (id) => services.integrations.check(id),
     "inf:integrations:secret": (id, slot, value) =>
       services.integrations.setSecret(id, slot, value),
-    "inf:integrations:client": (kind, file) => services.integrations.keepClient(kind, file),
+    "inf:integrations:client": (kind, file, target) =>
+      services.integrations.keepClient(kind, file, target),
 
     "inf:settings:firstmate-account:get": () => services.settings.getFirstmateAccount(),
 

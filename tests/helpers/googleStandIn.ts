@@ -618,6 +618,11 @@ export async function startGoogleStandIn() {
       grantedTo.set(refresh, client);
       return { access: issue(refresh), refresh };
     },
+    /** The account whose consent issued a request's bearer key, while Google still honors it. */
+    accountOf(authorization?: string): string | undefined {
+      const refresh = live.get(authorization?.replace(/^Bearer /, "") ?? "");
+      return refresh === undefined ? undefined : grantedFor.get(refresh);
+    },
     /** The keys Google issued and has not revoked; a test asserts none reaches a reader. */
     issued: () => [...live.keys(), ...grants.keys()],
     /** A message arrives in the inbox; answers its id. */

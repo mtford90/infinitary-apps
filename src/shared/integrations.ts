@@ -982,6 +982,19 @@ export type IntegrationSignInConsent = z.infer<typeof integrationSignInConsentSc
 /** What the notice's accept sends with the sign-in. */
 export const NOTICE_ACCEPTED: IntegrationSignInConsent = { noticeAccepted: true };
 
+/**
+ * Which row a browser sign-in is for, on a kind that connects several
+ * accounts (Google, docs/integrations.md "Several Google accounts"): `id`
+ * signs that row in again, and `another` adds a row for another account.
+ * Without one, the kind's own row signs in, as on a home before the
+ * `google-accounts` contract change, which refuses a request carrying one.
+ */
+export const integrationSignInTargetSchema = z.union([
+  z.strictObject({ id: integrationIdSchema }),
+  z.strictObject({ another: z.literal(true) }),
+]);
+export type IntegrationSignInTarget = z.infer<typeof integrationSignInTargetSchema>;
+
 /** Why a sign-in that carries no accept of its kind's notice did not start. */
 export function integrationNoticeRefusal(name: string): string {
   return `Read what connecting ${name} shares and accept it in Settings → Integrations before you sign in.`;

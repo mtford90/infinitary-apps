@@ -190,6 +190,12 @@ export const thisMacSchema = z.discriminatedUnion("role", [
      * Integrations offers its fields (docs/integrations.md, "An app of your own").
      */
     mcpOwnApps: z.literal(true).optional(),
+    /**
+     * The first mate's computer connects several Google accounts (the
+     * `google-accounts` contract change), so Settings → Integrations offers
+     * another Google account (docs/integrations.md, "Several Google accounts").
+     */
+    googleAccounts: z.literal(true).optional(),
     homeUsageTaskSort: z.literal(true).optional(),
     /**
      * What this Mac's cards ask of the first mate there, read from its latest

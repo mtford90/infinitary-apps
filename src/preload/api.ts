@@ -988,9 +988,12 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         only
           ? invoke("inf:integrations:sign-in-page", only)
           : invoke("inf:integrations:sign-in-page"),
-      signIn: (kind, consent) =>
+      signIn: (kind, consent, target) =>
         readableRequest("inf:integrations:sign-in", () =>
-          invoke("inf:integrations:sign-in", kind, consent),
+          // An older home refuses a third part, so a sign-in with no target sends none.
+          target
+            ? invoke("inf:integrations:sign-in", kind, consent, target)
+            : invoke("inf:integrations:sign-in", kind, consent),
         ),
       cancelSignIn: (only) =>
         only
@@ -1012,7 +1015,11 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       remove: (id) => invoke("inf:integrations:remove", id),
       check: (id) => invoke("inf:integrations:check", id),
       secret: (id, slot, value) => invoke("inf:integrations:secret", id, slot, value),
-      keepClient: (kind, file) => invoke("inf:integrations:client", kind, file),
+      keepClient: (kind, file, target) =>
+        // An older home refuses a third part, so a client with no target sends none.
+        target
+          ? invoke("inf:integrations:client", kind, file, target)
+          : invoke("inf:integrations:client", kind, file),
       onChange: (listener) => subscribe("inf:integrations", listener),
     },
     observe: {

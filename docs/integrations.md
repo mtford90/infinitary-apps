@@ -36,7 +36,7 @@ Discovery gives each row's reference as `connection` (the roster, `show`), and a
 A name is how the person, the first mate and the crew reach a connection, so the service is the one owner of every name and id (INF-946, piece 2; the captain's approval extends INF-882's rule to every kind).
 Within the service, `connectionNames.ts` holds pending names, repairs clashes and compares names for lookups; connection references are reconciled by `connectionRows.ts`.
 Names compare ignoring case and surrounding spaces, and one compared form belongs to one holder: a row's name, a row's id, a name or id an addition or sign-in is waiting on, or a reserved identity's names while it is signed out.
-A kind with one connection declares its identity (`IntegrationBinding.identity`): GitHub and Google do, so their id, default name and saved custom name stay theirs even while signed out.
+A kind with one connection declares its identity (`IntegrationBinding.identity`): GitHub and Google do, Google for its first account's row, so their id, default name and saved custom name stay theirs even while signed out.
 Adding, signing in, renaming and restoring a default name all run the same check, and a new name that another holds is refused in words; so is a name shaped like a reference.
 An addition holds its name, and every id its binding tries (`add`'s `claim`), before it waits on the place, and a sign-in holds the name its row will take while the browser is open; each lets go when it is published, fails or is cancelled (INF-948), so two overlapping additions never publish the same name or id.
 A name that clashes anyway - saved by an older version, or a sign-in that arrived outside the service, such as GitHub's - is repaired before any view, roster or lookup escapes, the captain's automatic distinct name with an explanation.
@@ -392,7 +392,7 @@ A look (`IntegrationsService.look`) answers the changes since a cursor; a cursor
 
 ## Google
 
-Google is one row that signs in once for Gmail, Calendar, Drive, Docs and Sheets, asking every permission up front (the captain's q8 on INF-775), in `src/core/integrations/providers/google/`.
+Each Google account is one row that signs in once for Gmail, Calendar, Drive, Docs and Sheets, asking every permission up front (the captain's q8 on INF-775), in `src/core/integrations/providers/google/`; several accounts connect at once ("Several Google accounts").
 It signs in as the person's own Google client: a new sign-in needs one kept, unless the run names a client of its own (`googleSetup`, only an unpackaged run with `INFINITARY_GOOGLE_CLIENT_ID`, for development and tests).
 Infinitary ships no client of its own: a sign-in made earlier with Infinitary's retired client has nothing to renew it, so its row reads as needing a sign-in, which asks the person to set up their own client first.
 Its permissions are Gmail's `gmail.modify`, Calendar's `calendar.events`, `calendar.calendarlist.readonly` and `calendar.events.freebusy`, and Drive's `drive`, all of Drive with its folders (the captain's answer on INF-6447), which Docs and Sheets reach too (`GOOGLE_SCOPES`, `client.ts`): an installed app cannot add a permission later, and the same sign-in reaches every service.
@@ -513,6 +513,21 @@ Packaged builds sign in only as the person's own client and reach Google's HTTPS
 An unpackaged run uses Google's endpoints, or may name a client and a stand-in Google: `INFINITARY_GOOGLE_CLIENT_ID`, `INFINITARY_GOOGLE_CLIENT_SECRET` and `INFINITARY_GOOGLE_URL`, every address under that one (`googleSetup`).
 Google or an account's administrator may still refuse access; offering the chip is not proof of policy compliance.
 [Google data flow and prompt injection](google-verification.md) owns how the data moves, what it protects and the way out the app cannot close.
+
+### Several Google accounts
+
+The person may connect several Google accounts at once, such as a personal and a work one, each its own row with its own sign-in, client, rules and events.
+The first account keeps the row a build with one account knew: the id `google`, the name Google, `google.json`, `google-client.json` and the Secrets entries they name, so an account connected before several were possible stays as it was.
+Another account takes the first free id of `google-2`, `google-3` and on, its facts in `google-N.json` and its client in `google-N-client.json` beside them (`store.ts`), which a build with one account never reads; once the first account is removed, the next account added takes its id and name.
+An added account's row is named Google with its address in brackets, such as Google (ada@studio-park.com), or with its id when that is longer than a name may be (`googleAccountName`); the person may rename it as any row, and an agent picks the account by that name or the row's reference ("Names").
+A client in Google's Personal mode signs in only the account that made it, so each account keeps its own client: the renewal broker renews a lasting key with the client of the account that holds it.
+Settings shows Another Google account beside the add chips while a Google row stands and the window's home connects several; it opens the client setup at the foot of the list, which says to make the client while signed in to Google Cloud as the account being added, and a run that names its own client goes straight to Google's notice.
+A sign-in, setup or Sign in again started from a row is for that row's account (`IntegrationSignInTarget`, `{ id }`), and Another Google account's is for a new row (`{ another: true }`); the request carries it as an optional third part of `inf:integrations:sign-in` and `inf:integrations:client`, and a window on another computer sends it, and offers Another Google account, only when its home lists the `google-accounts` contract change (`ThisMac.googleAccounts`).
+A sign-in as an account already connected on another row is refused in words and keeps nothing; Google is told to forget nothing, since its revoke ends the account's whole grant to the client, which the connected row stands on.
+For the same reason a cancelled or failed sign-in tells Google to forget its grant only while no other row may stand on the same account.
+A client kept for another account whose sign-in did not finish stays under the next free id, unused until the next account's setup replaces it.
+Removing an account forgets its sign-in, its client and their Secrets entries and tells Google to forget only its grant; the other accounts keep working, and what the agents read through Google goes as it does when any Google row is removed ("Google's notice").
+The phone's Google section shows the first Google row the computer lists and signs in and sets up the first account's (`google`), sending no target; another account is added and managed on a computer.
 
 ## Google's notice
 

@@ -916,3 +916,120 @@ test("Calendar shares the Google row and a calendar selected by keys fires Autom
   expect(seen.turns[0]).not.toContain(shoot.description);
   expect(seen.turns[0]).toContain(CALENDAR_CHANGED_EVENT.label);
 });
+
+/**
+ * The fork's ask: "add multiple google accounts (e.g. personal + work)".
+ * - Promised result: on a build that names no Google client, as a released
+ *   one, the first account sets up its own client and signs in as Google's
+ *   one row; Another Google account, pressed by keys, then opens the client
+ *   setup again at the foot of the list, saying to make the client as the
+ *   account being added; the client kept there leads to Google's notice and
+ *   page for that client, and the account signed in comes back as a second
+ *   row named for its address, beside the first, which stays as it was; the
+ *   same account signed in again is refused in words and changes no row
+ *   (docs/integrations.md, "Several Google accounts").
+ * - Data: the stand-in Google (`tests/helpers/googleStandIn.ts`) as the
+ *   run's Google, knowing two Desktop app clients, one per account, whose
+ *   consent page signs in as the account the test sets before each sign-in;
+ *   each client's file as Google Cloud gives it.
+ * - Completion signal: each consent page address and its client, then the
+ *   rows' accounts and names, then the refusal's words.
+ * - Platform prerequisites: the hermetic launcher with disposable Secrets
+ *   (`tests/e2e/secretsHarness.ts`), where each client's secret and sign-in
+ *   are kept; the system browser is a recorder, and the test follows the
+ *   consent page itself the way a browser does.
+ * - Shared resources: none; its own userData, HOME and stand-in Google.
+ */
+test("a second Google account sets up its own client and signs in beside the first by keys, and the same account again is refused", async () => {
+  const WORK = "ada@studio-park.com";
+  const WORK_CLIENT = "771204958311-w0rk5tud10cl13nt.apps.googleusercontent.com";
+  const workFile = JSON.stringify({
+    installed: {
+      client_id: WORK_CLIENT,
+      project_id: "studio-park-mail",
+      client_secret: "GOCSPX-work-desktop-secret-9Kp1",
+      redirect_uris: ["http://localhost"],
+    },
+  });
+  google = await startGoogleStandIn();
+  const stand = google;
+  stand.knobs.clients.set(WORK_CLIENT, "GOCSPX-work-desktop-secret-9Kp1");
+  launched = await launchSecrets({
+    withMockProvider: true,
+    env: { INFINITARY_GOOGLE_URL: stand.base },
+  });
+  const { app, page } = launched;
+  await app.evaluate(({ shell }) => {
+    const opened: string[] = [];
+    (globalThis as { __fmOpened?: string[] }).__fmOpened = opened;
+    shell.openExternal = async (url: string) => {
+      opened.push(url);
+    };
+  });
+  const opened = () =>
+    app.evaluate(() => (globalThis as { __fmOpened?: string[] }).__fmOpened ?? []);
+  await runFromSearch(app, page, "settings.integrations");
+  const tab = settingsSection(page, "integrations");
+  const another = tab.locator("[data-integration-google-another]");
+  const setup = tab.locator('[data-integration-setup="google"]');
+  /** Keeps a client in the open setup, accepts Google's notice and follows its page back, as the browser does. */
+  const signInAs = async (file: string, client: string, count: number) => {
+    await expect(setup).toBeFocused();
+    await keepClientFile(setup, file);
+    await expect(setup).toHaveCount(0);
+    await expect(tab.locator('[data-integration-notice="google"]')).toBeFocused();
+    await acceptGoogleNotice(tab);
+    await expect.poll(async () => (await opened()).length).toBe(count);
+    const consent = new URL((await opened())[count - 1] ?? "");
+    expect(consent.searchParams.get("client_id") === client).toBe(true);
+    await fetch(consent);
+  };
+  const rows = async () =>
+    (
+      await page.evaluate(async () => (await window.infinitary.integrations.list()).integrations)
+    ).map((row) => [row.id, row.name, row.account]);
+
+  await test.step("the first account sets up its client and signs in as Google's one row", async () => {
+    await expect(another).toHaveCount(0);
+    await pressKey(tab.locator('[data-integration-add="google"] button'), "Enter");
+    await expect(setup.locator("[data-integration-setup-another]")).toHaveCount(0);
+    await signInAs(OWN_CLIENT_FILE, OWN_CLIENT_ID, 1);
+    await expect(tab.locator('[data-integration-row="google"]')).toContainText(
+      `as ${STAND_IN_ACCOUNT}`,
+    );
+    await expect(another).toHaveText(m.integrationsGoogleAnotherAccount());
+  });
+
+  await test.step("Another Google account sets up the added account's own client and signs it in as a row of its own", async () => {
+    stand.knobs.account = WORK;
+    await pressKey(another, "Enter");
+    // The setup for another account shows at the foot, under no account's row, and says whose client to make.
+    await expect(setup.locator("[data-integration-setup-another]")).toHaveText(
+      m.integrationsGoogleSetupAnother(),
+    );
+    await expect(
+      tab.locator('[data-integration-row="google"] [data-integration-setup]'),
+    ).toHaveCount(0);
+    await signInAs(workFile, WORK_CLIENT, 2);
+    const added = tab.locator('[data-integration-row="google-2"]');
+    await expect(added).toContainText(`as ${WORK}`);
+    await expect(added).toContainText(`Google (${WORK})`);
+    await expect(tab.locator('[data-integration-row="google"]')).toContainText(
+      `as ${STAND_IN_ACCOUNT}`,
+    );
+    expect(await rows()).toEqual([
+      ["google", "Google", STAND_IN_ACCOUNT],
+      ["google-2", `Google (${WORK})`, WORK],
+    ]);
+  });
+
+  await test.step("the same account again is refused in words, and no row changes", async () => {
+    await pressKey(another, "Enter");
+    await signInAs(workFile, WORK_CLIENT, 3);
+    await expect(tab).toContainText(m.integrationsGoogleAccountConnected({ account: WORK }));
+    expect(await rows()).toEqual([
+      ["google", "Google", STAND_IN_ACCOUNT],
+      ["google-2", `Google (${WORK})`, WORK],
+    ]);
+  });
+});
