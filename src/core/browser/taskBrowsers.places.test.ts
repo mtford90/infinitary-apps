@@ -222,6 +222,35 @@ describe("what Part of the page reads of a task's page", () => {
     expect(await browsers.element("t1", { at: send, document: next })).toEqual({ ok: false });
   });
 
+  // Intent: an ask on a picture answers from that picture's own hold, never a later one's
+  // (review of the element-grab change: keep each snapshot bound to its own picture).
+  it("answers each picture from its own hold, though the page's layout key stayed the same, and none once two newer ones are held", async () => {
+    const { browsers, page } = await readable();
+    const first = await held(browsers);
+    // Inside a closed shadow tree, which the layout key does not see, the page moved its parts
+    // down by 40 pixels before the next picture was taken.
+    const moved = structuredClone(reading.snapshot);
+    for (const bounds of moved.documents?.[0]?.layout?.bounds ?? [])
+      if (bounds.length >= 4) bounds[1] = (bounds[1] ?? 0) + 40;
+    page.snapshot = async () => structuredClone(moved);
+    const second = await held(browsers);
+    expect(second).not.toBe(first);
+    expect(await browsers.element("t1", { at: send, document: first })).toMatchObject({
+      ok: true,
+      box: { x: 20, y: 91, width: 47, height: 21 },
+    });
+    expect(await browsers.element("t1", { pick: ref, document: second })).toMatchObject({
+      ok: true,
+      box: { x: 20, y: 131, width: 47, height: 21 },
+    });
+    // The point the first picture shows the button at shows none of it in the second.
+    expect(await browsers.element("t1", { at: send, document: second })).toEqual({ ok: false });
+    const third = await held(browsers);
+    expect(await browsers.element("t1", { pick: ref, document: first })).toEqual({ ok: false });
+    for (const document of [second, third])
+      expect(await browsers.element("t1", { pick: ref, document })).toMatchObject({ ok: true });
+  });
+
   it("offers no part on a page that keeps moving, or whose host cannot read its layout", async () => {
     const { browsers, page } = await readable();
     let moves = 0;

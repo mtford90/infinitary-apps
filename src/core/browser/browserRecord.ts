@@ -54,10 +54,11 @@ export type PageEntry = {
    */
   document?: number;
   /**
-   * The pages Point at holds for Part of the page on this document, by the token their pictures
-   * were offered with (`TaskBrowsers.places`), newest last: cleared with `document`.
+   * The pages Point at holds for Part of the page on this document, one per picture, by the token
+   * that picture was offered with (`TaskBrowsers.places`), with the layout key it was taken at,
+   * newest last: cleared with `document`.
    */
-  holds?: Map<string, HeldPage>;
+  holds?: Map<string, { held: HeldPage; layout: string }>;
 };
 
 /**

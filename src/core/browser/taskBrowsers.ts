@@ -164,7 +164,7 @@ const HELD_READ_TRIES = 3;
 /** The largest picture Part of the page is offered on, as `taskBrowserPlacesSchema` carries it. */
 const HELD_PICTURE_MAX = 8_000_000;
 
-/** How many held pages of one document Point at keeps for asks on pictures it offered. */
+/** How many held pictures of one document Point at keeps for asks; an older one answers none. */
 const HOLDS_KEPT = 2;
 
 /**
@@ -224,6 +224,8 @@ export class TaskBrowsers {
   private readonly books = new Map<string, number>();
   /** The last number a page's document took for Point at's asks in this run (`documentOf`). */
   private documents = 0;
+  /** The last number a picture Part of the page was offered on took in this run (`heldRead`). */
+  private holdsTaken = 0;
   /**
    * This run of the task browsers, new each time the app starts: with a
    * generation it names one browser, so a card emitted before a restart
@@ -728,7 +730,8 @@ export class TaskBrowsers {
    * The outline Point at reads, and for Part of the page the picture it is offered on with where
    * it is covered, held whole (`holdPage`): the page's snapshot and its picture are read while the
    * page's key stayed the same, on the page still current and still on its document, and the
-   * token every element ask names carries that key and finds that hold (`element`). A page that
+   * token every element ask names finds that picture's own hold and the key it was taken at
+   * (`element`). A page that
    * changes through every try, whose picture is too large to carry, whose host reads no layout or
    * whose snapshot cannot be held or covered whole offers no part to pick.
    */
@@ -760,10 +763,11 @@ export class TaskBrowsers {
       const held = holdPage(snapshot, size);
       const covers = held ? heldCovers(pageCovers(nodes, size), held.covers) : undefined;
       if (!held || !covers) return { nodes };
-      const token = `${document}:${before}`;
-      const holds = entry.holds ?? new Map<string, HeldPage>();
-      holds.delete(token);
-      holds.set(token, held);
+      // Each picture has a hold of its own, even of a page laid out the same, since the key does
+      // not see inside a closed shadow tree, which the snapshot does.
+      const token = `${document}:${++this.holdsTaken}`;
+      const holds = entry.holds ?? new Map<string, { held: HeldPage; layout: string }>();
+      holds.set(token, { held, layout: before });
       for (const old of holds.keys()) if (holds.size > HOLDS_KEPT) holds.delete(old);
       entry.holds = holds;
       return {
@@ -787,24 +791,23 @@ export class TaskBrowsers {
   async element(taskId: string, ask: PageElementAsk): Promise<PageElementAnswer> {
     const browser = this.browsers.get(taskId);
     const entry = browser?.current;
-    const held = entry?.holds?.get(ask.document);
-    if (!browser || !entry || !held || this.disabled()) return { ok: false };
+    const hold = entry?.holds?.get(ask.document);
+    if (!browser || !entry || !hold || this.disabled()) return { ok: false };
     // The page answers only while it shows the document whose picture the captain holds, laid
     // out as it was when that picture was taken (`heldRead`), before and after the read, so the
     // browser's hit test and the name it reads are of the page the hold shows.
     const split = ask.document.indexOf(":");
     const document = split > 0 ? ask.document.slice(0, split) : "";
-    const layout = split > 0 ? ask.document.slice(split + 1) : "";
     // The tab and document are checked after each layout read, its last wait, so a page
     // replaced while the key was read never answers.
     const current = () => browser.current === entry && this.documentOf(entry) === document;
-    const laidOut = async () => !!layout && (await entry.page.layout?.()) === layout;
+    const laidOut = async () => (await entry.page.layout?.()) === hold.layout;
     if (!(await laidOut()) || !current()) return { ok: false };
     try {
       const size = { width: browser.size.width, height: browser.size.height };
       const { document: _held, ...question } = ask;
       const answer = checkedAnswer(
-        await heldAnswer(held, entry.page, question),
+        await heldAnswer(hold.held, entry.page, question),
         size,
         "pick" in ask,
       );
