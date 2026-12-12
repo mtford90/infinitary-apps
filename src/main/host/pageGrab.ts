@@ -141,8 +141,8 @@ const LABEL = `function () {
  * drawn, and others are apart, read from the very texts the HTML holds and cut to their budget
  * by the core. `around` holds the texts of the part's first and last lines just before and after
  * it, so the core can tell a key the part shows only a piece of, and `runs` each text the part
- * lays out, so it can tell where one text meets the next, and `sources` the same for each part
- * elsewhere in the page its name is read from; the core reads them and sends none.
+ * lays out, so it can tell where one text meets the next, and `ways` the same for each part a
+ * name is read from; the core reads them and sends none.
  */
 const READ = `function (styleNames, budget) {
   ${HELPERS}
@@ -397,12 +397,22 @@ const READ = `function (styleNames, budget) {
   // shadow root, a control's value or anything else unseen here is left out.
   function said(value) { return String(value || '').replace(/\\s+/g, ' ').trim(); }
   var names = [];
-  // The words of each part elsewhere in the page a name is read from, with its line around
-  // them, so the core hides there a key that part shows a piece of, as in the pick's own words.
-  var sources = [];
-  function offer(value) {
+  // Beside each name, every way it was read: null for an attribute's words, or the parts whose
+  // words it joins, each with its line and texts, so the core hides a key one of them shows a
+  // piece of at its place in the name.
+  var ways = [];
+  function offer(value, parts) {
     var words = said(value);
-    if (words && !secret(words) && names.indexOf(words) === -1) names.push(words);
+    if (!words || secret(words)) return;
+    var at = names.indexOf(words);
+    if (at === -1) {
+      at = names.length;
+      names.push(words);
+      ways.push([]);
+    }
+    ways[at].push(parts ? parts.map(function (part) {
+      return { text: text(part), around: around(part), runs: runs(part) };
+    }) : null);
   }
   function wordsOf(parts) {
     var out = [];
@@ -410,19 +420,17 @@ const READ = `function (styleNames, budget) {
       if (!parts[i] || sourceTyped(parts[i], 1)) return '';
       out.push(said(text(parts[i])));
     }
-    parts.forEach(function (part) {
-      if (part !== el) sources.push({ text: text(part), around: around(part), runs: runs(part) });
-    });
     return out.join(' ');
   }
-  ['aria-label', 'title', 'alt', 'placeholder'].forEach(function (n) { offer(el.getAttribute(n)); });
+  function offerWords(parts) { offer(wordsOf(parts), parts); }
+  ['aria-label', 'title', 'alt', 'placeholder'].forEach(function (n) { offer(el.getAttribute(n), null); });
   var scope = el.getRootNode ? el.getRootNode() : doc;
   var by = (el.getAttribute('aria-labelledby') || '').split(/\\s+/).filter(Boolean);
   if (by.length <= 20) {
-    offer(wordsOf(by.map(function (id) { return scope.getElementById ? scope.getElementById(id) : null; })));
+    offerWords(by.map(function (id) { return scope.getElementById ? scope.getElementById(id) : null; }));
   }
-  offer(wordsOf(Array.prototype.slice.call(el.labels || [])));
-  offer(wordsOf([el]));
+  offerWords(Array.prototype.slice.call(el.labels || []));
+  offerWords([el]);
   return {
     tag: el.tagName.toLowerCase(),
     selector: cut(selectorOf(el), budget.selector + 1),
@@ -431,9 +439,9 @@ const READ = `function (styleNames, budget) {
     text: text(el),
     around: around(el),
     runs: runs(el),
-    sources: sources,
     styles: styles,
-    names: names.map(function (name) { return cut(name, 240); })
+    names: names.map(function (name) { return cut(name, 240); }),
+    ways: ways
   };
 }`;
 
@@ -929,9 +937,10 @@ export function pageElements(
     const react = await reactOf(ref.node, group);
     // The browser's name may come from what was typed into the part, a field inside it, a
     // closed shadow root or a control's value: it is kept only as one of the names the read
-    // found in a source that holds nothing typed (`READ`).
-    const { names, ...rest } = read;
-    const safe = Array.isArray(names) && names.some((each) => each === name);
+    // found in a source that holds nothing typed (`READ`), with the ways that name was read
+    // there, so the core hides keys in it from those alone.
+    const { names, ways, ...rest } = read;
+    const at = Array.isArray(names) ? names.findIndex((each) => each === name) : -1;
     return {
       ref,
       box,
@@ -939,7 +948,8 @@ export function pageElements(
       element: {
         ...rest,
         role,
-        name: safe ? name : "",
+        name: at >= 0 ? name : "",
+        naming: at >= 0 && Array.isArray(ways) ? ways[at] : [],
         box,
         react: react.react,
         source: react.source,

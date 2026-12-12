@@ -14,25 +14,32 @@ const LAID_OUT = { width: 1280, height: 800 };
 // Assembled so no scanner reads this file as holding a key, as places.test.ts does.
 const KEY = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
 
-/** What the host's read answers for the key row of a settings page, as pageGrab.ts writes it. */
+/**
+ * What the host's read answers for the key row of a settings page, as pageGrab.ts writes it: the
+ * button named by its own words, read in its own line, unless a test says how else.
+ */
 function keyRowRead(element: Record<string, unknown> = {}) {
+  const read: Record<string, unknown> = {
+    tag: "button",
+    selector: "#copy-key",
+    path: "main > section.keys > div.key-row > button#copy-key",
+    html: `<button id="copy-key" class="primary" type="button">Copy ${KEY}</button>`,
+    text: `Copy ${KEY}`,
+    role: "button",
+    name: `Copy ${KEY}`,
+    box: { x: 312.4, y: 188.6, width: 96, height: 32.5 },
+    styles: { display: "inline-flex", color: "rgb(255, 255, 255)", "font-size": "13px" },
+    react: "KeyRow > CopyButton",
+    source: "src/settings/KeyRow.tsx:41:7",
+    ...element,
+  };
   return {
     ref: { node: 412, frame: "8A1F6C0E5B2D4F7A9C3E1B0D2F4A6C8E" },
     box: { x: 312.4, y: 188.6, width: 96, height: 32.5 },
     label: "button#copy-key.primary",
     element: {
-      tag: "button",
-      selector: "#copy-key",
-      path: "main > section.keys > div.key-row > button#copy-key",
-      html: `<button id="copy-key" class="primary" type="button">Copy ${KEY}</button>`,
-      text: `Copy ${KEY}`,
-      role: "button",
-      name: `Copy ${KEY}`,
-      box: { x: 312.4, y: 188.6, width: 96, height: 32.5 },
-      styles: { display: "inline-flex", color: "rgb(255, 255, 255)", "font-size": "13px" },
-      react: "KeyRow > CopyButton",
-      source: "src/settings/KeyRow.tsx:41:7",
-      ...element,
+      naming: [[{ text: read.text, around: read.around, runs: read.runs }]],
+      ...read,
     },
   };
 }

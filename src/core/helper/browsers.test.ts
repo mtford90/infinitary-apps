@@ -310,7 +310,9 @@ describe('Part of the page on a work computer\'s page, asked from the home (docs
           const page = new FakePage(input);
           page.element = async (ask) => {
             asked.push(ask);
-            return { ref, box, label: "button#send", element };
+            // Named by its own words, as the host's read says beside the name.
+            const naming = [[{ text: "Send", around: { before: [], after: [] }, runs: ["Send"] }]];
+            return { ref, box, label: "button#send", element: { ...element, naming } };
           };
           return page;
         },

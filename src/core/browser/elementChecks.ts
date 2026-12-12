@@ -81,14 +81,15 @@ const texts = (value: unknown): string[] =>
  * only a piece of, or that the page styles in parts, reads `KEY_HIDDEN` once where the part shows
  * it. A key may start or end wherever one text the line lays out meets the next, the part's own
  * (`runs`) included, since joined to the word before it a key's first text no longer starts a
- * word. Also the pieces of keys the part's words held, for the HTML and the name. The host reads
- * the words from the texts its HTML holds, so every key there is found before the words are cut.
+ * word. Also the pieces of keys the part's words held, for the HTML and the name, and where each
+ * starts and ends in them. The host reads the words from the texts its HTML holds, so every key
+ * there is found before the words are cut.
  */
 function ownKeys(
   text: string,
   around: unknown,
   runs: unknown,
-): { shown: string; pieces: string[] } {
+): { shown: string; pieces: string[]; stretches: { from: number; to: number }[] } {
   const line = isRecord(around) ? around : {};
   let joined = "";
   const edges = new Set<number>();
@@ -125,20 +126,61 @@ function ownKeys(
   let shown = "";
   let at = start;
   const pieces: string[] = [];
+  const stretches: { from: number; to: number }[] = [];
   for (const { from, to } of keyStretches(joined, edges)) {
     const first = Math.max(from, start);
     const last = Math.min(to, end);
     if (first >= last) continue;
     shown += text.slice(at - start, first - start) + KEY_HIDDEN;
     pieces.push(text.slice(first - start, last - start));
+    stretches.push({ from: first - start, to: last - start });
     at = last;
   }
-  return { shown: shown + text.slice(at - start), pieces };
+  return { shown: shown + text.slice(at - start), pieces, stretches };
 }
 
-/** Words with each piece of a key in them (`ownKeys`) hidden, wherever it shows. */
-const piecesHidden = (words: string, pieces: readonly string[]): string =>
-  pieces.reduce((out, piece) => out.split(piece).join(KEY_HIDDEN), words);
+/** Words with each stretch marked in `hidden` read as `KEY_HIDDEN` once. */
+function masked(words: string, hidden: Uint8Array): string {
+  let out = "";
+  for (let at = 0; at < words.length; at += 1) {
+    if (!hidden[at]) out += words[at];
+    else if (at === 0 || !hidden[at - 1]) out += KEY_HIDDEN;
+  }
+  return out;
+}
+
+/**
+ * The pick's name with every key in it hidden (`naming` on the host's read: each way the name
+ * was read). A name joined from parts' words (the part's own, what its `aria-labelledby` names
+ * or its labels) hides each key those parts show a piece of, read in each part's own line, at its
+ * place in the name; a name an attribute gives hides each piece of a key the part's own words
+ * show, wherever it occurs there. A name the ways it was read do not spell is left out.
+ */
+function nameShown(name: string, naming: unknown, pieces: readonly string[]): string {
+  const ways = Array.isArray(naming) ? naming : [];
+  if (!name || ways.length === 0) return "";
+  const hidden = new Uint8Array(name.length);
+  for (const way of ways) {
+    if (!Array.isArray(way)) {
+      for (const piece of pieces) {
+        for (let at = name.indexOf(piece); piece && at >= 0; at = name.indexOf(piece, at + 1))
+          hidden.fill(1, at, at + piece.length);
+      }
+      continue;
+    }
+    let words = "";
+    for (const part of way.filter(isRecord)) {
+      const text = typeof part.text === "string" ? part.text : "";
+      if (!text) continue;
+      if (words) words += " ";
+      for (const { from, to } of ownKeys(text, part.around, part.runs).stretches)
+        hidden.fill(1, words.length + from, words.length + to);
+      words += text;
+    }
+    if (!words.startsWith(name)) return "";
+  }
+  return masked(name, hidden);
+}
 
 /**
  * The pick's HTML with each piece of a key its words hold (`ownKeys`) hidden where it shows in
@@ -267,14 +309,6 @@ export function checkedElement(raw: unknown): PageElement | undefined {
   const react = metadata(raw.react, ELEMENT_BUDGET.react);
   const source = metadata(raw.source, ELEMENT_BUDGET.source);
   const own = ownKeys(typeof raw.text === "string" ? raw.text : "", raw.around, raw.runs);
-  // A name read from a part elsewhere in the page hides a key that part shows a piece of, read
-  // in that part's own line.
-  const named = (Array.isArray(raw.sources) ? raw.sources : [])
-    .filter(isRecord)
-    .flatMap(
-      (part) =>
-        ownKeys(typeof part.text === "string" ? part.text : "", part.around, part.runs).pieces,
-    );
   return {
     tag,
     selector: selectorOf(raw.selector),
@@ -286,7 +320,7 @@ export function checkedElement(raw: unknown): PageElement | undefined {
     text: words(own.shown, ELEMENT_BUDGET.text),
     role: metadata(raw.role, 64).slice(0, 64),
     name: words(
-      piecesHidden(typeof raw.name === "string" ? raw.name : "", [...own.pieces, ...named]),
+      nameShown(typeof raw.name === "string" ? raw.name : "", raw.naming, own.pieces),
       240,
     ).slice(0, 240),
     box,
