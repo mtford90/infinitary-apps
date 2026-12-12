@@ -66,6 +66,7 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <button id="send" type="submit" data-session="${KEY}" aria-label="Send as ${KEY}">Send</button>
 <a id="billing" href="/billing?access_token=${TOKEN}#invoice">Billing</a>
 <button id="keep" type="button" aria-labelledby="keep-as notes">Keep</button><span id="keep-as">Keep as</span>
+<button id="save" type="button" aria-labelledby="save-as">Save</button><span id="save-as">Save draft</span>
 <div id="locker" role="button" tabindex="0">Open <locker-code></locker-code></div>
 <div id="vault" role="button" tabindex="0">Vault <span id="dial"></span></div>
 <input id="pin" aria-hidden="true" tabindex="-1" style="display: block; width: 120px">
@@ -81,6 +82,7 @@ const PAGE = `<!doctype html><title>Sign up</title>
 </div>
 <p id="glued-key" aria-hidden="true" style="margin: 0">Key<span id="glued-start">${KEY.slice(0, 11)}</span><code id="glued-code">${KEY.slice(11)}</code></p>
 <p id="late-key" aria-hidden="true" style="margin: 0"><svg width="12" height="12"><desc>${"Words ".repeat(800)}</desc></svg>${"Words ".repeat(40)}<span>${KEY.slice(0, 11)}</span><b>${KEY.slice(11)}</b></p>
+<p id="long-key" aria-hidden="true" style="margin: 0; font-size: 2px">${"Words ".repeat(200)}${KEY.slice(0, 11)}<b id="long-end" style="font-size: 16px">${KEY.slice(11)}</b></p>
 <script>
 let code;
 customElements.define("locker-code", class extends HTMLElement {
@@ -257,13 +259,14 @@ it.skipIf(!chrome)(
       });
     // A key the page draws in two styled parts after a heading, left out of its outline, is
     // covered part by part, and neither the heading's words nor the button right after it are;
-    // so is a key styled in parts right after a word, with nothing between them.
+    // so is a key styled in parts right after a word, with nothing between them, and the end of a
+    // key that starts at the end of a long text.
     const covered = ({ x, y }: { x: number; y: number }) =>
       (places.covers ?? []).some(
         (cover) =>
           x >= cover.x && x < cover.x + cover.width && y >= cover.y && y < cover.y + cover.height,
       );
-    for (const part of ["key-start", "key-end", "glued-start", "glued-code"])
+    for (const part of ["key-start", "key-end", "glued-start", "glued-code", "long-end"])
       expect(covered((await middleOf(engine, url, part)).at)).toBe(true);
     for (const part of ["key-title", "key-copy"])
       expect(covered((await middleOf(engine, url, part)).at)).toBe(false);
@@ -293,6 +296,10 @@ it.skipIf(!chrome)(
     if (!litKeep.ok || !litKeep.ref) throw new Error("nothing lit over Keep");
     const pickedKeep = await home.element(task, { pick: litKeep.ref, document });
     if (!pickedKeep.ok || !pickedKeep.element) throw new Error("Keep was not picked");
+    expect(pickedKeep.element.name).toBe("");
+    // A button named by a label elsewhere in the page that holds nothing typed keeps that name.
+    const pickedSave = await pickAt(await middleOf(engine, url, "save"));
+    expect(pickedSave.name).toBe("Save draft");
 
     // A part whose name the browser reads through a closed shadow root, here a field's words.
     const locker = await middleOf(engine, url, "locker");
@@ -352,6 +359,9 @@ it.skipIf(!chrome)(
     expect(pickedGluedEnd.text).toBe(KEY_HIDDEN);
     const pickedLate = await pickAt(await middleOf(engine, url, "late-key"));
     expect(pickedLate.html).toContain(`<b>${KEY_HIDDEN}</b>`);
+    // The end of a key that starts at the end of a text longer than the line the core reads.
+    const pickedLongEnd = await pickAt(await middleOf(engine, url, "long-end"));
+    expect(pickedLongEnd.text).toBe(KEY_HIDDEN);
 
     // What the crewmate reads: each pick's note as Point at makes it beside the page, over a
     // picture held at the page's own size, named by the part's role and name.
@@ -374,6 +384,7 @@ it.skipIf(!chrome)(
       noteOf(picked.element, "Send should say what it sends"),
       noteOf(pickedNotes.element, "The notes need a hint"),
       noteOf(pickedKeep.element, "Keep needs its own name"),
+      noteOf(pickedSave, "Save should say where"),
       noteOf(pickedLocker.element, "Open needs a label"),
       noteOf(pickedVault.element, "The vault needs a label"),
       noteOf(pickedGuests.element, "Guests needs a hint"),
@@ -382,6 +393,7 @@ it.skipIf(!chrome)(
       noteOf(pickedGlued, "Nor a key after a word"),
       noteOf(pickedGluedEnd, "Nor that key's end"),
       noteOf(pickedLate, "Nor a key past the words' budget"),
+      noteOf(pickedLongEnd, "Nor the end of a key after a long text"),
     ];
     const said = pointedAtLines(picks).join("\n");
     expect(said).toContain(`in the ${places.width}×${places.height} picture`);
@@ -389,6 +401,7 @@ it.skipIf(!chrome)(
     expect(said).toContain('element <div>, selector "div#notes"');
     expect(said).toContain('element <button>, selector "button#keep"');
     expect(said).toContain(`on button "Send as ${KEY_HIDDEN}"`);
+    expect(said).toContain('on button "Save draft"');
     expect(said).toContain(`title=\\"${REDACTED}\\"`);
     expect(said).toContain('element <div>, selector "div#vault"');
     expect(said).toContain(`on group "Guests"`);
