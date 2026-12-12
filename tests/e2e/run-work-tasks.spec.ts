@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { FoundTools } from "@shared/connection";
+import electronPath from "electron";
 import { CLAUDE_CONTROL_PROFILE } from "../../src/core/claude/claudeQueryCore";
 import { DevicePairing } from "../../src/core/devices/pairing";
 import { helperWords } from "../../src/core/helper/words";
@@ -15,6 +16,7 @@ import { PlacedBrowsers } from "../../src/core/placed/placedBrowsers";
 import { couldNotStartOf, seedTask } from "../../src/core/tasks/seedTask";
 import { git } from "../../src/core/workspace/git";
 import { keptRefFor } from "../../src/core/workspace/workspaceService";
+import { ENGINE_SWITCH } from "../../src/main/host/engineChoice";
 import {
   type CardNote,
   PAGE_NOTE_KEY,
@@ -26,7 +28,6 @@ import type { TaskBrowserPlaces } from "../../src/shared/taskBrowser";
 import { claimedPort } from "../helpers/claimedPort";
 import { startPlacedHome } from "../helpers/placedHome";
 import { scratchDir } from "../helpers/scratchDirs";
-import { toolAnswers } from "./browserScript";
 import {
   CLAUDE_CREW_PROMPT_MARKER,
   CLAUDE_STEER_MARKER,
@@ -535,7 +536,8 @@ const TYPED_NAME = "Sam4471";
 /**
  * A sign-up page whose parts sit where its own style puts them, so the home points at each by
  * the page's own pixels: the Name field's middle at 200,52 and the Send button's at 100,120.
- * It asks its server whether the crewmate may go on, which it never may here.
+ * It tells its server what its Name field holds as it is typed, and asks whether the crewmate
+ * may go on, which it never may here.
  */
 const PICK_PAGE = `<!doctype html><title>Sign up</title>
 <style>body { margin: 0; font: 16px sans-serif } * { box-sizing: border-box }</style>
@@ -545,7 +547,10 @@ const PICK_PAGE = `<!doctype html><title>Sign up</title>
 <button id="send" type="button" style="position: absolute; left: 40px; top: 100px; width: 120px; height: 40px">Send</button>
 </form>
 <p id="ready" style="position: absolute; left: 40px; top: 160px"></p>
-<script>setInterval(async () => {
+<script>document.getElementById("name").addEventListener("input", (event) => {
+  fetch("/typed", { method: "POST", body: event.target.value });
+});
+setInterval(async () => {
   document.getElementById("ready").textContent = await (await fetch("/ready")).text();
 }, 200);</script>`;
 
@@ -555,6 +560,19 @@ test("a part of a page picked from the home in a task's built-in browser on a co
   const model = await startMockProvider({ scenarios: [taskBrowserJourneys] });
   providers.push(model);
   const me = user(model);
+  // The work there opens a task's page on the app's own engine whatever this run's own choice.
+  const workEnv = { ...me.env, [ENGINE_SWITCH]: "built-in" };
+  // The engine's own Chromium, which names its whole version where an installed Chrome names
+  // only its major one.
+  const engineChrome = execFileSync(
+    electronPath as unknown as string,
+    ["-p", "process.versions.chrome"],
+    {
+      env: { ...workEnv, ELECTRON_RUN_AS_NODE: "1" },
+    },
+  )
+    .toString()
+    .trim();
   const userData = scratchDir("infinitary-run-work-home-");
   const port = await claimedPort();
   const pairing = new DevicePairing({
@@ -601,8 +619,22 @@ test("a part of a page picked from the home in a task's built-in browser on a co
     onReturned: () => {},
     log: () => {},
   });
+  let typed = "";
+  let agent = "";
   const server = createServer((request, response) => {
+    if (request.url === "/typed") {
+      let body = "";
+      request.on("data", (chunk) => {
+        body += String(chunk);
+      });
+      request.on("end", () => {
+        typed = body;
+        response.end();
+      });
+      return;
+    }
     const ready = request.url === "/ready";
+    if (!ready) agent = request.headers["user-agent"] ?? "";
     response.setHeader("content-type", ready ? "text/plain" : "text/html");
     response.end(ready ? "" : PICK_PAGE);
   });
@@ -612,9 +644,9 @@ test("a part of a page picked from the home in a task's built-in browser on a co
     await home.listen();
     const { link } = pairing.invite({ kind: "work", at: `127.0.0.1:${port}` });
     await home.settled();
-    expect(await work(["join", link], me.env, "yes\n").exited).toBe(0);
+    expect(await work(["join", link], workEnv, "yes\n").exited).toBe(0);
     const deviceId = pairing.list()[0]?.id ?? "";
-    const running = work(["run"], me.env);
+    const running = work(["run"], workEnv);
     await expect.poll(running.lines).toContain(helperWords.inReach(THIS_MAC, "MacBook Pro")[0]);
     await expect.poll(() => home.placed.ready(deviceId, "none")).toBe(true);
 
@@ -630,17 +662,9 @@ test("a part of a page picked from the home in a task's built-in browser on a co
       await expect
         .poll(() => there?.fact("t-sign-up")?.state ?? "", { timeout: 60_000 })
         .toBe("open");
-      // Its browser answered the open and the fill: the name is in the field there.
-      await expect
-        .poll(
-          () =>
-            Math.max(
-              0,
-              ...model.requestBodies().map((body) => toolAnswers(providerMessages(body)).length),
-            ),
-          { timeout: 60_000 },
-        )
-        .toBeGreaterThanOrEqual(2);
+      // The page there is the app's own engine's, and its Name field holds what was typed.
+      expect(agent).toContain(`Chrome/${engineChrome} `);
+      await expect.poll(() => typed, { timeout: 60_000 }).toBe(TYPED_NAME);
     });
 
     await test.step("the home picks the Send button and the typed field there, and its crewmate reads what each is in its next request", async () => {
