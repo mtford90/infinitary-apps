@@ -76,9 +76,16 @@ const LINE = 1024;
  * The part's words with every key in them hidden, read with the words laid out in its line just
  * before and after it (`around` on the host's read), which go no further: a key the part shows
  * only a piece of, or that the page styles in parts, reads `KEY_HIDDEN` once where the part
- * shows it. Also the pieces of keys the part's words held, for the HTML and the name.
+ * shows it. A key one of the texts the part lays out shows whole (`runs`) is hidden too, since
+ * joined to the words before it the key may no longer start a word. Also the pieces of keys the
+ * part's words held, for the HTML and the name. The host reads the words as far as the HTML
+ * reaches, so every key the HTML holds is found before the words are cut to their budget.
  */
-function ownKeys(text: string, around: unknown): { shown: string; pieces: string[] } {
+function ownKeys(
+  text: string,
+  around: unknown,
+  runs: unknown,
+): { shown: string; pieces: string[] } {
   const line = isRecord(around) ? around : {};
   const before = typeof line.before === "string" ? line.before.slice(-LINE) : "";
   const after = typeof line.after === "string" ? line.after.slice(0, LINE) : "";
@@ -95,7 +102,13 @@ function ownKeys(text: string, around: unknown): { shown: string; pieces: string
     pieces.push(text.slice(first - start, last - start));
     at = last;
   }
-  return { shown: shown + text.slice(at - start), pieces };
+  const whole = (Array.isArray(runs) ? runs : []).flatMap((run) =>
+    typeof run === "string" ? keyStretches(run).map(({ from, to }) => run.slice(from, to)) : [],
+  );
+  return {
+    shown: piecesHidden(shown + text.slice(at - start), whole),
+    pieces: [...pieces, ...whole],
+  };
 }
 
 /** Words with each piece of a key in them (`ownKeys`) hidden, wherever it shows. */
@@ -228,7 +241,7 @@ export function checkedElement(raw: unknown): PageElement | undefined {
   if (!box || !/^[a-z][a-z0-9-]*$/.test(tag)) return undefined;
   const react = metadata(raw.react, ELEMENT_BUDGET.react);
   const source = metadata(raw.source, ELEMENT_BUDGET.source);
-  const own = ownKeys(typeof raw.text === "string" ? raw.text : "", raw.around);
+  const own = ownKeys(typeof raw.text === "string" ? raw.text : "", raw.around, raw.runs);
   return {
     tag,
     selector: selectorOf(raw.selector),

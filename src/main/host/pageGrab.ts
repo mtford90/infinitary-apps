@@ -138,9 +138,10 @@ const LABEL = `function () {
  * Orca's; the HTML keeps safe attributes only, an address there without its query or
  * fragment, and nothing inside a field or editable part. Its words read as the page lays them
  * out: texts in one line of words, inside the nearest element not laid out inline, run on as
- * drawn, and others are apart. `around` holds the words of the part's first and last lines just
- * before and after it, so the core can tell a key the part shows only a piece of; the core
- * reads them and sends none of them.
+ * drawn, and others are apart, read as far as the HTML reaches and cut to their budget by the
+ * core. `around` holds the words of the part's first and last lines just before and after it,
+ * so the core can tell a key the part shows only a piece of, and `runs` each text the part lays
+ * out, so it finds a key one shows whole; the core reads them and sends none of them.
  */
 const READ = `function (styleNames, budget) {
   ${HELPERS}
@@ -279,14 +280,22 @@ const READ = `function (styleNames, budget) {
     while (holder && inline(holder)) holder = parentOf(holder);
     return holder;
   }
+  // The part's texts in order, with null where its line breaks, as far as its HTML can reach,
+  // so the core finds every key the HTML holds before it cuts the words to their budget.
   function texts(root) {
     var out = [];
+    var size = 0;
+    function full() { return size > budget.html || out.length > 4 * budget.html; }
     function walk(node) {
-      if (out.length >= 80) return;
-      if (node.nodeType === 3) { out.push(node); return; }
+      if (full()) return;
+      if (node.nodeType === 3) {
+        out.push(node);
+        if (node.data.trim()) size += node.data.replace(/\\s+/g, ' ').length;
+        return;
+      }
       if (node.nodeType !== 1) return;
       if (breaks(node)) { out.push(null); return; }
-      for (var i = 0; i < node.childNodes.length && out.length < 80; i++) walk(node.childNodes[i]);
+      for (var i = 0; i < node.childNodes.length && !full(); i++) walk(node.childNodes[i]);
     }
     walk(root);
     return out;
@@ -301,7 +310,7 @@ const READ = `function (styleNames, budget) {
       out += (holder === line ? '' : ' ') + node.data;
       line = holder;
     });
-    return cut(out.replace(/\\s+/g, ' ').trim(), budget.text + 1);
+    return cut(out.replace(/\\s+/g, ' ').trim(), budget.html + 1);
   }
   var LINE = 1024;
   // The texts of one line holder's own lines in order, with null wherever the line breaks: at
@@ -405,6 +414,8 @@ const READ = `function (styleNames, budget) {
     html: html(el),
     text: text(el),
     around: around(el),
+    runs: typed(el) ? [] : texts(el).filter(function (node) { return node && node.data.trim(); })
+      .map(function (node) { return cut(node.data.replace(/\\s+/g, ' ').trim(), LINE); }),
     styles: styles,
     names: names.map(function (name) { return cut(name, 240); })
   };
