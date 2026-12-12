@@ -12,7 +12,7 @@ extension PhoneJourney {
     /// 1. The view shows pictures of the computer's page, which the phone watches and sizes to its page area, with the
     ///    card's column beside the page on an iPad and in a sheet under it on an iPhone; a touch sends nothing until
     ///    Take control, then a tap reaches the page at the place it touched, a drag scrolls it and keys type there,
-    ///    until Return control, after which a touch sends nothing again.
+    ///    until Return control; from the press of Return on, while it is on its way too, a touch sends nothing again.
     /// 2. Point at marks the held picture; the card's thread keeps the reply with its note and the marked picture, the
     ///    crewmate hears the words, and the first mate hears the note's lines without a picture.
     /// 3. An http address goes to pictures until Settings, General, Trusted web addresses lists its exact origin, which
@@ -88,7 +88,18 @@ extension PhoneJourney {
         XCTAssertTrue(wheels.allSatisfy { ($0["deltaY"] as? Double ?? 0) > 0 }, "\(wheels)")
         XCTAssertGreaterThan(wheels.compactMap { $0["deltaY"] as? Double }.reduce(0, +), 40, "\(wheels)")
         picture("browser-control")
+        // While Return control is on its way the computer still has the page as the captain's, yet a touch sends
+        // nothing: the test home holds the Return until the touch has had its chance.
+        _ = try await home("hold-card-action", body: #"{"channel":"inf:browser:return"}"#)
         tapOnPhone(giveBack)
+        _ = try await home("card-action-held")
+        let pending = (try await home("browser-state", method: "GET")["inputs"] as? [Any])?.count
+        tapOnPhone(pictures.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        try await Task.sleep(for: .seconds(1))
+        state = try await home("browser-state", method: "GET")
+        XCTAssertEqual((state["fact"] as? [String: Any])?["control"] as? String, "captain", "\(state)")
+        XCTAssertEqual((state["inputs"] as? [Any])?.count, pending, "\(state)")
+        _ = try await home("release-card-action")
         state = try await browserState { ($0["fact"] as? [String: Any])?["control"] == nil }
         XCTAssertTrue(take.waitForPresence(timeout: 10), app.debugDescription)
         // Once returned, a touch sends nothing again.
