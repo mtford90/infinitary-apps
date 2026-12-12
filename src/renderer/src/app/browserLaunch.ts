@@ -41,7 +41,8 @@ let source: LaunchSource | null = null;
 
 /** What names a control apart from where it stands, so it is found again once its view draws anew. */
 type ControlName = { tag: string; marks: [string, string][]; text?: string };
-const NAMING = ["id", "name", "role", "aria-label", "title", "data-settings-tab"];
+// No id: React's useId draws a new one each time the view draws anew, so the Settings tab came back under another.
+const NAMING = ["name", "role", "aria-label", "title", "data-settings-tab"];
 
 function nameOf(element: Element | null): ControlName | undefined {
   if (!element || element === document.body) return undefined;
