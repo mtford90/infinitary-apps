@@ -962,6 +962,7 @@ async function wholePage(
 export type ProtocolCommands = Pick<
   HostBrowserPage,
   | "nodes"
+  | "fields"
   | "box"
   | "setFiles"
   | "click"
