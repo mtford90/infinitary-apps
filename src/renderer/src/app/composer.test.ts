@@ -411,6 +411,7 @@ describe("the multi-line composer", () => {
 
   // Intent: the approved element-grab plan - a pick goes to the first mate's message box with
   // the task as its hint - and the review's rule that it is staged whole or not at all.
+  // The review's stage-first-mate-pick-together: the hint is the pick's task whatever view shows.
   it("stages a picked part whole, naming its task as the send's hint, or none of it with the reason", () => {
     const send = vi.fn(async () => ({ ok: true as const }));
     vi.stubGlobal("window", { infinitary: { conversation: { send } } });
@@ -430,6 +431,8 @@ describe("the multi-line composer", () => {
       pastes: [{ text: words, name: "Picked part of the page", task: "task-7" }],
       attachments: [expect.objectContaining({ id: "marked-1" })],
     });
+    // The captain opens another task's record before sending: the pick still names its own task.
+    useShellStore.setState({ records: [{ taskId: "task-9" }] });
     useShellStore.getState().submit();
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({

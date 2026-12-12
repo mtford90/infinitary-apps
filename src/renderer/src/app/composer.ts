@@ -529,14 +529,23 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
         // A task's browser view points the turn at its task, as its record
         // does, and a panel's card - the task board among them - at the task
         // its view aims at (docs/task-board.md, its selected tile).
-        // A part picked on a task's page names that task where the view names none.
-        const taskId =
+        const shownTask =
           entry?.recordTaskId ??
           entry?.browserTaskId ??
           entry?.crewmateTaskId ??
           entry?.panelCard?.aim ??
-          pastes.find((paste) => paste.task)?.task ??
           undefined;
+        // A part picked on a task's page names that task, whatever view shows at the send;
+        // parts from more than one task name the view's only where it is one of them.
+        const picked = new Set(pastes.flatMap((paste) => (paste.task ? [paste.task] : [])));
+        const taskId =
+          picked.size === 0
+            ? shownTask
+            : picked.size === 1
+              ? [...picked][0]
+              : shownTask && picked.has(shownTask)
+                ? shownTask
+                : undefined;
         const pastCardId = entry?.pastCardId;
         // The window's project filter (docs/project-focus.md, "The first mate").
         const filter = messageProjectFilter();
