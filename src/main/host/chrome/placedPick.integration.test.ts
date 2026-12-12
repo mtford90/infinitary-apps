@@ -10,7 +10,7 @@ import type { TaskBrowserPlaces } from "@shared/taskBrowser";
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { bundleAxiProcess } from "../../../../tests/helpers/axiProcessBundle";
 import { chromiumTempEnv } from "../../../../tests/helpers/browserChromiumTemp";
-import { model, placedWorldHooks, world } from "../../../../tests/helpers/placedWorld";
+import { api, model, placedWorldHooks, world } from "../../../../tests/helpers/placedWorld";
 import { scratchDir } from "../../../../tests/helpers/scratchDirs";
 import { type ChromeEngine, createChromeEngine } from "./chromeEngine";
 import { findChrome } from "./findChrome";
@@ -23,7 +23,9 @@ import { findChrome } from "./findChrome";
  * Google Chrome, whose page reads are the ones the built-in engine runs (`pageProtocol.ts`).
  * The home lights a part, steps from it and picks it as Point at asks, and the note the pick
  * makes tells the crewmate what the part is, never what was typed into the page, a key it
- * shows or an address's query; a pick asked of a document the page has since left is not read.
+ * shows or an address's query; sent from the home as the Crewmate column sends them, those notes
+ * reach the crewmate there in its next request to its model; a pick asked of a document the page
+ * has since left is not read.
  * A computer without Chrome has nothing to drive, so the file is a probe and skips there.
  */
 
@@ -37,7 +39,7 @@ const chrome =
 // Assembled so no scanner reads this file as holding a key, as the page's own words do.
 const KEY = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
 const TOKEN = "tok-5f2a9c";
-const TYPED = { name: "Sam Typed", notes: "Gate code 4471" };
+const TYPED = { name: "Sam Typed", notes: "Gate code 4471", locker: "Locker 2290" };
 const PAGE = `<!doctype html><title>Sign up</title>
 <style>body { margin: 0; font: 16px sans-serif } form { padding: 20px; width: 320px }</style>
 <form id="sign-up" class="sign-up">
@@ -46,7 +48,19 @@ const PAGE = `<!doctype html><title>Sign up</title>
 <button id="send" type="submit" data-session="${KEY}" aria-label="Send as ${KEY}">Send</button>
 <a id="billing" href="/billing?access_token=${TOKEN}#invoice">Billing</a>
 <button id="keep" type="button" aria-labelledby="keep-as notes">Keep</button><span id="keep-as">Keep as</span>
-</form>`;
+<div id="locker" role="button" tabindex="0">Open <locker-code></locker-code></div>
+</form>
+<script>
+let code;
+customElements.define("locker-code", class extends HTMLElement {
+  constructor() {
+    super();
+    code = document.createElement("input");
+    this.attachShadow({ mode: "closed" }).append(code);
+  }
+});
+window.typeCode = (words) => { code.value = words; };
+</script>`;
 
 let axiEntry: string;
 const servers: Server[] = [];
@@ -98,6 +112,22 @@ function chromeThere(): ChromeEngine {
   });
   engines.push(engine);
   return engine;
+}
+
+/** Every word of a request the computer's crewmate sent its model, as the model reads them. */
+function sentText(request: (typeof api.requests)[number] | undefined): string {
+  const messages = (request?.body.messages ?? []) as { content: unknown }[];
+  return messages
+    .flatMap((message) =>
+      typeof message.content === "string"
+        ? [message.content]
+        : Array.isArray(message.content)
+          ? message.content.flatMap((part: { type?: string; text?: string }) =>
+              part.type === "text" && part.text ? [part.text] : [],
+            )
+          : [],
+    )
+    .join("\n");
 }
 
 /** The center of a part of the page, in the page's own pixels. */
@@ -153,11 +183,18 @@ it.skipIf(!chrome)(
     // The crewmate typed into the page's field and its editable notes.
     await page?.evaluate(
       `document.getElementById("name").value = ${JSON.stringify(TYPED.name)};
-       document.getElementById("notes").textContent = ${JSON.stringify(TYPED.notes)};`,
+       document.getElementById("notes").textContent = ${JSON.stringify(TYPED.notes)};
+       typeCode(${JSON.stringify(TYPED.locker)});`,
     );
 
     const places = (await home.places(task)) as Extract<TaskBrowserPlaces, { ok: true }>;
-    expect(places).toMatchObject({ ok: true, elements: true });
+    // Offered on the page photographed there while its layout held still.
+    expect(places).toMatchObject({
+      ok: true,
+      elements: true,
+      picture: { width: places.width, height: places.height },
+    });
+    expect(places.picture?.data.startsWith("iVBORw0KGgo")).toBe(true);
     const document = places.document ?? "";
     expect(document).not.toBe("");
     // The picture's covers there: the field and the editable notes, each where it shows.
@@ -197,6 +234,18 @@ it.skipIf(!chrome)(
     const pickedKeep = await home.element(task, { pick: litKeep.ref, document });
     if (!pickedKeep.ok || !pickedKeep.element) throw new Error("Keep was not picked");
 
+    // A part whose name the browser reads through a closed shadow root, here a field's words.
+    const locker = await middleOf(engine, url, "locker");
+    const litLocker = await home.element(task, {
+      at: { x: Math.round(locker.box.x + 8), y: locker.at.y },
+      document,
+    });
+    expect(litLocker).toMatchObject({ ok: true, label: "div#locker" });
+    if (!litLocker.ok || !litLocker.ref) throw new Error("nothing lit over the locker button");
+    const pickedLocker = await home.element(task, { pick: litLocker.ref, document });
+    if (!pickedLocker.ok || !pickedLocker.element)
+      throw new Error("the locker button was not picked");
+
     // What the crewmate reads: each pick's note as Point at makes it beside the page, over a
     // picture held at the page's own size, named by the part's role and name.
     const noteOf = (element: NonNullable<typeof picked.element>, comment: string): CardNote => ({
@@ -214,19 +263,43 @@ it.skipIf(!chrome)(
         element,
       },
     });
-    const said = pointedAtLines([
+    const picks = [
       noteOf(picked.element, "Send should say what it sends"),
       noteOf(pickedNotes.element, "The notes need a hint"),
       noteOf(pickedKeep.element, "Keep needs its own name"),
-    ]).join("\n");
+      noteOf(pickedLocker.element, "Open needs a label"),
+    ];
+    const said = pointedAtLines(picks).join("\n");
     expect(said).toContain(`in the ${places.width}×${places.height} picture`);
     expect(said).toContain('element <button>, selector "button#send"');
     expect(said).toContain('element <div>, selector "div#notes"');
     expect(said).toContain('element <button>, selector "button#keep"');
     expect(said).toContain(`on button "Send as ${KEY_HIDDEN}"`);
     expect(said).toContain(`title=\\"${REDACTED}\\"`);
-    for (const secret of [KEY, TOKEN, TYPED.name, TYPED.notes, "access_token", "api_key"])
+    for (const secret of [KEY, TOKEN, ...Object.values(TYPED), "access_token", "api_key"])
       expect(said).not.toContain(secret);
+
+    // The captain sends them from the home; the crewmate there reads them in its next request.
+    const asked = api.requests.length;
+    const words = "Four parts of the sign-up page.";
+    expect(
+      await at.home().supervisor.steer.steerFromCrewmateTab(task, words, { notes: picks }),
+    ).toEqual({ ok: true });
+    await expect
+      .poll(() => api.requests.slice(asked).find((request) => sentText(request).includes(words)), {
+        timeout: 20_000,
+      })
+      .toBeDefined();
+    const reads = sentText(
+      api.requests.slice(asked).find((request) => sentText(request).includes(words)),
+    );
+    for (const line of said.split("\n")) expect(reads).toContain(line);
+    for (const secret of [KEY, TOKEN, ...Object.values(TYPED), "access_token", "api_key"])
+      expect(reads).not.toContain(secret);
+
+    // The page's layout moves there after the picture was taken: no ask is answered on it.
+    await page?.evaluate(`document.getElementById("notes").style.height = "90px"`);
+    expect(await home.element(task, { at: send.at, document })).toEqual({ ok: false });
 
     // The page goes to another document there: an ask naming the one the captain held reads nothing.
     await there.browsers.forTask(task).navigate({ url: `${url}?again` });
@@ -240,5 +313,5 @@ it.skipIf(!chrome)(
     expect(await home.element(task, { at: send.at, document })).toEqual({ ok: false });
     home.dispose();
   },
-  30_000,
+  60_000,
 );
