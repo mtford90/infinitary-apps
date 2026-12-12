@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "Copier l’adresse de la page";
 "cardBrowserCrewmateCannotSee" = "L’équipier ne voit pas cette page.";
+"cardBrowserDoorControl" = "Ouvre la page sous votre contrôle";
+"cardBrowserFirstmateAbout" = "À propos de cette tâche. Le second lit vos mots et les endroits que vous désignez, jamais la page.";
+"cardBrowserFirstmateField" = "Écrire au second";
+"cardBrowserFirstmateNotSent" = "Ce message n’a pas pu être envoyé pour l’instant.";
+"cardBrowserFirstmateSends" = "au second";
+"cardBrowserFirstmateWorking" = "Le second y travaille.";
 "cardBrowserFit" = "Ajuster";
 "cardBrowserForward" = "Suivant";
 "cardBrowserHandFailed" = "%1$@ n’a pas pu céder le navigateur pour l’instant.";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "Les mots du champ sont trop longs pour partir quand vous rendez le contrôle. Raccourcissez-les d’abord.";
 "cardBrowserStop" = "Arrêter le navigateur";
 "cardBrowserSurface" = "Navigateur de la tâche";
+"cardBrowserTo" = "À";
+"cardBrowserToCard" = "Cette carte";
+"cardBrowserToFirstmate" = "Second";
 "cardBrowserToldApp" = "%1$@ a tenté d’ouvrir une autre app, ce que ce navigateur ne fait jamais. Connectez-vous autrement, par exemple avec un code.";
 "cardBrowserUnansweredAsked" = "Rien ne répond sur %1$@, donc l’équipier a été invité à le relancer. La page s’affiche ici dès qu’il répond.";
 "cardBrowserUnansweredStarting" = "Rien ne répond sur %1$@, donc Infinitary le relance. La page s’affiche ici dès qu’il répond.";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "rendre, prendre, contrôle, navigateur";
 "commandBrowserPage" = "Aller à la page du navigateur";
 "commandBrowserPageWords" = "page, navigateur, retour, focus";
+"commandBrowserToCard" = "Écrire à cette carte";
+"commandBrowserToCardWords" = "à, carte, réponse, navigateur";
+"commandBrowserToCrewmate" = "Écrire à l’équipier";
+"commandBrowserToCrewmateWords" = "à, équipier, équipage, navigateur";
+"commandBrowserToFirstmate" = "Écrire au second";
+"commandBrowserToFirstmateWords" = "à, second, navigateur";
 "commandCancel" = "Annuler";
 "commandCancelWords" = "échap, fermer, retour";
 "commandCardsChoice1" = "Appuyer sur le choix recommandé";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "Affichez d’abord une tâche démarrée qui peut passer sur un autre ordinateur";
 "refuseShowAStartedTasksRecordFirst" = "Affichez d’abord la fiche d’une tâche démarrée";
 "refuseShowATaggableTasksRecordFirst" = "Affichez d’abord la fiche d’une tâche dont le projet a des étiquettes";
+"refuseShowATasksBrowserPageFirst" = "Affichez d’abord la page de navigateur d’une tâche";
 "refuseTabIsOnComputer" = "%2$@ est sur %1$@";
 "refuseThatTabIsAlreadyShown" = "Cet onglet est déjà affiché";
 "refuseThereIsNoOtherTabToGo" = "Il n’y a pas d’autre onglet où aller";

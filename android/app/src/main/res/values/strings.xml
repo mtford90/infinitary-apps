@@ -741,6 +741,12 @@
     <string name="cardBrowserControlName">%2$s. %1$s</string>
     <string name="cardBrowserCopyAddress">Copy page address</string>
     <string name="cardBrowserCrewmateCannotSee">The crewmate cannot see this page.</string>
+    <string name="cardBrowserDoorControl">Opens the page with you in control</string>
+    <string name="cardBrowserFirstmateAbout">About this task. The first mate reads your words and the places you point at, never the page.</string>
+    <string name="cardBrowserFirstmateField">Message the first mate</string>
+    <string name="cardBrowserFirstmateNotSent">This message could not be sent right now.</string>
+    <string name="cardBrowserFirstmateSends">to the first mate</string>
+    <string name="cardBrowserFirstmateWorking">The first mate is working on it.</string>
     <string name="cardBrowserFit">Fit</string>
     <string name="cardBrowserForward">Forward</string>
     <string name="cardBrowserHandFailed">%1$s could not hand the browser over right now.</string>
@@ -762,6 +768,9 @@
     <string name="cardBrowserReturnWordsTooLong">The words in the field are too long to go with Return control. Shorten them first.</string>
     <string name="cardBrowserStop">Stop browser</string>
     <string name="cardBrowserSurface">Task browser</string>
+    <string name="cardBrowserTo">To</string>
+    <string name="cardBrowserToCard">This card</string>
+    <string name="cardBrowserToFirstmate">First mate</string>
     <string name="cardBrowserToldApp">%1$s tried to open another app, which this browser never does. Sign in another way, such as a code.</string>
     <string name="cardBrowserUnansweredAsked">Nothing answers at %1$s, so its crewmate was asked to start it again. The page shows here once it answers.</string>
     <string name="cardBrowserUnansweredStarting">Nothing answers at %1$s, so Infinitary is starting it again. The page shows here once it answers.</string>
@@ -1223,6 +1232,12 @@
     <string name="commandBrowserControlWords">handback, take, return, browser</string>
     <string name="commandBrowserPage">Go to the browser page</string>
     <string name="commandBrowserPageWords">page, browser, back, focus</string>
+    <string name="commandBrowserToCard">Write to this card</string>
+    <string name="commandBrowserToCardWords">to, card, reply, browser</string>
+    <string name="commandBrowserToCrewmate">Write to the crewmate</string>
+    <string name="commandBrowserToCrewmateWords">to, crewmate, crew, browser</string>
+    <string name="commandBrowserToFirstmate">Write to the first mate</string>
+    <string name="commandBrowserToFirstmateWords">to, first mate, firstmate, browser</string>
     <string name="commandCancel">Cancel</string>
     <string name="commandCancelWords">escape, esc, close, back</string>
     <string name="commandCardsChoice1">Press the recommended choice</string>
@@ -4303,6 +4318,7 @@
     <string name="refuseShowAStartedTaskThatCanMove">Show a started task that can move to another computer first</string>
     <string name="refuseShowAStartedTasksRecordFirst">Show a started task\'s record first</string>
     <string name="refuseShowATaggableTasksRecordFirst">Show the record of a task whose project has tags first</string>
+    <string name="refuseShowATasksBrowserPageFirst">Show a task\'s browser page first</string>
     <string name="refuseTabIsOnComputer">%2$s is on %1$s</string>
     <string name="refuseThatTabIsAlreadyShown">That tab is already shown</string>
     <string name="refuseThereIsNoOtherTabToGo">There is no other tab to go to</string>

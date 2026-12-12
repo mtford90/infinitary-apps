@@ -1401,9 +1401,20 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
           right={layout.right > 0}
           // The docks come back by giving up what folded them: the thread
           // collapses, or a card folded for its width returns to regular.
-          onShow={() =>
-            view.threadOpen ? showThread(false, false) : dragCard(cardId, THREAD_CARD_MAX)
-          }
+          onShow={() => {
+            if (!view.threadOpen) return dragCard(cardId, THREAD_CARD_MAX);
+            showThread(false, false);
+            // A browser page alone can still be too wide for the docks: one
+            // press returns them, so it also gives up the page's width.
+            const column = view.request?.cardId ?? (view.crewColumn ? cardId : undefined);
+            if (!column || !card || !canRestoreLonePanels) return;
+            const alone: ViewFacts = {
+              ...facts,
+              requestColumns: { ...requestColumns, [column]: "folded" },
+            };
+            if (entryView(card, pastRead, alone, maximized).folded)
+              dragCard(cardId, THREAD_CARD_MAX);
+          }}
         />
       )}
       {listPlace && lines && card && (

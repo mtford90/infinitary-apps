@@ -7,6 +7,7 @@ import {
   type WindowCommandId,
 } from "@shared/keyboard";
 import { openStyleList } from "../ambient/styleList";
+import type { BrowserColumnTo } from "../cards/browserRequest";
 import { openCardFind, stepCardFind, useCardFind } from "../cards/cardFind";
 import { cardTaskOf } from "../cards/cardTask";
 import {
@@ -237,15 +238,43 @@ function litListRowPart(entryId: string, selector: string): HTMLElement | null {
 const declineButton = (entryId: string) =>
   shownPart(entryId, `${CARD_BUTTONS} button[data-card-declines]:not(:disabled)`);
 
-/** The shown card's field, or that of the request docked beside a shown browser's page. */
+/** The shown card's field, or the field of the lane To shows beside a shown browser's page. */
 const replyField = (cardId: string) =>
   shownPart(cardId, `[data-card-reply="${CSS.escape(cardId)}"] textarea`) ??
   shownPart(cardId, "[data-browser-request] [data-card-reply] textarea") ??
-  shownPart(cardId, "[data-browser-crew] [data-crew-composer] textarea");
+  shownPart(cardId, "[data-browser-crew] [data-crew-composer] textarea") ??
+  shownPart(cardId, "[data-browser-firstmate] [data-firstmate-composer] textarea");
 
-/** The request folded to its latest line under a shown browser's page. */
+/** The column folded to its latest line under a shown browser's page. */
 const foldedRequest = (entryId: string) =>
-  shownPart(entryId, "[data-browser-request-folded], [data-browser-crew-folded]");
+  shownPart(
+    entryId,
+    "[data-browser-request-folded], [data-browser-crew-folded], [data-browser-firstmate-folded]",
+  );
+
+/** The targets the column beside a shown browser's page offers in its To. */
+const browserTargets = (entryId: string): BrowserColumnTo[] =>
+  (shownPart(entryId, "[data-browser-targets]")?.dataset.browserTargets?.split(" ") ??
+    []) as BrowserColumnTo[];
+
+/** One target's pill in the To of the open column beside a shown browser's page. */
+const browserTo = (to: BrowserColumnTo) => (entryId: string) =>
+  shownPart(entryId, `[data-browser-to] input[value="${to}"]`);
+
+/** Picks a target in the column's To, opening a folded column first (docs/task-browser.md, "To"). */
+function pickBrowserTo(to: BrowserColumnTo): void {
+  toShownPart(
+    browserTo(to),
+    (pill) => {
+      if (pill instanceof HTMLInputElement && !pill.checked) pill.click();
+      focusWithRing(pill);
+    },
+    (id) => {
+      if (browserTo(to)(id) === null && foldedRequest(id) !== null)
+        onShownCard((stage) => stage.thread?.());
+    },
+  );
+}
 
 /** The Chat of a card whose thread opens before its field (an ask to keep a secret). */
 const chatOpens = (entryId: string) => shownPart(entryId, "[data-card-chat-opens]");
@@ -546,6 +575,9 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
       if (field instanceof HTMLInputElement) field.select();
     }),
   "browser.card": () => toShownPart(browserCardBack, (button) => button.click()),
+  "browser.to-card": () => pickBrowserTo("card"),
+  "browser.to-crewmate": () => pickBrowserTo("crewmate"),
+  "browser.to-firstmate": () => pickBrowserTo("firstmate"),
   // The click itself: the picker opens with focus on its first computer.
   "task.move-computer": () => toShownPart(moveComputerButton, (button) => button.click()),
   // The click itself: the one confirm opens with focus on Cancel.
@@ -821,6 +853,10 @@ function windowFacts(s: ShellState): WindowFacts {
     browserCard: (() => {
       const id = shownEntry(useShellStore.getState())?.id;
       return !!id && browserCardBack(id) !== null;
+    })(),
+    browserTargets: (() => {
+      const id = shownEntry(useShellStore.getState())?.id;
+      return id ? browserTargets(id) : [];
     })(),
     threadJump: (() => {
       const id = shownEntry(useShellStore.getState())?.id;

@@ -173,6 +173,12 @@ export type EmittedCardInput = {
    * the host checks it and turns the button into `attachment`, or refuses.
    */
   browserPage?: string;
+  /**
+   * A crewmate's ask that its browser button open the view with the captain
+   * in control (`browser_control`, docs/task-browser.md "From a card"), for
+   * a page it built for them to try or pick in.
+   */
+  browserControl?: true;
   /** The live attachment the host resolved; never the author's to write. */
   attachment?: LiveAttachment;
   /**

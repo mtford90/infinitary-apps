@@ -712,6 +712,12 @@
     <string name="cardBrowserControlName">%2$s。%1$s</string>
     <string name="cardBrowserCopyAddress">ページのアドレスをコピー</string>
     <string name="cardBrowserCrewmateCannotSee">乗組員にはこのページが見えません。</string>
+    <string name="cardBrowserDoorControl">あなたが操作する状態でページを開きます</string>
+    <string name="cardBrowserFirstmateAbout">このタスクについて。一等航海士が読むのはあなたの言葉と指し示した場所だけで、ページは読みません。</string>
+    <string name="cardBrowserFirstmateField">一等航海士にメッセージ</string>
+    <string name="cardBrowserFirstmateNotSent">このメッセージは今は送信できませんでした。</string>
+    <string name="cardBrowserFirstmateSends">一等航海士へ</string>
+    <string name="cardBrowserFirstmateWorking">一等航海士が対応しています。</string>
     <string name="cardBrowserFit">合わせる</string>
     <string name="cardBrowserForward">進む</string>
     <string name="cardBrowserHandFailed">%1$s は今、ブラウザを引き渡せませんでした。</string>
@@ -733,6 +739,9 @@
     <string name="cardBrowserReturnWordsTooLong">欄の言葉が長すぎて、操作を返すときに送れません。先に短くしてください。</string>
     <string name="cardBrowserStop">ブラウザを停止</string>
     <string name="cardBrowserSurface">タスクのブラウザ</string>
+    <string name="cardBrowserTo">宛先</string>
+    <string name="cardBrowserToCard">このカード</string>
+    <string name="cardBrowserToFirstmate">航海士</string>
     <string name="cardBrowserToldApp">%1$s が別のアプリを開こうとしましたが、このブラウザーはアプリを開きません。コードなど別の方法でサインインしてください。</string>
     <string name="cardBrowserUnansweredAsked">%1$s が応答しないため、乗組員に再起動を依頼しました。応答するとページがここに表示されます。</string>
     <string name="cardBrowserUnansweredStarting">%1$s が応答しないため、Infinitary が再起動しています。応答するとページがここに表示されます。</string>
@@ -1166,6 +1175,12 @@
     <string name="commandBrowserControlWords">引き渡し, 引き継ぐ, 戻す, ブラウザ</string>
     <string name="commandBrowserPage">ブラウザのページへ移動</string>
     <string name="commandBrowserPageWords">ページ, ブラウザ, 戻る, フォーカス</string>
+    <string name="commandBrowserToCard">このカードに書く</string>
+    <string name="commandBrowserToCardWords">宛先, カード, 返信, ブラウザ</string>
+    <string name="commandBrowserToCrewmate">乗組員に書く</string>
+    <string name="commandBrowserToCrewmateWords">宛先, 乗組員, クルー, ブラウザ</string>
+    <string name="commandBrowserToFirstmate">一等航海士に書く</string>
+    <string name="commandBrowserToFirstmateWords">宛先, 一等航海士, 航海士, ブラウザ</string>
     <string name="commandCancel">キャンセル</string>
     <string name="commandCancelWords">エスケープ, 閉じる, 戻る</string>
     <string name="commandCardsChoice1">推奨の選択肢を押す</string>
@@ -4142,6 +4157,7 @@
     <string name="refuseShowAStartedTaskThatCanMove">先に、別のコンピューターへ移せる開始済みのタスクを表示してください</string>
     <string name="refuseShowAStartedTasksRecordFirst">先に開始済みのタスクの記録を表示してください</string>
     <string name="refuseShowATaggableTasksRecordFirst">先にタグのあるプロジェクトのタスクの記録を表示してください</string>
+    <string name="refuseShowATasksBrowserPageFirst">先にタスクのブラウザのページを表示してください</string>
     <string name="refuseTabIsOnComputer">%2$s は %1$s にあります</string>
     <string name="refuseThatTabIsAlreadyShown">そのタブはすでに表示されています</string>
     <string name="refuseThereIsNoOtherTabToGo">移動できる他のタブがありません</string>

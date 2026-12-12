@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "Seitenadresse kopieren";
 "cardBrowserCrewmateCannotSee" = "Das Crewmitglied sieht diese Seite nicht.";
+"cardBrowserDoorControl" = "Öffnet die Seite unter deiner Kontrolle";
+"cardBrowserFirstmateAbout" = "Zu dieser Aufgabe. Der erste Offizier liest deine Worte und die Stellen, auf die du zeigst, nie die Seite.";
+"cardBrowserFirstmateField" = "Nachricht an den ersten Offizier";
+"cardBrowserFirstmateNotSent" = "Diese Nachricht konnte gerade nicht gesendet werden.";
+"cardBrowserFirstmateSends" = "an den ersten Offizier";
+"cardBrowserFirstmateWorking" = "Der erste Offizier arbeitet daran.";
 "cardBrowserFit" = "Einpassen";
 "cardBrowserForward" = "Vorwärts";
 "cardBrowserHandFailed" = "%1$@ konnte den Browser gerade nicht übergeben.";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "Die Worte im Feld sind zu lang, um beim Zurückgeben der Kontrolle mitzugehen. Kürze sie zuerst.";
 "cardBrowserStop" = "Browser stoppen";
 "cardBrowserSurface" = "Aufgabenbrowser";
+"cardBrowserTo" = "An";
+"cardBrowserToCard" = "Diese Karte";
+"cardBrowserToFirstmate" = "Erster Offizier";
 "cardBrowserToldApp" = "%1$@ wollte eine andere App öffnen, was dieser Browser nie tut. Melde dich anders an, etwa mit einem Code.";
 "cardBrowserUnansweredAsked" = "Unter %1$@ antwortet nichts, deshalb wurde das Crewmitglied gebeten, es neu zu starten. Die Seite erscheint hier, sobald es antwortet.";
 "cardBrowserUnansweredStarting" = "Unter %1$@ antwortet nichts, deshalb startet Infinitary es neu. Die Seite erscheint hier, sobald es antwortet.";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "übergeben, übernehmen, zurückgeben, Browser";
 "commandBrowserPage" = "Zur Browserseite wechseln";
 "commandBrowserPageWords" = "Seite, Browser, zurück, Fokus";
+"commandBrowserToCard" = "An diese Karte schreiben";
+"commandBrowserToCardWords" = "an, Karte, Antwort, Browser";
+"commandBrowserToCrewmate" = "An das Crewmitglied schreiben";
+"commandBrowserToCrewmateWords" = "an, Crewmitglied, Crew, Browser";
+"commandBrowserToFirstmate" = "An den ersten Offizier schreiben";
+"commandBrowserToFirstmateWords" = "an, erster Offizier, Offizier, Browser";
 "commandCancel" = "Abbrechen";
 "commandCancelWords" = "Esc, schließen, zurück, abbrechen";
 "commandCardsChoice1" = "Die empfohlene Wahl drücken";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "Zeig zuerst eine gestartete Aufgabe, die auf einen anderen Computer wechseln kann";
 "refuseShowAStartedTasksRecordFirst" = "Zeig zuerst das Protokoll einer gestarteten Aufgabe";
 "refuseShowATaggableTasksRecordFirst" = "Zeig zuerst das Protokoll einer Aufgabe, deren Projekt Tags hat";
+"refuseShowATasksBrowserPageFirst" = "Zeig zuerst die Browserseite einer Aufgabe";
 "refuseTabIsOnComputer" = "%2$@ ist auf %1$@";
 "refuseThatTabIsAlreadyShown" = "Dieser Tab wird schon angezeigt";
 "refuseThereIsNoOtherTabToGo" = "Es gibt keinen anderen Tab";

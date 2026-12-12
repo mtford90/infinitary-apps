@@ -168,7 +168,17 @@ function pageWords(page: NotePage): { address: string; under: string } {
   };
 }
 
-export function pointedAtLines(notes: readonly CardNote[]): string[] {
+/**
+ * The lines a reader hears for the notes. `pictures: false` is for a reader no marked
+ * picture goes to, the first mate beside a task's page (docs/task-browser.md, "To"): a
+ * place's mark and box name nothing without the picture, so the lines leave them out and
+ * name the page and what is under the place, and the captain reads the same lines in
+ * their own message.
+ */
+export function pointedAtLines(
+  notes: readonly CardNote[],
+  { pictures = true }: { pictures?: boolean } = {},
+): string[] {
   if (!notes.length) return [];
   const marks = markNumbers(notes);
   return [
@@ -178,7 +188,7 @@ export function pointedAtLines(notes: readonly CardNote[]): string[] {
       const span = note.span
         ? ` (characters ${note.span.start}–${note.span.end}${note.span.endPart !== undefined ? `, ending in the part at body offset ${note.span.endPart}` : ""})`
         : "";
-      const place = note.place ? `, ${placeWords(note.place, marks[index])}` : "";
+      const place = note.place && pictures ? `, ${placeWords(note.place, marks[index])}` : "";
       const where = page ? page.under : `, body line ${note.line}`;
       // i18n-exempt: served only to a model
       const comment = note.comment
@@ -186,7 +196,7 @@ export function pointedAtLines(notes: readonly CardNote[]): string[] {
         : `: ${EMPTY_NOTE}`;
       return `- ${note.kind} ${JSON.stringify(note.excerpt)}${page?.address ?? ""}${span}${place}${where}${comment}`;
     }),
-    ...(marks.some((mark) => mark !== undefined) ? [MARKED_PICTURES_LINE] : []),
+    ...(pictures && marks.some((mark) => mark !== undefined) ? [MARKED_PICTURES_LINE] : []),
   ];
 }
 

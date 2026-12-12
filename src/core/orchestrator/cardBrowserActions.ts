@@ -167,13 +167,21 @@ export class CardBrowserActions {
    * (docs/task-browser.md, "From a card"): the label it gave, and the
    * browser its task holds now - open, or stopped with Open again still
    * offered. Refused in words when the label is not one, or when the task
-   * has no browser to open.
+   * has no browser to open. `control` makes it a door that opens with the
+   * captain in control; a request for help needs none, since its own action
+   * hands the browser over.
    */
   browserAttachment(
     taskId: string,
     given: string | undefined,
     handoff: boolean,
+    control = false,
   ): LiveAttachment | undefined {
+    if (control && given === undefined) {
+      throw new Error(
+        "Card refused: browser_control goes only beside browser_button, the label of the door it opens with the captain in control.",
+      );
+    }
     // A request for the captain's help always shows its browser: the site
     // it names comes from the host, never the card's words.
     const label = given ?? (handoff ? BROWSER_DOOR_LABEL : undefined);
@@ -207,6 +215,7 @@ export class CardBrowserActions {
       session: fact.session,
       generation: fact.generation,
       ...(handoff ? { handoff: true as const } : {}),
+      ...(control && !handoff ? { control: true as const } : {}),
     };
   }
 

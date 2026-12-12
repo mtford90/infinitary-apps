@@ -186,11 +186,17 @@ describe("createEmitCardTool", () => {
       ),
     ) as unknown as AnyTool;
     // The runtime consumes the owned schema; only a task with a browser gets
-    // its four browser fields. INF-125 adds a typed validation request here.
+    // its five browser fields. INF-125 adds a typed validation request here.
     expect(Object.keys(crewTool.parameters.properties)).toEqual(
       Object.keys(EMIT_CARD_TOOL.parameters.properties).filter(
         (key) =>
-          !["browser_button", "browser_page", "browser_handoff", "browser_sign_in"].includes(key),
+          ![
+            "browser_button",
+            "browser_page",
+            "browser_control",
+            "browser_handoff",
+            "browser_sign_in",
+          ].includes(key),
       ),
     );
     expect(crewTool.parameters.properties).toHaveProperty("risk");
@@ -738,6 +744,34 @@ it("offers the browser button only to a crewmate whose task has its own browser"
   expect(onCard.mock.calls[1]?.[0]).not.toHaveProperty("browserButton");
   const firstmate = createEmitCardTool(onCard, undefined, { role: "firstmate" });
   expect(firstmate.parameters.properties).not.toHaveProperty("browser_button");
+});
+
+// INFI-93's plan, part 1: a door that opens with the captain in control, for
+// a page the crewmate built for them to try or pick in.
+it("carries a crewmate's ask that its browser door open with the captain in control", async () => {
+  const onCard = vi.fn((_card: DeclaredCardInput) => "card-t1-try");
+  const browser = {
+    navigate: vi.fn(async () => ({ text: "" })),
+    inspect: vi.fn(async () => ({ text: "" })),
+    act: vi.fn(async () => ({ text: "" })),
+    capture: vi.fn(async () => ({ text: "" })),
+    close: vi.fn(async () => ({ text: "" })),
+    pages: vi.fn(async () => ({ text: "" })),
+  };
+  const card = { title: "The page works", body: "<p>It thanks the name.</p>" };
+  const withBrowser = bindTool(EMIT_CARD_TOOL, { onCard, taskId: "t1", browser });
+  await withBrowser.run({ ...card, browser_button: "Try it", browser_control: true });
+  expect(onCard.mock.calls[0]?.[0]).toMatchObject({
+    browserButton: "Try it",
+    browserControl: true,
+  });
+  await withBrowser.run({ ...card, browser_button: "Try it", browser_control: false });
+  expect(onCard.mock.calls[1]?.[0]).not.toHaveProperty("browserControl");
+
+  const without = bindTool(EMIT_CARD_TOOL, { onCard, taskId: "t1" });
+  expect(without.parameters.properties).not.toHaveProperty("browser_control");
+  await without.run({ ...card, browser_control: true });
+  expect(onCard.mock.calls[2]?.[0]).not.toHaveProperty("browserControl");
 });
 
 it('carries a crewmate\'s request that the captain take its browser over (docs/task-browser.md, "Asking for help")', async () => {

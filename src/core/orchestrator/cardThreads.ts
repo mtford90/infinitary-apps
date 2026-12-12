@@ -1219,7 +1219,10 @@ export class CardThreads {
       raw.validationDecision && "validation_request",
       raw.allows && "allows",
       raw.standing && "standing",
-      (raw.browserButton !== undefined || raw.browserPage !== undefined || raw.browserHandoff) &&
+      (raw.browserButton !== undefined ||
+        raw.browserPage !== undefined ||
+        raw.browserHandoff ||
+        raw.browserControl) &&
         "browser controls",
     ].filter(Boolean);
     if (owned.length > 0) {

@@ -840,6 +840,46 @@ function taskBrowserCardStep(body: string): ScriptedCall[] | undefined {
 }
 
 /**
+ * A card whose door opens the page with the captain in control
+ * (docs/task-browser.md, "From a card"; INFI-93's plan, part 1). A brief
+ * carrying this marker and a page this Mac serves ("put the sign-up page in
+ * your hands at http://127.0.0.1:PORT/") opens the task's browser there,
+ * emits a note whose browser button reads "Try it" with `browser_control`,
+ * and reports, leaving its browser open for the captain to try.
+ */
+export const TASK_BROWSER_CONTROL_MARKER = "put the sign-up page in your hands at ";
+export const MOCK_CONTROL_CARD_TITLE = "The sign-up page is ready for you to try";
+export const MOCK_CONTROL_CARD_REPORT =
+  "I left the sign-up page for the captain to try in control.";
+
+function taskBrowserControlStep(body: string): ScriptedCall[] | undefined {
+  const ask = body.match(/put the sign-up page in your hands at (http:\/\/127\.0\.0\.1:\d+\/)/);
+  if (!ask) return undefined;
+  const [, url] = ask as unknown as [string, string];
+  switch (toolAnswers(providerMessages(body)).length) {
+    case 0:
+      return [browser("open", url)];
+    case 1:
+      return [
+        {
+          name: "emit_card",
+          args: {
+            id: "try-sign-up-in-control",
+            title: MOCK_CONTROL_CARD_TITLE,
+            body: "<p>Type a name into Name and press Send: the page should thank you by name.</p>",
+            browser_button: MOCK_BROWSER_BUTTON,
+            browser_control: true,
+          },
+        },
+      ];
+    case 2:
+      return [{ name: "report", args: { text: MOCK_CONTROL_CARD_REPORT } }];
+    default:
+      return undefined;
+  }
+}
+
+/**
  * A crewmate saves its page's start (docs/task-browser.md, "Starting a page
  * again"; task-browser-start.spec.ts). A brief carrying this marker, the
  * page this Mac serves ("start the build page at http://127.0.0.1:PORT/
@@ -1074,6 +1114,7 @@ const JOURNEYS: ReadonlyArray<
   [TASK_BROWSER_TAKE_MARKER, taskBrowserTakeStep, false],
   [TASK_BROWSER_FENCE_MARKER, taskBrowserFenceStep, false],
   [TASK_BROWSER_CARD_MARKER, taskBrowserCardStep, false],
+  [TASK_BROWSER_CONTROL_MARKER, taskBrowserControlStep, false],
   [TASK_BROWSER_START_MARKER, taskBrowserStartStep, false],
 ];
 

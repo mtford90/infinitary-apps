@@ -1205,9 +1205,11 @@ export const BASELINE: Record<string, Record<string, string>> = {
     CARD_SECTIONS_MAX: "story refused naming the bound; fold the rest into checked facts",
     SECTION_DATA_MAX: "story refused in words naming 20,000; give less data or split it",
   },
-  "src/shared/cards.ts": {
+  "src/shared/cardAttachment.ts": {
     LIVE_ATTACHMENT_LABEL_MAX: "card refused in words naming the bound; emit a shorter label",
     PROJECT_PAGE_PATH_MAX: "card refused with the path rule, which does not name the length",
+  },
+  "src/shared/cards.ts": {
     RISK_WHY_MAX: "card refused in words naming the bound; emit a shorter line",
     CARD_WRITTEN_MAX: "the field stops typing at 500 (maxlength); a reading is clipped",
     CARD_REPLY_MAX_CHARS: "refused naming the bound; say it shorter, or paste it as a file",

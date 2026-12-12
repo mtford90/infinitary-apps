@@ -303,6 +303,7 @@ export function PagePointAtLayer({
   owner,
   canvas,
   shows,
+  pictures = true,
   openColumn,
 }: {
   point: PagePointAt;
@@ -311,6 +312,11 @@ export function PagePointAtLayer({
   canvas: HTMLCanvasElement | null;
   /** The captain holds the browser, so the picture shows its crewmate a page it cannot see now. */
   shows: boolean;
+  /**
+   * Whether a note keeps its marked picture to send. The first mate's notes keep none: they
+   * leave as their lines, and no picture of the page goes to it (docs/task-browser.md, "To").
+   */
+  pictures?: boolean;
   /** Opens the column beside the page, where the note is written and waits. */
   openColumn: () => void;
 }) {
@@ -416,13 +422,14 @@ export function PagePointAtLayer({
     const open = useShellStore.getState().annotationPick;
     const same = open?.cardId === owner && sameNote(open.note, note);
     if (open && !same && !settleAnnotation()) return;
-    rememberMarked(owner, note, {
-      src: held.src,
-      alt: whole.page.title || whole.page.url,
-      width: size.width,
-      height: size.height,
-      ...(shows ? { shows: true as const } : {}),
-    });
+    if (pictures)
+      rememberMarked(owner, note, {
+        src: held.src,
+        alt: whole.page.title || whole.page.url,
+        width: size.width,
+        height: size.height,
+        ...(shows ? { shows: true as const } : {}),
+      });
     setStepped(null);
     setKeyBox(null);
     openColumn();

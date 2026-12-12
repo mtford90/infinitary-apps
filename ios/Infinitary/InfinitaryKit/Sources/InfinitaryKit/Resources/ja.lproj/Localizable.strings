@@ -623,6 +623,12 @@
 "cardBrowserControlName" = "%2$@。%1$@";
 "cardBrowserCopyAddress" = "ページのアドレスをコピー";
 "cardBrowserCrewmateCannotSee" = "乗組員にはこのページが見えません。";
+"cardBrowserDoorControl" = "あなたが操作する状態でページを開きます";
+"cardBrowserFirstmateAbout" = "このタスクについて。一等航海士が読むのはあなたの言葉と指し示した場所だけで、ページは読みません。";
+"cardBrowserFirstmateField" = "一等航海士にメッセージ";
+"cardBrowserFirstmateNotSent" = "このメッセージは今は送信できませんでした。";
+"cardBrowserFirstmateSends" = "一等航海士へ";
+"cardBrowserFirstmateWorking" = "一等航海士が対応しています。";
 "cardBrowserFit" = "合わせる";
 "cardBrowserForward" = "進む";
 "cardBrowserHandFailed" = "%1$@ は今、ブラウザを引き渡せませんでした。";
@@ -644,6 +650,9 @@
 "cardBrowserReturnWordsTooLong" = "欄の言葉が長すぎて、操作を返すときに送れません。先に短くしてください。";
 "cardBrowserStop" = "ブラウザを停止";
 "cardBrowserSurface" = "タスクのブラウザ";
+"cardBrowserTo" = "宛先";
+"cardBrowserToCard" = "このカード";
+"cardBrowserToFirstmate" = "航海士";
 "cardBrowserToldApp" = "%1$@ が別のアプリを開こうとしましたが、このブラウザーはアプリを開きません。コードなど別の方法でサインインしてください。";
 "cardBrowserUnansweredAsked" = "%1$@ が応答しないため、乗組員に再起動を依頼しました。応答するとページがここに表示されます。";
 "cardBrowserUnansweredStarting" = "%1$@ が応答しないため、Infinitary が再起動しています。応答するとページがここに表示されます。";
@@ -993,6 +1002,12 @@
 "commandBrowserControlWords" = "引き渡し, 引き継ぐ, 戻す, ブラウザ";
 "commandBrowserPage" = "ブラウザのページへ移動";
 "commandBrowserPageWords" = "ページ, ブラウザ, 戻る, フォーカス";
+"commandBrowserToCard" = "このカードに書く";
+"commandBrowserToCardWords" = "宛先, カード, 返信, ブラウザ";
+"commandBrowserToCrewmate" = "乗組員に書く";
+"commandBrowserToCrewmateWords" = "宛先, 乗組員, クルー, ブラウザ";
+"commandBrowserToFirstmate" = "一等航海士に書く";
+"commandBrowserToFirstmateWords" = "宛先, 一等航海士, 航海士, ブラウザ";
 "commandCancel" = "キャンセル";
 "commandCancelWords" = "エスケープ, 閉じる, 戻る";
 "commandCardsChoice1" = "推奨の選択肢を押す";
@@ -3657,6 +3672,7 @@
 "refuseShowAStartedTaskThatCanMove" = "先に、別のコンピューターへ移せる開始済みのタスクを表示してください";
 "refuseShowAStartedTasksRecordFirst" = "先に開始済みのタスクの記録を表示してください";
 "refuseShowATaggableTasksRecordFirst" = "先にタグのあるプロジェクトのタスクの記録を表示してください";
+"refuseShowATasksBrowserPageFirst" = "先にタスクのブラウザのページを表示してください";
 "refuseTabIsOnComputer" = "%2$@ は %1$@ にあります";
 "refuseThatTabIsAlreadyShown" = "そのタブはすでに表示されています";
 "refuseThereIsNoOtherTabToGo" = "移動できる他のタブがありません";

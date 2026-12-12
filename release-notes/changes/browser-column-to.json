@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "browser-column-to",
+      "kind": "improvement",
+      "area": "crewmates",
+      "title": "Choose who reads your words beside a crewmate's browser",
+      "body": "A crewmate's browser page now opens with a column beside it wherever the window leaves the page room, and ⌘\\ still folds it. To, at the top of the column, picks where your words go: This card, the card beside the page; Crewmate, the crewmate's conversation; or First mate, your first mate about this task, who reads your words and the places you point at but never the page. Show Browser from any crewmate card about the task puts that card beside the page, and a crewmate that built a page for you to try can give its card a button that opens the page with you in control.",
+      "picture": {
+        "dark": "browser-column-to-dark.webp",
+        "light": "browser-column-to-light.webp",
+        "alt": "A crewmate's browser page with a column beside it whose To row offers This card, Crewmate and First mate, First mate picked, above the first mate's latest words and a field to message it"
+      },
+      "docsSite": ["the-crews-browser"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

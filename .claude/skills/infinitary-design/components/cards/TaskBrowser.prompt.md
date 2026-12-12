@@ -9,6 +9,7 @@ Hide or Esc puts it away; the browser keeps running, and the crewmate is never t
 **The doors.**
 The record's Browser fact opens it (`TaskRecord.prompt.md`): the site, who is driving, then `Open` as a link.
 A crewmate's card may carry the same door as its live attachment (`ResponseCard.prompt.md`, "A live attachment"), labeled by the crewmate - `Try it`, `View search`, `View booking` - and its click opens this view without answering the card.
+A door the crewmate marked for the captain to try or pick in a page it built opens this view with the captain taking control, as `Take control` would, and a stopped browser opens again in control; the door's note reads `Opens the page with you in control` (`ResponseCard.prompt.md`, "A live attachment").
 Opening an open view focuses it, as a record does.
 Hide or Esc on a view a card opened shows that card again while it is still on the stack.
 
@@ -100,7 +101,7 @@ Its crewmate is told, so it can open the site again and ask anew: the view fills
 While the task's request card is still up and the page is the captain's, it docks as a column at the view's inline end, however the view was opened, under the card's top and beside the row, the page and the foot line, so the steps stay in sight while the captain acts.
 The column is the thread column's width, 40% of the stage held between 288 and 360px, with a `--line-2` hairline inside its start; it takes the page's height and scrolls inside, never making the view taller.
 The column is added beside the page rather than taken from it: the page keeps the width the view would have alone, up to 1,040px, and the pair is centred as one, folding the docks first when it needs their room, as a card and its thread do.
-It holds the crewmate's own card on top - its head, title and body, with no "You asked" line, no choices, no browser strip and no size or leave buttons, taking the room left and scrolling - then the thread's head with its Collapse thread, and, once anyone has written there, the card's thread (`CardThread.prompt.md`) under a `--line-2` hairline, which takes the larger share while the card keeps up to 40% of the column and scrolls whole, head included, then the card's one field at the foot under a `--line-2` hairline, as in a thread column.
+It holds the column's head ("To" below), then the crewmate's own card - its head, title and body, with no "You asked" line, no choices, no browser strip and no size or leave buttons, taking the room left and scrolling - then, once anyone has written there or a note waits, the thread's `THREAD` label and the card's thread (`CardThread.prompt.md`) under a `--line-2` hairline, which takes the larger share while the card keeps up to 40% of the column and scrolls whole, head included, then the card's one field at the foot under a `--line-2` hairline, as in a thread column.
 Where the page would keep under 720px beside the column, as on the narrowest window, the column folds to its latest line: one row under the page, above the foot line and a `--line-1` hairline, that is a collapsed thread's latest line (`CardThread.prompt.md`, "Collapsing the thread"), or the request's title before anyone has written, with no field, so the page keeps its height and the view's whole width.
 A click or Enter on that line, ⌘\ or ⇧⌘L opens the column, ⇧⌘L with the caret in its field; Collapse thread or ⌘\ folds it again, and the captain's choice holds over the window's width while the request is up.
 The page beside it is the card's door and `Return control` its closing choice: the words still in the field ride the return to the crewmate, once, and the field empties.
@@ -108,7 +109,7 @@ A reply sent from the field is answered in the column while the page stays the c
 A request naming an older browser never docks; the view's line from "From a card" says why.
 
 **A card beside the page.**
-A card whose own door opened the view (`Try it`, `View booking`, a project page's `Play`) docks in the same column, drawn the same way, so its checklist reads beside the page.
+A card whose own door opened the view (`Try it`, `View booking`, a project page's `Play`) docks in the same column, drawn the same way, so its checklist reads beside the page; so does a crewmate's card about the task with no door when `Show Browser` in command search opens the view from it.
 Its choices stay off the column behind a `Back to the card` link under the body, in `--accent` at `--text-sm`, which brings the card to the front of the stack with its buttons; `Back to the card` in command search does the same.
 A card the same task's crewmate puts up while its Browser tab shows arrives in the column instead of in front of the view, and the newest replaces an earlier one; while a request stands, the request keeps the column.
 
@@ -221,13 +222,27 @@ Marks are drawn as on a picture (`PictureViewer.prompt.md`, "Pointing at a place
 The arrows step through what the page's outline names, in its order, lighting each thing's box; Shift with an arrow makes that a box of its own, which the arrows then move and Shift sizes; `Enter` opens the note popover; `Esc` ends Point at and returns focus to its control.
 The note popover is the card's own (`CardThread.prompt.md`), anchored at the mark, with `Annotate page` as its title and the page's title as its excerpt.
 Under the excerpt it shows the exact picture that will be sent, a small copy at most 220 by 160px with the mark's number, captioned `The picture that will be sent` in `--text-xs` `--fg-3`; while the captain has control a second line reads `Sending shows this picture of the page to the crewmate.` Queue or Cancel ends Point at and the live pictures resume; the folded column opens when a mark is made, so the note is written and waits where it will leave from.
-Beside a docked card the note joins that card's queued notes and leaves with its reply; with no card it waits above the Crewmate column's message box, drawn as a queued note is (`Not sent`, its small marked copy, Edit and Remove), in a list at most 13rem tall that scrolls inside, and the box's caption reads `Send 2 notes · ↩`.
+The note waits above the field the column's To shows and leaves with what is sent there.
+On `This card` it joins that card's queued notes and leaves with its reply; on `First mate` it leaves as its words alone, never the picture, so the picture caption reads only for the other two; on `Crewmate` it waits above the message box, drawn as a queued note is (`Not sent`, its small marked copy, Edit and Remove), in a list at most 13rem tall that scrolls inside, and the box's caption reads `Send 2 notes · ↩`.
 In a column too short for both, the list gives up its room first, down to one note's first lines, so the message box stays whole.
 Nothing leaves before that send.
 
 **When no card is docked.**
-A crewmate's page opens with one Crewmate line under it, showing the newest words or report headline if there is one.
-The line opens the same width column as a request, with the Crewmate tab's transcript and message box, not a card thread.
-Command-backslash opens and folds it; Shift-Command-L opens it and focuses the message box.
+A crewmate's page opens with the same width column as a request beside it, holding the Crewmate tab's transcript and message box, not a card thread, wherever the page keeps 720px beside it.
+On a narrower window, or once the captain folds it, it is one Crewmate line under the page, showing the newest words or report headline if there is one.
+Command-backslash opens and folds it, and the captain's choice holds while the view shows; Shift-Command-L opens it and focuses the field its To shows.
 The browser keeps showing the page as before, including the notice that the crewmate cannot see it while the captain has control.
-A docked card takes the column instead, and a captain-owned page with no crewmate driving it does not gain a column.
+A docked card opens the column on This card instead, and a captain-owned page with no crewmate driving it gains a column only beside a docked card.
+
+**To.**
+Every column beside the page - a request's, a docked card's, the crewmate's - starts with one head row, `--space-1` above and below, `--space-3` at its start and `--space-2` at its end, with a `--line-1` hairline under it.
+It holds a `To` `MicroLabel` and one group of `GroupedPills`, then the fold, a 28px `IconButton` labelled `Collapse thread` with ⌘\, at the row's end.
+The pills are `This card`, the docked card's thread, offered while a card is docked; `Crewmate`, the Crewmate tab's lane; and `First mate`, the message box's own path with the task as its hint.
+The column opens on `This card` while a card is docked and on `Crewmate` otherwise, and the captain's pick holds for the task while the same card stays docked.
+With one target, as beside the captain's own page, the row holds the fold alone.
+The pills are one Tab stop and the arrow keys move between them; command search has `Write to this card`, `Write to the crewmate` and `Write to the first mate`, with no keys of their own.
+Under the head the lane the To shows takes the column: the card with its thread and field, the Crewmate transcript and message box, or the first mate's lane.
+
+The first mate's lane opens on one line in `--text-xs` `--fg-3`, `About this task. The first mate reads your words and the places you point at, never the page.`, then the conversation's two newest rounds in `--text-sm`, each line under a `--text-xs` `--fg-3` name (`You`, `First mate`), the older round in `--fg-2`, and `The first mate is working on it.` while it is.
+Its field at the foot reads `Message the first mate`, with the caption `to the first mate`; a send that fails keeps the words and shows `This message could not be sent right now.` under the field.
+Folded, it is a `First mate` line under the page with the newest words, drawn as the Crewmate line.
