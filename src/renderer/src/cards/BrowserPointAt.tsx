@@ -43,7 +43,7 @@ import {
 } from "../design/cards/PictureMarks";
 import { NO_NOTES } from "./AnnotationControls";
 import { sameNote, settleAnnotation } from "./annotationBridge";
-import { markedGroups, markedSource, rememberMarked } from "./markedPictures";
+import { markedGroups, markedSource, pictureOf, rememberMarked } from "./markedPictures";
 
 /**
  * Point at on the Browser tab (docs/task-browser.md, "Pointing at a page"; the
@@ -88,6 +88,11 @@ export type WatchedPage = {
 /** The picture Point at holds: the page as it was shown, and what its outline names on it. */
 export type HeldPage = {
   src: string;
+  /**
+   * The picture this hold painted: a new id each time it paints one, so a page held again as it
+   * was is another picture, whose marks and picks are its own (`MarkedSource.shot`).
+   */
+  shot: string;
   size: PictureSize;
   /** In the held picture's own pixels; none until the outline is read, or where it cannot be. */
   places: TaskBrowserPlace[];
@@ -149,6 +154,7 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
       const { frame } = holding;
       const first: HeldPage = {
         src: `data:image/jpeg;base64,${frame.data}`,
+        shot: crypto.randomUUID(),
         size: { width: frame.width, height: frame.height },
         places: [],
         page: { url: site.slice(0, 2_048), title: "" },
@@ -170,6 +176,7 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
             ? {
                 ...first,
                 src: `data:image/png;base64,${shot.data}`,
+                shot: crypto.randomUUID(),
                 size: { width: shot.width, height: shot.height },
               }
             : first;
@@ -245,7 +252,7 @@ function useFull(owner: string, held: HeldPage | null): boolean {
   if (!held || sets) return false;
   const groups = markedGroups(owner, notes);
   return (
-    !groups.some((group) => group.source.src === held.src) &&
+    !groups.some((group) => pictureOf(group.source) === held.shot) &&
     groups.filter((group) => !group.withheld).length + attached >= TURN_IMAGES_MAX
   );
 }
@@ -428,13 +435,6 @@ function elementPlace(held: HeldPage, answer: Extract<PageElementAnswer, { ok: t
   };
 }
 
-/**
- * The part each queued pick read, by its note's pick id: the held page's document and the
- * node the host resolved there. A pick is the queued note again only where it read that same
- * node on that same held page; a note kept from before, whose part is not here, never is.
- */
-const pickedParts = new Map<string, string>();
-
 /** Whether an element read measured the page at the size the held picture shows it. */
 function measuredOn(held: HeldPage, answer: Extract<PageElementAnswer, { ok: true }>): boolean {
   return answer.width === held.laidOut?.width && answer.height === held.laidOut?.height;
@@ -453,13 +453,13 @@ function useElementReads(taskId: string, held: HeldPage | null, on: boolean) {
     next: null,
     round: 0,
   });
-  const src = held?.src;
+  const shot = held?.shot;
   // biome-ignore lint/correctness/useExhaustiveDependencies: another picture or tool starts again
   useEffect(() => {
     flight.current.round += 1;
     flight.current.next = null;
     setLit(null);
-  }, [src, on]);
+  }, [shot, on]);
 
   const answered = useCallback(
     (answer: PageElementAnswer, asked: PageElementAsk, round: number) => {
@@ -572,13 +572,13 @@ export function PagePointAtLayer({
   }, [canvas]);
 
   // The keys are the layer's while it is up, off whichever control turned Point at on.
-  const src = held?.src;
+  const shot = held?.shot;
   const drawn = at !== undefined;
   useEffect(() => {
-    if (src && drawn) root.current?.focus();
+    if (shot && drawn) root.current?.focus();
     setStepped(null);
     setKeyBox(null);
-  }, [src, drawn]);
+  }, [shot, drawn]);
   // A tool chosen from the keyboard gives the keys back to the picture, for its arrows. Shift
   // and an arrow choose the box themselves, keeping the box they sized.
   const tool = point.tool;
@@ -609,7 +609,7 @@ export function PagePointAtLayer({
   const marks: DrawnMark[] = notes.flatMap((note, index) =>
     note.page &&
     note.place &&
-    markedSource(owner, note)?.src === held.src &&
+    markedSource(owner, note)?.shot === held.shot &&
     !(writing && sameNote(note, writing))
       ? [{ number: numbers[index] as number, place: note.place }]
       : [],
@@ -689,20 +689,20 @@ export function PagePointAtLayer({
     // A pick's note names the page with every key hidden (`elementPage`).
     const page = element ? whole.elementPage : whole.page;
     if (!page) return;
-    // The same mark again - the same place, or the same node picked there on the same held
-    // picture - is the queued note it already is, with its words and, for a pick, its id.
+    // The same mark again - the same place, or the same node picked there on the same picture
+    // of this hold - is the queued note it already is, with its words and, for a pick, its id.
     const place = placeKey(drawn);
-    const queued = useShellStore
-      .getState()
-      .replyNotes[owner]?.find((note) =>
-        element
-          ? note.page?.pick !== undefined &&
-            part !== undefined &&
-            pickedParts.get(note.page.pick) === part &&
-            markedSource(owner, note)?.src === held.src &&
-            placeKey(note.place) === place
-          : note.page !== undefined && markKey(note) === place,
+    const queued = useShellStore.getState().replyNotes[owner]?.find((note) => {
+      if (!element) return note.page !== undefined && markKey(note) === place;
+      const source = markedSource(owner, note);
+      return (
+        note.page?.pick !== undefined &&
+        part !== undefined &&
+        source?.part === part &&
+        source.shot === held.shot &&
+        placeKey(note.place) === place
       );
+    });
     const note: CardNote = {
       ...(queued ?? {
         kind: PAGE_NOTE_KIND,
@@ -720,7 +720,6 @@ export function PagePointAtLayer({
         ...(element ? { element, pick: queued?.page?.pick ?? crypto.randomUUID() } : {}),
       },
     };
-    if (part && note.page?.pick) pickedParts.set(note.page.pick, part);
     // A note still open is kept first; one whose words are past their limit stays open to trim.
     const open = useShellStore.getState().annotationPick;
     const same = open?.cardId === owner && sameNote(open.note, note);
@@ -733,7 +732,9 @@ export function PagePointAtLayer({
         height: size.height,
         ...(shows ? { shows: true as const } : {}),
         task: point.taskId,
-        ...(whole.src === held.src && whole.covers ? { covers: whole.covers } : {}),
+        ...(whole.shot === held.shot && whole.covers ? { covers: whole.covers } : {}),
+        shot: held.shot,
+        ...(element && part ? { part } : {}),
       });
     setStepped(null);
     setKeyBox(null);

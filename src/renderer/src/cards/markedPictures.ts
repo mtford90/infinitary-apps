@@ -32,7 +32,19 @@ export type MarkedSource = {
    * goes anywhere. Absent where the read could not place them, so that picture goes nowhere.
    */
   covers?: readonly PlaceBox[];
+  /**
+   * The picture a hold of a page painted, one id each time it paints one: its marks go as one
+   * picture, so a page held twice as it was is two pictures, each with its own covers.
+   */
+  shot?: string;
+  /** For a picked part, the node the host resolved on that picture (`shot`). */
+  part?: string;
 };
+
+/** Which picture a mark was made on: the picture a hold painted, or the picture itself. */
+export function pictureOf(source: MarkedSource): string {
+  return source.shot ?? source.src;
+}
 
 const sources = new Map<string, MarkedSource>();
 
@@ -93,10 +105,10 @@ export function markedGroups(owner: string, notes: readonly CardNote[]): MarkedG
     const source = markedSource(owner, note);
     const number = numbers[at];
     if (!source || !note.place || number === undefined) return;
-    const group = groups.get(source.src) ?? { source, marks: [], picks: 0 };
+    const group = groups.get(pictureOf(source)) ?? { source, marks: [], picks: 0 };
     group.marks.push({ number, place: note.place });
     if (note.page?.element) group.picks += 1;
-    groups.set(source.src, group);
+    groups.set(pictureOf(source), group);
   });
   return [...groups.values()].map(({ picks, ...group }): MarkedGroup => {
     // A picture with no picked element on it goes as it always has.
@@ -227,7 +239,10 @@ export async function markedSend(
   notes: readonly CardNote[],
 ): Promise<{ notes: CardNote[]; pictures: TurnImage[] }> {
   const groups = markedGroups(owner, notes);
-  const on = notes.map((note) => markedSource(owner, note)?.src);
+  const on = notes.map((note) => {
+    const source = markedSource(owner, note);
+    return source ? pictureOf(source) : undefined;
+  });
   const drawn = await Promise.all(
     groups.map((group, at) =>
       group.withheld ? undefined : markedPicture(group, `marked-${at + 1}`).catch(() => undefined),
@@ -235,7 +250,7 @@ export async function markedSend(
   );
   const cuts = new Map<string, PlaceBox>();
   groups.forEach((group, at) => {
-    if (group.cut && drawn[at]) cuts.set(group.source.src, group.cut);
+    if (group.cut && drawn[at]) cuts.set(pictureOf(group.source), group.cut);
   });
   return {
     notes: notes.map((note, at) => {
@@ -255,12 +270,14 @@ export async function sentPicture(
   notes: readonly CardNote[],
   note: CardNote,
 ): Promise<TurnImage | "withheld" | undefined> {
-  const src = markedSource(owner, note)?.src;
-  if (!src) return undefined;
+  const source = markedSource(owner, note);
+  if (!source) return undefined;
   const queued = notes.some((each) => idOf(owner, each) === idOf(owner, note))
     ? notes.map((each) => (idOf(owner, each) === idOf(owner, note) ? note : each))
     : [...notes, note];
-  const group = markedGroups(owner, queued).find((each) => each.source.src === src);
+  const group = markedGroups(owner, queued).find(
+    (each) => pictureOf(each.source) === pictureOf(source),
+  );
   if (!group) return undefined;
   if (group.withheld) return "withheld";
   return markedPicture(group, "marked").catch(() => undefined);
