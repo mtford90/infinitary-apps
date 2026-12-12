@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "infi-89-scratch",
+      "reason": "Scratch branch that proves the fork's squash-only rules on GitHub; no app behavior changes."
+    }
+  ]
+}
