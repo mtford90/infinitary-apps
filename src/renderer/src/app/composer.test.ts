@@ -442,9 +442,9 @@ describe("the multi-line composer", () => {
     // A picture past all a message carries, 25 MB, stages neither itself nor the words.
     const held = useShellStore.getState();
     const past = { ...picture("marked-2"), data: "A".repeat((26 * 1024 * 1024 * 4) / 3) };
-    expect(
-      held.attachPick({ text: words, name: "Picked part of the page", images: [past] }),
-    ).toBe(COMPOSER_NOTICE_WORDS["pictures-budget"]);
+    expect(held.attachPick({ text: words, name: "Picked part of the page", images: [past] })).toBe(
+      COMPOSER_NOTICE_WORDS["pictures-budget"],
+    );
     expect(useShellStore.getState().pastes).toBe(held.pastes);
     expect(useShellStore.getState().attachments).toBe(held.attachments);
   });

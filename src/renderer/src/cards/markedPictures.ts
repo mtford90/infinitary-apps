@@ -230,9 +230,7 @@ export async function markedSend(
   const on = notes.map((note) => markedSource(owner, note)?.src);
   const drawn = await Promise.all(
     groups.map((group, at) =>
-      group.withheld
-        ? undefined
-        : markedPicture(group, `marked-${at + 1}`).catch(() => undefined),
+      group.withheld ? undefined : markedPicture(group, `marked-${at + 1}`).catch(() => undefined),
     ),
   );
   const cuts = new Map<string, PlaceBox>();

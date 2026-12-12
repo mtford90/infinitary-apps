@@ -40,11 +40,7 @@ import {
 import type { FrameAnswers, FrameBox } from "@shared/plugins/bridge";
 import { isPreparing } from "../attachments/intake";
 import type { BrowserColumnTo } from "../cards/browserRequest";
-import {
-  forgetMarked,
-  markedPictureCount,
-  markedSend,
-} from "../cards/markedPictures";
+import { forgetMarked, markedPictureCount, markedSend } from "../cards/markedPictures";
 import { clearSecretValues, readSecretValues } from "../cards/SecretAskFields";
 import { readBringPicks } from "../cards/SecretBringPicks";
 import type { ImageAttachment } from "../design";

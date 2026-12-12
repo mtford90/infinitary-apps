@@ -580,8 +580,8 @@ export function AnnotationPopover({
             : told && told !== "telling" && told.refusal
               ? told.refusal
               : hint
-              ? m.cardNoteDiscardHint()
-              : m.cardAnnotationKeys({ sendKey })}
+                ? m.cardNoteDiscardHint()
+                : m.cardAnnotationKeys({ sendKey })}
         </span>
         <ComposerCount length={pick.note.comment.length} max={CARD_REPLY_MAX_CHARS} />
       </p>

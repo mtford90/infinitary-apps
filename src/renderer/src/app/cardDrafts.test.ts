@@ -275,7 +275,9 @@ describe("startCardDrafts", () => {
       words: "",
       notes: [{ ...pick, comment: "Say what happens next", page: mark }],
     });
-    expect(at.state().replyNotes["card-1"]).toEqual([{ ...pick, comment: "Say what happens next" }]);
+    expect(at.state().replyNotes["card-1"]).toEqual([
+      { ...pick, comment: "Say what happens next" },
+    ]);
   });
 
   // Intent (the captain's wait-for-draft and typed-there choices on INF-5374's
