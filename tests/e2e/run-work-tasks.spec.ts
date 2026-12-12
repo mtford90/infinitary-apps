@@ -37,7 +37,7 @@ import {
 } from "./crewScripts";
 import { builtAppDir } from "./launch";
 import { startMockProvider } from "./mockProvider";
-import { providerMessages } from "./providerRequest";
+import { messageText } from "./providerRequest";
 import { endRunWork, homes, ME, pairings, providers, THIS_MAC, user, work } from "./runWork";
 import {
   PLACED_CLAUDE_CONTROL_PROMPT,
@@ -705,11 +705,17 @@ test("a part of a page picked from the home in a task's built-in browser on a co
           notes: [noteOf(send, "Send should say what it sends"), noteOf(name, "Name needs a hint")],
         }),
       ).toEqual({ ok: true });
+      // A line typed while the crewmate's command runs joins its turn there, and its client sends
+      // it beside that command's answer as a message of the system's, not the user's.
       const told = () =>
         model
           .requestBodies()
-          .flatMap((body) => providerMessages(body))
-          .find((message) => message.role === "user" && message.text.includes(words))?.text;
+          .filter((body) => body.trimStart().startsWith("{"))
+          .flatMap(
+            (body) => (JSON.parse(body) as { messages?: { content?: unknown }[] }).messages ?? [],
+          )
+          .map((message) => messageText(message.content))
+          .find((text) => text.includes(words));
       await expect.poll(told, { timeout: 60_000 }).toBeTruthy();
       const said = told() ?? "";
       expect(said).toContain(`${POINTED_AT}:`);
