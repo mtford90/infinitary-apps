@@ -1,4 +1,5 @@
 import { app, type BrowserWindow, powerMonitor, session } from "electron";
+import { hostPlatformProfile } from "../../core/platform";
 import { holdDockHidden } from "../host/electronHost";
 import { endForGood, endsForGood } from "../programEnd";
 import { appWindows, openMainWindows, personWindows } from "../windows";
@@ -67,7 +68,7 @@ export function startLivePages(options: {
   // On Linux a shutdown listener alone makes Electron take a lock that delays
   // the system's shutdown, so the program listens only where a live page can
   // open: on a Mac, or in a source build's journey.
-  if (process.platform === "darwin" || options.trial)
+  if (hostPlatformProfile().mac || options.trial)
     powerMonitor.on("shutdown", () => endForGood("shutdown"));
   if (options.trial) {
     const trial: LivePagesTrial = { pages, lifetime: held, appWindows, personWindows, heard };
