@@ -10,7 +10,10 @@ import { type LivePageSpec, LivePages } from "./registry";
 // asked that a page ending while it opens, or failing to be made, leaves nothing listening or
 // kept, that a page moved or closed lets go of the window it left, that a live page refuses an
 // address off the web as a task page does, and that the program's end ends every page; its second
-// review asked that the program's end wait for every open and end still under way.
+// review asked that the program's end wait for every open and end still under way; its third asked
+// that a page open no window outside the registry, that a page closed while its relay starts is
+// gone only once that relay is, and that one page failing to end stops neither the others nor the
+// program's end.
 
 const electron = await vi.hoisted(async () => {
   const { EventEmitter } = await import("node:events");
@@ -32,10 +35,19 @@ const electron = await vi.hoisted(async () => {
   class FakeContents extends EventEmitter {
     readonly debugger = new FakeDebugger();
     private destroyed = false;
+    /** What was asked of it, in order: its window-open handler set, and each load. */
+    readonly asked: string[] = [];
+    opens: ((details: { url: string }) => unknown) | null = null;
     isDestroyed(): boolean {
       return this.destroyed;
     }
-    async loadURL(): Promise<void> {}
+    setWindowOpenHandler(handler: (details: { url: string }) => unknown): void {
+      this.asked.push("window-open-handler");
+      this.opens = handler;
+    }
+    async loadURL(url: string): Promise<void> {
+      this.asked.push(`load ${url}`);
+    }
     close(): void {
       if (this.destroyed) return;
       this.destroyed = true;
@@ -57,6 +69,8 @@ const electron = await vi.hoisted(async () => {
     windows: [] as FakeWindow[],
     views: [] as FakeView[],
     viewFails: null as Error | null,
+    /** Windows whose destroy throws, as Electron's does on an object it already let go. */
+    destroyFails: new Set<FakeWindow>(),
   };
   class FakeWindow extends EventEmitter {
     readonly contentView = new FakeContentView();
@@ -76,6 +90,7 @@ const electron = await vi.hoisted(async () => {
     }
     /** As Electron's: no "close" first, only "closed". */
     destroy(): void {
+      if (made.destroyFails.has(this)) throw new Error("Object has been destroyed");
       if (this.destroyed) return;
       this.destroyed = true;
       this.contents.close();
@@ -108,6 +123,8 @@ vi.mock("electron", () => ({
 /** Every relay the registry started, and a step to take, and wait for, before the next one starts. */
 const relays = vi.hoisted(() => ({
   started: [] as PageRelay[],
+  /** Each started relay once it closed. */
+  closed: new Set<PageRelay>(),
   whileStarting: null as (() => unknown) | null,
 }));
 
@@ -121,6 +138,7 @@ vi.mock("./pageRelay", async (importOriginal) => {
       await step?.();
       const relay = await actual.startPageRelay(options);
       relays.started.push(relay);
+      void relay.closed.then(() => relays.closed.add(relay));
       return relay;
     },
   };
@@ -147,6 +165,7 @@ function livePages(standIn: Parameters<typeof sessionStandIn>[1] = {}) {
     eligible: () => true,
     ready: (page) => heard.push(`ready ${page}`),
     gone: (page, why) => heard.push(`gone ${page} ${why}`),
+    onProblem: (text) => heard.push(`problem ${text}`),
     sessionEnded: (browser, partition, problems) =>
       heard.push(
         `session-ended ${browser} ${sessions.get(partition)?.steps.join(",")} ${problems.length}`,
@@ -186,7 +205,9 @@ afterEach(async () => {
   made.windows.length = 0;
   made.views.length = 0;
   made.viewFails = null;
+  made.destroyFails.clear();
   relays.started.length = 0;
+  relays.closed.clear();
   relays.whileStarting = null;
 });
 
@@ -278,11 +299,9 @@ it("ends with the program only once a page still opening has closed the relay it
   const disposed = new Promise<Promise<void>>((resolve) => {
     disposing = resolve;
   });
-  // The program ends while the page's relay starts, and the relay goes on starting only once
-  // that end has ended the page: the relay comes too late, and the open must close it.
+  // The program ends while the page's relay starts: the relay comes after the page's end began.
   relays.whileStarting = () => {
     disposing(pages.dispose());
-    return pages.close("page-1");
   };
   let openSettled = false;
   const opening = pages.open(spec("page-1")).finally(() => {
@@ -337,4 +356,55 @@ it("ends with the program only once a page that ended before it has cleared its 
     `session-ended browser-1 ${cleared} 0`,
     "gone page-1 closed",
   ]);
+});
+
+it("denies every window its page asks to open, from before the page's first load", async () => {
+  const { pages } = livePages();
+  await pages.open(spec("page-1"));
+  const contents = made.views[0]?.webContents;
+  expect(contents?.asked).toEqual(["window-open-handler", "load about:blank"]);
+  expect(contents?.opens?.({ url: "https://example.com/next" })).toEqual({ action: "deny" });
+});
+
+it("closes a page while its relay starts only once that relay closed, so its id comes free with nothing listening", async () => {
+  const { pages, heard } = livePages();
+  // The relay as it stood the moment the page's close settled.
+  const atClose: Promise<string>[] = [];
+  relays.whileStarting = () => {
+    atClose.push(
+      pages.close("page-1").then(() => {
+        const [relay] = relays.started;
+        if (!relay) return "not started";
+        return relays.closed.has(relay) ? "closed" : "listening";
+      }),
+    );
+  };
+
+  await expect(pages.open(spec("page-1"))).rejects.toThrow(
+    "live page page-1 ended while it opened",
+  );
+
+  expect(await atClose[0]).toBe("closed");
+  expect(heard).toEqual([`session-ended browser-1 ${cleared} 0`, "gone page-1 closed"]);
+});
+
+it("ends every other page with the program, and the program's end settles, when one page cannot be wholly ended", async () => {
+  const { pages, heard } = livePages();
+  await pages.open(spec("page-1", "browser-1"));
+  await pages.open(spec("page-2", "browser-2"));
+  const [owner] = made.windows;
+  if (!owner) throw new Error("no owner made");
+  made.destroyFails.add(owner);
+
+  await pages.dispose();
+
+  expect(heard.filter((line) => !line.startsWith("ready")).sort()).toEqual([
+    "gone page-1 program-ends",
+    "gone page-2 program-ends",
+    "problem [live pages] page page-1 was not wholly ended: owner: Object has been destroyed",
+    `session-ended browser-1 ${cleared} 0`,
+    `session-ended browser-2 ${cleared} 0`,
+  ]);
+  expect(pages.size()).toBe(0);
+  for (const relay of relays.started) expect(await answers(relay.port)).toBe(false);
 });

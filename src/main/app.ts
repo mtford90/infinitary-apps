@@ -829,8 +829,11 @@ export async function startApp(
         // crew's work saved, before this window's update replaces the copy.
         prepareUpdateRestart: async () => {
           await shell.updateReplacing();
-          await livePages?.pages.dispose();
-          await shell.dispose();
+          try {
+            await livePages?.pages.dispose();
+          } finally {
+            await shell.dispose();
+          }
         },
         // A run has no window to reopen: it ends for its starter to start the new copy.
         ...(windowless ? { relaunch: life.endUpdated } : {}),
@@ -1378,8 +1381,11 @@ export async function startApp(
       deferCoreDisposal(
         app,
         async () => {
-          await pages?.pages.dispose();
-          await shell.dispose();
+          try {
+            await pages?.pages.dispose();
+          } finally {
+            await shell.dispose();
+          }
         },
         pages ? { held: () => pages.lifetime.holdsQuit() } : {},
       );

@@ -86,9 +86,9 @@ const MAX_BUFFERED_BYTES = 32 * 1024 * 1024;
 const CONNECT_WITHIN_MS = 30_000;
 /**
  * How long a client has, once the relay ends, to read its last answers and
- * answer the close before it is cut; ws alone waits 30 seconds for a peer
- * that never answers, and the relay's end, the program's quit among them,
- * waits for its socket.
+ * answer the close before it is cut, and a refused upgrade to read its
+ * refusal; ws alone waits 30 seconds for a peer that never answers, and the
+ * relay's end, the program's quit among them, waits for every socket.
  */
 const CLOSE_WITHIN_MS = 1_000;
 
@@ -239,6 +239,7 @@ function forget(sessions: Map<string, Attached>, gone: string): void {
 export async function startPageRelay(options: PageRelayOptions): Promise<PageRelay> {
   const route = relayRoute(options.key, options.page);
   const maxBuffered = options.maxBufferedBytes ?? MAX_BUFFERED_BYTES;
+  const closeWithin = options.closeWithinMs ?? CLOSE_WITHIN_MS;
   const server = createServer((_request, response) => {
     response.writeHead(404).end();
   });
@@ -251,6 +252,8 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
   let unlisten: (() => void) | null = null;
   /** Each forwarded command still waiting for the page's answer. */
   const pending = new Set<{ id: number }>();
+  /** Refused upgrades still open: each half-closed, and cut once its time passes or the relay ends. */
+  const refused = new Set<Duplex>();
   let closing: Promise<void> | null = null;
   let markClosed!: () => void;
   const closed = new Promise<void>((resolve) => {
@@ -266,8 +269,16 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
   });
   const { port } = server.address() as AddressInfo;
 
-  /** Ends the relay; `gone` when its client left or never came, never when its owner closed it. */
-  const end = (gone: boolean): Promise<void> => {
+  /**
+   * Ends the relay, whatever ends it: from its first moment nothing the
+   * client sends reaches the page. `gone` when its client left, fell behind,
+   * sent what is no command or never came, never when its owner closed it;
+   * `farewell` is the close the client reads, or null to cut it at once.
+   */
+  const end = (
+    gone: boolean,
+    farewell: { code: number; reason?: string } | null = { code: 1001 },
+  ): Promise<void> => {
     if (closing) return closing;
     clearTimeout(waiting);
     unlisten?.();
@@ -276,13 +287,15 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
     client = null;
     upgrading?.destroy();
     upgrading = null;
+    for (const socket of refused) socket.destroy();
+    refused.clear();
     let cut: ReturnType<typeof setTimeout> | undefined;
-    if (leaving && leaving.readyState === leaving.OPEN) {
+    if (leaving && leaving.readyState === leaving.OPEN && farewell) {
       // Each command still waiting is answered, so the client's own wait settles.
       for (const { id } of pending)
         send(leaving, { id, error: { code: -32000, message: `refused: ${REFUSED.ended}` } });
-      leaving.close(1001);
-      cut = setTimeout(() => leaving.terminate(), options.closeWithinMs ?? CLOSE_WITHIN_MS);
+      leaving.close(farewell.code, farewell.reason);
+      cut = setTimeout(() => leaving.terminate(), closeWithin);
     } else leaving?.terminate();
     pending.clear();
     closing = new Promise<void>((resolve) => {
@@ -299,8 +312,19 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
 
   const waiting = setTimeout(() => void end(true), options.connectWithinMs ?? CONNECT_WITHIN_MS);
 
+  /**
+   * Answers a refused upgrade and half-closes its socket; a peer that never
+   * closes its own side is cut once its time passes, so the server's close,
+   * which waits for every socket, never waits on it.
+   */
   const refuse = (socket: Duplex, refusal: RelayRefusal): void => {
     options.onRefused?.(refusal);
+    refused.add(socket);
+    const cut = setTimeout(() => socket.destroy(), closeWithin);
+    socket.once("close", () => {
+      clearTimeout(cut);
+      refused.delete(socket);
+    });
     // i18n-exempt: HTTP status lines, read by the refused client
     const words = { 403: "Forbidden", 404: "Not Found", 409: "Conflict" }[refusal.status];
     // i18n-exempt: an HTTP response, read by the refused client
@@ -314,7 +338,8 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
     if (ws.readyState !== ws.OPEN) return;
     const frame = JSON.stringify(message);
     if (ws.bufferedAmount + Buffer.byteLength(frame) > maxBuffered) {
-      ws.terminate();
+      if (ws === client) void end(true, null);
+      else ws.terminate();
       return;
     }
     ws.send(frame);
@@ -328,7 +353,7 @@ export async function startPageRelay(options: PageRelayOptions): Promise<PageRel
     if (command === null) {
       // A frame that is not a command at all ends the client: nothing it sends can be trusted.
       // i18n-exempt: a close reason the client reads, never shown to a person
-      ws.close(1008, "not a command");
+      void end(true, { code: 1008, reason: "not a command" });
       return;
     }
     const { id, method, params, sessionId } = command;

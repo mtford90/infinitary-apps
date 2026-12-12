@@ -11,18 +11,24 @@ import { settingFrom } from "@shared/envSettings";
  * quit and replace the copy, replaces nothing and never answers, so the
  * real update controller, the crew's save and every request around them run
  * as a release's would (tests/e2e/home-update.spec.ts,
- * tests/e2e/app-follows-home.spec.ts). A packaged build
+ * tests/e2e/app-follows-home.spec.ts). With
+ * `INFINITARY_MAC_UPDATE_STAND_IN_QUITS` the install instead takes a
+ * release's own steps before its replacement, `restart`'s preparation and
+ * then its end, so what a release ends before the copy is replaced ends
+ * here too (tests/e2e/live-pages-window.spec.ts). A packaged build
  * always uses the real driver.
  */
 export function macUpdateStandIn(
   env: Readonly<Record<string, string | undefined>>,
   packaged: boolean,
+  restart?: { prepare: () => Promise<void>; end: () => void },
 ): MacUpdateDriver | undefined {
   if (packaged) return undefined;
   const version = settingFrom(env, "MAC_UPDATE_STAND_IN")?.trim();
   if (!version) return undefined;
   /** Where each install that reached the replacement says its version, one line each. */
   const installs = settingFrom(env, "MAC_UPDATE_STAND_IN_INSTALLS")?.trim();
+  const quits = restart && settingFrom(env, "MAC_UPDATE_STAND_IN_QUITS") === "1" ? restart : null;
   /** The version last downloaded, the one an install replaces the copy with. */
   let downloaded: string | undefined;
   return {
@@ -38,12 +44,13 @@ export function macUpdateStandIn(
       progress(100);
     },
     // A release stages and quits here to replace the copy and never answers; nothing is
-    // replaced and nothing quits. Someone using the app by then keeps it running, as a
+    // replaced, and only `quits` quits. Someone using the app by then keeps it running, as a
     // release does before it stages. A journey reads the version that reached this step.
     install: (wanted, stillWanted) => {
       if (stillWanted && !stillWanted()) return Promise.resolve("unstaged");
       if (downloaded !== wanted) return Promise.reject(new Error("The update offer changed."));
       if (installs) appendFileSync(installs, `${wanted}\n`);
+      if (quits) return quits.prepare().then(quits.end);
       return new Promise<void>(() => {});
     },
   };

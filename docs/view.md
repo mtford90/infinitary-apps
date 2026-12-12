@@ -507,6 +507,7 @@ While the work is saved the row says when the save's limit passes; once that lim
 While it moves the row reads again every few seconds; a computer that does not answer once it began restarting reads "Restarting", and one still silent after a few minutes says someone needs to check it at the computer.
 The command `updates.home` (`docs/keyboard.md`) opens the row; the phone's own controls are in `docs/ios.md`, "Updating the computer".
 A development or end-to-end run stands in a direct Mac copy's update with `INFINITARY_MAC_UPDATE_STAND_IN`, the version its feed offers (`src/main/host/macUpdateStandIn.ts`): the real update controller and the crew's save run, nothing is downloaded or replaced, and a packaged build always uses the real installer (`tests/e2e/home-update.spec.ts`).
+With `INFINITARY_MAC_UPDATE_STAND_IN_QUITS=1` its install takes a release's steps before macOS replaces the copy, the program's update preparation and then its quit, so what that preparation ends is seen ending (`tests/e2e/live-pages-window.spec.ts`).
 It stands in the window's opening beside a command's first mate with `INFINITARY_OPEN_WINDOW_STAND_IN`, a file where each ask is noted instead of asking macOS to open the app, so the journey opens the window as macOS would (`src/main/host/openWindowStandIn.ts`); a packaged build always asks macOS.
 
 ## Following the home's version

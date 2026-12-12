@@ -944,22 +944,25 @@ No task's page opens there yet: only a source build's journey reaches it, throug
   It refuses every permission, device permission, screen capture and download, and asks the browser's policy before every request and before a navigation or redirect to any address that is not on the web, saying whether it moves the page or one of its frames, as a task page does (`guardNavigations`, `src/main/host/pagePolicy.ts`); a policy that throws refuses.
   When the browser's last page ends, the session refuses everything from then on and lets go of the browser's policy, since Electron keeps the session until the program ends; it then closes its connections and clears its site data, its service workers among it, its cache and its sign-ins, and waits up to five seconds for each service worker it ran to stop, since Chromium stops one a moment after its registration goes and keeps it running while a debugger is attached; what it could not clear, and any worker still running, is logged before the page is reported gone.
   A page has the same preferences as a task page (`PAGE_PREFERENCES`, `src/main/host/pagePolicy.ts`): sandboxed, context isolation and web security on, no preload, no Node.
+  A window it asks to open is refused, from before its first load, so no page of a task becomes a window of the program's own outside the registry.
 - **Its owner.**
   A page is a view kept by a hidden window of its own while it is not shown, at the page's size, so it goes on drawing and running unseen; `appWindows()` leaves these owners out (`isLivePageOwner`, `src/main/livePages/owners.ts`).
   Shown, the view moves into the window at the bounds it was given; a window the person does not see takes no new page.
   When the window closes, reloads its own page or loses its renderer, each page it showed moves back to its owner, the same page with what it holds; a page that moves to another window lets go of the one it left.
 - **Its relay.**
   The background program drives a page only through its relay (`startPageRelay`, `src/main/livePages/pageRelay.ts`): a socket on loopback whose path is the browser's 256-bit key, which all its pages share and which is never logged, then the page's name.
-  It refuses an upgrade with an `Origin`, one whose `Host` is not that loopback port, one without the key and page, and any after its one client; a handshake that fails takes no seat.
+  It refuses an upgrade with an `Origin`, one whose `Host` is not that loopback port, one without the key and page, and any after its one client; a handshake that fails takes no seat, and a refused peer that keeps its side open is cut a second later, or when the relay ends.
   It forwards only the commands the page protocol above sends, to that page's own debugger and the frames it attached, and refuses any other by name, `Page.navigate` and every browser-wide command included; another target the page attached, such as a worker, is only let run or detached through the session it came through, and a target that detaches takes every target attached through it along.
   A client that stops reading is cut once 32 MiB of answers and events wait for it, as the connection cuts a device that falls behind.
-  The page ends when its client leaves or is cut, or when none came within 30 seconds; when the relay ends, each command still waiting is answered as ended, nothing its client sends after reaches the page, and a client that has not answered the close a second later is cut.
+  The page ends when its client leaves, sends a frame that is no command, or is cut, or when none came within 30 seconds; from the moment the relay ends, whatever ends it, nothing its client sends reaches the page, each command still waiting is answered as ended, and a client that has not answered the close a second later is cut.
 - **The person's input.**
   A shown page starts fenced: a transparent view sits above it, so the person's pointer lands on it and never the page, and the page's `before-input-event` holds back the person's keys.
   The relay's input passes the fence: a protocol key event never reaches `before-input-event`, though a protocol mouse event does reach `before-mouse-event`, which is why the pointer fence is a view and not that hook.
 - **Its end.**
-  A page ends once, closed, crashed, gone or with its debugger taken away, and its end closes its relay, its listeners, its debugger, its views, its owner and, with its browser's last page, its session; a page that ends while it opens, or fails to, leaves nothing listening.
-  A quit that goes on ends every page first and waits for every open and end still under way, the session each clears included (`LivePages.dispose`); no page opens after.
+  A page ends once, closed, crashed, gone or with its debugger taken away, and its end closes its relay, its listeners, its debugger, its views, its owner and, with its browser's last page, its session; each step is taken whatever the one before it threw, what failed is logged, and the page always leaves the registry.
+  A page that ends while it opens, or fails to, leaves nothing listening: an end while its relay starts waits for that relay and closes it before the page is reported gone and its name is free again.
+  A quit or an update that goes on ends every page first and waits for every open and end still under way, the session each clears included, then disposes the rest of the program even if a page could not be wholly ended (`LivePages.dispose`); no page opens after.
+  An update started from the window ends its pages in that preparation, before the program quits for the copy to be replaced; a journey sees it with the update stood in, and a signed copy's replacement is checked apart (`docs/alpha.md`, "Isolated signed verification").
 
 ## Installed browser engines
 

@@ -284,9 +284,21 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     options.prepareUpdateRestart
       ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
       : {}),
-    // A development or test run may stand in a direct copy's update (macUpdateStandIn.ts).
+    // A development or test run may stand in a direct copy's update (macUpdateStandIn.ts),
+    // which may end the program as a release's install does, past the same preparation.
     ...(() => {
-      const standIn = macUpdateStandIn(process.env, app.isPackaged);
+      const standIn = macUpdateStandIn(
+        process.env,
+        app.isPackaged,
+        options.prepareUpdateRestart && {
+          prepare: options.prepareUpdateRestart,
+          // As the release driver ends after it: for good, then Squirrel's quit.
+          end: () => {
+            endForGood("update");
+            app.quit();
+          },
+        },
+      );
       return standIn ? { macUpdates: standIn } : {};
     })(),
     ...(options.openOwnWindow ? { openOwnWindow: options.openOwnWindow } : {}),

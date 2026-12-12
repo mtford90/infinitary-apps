@@ -12,7 +12,9 @@ import {
 
 // Intent: INFI-68's plan for the window's live pages - the relay binds to loopback only, is
 // private to the paired programs through an unlogged per-browser key, admits one client, refuses
-// what the page protocol never sends, has a bounded lifecycle, and ends with its client.
+// what the page protocol never sends, has a bounded lifecycle, and ends with its client. The third
+// review of INFI-81 asked that no close cause let a command reach the page once the close began,
+// and that no refused socket hold the relay's end.
 
 type Sent = { method: string; params: Record<string, unknown>; sessionId?: string };
 
@@ -372,6 +374,8 @@ function stalledClient(
 ): Promise<{
   closed: Promise<void>;
   send: (command: Record<string, unknown>) => void;
+  /** Sends these frames in one write, so the relay reads them together. */
+  sendAll: (...frames: unknown[]) => void;
   destroy: () => void;
 }> {
   const { port, pathname } = new URL(relay.endpoint);
@@ -389,6 +393,7 @@ function stalledClient(
       resolve({
         closed,
         send: (command) => socket.write(clientFrame(command)),
+        sendAll: (...frames) => socket.write(Buffer.concat(frames.map(clientFrame))),
         destroy: () => socket.destroy(),
       });
     });
@@ -465,4 +470,71 @@ it("cuts a client that never answers its close once its last answers had their t
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("forwards nothing after a frame that is no command, and cuts a client that never answers that close", async () => {
+  const page = pageDebugger();
+  const { relay, gone } = await relayFor(page, { closeWithinMs: 200 });
+  const client = await stalledClient(relay, true);
+
+  client.sendAll("not a command", {
+    id: 1,
+    method: "Runtime.evaluate",
+    params: { expression: "1" },
+  });
+
+  await relay.closed;
+  await client.closed;
+  expect(page.sent).toEqual([]);
+  expect(gone()).toBe(1);
+});
+
+/**
+ * An upgrade the relay refuses for its Origin, from a peer that keeps its own
+ * side open after and goes on sending: `closed` settles once the relay let go
+ * of the socket, which the computer then answers with a reset.
+ */
+function refusedPeer(relay: PageRelay): Promise<{ status: string; closed: Promise<void> }> {
+  const { port, pathname } = new URL(relay.endpoint);
+  return new Promise((resolve) => {
+    const socket = connectTcp({ port: Number(port), host: "127.0.0.1", allowHalfOpen: true }, () =>
+      socket.write(
+        `GET ${pathname} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: https://example.com\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${Buffer.alloc(16, 7).toString("base64")}\r\n\r\n`,
+      ),
+    );
+    const talking = setInterval(() => socket.write("x"), 20);
+    const closed = new Promise<void>((done) =>
+      socket.once("close", () => {
+        clearInterval(talking);
+        done();
+      }),
+    );
+    socket.once("data", (data) => resolve({ status: String(data).split("\r\n")[0] ?? "", closed }));
+    socket.on("error", () => undefined);
+  });
+}
+
+it("cuts a refused peer that keeps its side open once its time passes", async () => {
+  const page = pageDebugger();
+  const { relay, refusals } = await relayFor(page, { closeWithinMs: 200 });
+  const peer = await refusedPeer(relay);
+  expect(peer.status).toBe("HTTP/1.1 403 Forbidden");
+
+  await peer.closed;
+
+  expect(refusals).toEqual(["403 origin"]);
+  // The relay itself goes on: its client still gets in.
+  const ws = await connect(relay.endpoint);
+  ws.close();
+});
+
+it("ends without waiting on a refused peer that keeps its side open", async () => {
+  const page = pageDebugger();
+  const { relay } = await relayFor(page, { closeWithinMs: 60_000 });
+  const peer = await refusedPeer(relay);
+  expect(peer.status).toBe("HTTP/1.1 403 Forbidden");
+
+  await relay.close();
+
+  await peer.closed;
 });

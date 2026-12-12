@@ -71,6 +71,12 @@ type Page = {
   contents: WebContents;
   owner: BrowserWindow;
   relay: PageRelay | null;
+  /**
+   * The relay once its start settles, null if it failed: set as the start
+   * begins, so an end while it starts closes the relay it brings before the
+   * page is gone and its id free again.
+   */
+  relayStarted: Promise<PageRelay | null> | null;
   /** The window it is drawn in, or null while its owner keeps it. */
   shownIn: BrowserWindow | null;
   /** Holds back the person's input: keys at the page, the mouse at its shield. */
@@ -134,8 +140,13 @@ export class LivePages {
     try {
       const { contents } = page;
       await contents.loadURL("about:blank");
+      if (page.ending) throw new Error(`live page ${spec.page} ended while it opened`);
       contents.debugger.attach("1.3");
-      relay = await startPageRelay({
+      let started!: (relay: PageRelay | null) => void;
+      page.relayStarted = new Promise((resolve) => {
+        started = resolve;
+      });
+      const starting = startPageRelay({
         target: {
           send: (method, params, sessionId) =>
             contents.debugger.sendCommand(method, params, sessionId),
@@ -156,8 +167,11 @@ export class LivePages {
         onRefused: (refusal) => this.deps.refused?.(page.id, refusal),
         ...(this.deps.connectWithinMs ? { connectWithinMs: this.deps.connectWithinMs } : {}),
       });
+      void starting.then(started, () => started(null));
+      relay = await starting;
       if (page.ending) {
-        await relay.close();
+        // The end closes the relay it waited for.
+        await page.ending;
         throw new Error(`live page ${spec.page} ended while it opened`);
       }
       page.relay = relay;
@@ -199,12 +213,16 @@ export class LivePages {
         contents: view.webContents,
         owner,
         relay: null,
+        relayStarted: null,
         shownIn: null,
         fenced: true,
         shield: null,
         ending: null,
         unfollow: () => undefined,
       };
+      // Before its first load: a page another page opens would be a window
+      // of the program's own, outside this registry, so none opens.
+      page.contents.setWindowOpenHandler(() => ({ action: "deny" }));
       guardNavigations(page.contents, browser.session.allow);
       page.unfollow = this.follow(page);
       this.pages.set(page.id, page);
@@ -269,13 +287,14 @@ export class LivePages {
   }
 
   async closeAll(why: LivePageEnd = "closed"): Promise<void> {
-    await Promise.all([...this.pages.values()].map((page) => this.end(page, why)));
+    await Promise.allSettled([...this.pages.values()].map((page) => this.end(page, why)));
   }
 
   /**
    * The program ends: every page ends, each browser's session is cleared,
    * and no page opens after. It settles only once every open and end under
-   * way has, so what follows it finds nothing still listening or clearing.
+   * way has, so what follows it finds nothing still listening or clearing,
+   * and it never rejects: the program's own disposal comes after it.
    */
   dispose(): Promise<void> {
     this.disposing ??= (async () => {
@@ -420,29 +439,50 @@ export class LivePages {
     page.shield.setBounds(page.view.getBounds());
   }
 
-  /** Ends a page once: relay, listeners, debugger, views, owner, and its browser's session with its last page. */
+  /**
+   * Ends a page once: relay, listeners, debugger, views, owner, and its
+   * browser's session with its last page. Each step is taken whatever the
+   * one before it threw, and what failed is said, so the page always leaves
+   * the registry and its end never rejects.
+   */
   private end(page: Page, why: LivePageEnd): Promise<void> {
     if (page.ending) return page.ending;
     page.ending = this.settles(
       (async () => {
-        await page.relay?.close();
-        page.unfollow();
-        if (!page.contents.isDestroyed()) {
-          if (page.contents.debugger.isAttached()) {
-            try {
-              page.contents.debugger.detach();
-            } catch {
-              // Already detached by the page's own end.
-            }
+        const problems: string[] = [];
+        const step = async (what: string, work: () => unknown): Promise<void> => {
+          try {
+            await work();
+          } catch (error) {
+            problems.push(`${what}: ${error instanceof Error ? error.message : String(error)}`);
           }
-        }
-        this.detach(page);
-        if (page.shield && !page.shield.webContents.isDestroyed()) page.shield.webContents.close();
-        if (!page.contents.isDestroyed()) page.contents.close();
-        if (!page.owner.isDestroyed()) page.owner.destroy();
+        };
+        // i18n-exempt: each step's name in a diagnostics line, read by no person in the app
+        await step("relay", async () => (page.relay ?? (await page.relayStarted))?.close());
+        await step("listeners", () => page.unfollow());
+        await step("debugger", () => {
+          if (!page.contents.isDestroyed() && page.contents.debugger.isAttached())
+            page.contents.debugger.detach();
+        });
+        await step("views", () => this.detach(page));
+        await step("shield", () => {
+          if (page.shield && !page.shield.webContents.isDestroyed())
+            page.shield.webContents.close();
+        });
+        await step("contents", () => {
+          if (!page.contents.isDestroyed()) page.contents.close();
+        });
+        await step("owner", () => {
+          if (!page.owner.isDestroyed()) page.owner.destroy();
+        });
         this.pages.delete(page.id);
         this.browsers.get(page.browser)?.pages.delete(page.id);
-        await this.release(page.browser);
+        await step("session", () => this.release(page.browser));
+        if (problems.length > 0)
+          (this.deps.onProblem ?? console.warn)(
+            // i18n-exempt: a diagnostics line, read by no person in the app
+            `[live pages] page ${page.id} was not wholly ended: ${problems.join("; ")}`,
+          );
         this.deps.gone?.(page.id, why);
         if (this.pages.size === 0) this.deps.emptied?.();
       })(),

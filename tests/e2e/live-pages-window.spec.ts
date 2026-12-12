@@ -9,8 +9,11 @@ import { WebSocket } from "ws";
 import { RESET_MARK_SUFFIX } from "../../src/core/reset/mark";
 import { START_HERE_ARG } from "../../src/main/besideRun";
 import type { LivePagesTrial } from "../../src/main/livePages/windowProgram";
+import { RUN_UPDATED_EXIT } from "../../src/main/runCommand";
+import { COMMAND_STOP_WORDS } from "../../src/renderer/src/settings/commandStopWords";
 import { COMMAND_NOTICE_WORDS } from "../../src/shared/commandNotice";
 import * as m from "../../src/shared/i18n/messages.generated";
+import { UPDATE_WORDS } from "../../src/shared/updateWords";
 import { claimedPort } from "../helpers/claimedPort";
 import { scratchDir } from "../helpers/scratchDirs";
 import { endCommands, run, runEnv } from "./commandRun";
@@ -32,9 +35,11 @@ import { pressKey, pressKeyEndingApp } from "./windowKeys";
  * (docs/task-browser.md, "A live page in the window"; INFI-68's plan for
  * the window's live pages). Nothing opens one yet but this journey, through
  * the source build's trial switch. Data: a loopback fixture site with one
- * page and a service worker, and, for the reset, disposable Secrets with a
- * stand-in system confirmation. Shared resources: one command and its window
- * on their own loopback port; each relay client is this test's own socket.
+ * page and a service worker; for the reset, disposable Secrets with a
+ * stand-in system confirmation; for the update, a direct copy's update stood
+ * in (`INFINITARY_MAC_UPDATE_STAND_IN`), which replaces nothing. Shared
+ * resources: one command and its window on their own loopback port; each
+ * relay client is this test's own socket.
  */
 
 test.afterEach(endCommands);
@@ -182,6 +187,9 @@ const SHOWN_WHILE_HELD = "infinitary.livePages.journeyShownWhileHeld";
 
 /** Where this journey keeps, in the window program, the sessions of the pages it reads. */
 const KEPT_SESSIONS = "infinitary.livePages.journeySessions";
+
+/** Where the first journey keeps, in the window program, what a page's ask to open a window made. */
+const OPENS_HEARD = "infinitary.livePages.journeyOpens";
 
 /** The cookies each kept session holds, by browser. */
 function cookiesKept(opened: LaunchedApp): Promise<Record<string, number>> {
@@ -382,6 +390,48 @@ test("live pages in the window are sandboxed, kept apart by browser, and reached
         all: BrowserWindow.getAllWindows().length,
       })),
     ).toEqual({ app: windowsBefore.app, all: windowsBefore.all + 3 });
+
+    // Section: a page that asks to open a window, as a person's click would, opens none:
+    // no window and no contents, so nothing it opens lives outside the registry.
+    const made = await opened.app.evaluate(({ app, BrowserWindow, webContents }, slot) => {
+      const heard: string[] = [];
+      const window = () => heard.push("window");
+      const contents = () => heard.push("contents");
+      app.on("browser-window-created", window);
+      app.on("web-contents-created", contents);
+      (globalThis as Record<symbol, unknown>)[Symbol.for(slot)] = {
+        heard,
+        off: () => {
+          app.off("browser-window-created", window);
+          app.off("web-contents-created", contents);
+        },
+      };
+      return {
+        windows: BrowserWindow.getAllWindows().length,
+        contents: webContents.getAllWebContents().length,
+      };
+    }, OPENS_HEARD);
+    const asked = (await b1.send("Runtime.evaluate", {
+      expression: `window.open(${JSON.stringify(`${site.origin}/`)}, "_blank") === null`,
+      userGesture: true,
+      returnByValue: true,
+    })) as { result: { value?: unknown } };
+    await b1.evaluate("1");
+    expect({
+      refused: asked.result.value,
+      ...(await opened.app.evaluate(({ BrowserWindow, webContents }, slot) => {
+        const kept = (globalThis as Record<symbol, unknown>)[Symbol.for(slot)] as {
+          heard: string[];
+          off: () => void;
+        };
+        kept.off();
+        return {
+          windows: BrowserWindow.getAllWindows().length,
+          contents: webContents.getAllWebContents().length,
+          heard: kept.heard,
+        };
+      }, OPENS_HEARD)),
+    }).toEqual({ refused: true, ...made, heard: [] });
 
     // Section: the relay admits its key's one client from loopback, and only the page protocol.
     const port = new URL(endpoints.a1).port;
@@ -746,12 +796,13 @@ test("a live page outlasts the window's reload, close and quit, and a launch bri
 });
 
 /**
- * The person stops the command while a page is open (docs/run.md, "When the
- * command stops"): the command stops as it does with none, and the window
- * says so and keeps the page until its client leaves, as the stopped
- * command's own would. Start it here then starts the app again for good: the
- * page ends with the program, its browser's session cleared, and the quit is
- * never held. An isolated window notes the start it asks for in a file.
+ * The person stops the command from Settings while a page is open
+ * (docs/run.md, "Quit and Stop"): Stop, pressed twice, stops the command as
+ * it does with none, and the window says so and keeps the page until its
+ * client leaves, as the stopped command's own would. Start it here then
+ * starts the app again for good: the page ends with the program, its
+ * browser's session cleared, and the quit is never held. An isolated window
+ * notes the start it asks for in a file.
  */
 test("a live page leaves the command's Stop as it was, and Start it here ends the page with its program", async () => {
   test.setTimeout(240_000);
@@ -767,8 +818,13 @@ test("a live page leaves the command's Stop as it was, and Start it here ends th
     await page.goTo(`${site.origin}/`);
     await page.evaluate("window.kept = 7; 1");
 
-    // Section: the person stops the command; the window says so and still holds the page.
-    ran.child.kill("SIGTERM");
+    // Section: the person stops the command from Settings; the window says so and still holds the page.
+    await opened.page.getByRole("button", { name: "Settings" }).click();
+    const stop = settingRow(opened.page, "stop-command").getByRole("button");
+    await expect(stop).toContainText(COMMAND_STOP_WORDS.stop);
+    await pressKey(stop, "Enter");
+    await expect(stop).toContainText(COMMAND_STOP_WORDS.confirm);
+    await pressKey(stop, "Enter");
     expect(await ran.exited, ran.error()).toBe(0);
     const notice = opened.page.locator("[data-command-stopped]");
     await expect(notice).toHaveAttribute("data-command-stopped", "stopped", { timeout: 60_000 });
@@ -851,5 +907,65 @@ test("a reset from the window beside a command ends its live page with the progr
     await site.close();
     // The app's next start would finish the reset; this journey starts none.
     rmSync(`${dir}${RESET_MARK_SUFFIX}`, { force: true });
+  }
+});
+
+/**
+ * The person updates from the window beside a command while a page is open
+ * (docs/task-browser.md, "A live page in the window"): the update's own
+ * preparation ends the page, its relay and its browser's session, and then
+ * the program quits, as a release's install does before macOS replaces the
+ * copy. The stand-in takes those steps and replaces nothing; a signed copy's
+ * replacement is proved apart (docs/alpha.md, "Isolated signed verification").
+ */
+test("an update from the window beside a command ends its live page before the program quits", async () => {
+  test.setTimeout(240_000);
+  const site = await fixtureSite();
+  const dir = scratchDir("infinitary-live-pages-update-");
+  const offered = "999.0.0";
+  const { ran, opened, said } = await startBeside(dir, {
+    env: { INFINITARY_MAC_UPDATE_STAND_IN: offered, INFINITARY_MAC_UPDATE_STAND_IN_QUITS: "1" },
+  });
+  try {
+    await tapHeard(opened);
+    // The program's quit beginning, said among what the page hears, so the order shows.
+    await opened.app.evaluate(({ app }) => {
+      const { heard } = (globalThis as Record<symbol, unknown>)[
+        Symbol.for("infinitary.livePages")
+      ] as LivePagesTrial;
+      app.once("before-quit", () => heard.push("quit"));
+    });
+    const page = await connectRelay(await openLivePage(opened, "a", "u1", site.origin));
+    await page.goTo(`${site.origin}/`);
+    const waiting = await page.pending();
+
+    // Section: the person chooses Update and restart from the window's update button.
+    await expect
+      .poll(() => opened.page.evaluate(() => window.infinitary.update.status()), {
+        timeout: 60_000,
+      })
+      .toMatchObject({ updateAvailable: true, latestVersion: offered });
+    await pressKey(opened.page.getByRole("button", { name: /Update available/ }), "Enter");
+    const restart = opened.page
+      .locator("[data-update-channel]")
+      .getByRole("button", { name: UPDATE_WORDS.restart });
+    await pressKeyEndingApp(opened.app, restart, "Enter");
+
+    // Section: the page ended before the program did, and the command ended with the update's
+    // exit, for its starter to start the new copy.
+    await expect(waiting.answer).rejects.toThrow("refused: the page's relay ended");
+    expect(await page.closed).toBe(1001);
+    expect(await ran.exited, ran.error()).toBe(RUN_UPDATED_EXIT);
+    await expect
+      .poll(() => heardSaid(said))
+      .toEqual([
+        "ready u1",
+        expect.stringMatching(/^session-ended a fm-live-page-[0-9a-f-]+ 0$/),
+        "gone u1 program-ends",
+        "quit",
+      ]);
+  } finally {
+    await endWindowProgram(opened);
+    await site.close();
   }
 });
