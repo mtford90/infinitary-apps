@@ -6,7 +6,7 @@
  * signed-out page logs on its own.
  */
 
-import { KEY_FORMATS } from "../keyFormats";
+import { hideKeysInRuns } from "../keyFormats";
 import type { BrowserNode } from "./outline";
 
 /** One element's machine-readable time and title tooltip, keyed by the host's node id. */
@@ -112,52 +112,9 @@ const FRAME_TAGS = new Set(["IFRAME", "FRAME", "OBJECT", "EMBED", "FENCEDFRAME",
 /** How deep frames inside frames are read before one is taken to hold a field. */
 const FRAME_DEPTH = 4;
 /**
- * How far past a run's start a key starting there is read: past any key but a private one,
- * which needs no word's start and is found in the runs read as one.
- */
-const KEY_REACH = 4096;
-
-/**
- * Which of a document's text runs, in the order it lays them out, show a key or part of one
- * (`KEY_FORMATS`): each run read alone; the runs read as one text, so a key the page styles in
- * parts is found whole; and that text read from each run's start too, so a key starting a run
- * after a run of other words, which may sit in another block, still starts a word.
- */
-function keyedRuns(runs: readonly string[]): Set<number> {
-  const starts: number[] = [];
-  let length = 0;
-  for (const run of runs) {
-    starts.push(length);
-    length += run.length;
-  }
-  const joined = runs.join("");
-  const keyed = new Set<number>();
-  const mark = (from: number, to: number): void => {
-    runs.forEach((run, index) => {
-      const start = starts[index] ?? 0;
-      if (start < to && start + run.length > from) keyed.add(index);
-    });
-  };
-  for (const pattern of Object.values(KEY_FORMATS)) {
-    for (const found of joined.matchAll(pattern)) {
-      mark(found.index ?? 0, (found.index ?? 0) + found[0].length);
-    }
-    const fromStart = new RegExp(pattern.source, "y");
-    runs.forEach((run, index) => {
-      if (run.search(pattern) >= 0) keyed.add(index);
-      const start = starts[index] ?? 0;
-      fromStart.lastIndex = 0;
-      const found = fromStart.exec(joined.slice(start, start + KEY_REACH));
-      if (found) mark(start, start + found[0].length);
-    });
-  }
-  return keyed;
-}
-
-/**
  * Where the page's own document shows a field, an editable part, words that show a key or part
- * of one (`keyedRuns`), or a frame that holds any of them or whose document the snapshot does
- * not carry, from a page snapshot, which lays out every shadow tree, closed ones too, and the
+ * of one (`hideKeysInRuns`), or a frame that holds any of them or whose document the snapshot
+ * does not carry, from a page snapshot, which lays out every shadow tree, closed ones too, and the
  * frames that run in the page's own process: each one's box, and the box of each part inside
  * one, cut to the viewport in whole pixels rounded outward. Read from the page's elements and
  * the words it draws rather than its outline, so a field or a key the outline leaves out is
@@ -185,7 +142,8 @@ export function fieldsFromSnapshot(
       texts.push(layout?.nodeIndex?.[row] ?? -1);
       runs.push(words);
     }
-    const keyed = new Set([...keyedRuns(runs)].map((run) => texts[run] ?? -1));
+    const shown = hideKeysInRuns(runs);
+    const keyed = new Set(texts.filter((_, run) => shown[run] !== runs[run]));
     const attributes = nodes?.attributes ?? [];
     const shows = new Map<number, number>();
     const owners = nodes?.contentDocumentIndex;

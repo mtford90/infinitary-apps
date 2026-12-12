@@ -10,7 +10,7 @@ import {
   REDACTED,
   TRUNCATED,
 } from "@shared/pageElement";
-import { hideKeys } from "../keyFormats";
+import { hideKeys, hideKeysInRuns } from "../keyFormats";
 
 /**
  * The core's check of what the host read of a page element for Point at's Part of the page
@@ -21,8 +21,9 @@ import { hideKeys } from "../keyFormats";
  * copyright Lovecast Inc.; its notice is in NOTICE).
  *
  * Beyond Orca's checks, a key in a format a service issues reads hidden in every part, as a
- * signed-in page's words do for its crewmate (`hideKeys`), and an address in an attribute
- * loses its user, password, query and fragment wherever it is.
+ * signed-in page's words do for its crewmate (`hideKeys`), a key the page draws across several
+ * texts too (`hideKeysInRuns`), and an address in an attribute loses its user, password, query
+ * and fragment wherever it is.
  */
 
 const SAFE_URL_PROTOCOLS = new Set(["http:", "https:", "file:"]);
@@ -67,6 +68,28 @@ function bareElementUrl(value: string): string {
 /** Words the page wrote: keys hidden, then cut to the budget. */
 const words = (value: unknown, max: number): string =>
   clampText(hideKeys(typeof value === "string" ? value : ""), max);
+
+/**
+ * Words the page drew in several texts, which the host's read joins with a space, as the text a
+ * part holds and the name read from it are: a key drawn across texts is hidden too, any space
+ * read as where one text may end.
+ */
+const drawnWords = (value: unknown, max: number): string => {
+  const text = typeof value === "string" ? value : "";
+  const runs = text.split(" ");
+  const shown = hideKeysInRuns(runs);
+  const changed = shown.some((run, index) => run !== runs[index]);
+  return words(changed ? shown.filter(Boolean).join(" ") : text, max);
+};
+
+/** The pick's HTML with a key hidden where the page writes it across tags, as in one text. */
+function htmlKeysHidden(html: string): string {
+  // Split round each tag, so the even parts are the texts between them in order.
+  const parts = html.split(/(<[^<>]*>)/);
+  const texts = parts.filter((_, index) => index % 2 === 0);
+  const shown = hideKeysInRuns(texts);
+  return parts.map((part, index) => (index % 2 === 0 ? (shown[index / 2] ?? "") : part)).join("");
+}
 
 /** A name or path read off the page's markup: `[redacted]` when it holds a secret's name. */
 const metadata = (value: unknown, max: number): string => {
@@ -170,10 +193,13 @@ export function checkedElement(raw: unknown): PageElement | undefined {
     tag,
     selector: selectorOf(raw.selector),
     path: metadata(raw.path, ELEMENT_BUDGET.path),
-    html: words(checkedHtml(typeof raw.html === "string" ? raw.html : ""), ELEMENT_BUDGET.html),
-    text: words(raw.text, ELEMENT_BUDGET.text),
+    html: words(
+      htmlKeysHidden(checkedHtml(typeof raw.html === "string" ? raw.html : "")),
+      ELEMENT_BUDGET.html,
+    ),
+    text: drawnWords(raw.text, ELEMENT_BUDGET.text),
     role: metadata(raw.role, 64).slice(0, 64),
-    name: words(raw.name, 240).slice(0, 240),
+    name: drawnWords(raw.name, 240).slice(0, 240),
     box,
     styles: stylesOf(raw.styles),
     ...(react ? { react } : {}),
