@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "1157d0d6e71bcd4e"
+    "aa29518fd91d3377"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -134,11 +134,12 @@ Para señalar una parte de la página, como un botón, un título o una fila, el
 Aparece cuando la página se queda quieta; en una página que no deja de moverse, señala con un recuadro o una línea.
 La parte bajo el puntero se ilumina con su nombre, y al presionarla la eliges.
 Con el teclado, las flechas arriba y abajo salen a la parte que la rodea y entran a la primera parte de dentro, las flechas izquierda y derecha pasan a las partes de al lado, y Enter elige la parte iluminada.
-**Señalar** sigue activo tras cada elección, así que puedes elegir varias partes, y la imagen que se envía se recorta de cerca alrededor de las partes elegidas.
+**Señalar** sigue activo tras cada elección, así que puedes elegir varias partes.
+Cuando cada marca de una imagen es una parte elegida, la imagen que se envía se recorta de cerca alrededor de ellas; si también tiene un recuadro o una línea, se envía la imagen entera.
 Además de la imagen, el tripulante recibe qué es la parte: su lugar en la página, sus palabras, su rol y su nombre, su tamaño y su aspecto y, en una página hecha con React en modo de desarrollo, el componente que la dibujó.
 Nunca recibe lo que escribiste: un campo en el que escribiste se elige como campo, sin sus palabras.
-En su imagen cada campo queda tapado, y también un marco que contiene un campo; donde no se pueden encontrar todos los campos, la parte va sin imagen y su nota lo dice.
-La nota de una parte elegida también ofrece **Copiar**, que copia lo que dice la nota, y **Díselo a tu primer oficial**, que pone la nota y una imagen solo de esa parte en el cuadro de mensaje de tu primer oficial, donde la ves antes de enviarla.
+En su imagen cada campo queda tapado, y también un marco que contiene un campo o que no se puede leer; donde no se pueden encontrar todos los campos, esa imagen no se envía con ninguna de sus marcas, y la nota lo dice, como cuando no se puede dibujar una imagen.
+La nota de una parte elegida también ofrece **Copiar**, que copia lo que dice la nota, y **Díselo a tu primer oficial**, que pone la nota en el cuadro de mensaje de tu primer oficial, con una imagen solo de esa parte donde se pueda dibujar, así que la ves antes de enviarla.
 
 Escape sale de **Señalar** sin dejar una nota.
 

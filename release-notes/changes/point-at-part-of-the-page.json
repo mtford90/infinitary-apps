@@ -5,7 +5,7 @@
       "kind": "feature",
       "area": "crewmates",
       "title": "Pick parts of a page in a crewmate's browser and send what they are",
-      "body": "Point at in a crewmate's browser now offers Part of the page. The part under the pointer lights up with its name: press it, or step with the arrow keys and press Enter, to pick it, and pick as many parts as you like. Each pick sends what the part is: where it sits in the page, its words, its role, its size and look, and, on a page built for development, the component that drew it. The picture sent with your notes is cut close around the parts you picked, with every field covered. Nothing you typed into the page is sent. A picked part's note can also be copied, or handed to your first mate's message box with a picture of that part alone.",
+      "body": "Point at in a crewmate's browser now offers Part of the page. The part under the pointer lights up with its name: press it, or step with the arrow keys and press Enter, to pick it, and pick as many parts as you like. Each pick sends what the part is: where it sits in the page, its words, its role, its size and look, and, on a page built for development, the component that drew it. Every field in the picture sent with your notes is covered, and when every mark on it is a part you picked, it is cut close around them; where the fields cannot all be found, or the picture cannot be drawn, the note goes without one and says so. Nothing you typed into the page is sent. A picked part's note can also be copied, or handed to your first mate's message box, with a picture of that part alone where one can be drawn.",
       "picture": {
         "dark": "point-at-part-of-the-page-dark.webp",
         "light": "point-at-part-of-the-page-light.webp",

@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "1157d0d6e71bcd4e"
+    "aa29518fd91d3377"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -134,11 +134,12 @@ Um auf einen Teil der Seite zu zeigen, etwa eine Schaltfläche, eine Überschrif
 Es erscheint, sobald die Seite stillhält; auf einer Seite, die sich ständig bewegt, zeigst du stattdessen mit einem Rahmen oder einer Linie.
 Der Teil unter dem Zeiger leuchtet mit seinem Namen auf, und ein Druck darauf wählt ihn.
 Mit der Tastatur gehen die Pfeiltasten nach oben und unten hinaus zum umgebenden Teil und hinein zum ersten Teil darin, die Pfeiltasten nach links und rechts zu den Teilen daneben, und Enter wählt den leuchtenden Teil.
-**Zeigen auf** bleibt nach jeder Wahl an, sodass du mehrere Teile wählen kannst, und das gesendete Bild ist eng um die gewählten Teile zugeschnitten.
+**Zeigen auf** bleibt nach jeder Wahl an, sodass du mehrere Teile wählen kannst.
+Ist jede Markierung auf einem Bild ein gewählter Teil, ist das gesendete Bild eng um sie zugeschnitten; steht auch ein Rahmen oder eine Linie darauf, wird das ganze Bild gesendet.
 Neben dem Bild bekommt das Crewmitglied, was der Teil ist: seinen Platz in der Seite, seine Wörter, seine Rolle und seinen Namen, seine Größe und sein Aussehen und auf einer mit React im Entwicklungsmodus gebauten Seite die Komponente, die ihn gezeichnet hat.
 Was du eingegeben hast, bekommt es nie: Ein Feld, in das du geschrieben hast, wird als Feld gewählt, ohne seine Wörter.
-Auf seinem Bild ist jedes Feld verdeckt, ebenso ein Rahmen, der ein Feld enthält; und wo sich nicht alle Felder finden lassen, geht der Teil ohne Bild, und seine Notiz sagt das.
-Die Notiz eines gewählten Teils bietet außerdem **Kopieren**, das kopiert, was die Notiz sagt, und **Sag es deinem ersten Offizier**, das die Notiz mit einem Bild nur dieses Teils in das Nachrichtenfeld deines ersten Offiziers legt, wo du es vor dem Senden siehst.
+Auf seinem Bild ist jedes Feld verdeckt, ebenso ein eingebetteter Rahmen, der ein Feld enthält oder sich nicht lesen lässt; und wo sich nicht alle Felder finden lassen, wird dieses Bild mit keiner Markierung darauf gesendet, und die Notiz sagt das, wie auch dann, wenn sich ein Bild nicht zeichnen lässt.
+Die Notiz eines gewählten Teils bietet außerdem **Kopieren**, das kopiert, was die Notiz sagt, und **Sag es deinem ersten Offizier**, das die Notiz in das Nachrichtenfeld deines ersten Offiziers legt, mit einem Bild nur dieses Teils, wo sich eins zeichnen lässt, sodass du sie vor dem Senden siehst.
 
 Esc verlässt **Zeigen auf** ohne Notiz.
 

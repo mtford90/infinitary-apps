@@ -109,11 +109,12 @@ To point at one part of the page, such as a button, a heading or a row, choose *
 It appears once the page holds still; on a page that keeps moving, point with a box or a line instead.
 The part under the pointer lights up with its name, and pressing it picks it.
 From the keyboard, the up and down arrows step out to the part around it and in to the first part inside it, the left and right arrows step to the parts beside it, and Enter picks the lit part.
-**Point at** stays on after each pick, so you can pick several parts, and the picture sent is cut close around the parts you picked.
+**Point at** stays on after each pick, so you can pick several parts.
+When every mark on a picture is a part you picked, the picture sent is cut close around them; with a box or a line on it as well, the whole picture is sent.
 Besides the picture, the crewmate gets what the part is: its place in the page, its words, its role and name, its size and look, and, on a page built with React in development mode, the component that drew it.
 It never gets what you typed: a field you typed into picks as a field, without its words.
-In its picture every field is covered, and so is a frame that holds a field; where the fields cannot all be found, the part goes without a picture and its note says so.
-A picked part's note also offers **Copy**, which copies what the note says, and **Tell your first mate**, which puts the note and a picture of that part alone in your first mate's message box, where you see it before you send.
+In its picture every field is covered, and so is a frame that holds a field or that cannot be read; where the fields cannot all be found, that picture is not sent, with any mark on it, and the note says so, as it does when a picture cannot be drawn.
+A picked part's note also offers **Copy**, which copies what the note says, and **Tell your first mate**, which puts the note in your first mate's message box, with a picture of that part alone where one can be drawn, so you see it before you send.
 
 Escape leaves **Point at** without a note.
 
