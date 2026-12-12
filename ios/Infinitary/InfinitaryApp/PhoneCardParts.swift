@@ -170,13 +170,16 @@ struct PhoneAfterMerge: View {
 }
 
 /// INF-1524 piece 4: a crewmate's browser on its card, as the Mac's strip names it: Browser, the page's site and who is
-/// driving, read from its task's record. The browser itself stays on the computer. INF-4578 piece 2: a request stays up
-/// while the captain holds its page there, so the line reads the record again as the take and the return land.
+/// driving, read from its task's record. INF-4578 piece 2: a request stays up while the captain holds its page there, so
+/// the line reads the record again as the take and the return land. INFI-93's part 2: its button opens the Browser view
+/// on a computer that answers this phone's watch (`phone-browser-view`); an older one keeps the browser on the computer.
 struct PhoneBrowserStrip: View {
     let attachment: PhoneJSON
     let session: ReadOnlySession
+    var card: PhoneCard? = nil
     let open: () -> Void
     @State private var line: (site: String?, words: String)?
+    @State private var viewing = false
 
     var body: some View {
         HStack(spacing: PhoneTheme.space3) {
@@ -188,12 +191,16 @@ struct PhoneBrowserStrip: View {
             }.font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).lineLimit(1)
             Spacer(minLength: 0)
             if !attachment["handoff"].flag {
-                Button(attachment["label"].text ?? PhoneMessages.phoneCardOpenBrowser(), action: open)
-                    .buttonStyle(PhoneChoiceStyle(.secondary)).fixedSize().accessibilityIdentifier("card-browser")
+                Button(attachment["label"].text ?? PhoneMessages.phoneCardOpenBrowser()) {
+                    if session.homeShowsBrowsers, attachment["taskId"].text != nil { viewing = true } else { open() }
+                }.buttonStyle(PhoneChoiceStyle(.secondary)).fixedSize().accessibilityIdentifier("card-browser")
             }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("card-browser-strip")
         .task(id: PhoneRecord.browserLineRead(session.board?.tasks.first { $0.id == attachment["taskId"].text })) { await read() }
+        .fullScreenCover(isPresented: $viewing) {
+            if let id = attachment["taskId"].text { PhoneBrowserView(session: session, taskId: id, card: card) }
+        }
     }
 
     private func read() async {
@@ -204,9 +211,15 @@ struct PhoneBrowserStrip: View {
         guard fact != .null, fact["session"] == attachment["session"], fact["generation"] == attachment["generation"] else {
             line = (nil, PhoneCardWords.staleBrowser); return
         }
+        line = Self.line(detail)
+    }
+
+    /// The Browser line's site and who is driving, from a task's record, as the card's strip and the record's line read it.
+    static func line(_ detail: PhoneJSON) -> (site: String?, words: String) {
+        let fact = detail["browser"]
         let site = fact["site"].text
         if fact["state"].text == "stopped" {
-            line = (site, PhoneCardWords.stopLineWords[fact["stopped"].text ?? ""] ?? ""); return
+            return (site, PhoneCardWords.stopLineWords[fact["stopped"].text ?? ""] ?? "")
         }
         // The Mac's browserDriverOf: who holds it, else the crewmate while its turn runs, else nobody.
         let driver: String
@@ -214,7 +227,7 @@ struct PhoneBrowserStrip: View {
         else if detail["workPosture"] != .null {
             driver = detail["workPosture"]["state"].text == "active" && detail["workPosture"]["reason"].text == "turn" ? "crewmate" : "nobody"
         } else { driver = ["running", "starting"].contains(detail["activity"].text ?? "") ? "crewmate" : "nobody" }
-        line = (site, PhoneCardWords.driverWords[driver] ?? "")
+        return (site, PhoneCardWords.driverWords[driver] ?? "")
     }
 }
 

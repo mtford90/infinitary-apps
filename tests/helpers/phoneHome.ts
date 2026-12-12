@@ -67,6 +67,7 @@ import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { awayTraffic, closeCatchUpBoard, openCatchUpBoard } from "./phoneCatchUp";
+import { phoneBrowserControls, phoneBrowserHost } from "./phoneBrowser";
 import { controlBody } from "./phoneControlBody";
 import { clearPhoneCards, phoneCrewCardCommand, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
@@ -217,7 +218,10 @@ export async function startPhoneHome(
   // INF-5531 piece 2: the `sql` read's query process, the core's own entry built as the app builds it. Only the
   // cards-reads part asks for it, so its controls build it there, before a card first reads the record.
   let sqlEntry: string | undefined;
+  // INFI-93's part 2: the computer's task browsers, each page a stand-in that paints pictures and keeps what the phone sends.
+  const browserHost = phoneBrowserHost();
   const core = await startCore({
+    browser: browserHost.host,
     frameLib,
     sqlProcess: {
       spawn: () => {
@@ -330,6 +334,7 @@ export async function startPhoneHome(
   };
   const views = new Set<string>();
   const cardRequests: { channel: string; args: unknown }[] = [];
+  const browser = phoneBrowserControls(core, browserHost.pages, userData, { writes, cardRequests });
   const newCards = phoneNewCards(core);
   /** INF-5445 piece 2: each change the phone sent to a card's draft, as it arrived. */
   const draftChanges: unknown[] = [];
@@ -3372,6 +3377,9 @@ export async function startPhoneHome(
             controlBody(request),
           );
           result ??= await sentRows.command(request, command, controlBody);
+          result ??= await browser.command(`${request.method} ${command}`, () =>
+            controlBody(request),
+          );
           result ??= await newCards.command(
             `${request.method} ${command}`,
             await controlBody(request),
@@ -3471,6 +3479,7 @@ export async function startPhoneHome(
       await new Promise<void>((resolve) => relayServer.close(() => resolve()));
       stopConversationReading();
       google.close();
+      browser.close();
       if (options.settings) delete process.env.INFINITARY_QUOTA_FIXTURE_DIR;
       await core.dispose();
       await provider.close();

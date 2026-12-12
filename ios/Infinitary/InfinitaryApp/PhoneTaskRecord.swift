@@ -205,6 +205,10 @@ struct PhoneTaskRecord: View {
                     }
                 }
                 if let plan = facts.plan, !plan.items.isEmpty { progress(plan, now: now) }
+                // INFI-93's part 2: the Mac's Browser line, whose Open shows the task's page here.
+                if session.homeShowsBrowsers, task.browser != nil {
+                    row(PhoneMessages.phoneCardBrowser(), id: "task-record-browser") { PhoneRecordBrowserLine(session: session, task: task) }
+                }
             }
             strip(facts, now: now)
             if let more = PhoneRecord.more(task) { moreRow(more) }

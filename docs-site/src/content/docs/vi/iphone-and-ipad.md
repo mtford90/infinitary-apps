@@ -18,6 +18,8 @@ source:
     "97fd70c6ffe7b5f2"
   "#a-tasks-files-in-one-place":
     "d9a763349f0e0c7a"
+  "#a-crewmates-browser-on-your-phone":
+    "60fe2b60b724ce1b"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -132,6 +134,16 @@ Bảng hiển thị cho bạn một tệp, chẳng hạn một báo cáo nó đ�
 Trong thẻ của một tác vụ, **Tệp** đứng sau **Thẻ** và gom mọi tệp, ảnh, bản ghi và đoạn âm thanh trên các thẻ của tác vụ, mỗi thứ một lần, kèm số lượng bên cạnh.
 Chúng nằm dưới thẻ mà chúng đến từ đó, thẻ mới nhất trước; chạm vào tiêu đề của một thẻ để hiện thẻ đó.
 **Mở** một tệp như trên thẻ của nó, chạm vào một ảnh để lướt qua mọi ảnh của tác vụ, chạm vào một bản ghi để phát, và nhấn **Nghe** để nghe một đoạn âm thanh.
+
+## Trình duyệt của thủy thủ trên điện thoại {#a-crewmates-browser-on-your-phone}
+
+Khi thẻ của một thủy thủ có trình duyệt, nút **Mở trình duyệt** của thẻ hiện trang của tác vụ với chuỗi trao đổi của thẻ bên cạnh: trên iPad trang nằm bên trái, còn trên iPhone chuỗi trao đổi nằm trong một tấm bên dưới trang.
+Hồ sơ của một tác vụ hiện cùng trình duyệt đó từ **Trình duyệt** trong **Thông tin**.
+Hầu hết các trang hiện dưới dạng ảnh của trang trên máy tính của bạn; nhấn **Tiếp quản** để chạm, cuộn hoặc gõ ở đó, và **Trả lại quyền điều khiển** để trao lại.
+Việc đăng nhập vẫn diễn ra trên máy tính của bạn.
+Một trang qua https, hoặc qua http tại một địa chỉ bạn đã thêm vào **Cài đặt → Cài đặt chung → Địa chỉ web tin cậy**, mở ngay trên điện thoại của bạn, không chứa gì từ trình duyệt của máy tính, và không giữ tệp tải xuống nào.
+**Chỉ vào** cho phép bạn chạm vào một chỗ trên trang và viết ghi chú về chỗ đó.
+**Gửi tới** chọn ai đọc lời bạn viết và những chỗ bạn chỉ vào: **Thẻ này**, **Thủy thủ** hoặc **Thuyền phó**, người không bao giờ thấy chính trang đó.
 
 ## Chủ đề riêng của điện thoại {#your-phones-own-theme}
 

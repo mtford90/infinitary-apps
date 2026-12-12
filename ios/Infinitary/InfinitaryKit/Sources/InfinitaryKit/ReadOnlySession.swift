@@ -268,6 +268,13 @@ import Observation
     public private(set) var homeTakesSignInReturn = false
     /// INF-4794: the computer takes this phone's push registration (`phone-push`), said in its welcome.
     public private(set) var homeTakesPushes = false
+    /// INFI-93's part 2: the home answers this phone's watch and control of a task's browser (`phone-browser-view`), so
+    /// a card's browser strip and the record's Browser line open the Browser view (docs/ios.md, "A task's page on the
+    /// phone"). Counted at each welcome that lists it, since a drop ends every watch and the view watches again.
+    public private(set) var homeShowsBrowsers = false
+    public private(set) var browserWelcomes = 0
+    /// The newest picture of each watched task's page, handed to the view that watches it.
+    @ObservationIgnored private var browserFrameSinks: [String: (PhoneBrowserFrame) -> Void] = [:]
     /// The computer's welcome lists `phone-push-withdraw` (docs/phone-push.md, "Withdrawals").
     public private(set) var homeTakesWithdrawals = false
     /// The computer takes this phone's own Tailscale (`phone-tailscale`), said in its welcome (docs/ios.md, "Tailscale
@@ -416,6 +423,19 @@ import Observation
             guard !changes else { return }
             Task { @MainActor in self.abandonRead(id) }
         }
+    }
+
+    /// Starts the computer's pictures of a task's page coming here; false when the computer has no browser to watch.
+    public func watchBrowser(_ taskId: String, show: @escaping (PhoneBrowserFrame) -> Void) async throws -> Bool {
+        browserFrameSinks[taskId] = show
+        let answer: PhoneBrowserWatching = try await request(.browserWatch, args: [taskId])
+        return answer.watching
+    }
+
+    /// Stops them; the computer stops sending once nothing here watches, and a drop stops them too.
+    public func unwatchBrowser(_ taskId: String) {
+        browserFrameSinks[taskId] = nil
+        Task { let _: PhoneAnswer? = try? await request(.browserUnwatch, args: [taskId]) }
     }
 
     /// Reads the own themes, for the app's appearance to keep under this computer's pin.
@@ -1420,6 +1440,8 @@ import Observation
             if !homeGroupsCrew { crewGrouping = "computer" }
             homeWorksOutOwnThemes = homeChanges.contains(PhoneContract.ownThemesWorked)
             homeTakesPushes = homeChanges.contains(PhoneContract.phonePush)
+            homeShowsBrowsers = homeChanges.contains(PhoneContract.phoneBrowserView)
+            if homeShowsBrowsers { browserWelcomes += 1 }
             homeTakesWithdrawals = homeChanges.contains(PhoneContract.phonePushWithdraw)
             homeTakesPhoneTailscale = homeChanges.contains(PhoneContract.phoneTailscale)
             servesPanels = folded || homeChanges.contains(PhonePanelRequest.change)
@@ -1615,6 +1637,9 @@ import Observation
             markReady(channel)
             if dirty.remove(channel) != nil { try await refresh(channel, on: socket) }
         case "live":
+            if frame["channel"] as? String == PhoneBrowserFrame.channel, let picture = PhoneBrowserFrame(frame["payload"]) {
+                browserFrameSinks[picture.taskId]?(picture)
+            }
             // INF-5445 piece 2: another screen changed a card's draft. A frame missed while away is read at the next welcome.
             if frame["channel"] as? String == "inf:cards:draft", let payload = frame["payload"],
                let value = try? PhoneJSON.read(payload), let draft = PhoneCardDraft(value) {

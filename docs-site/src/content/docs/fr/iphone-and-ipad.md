@@ -18,6 +18,8 @@ source:
     "97fd70c6ffe7b5f2"
   "#a-tasks-files-in-one-place":
     "d9a763349f0e0c7a"
+  "#a-crewmates-browser-on-your-phone":
+    "60fe2b60b724ce1b"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -132,6 +134,16 @@ Un panneau qui vous montre un fichier, comme un rapport qu’il a récupéré, f
 Dans la fiche d’une tâche, **Fichiers** suit **Cartes** et rassemble chaque fichier, image, enregistrement et extrait sonore des cartes de la tâche, une seule fois chacun, avec leur nombre à côté.
 Ils se rangent sous la carte d’où ils viennent, la plus récente d’abord ; touchez le titre d’une carte pour l’afficher.
 **Ouvrir** ouvre un fichier comme sur sa carte, touchez une image pour parcourir toutes les images de la tâche, touchez un enregistrement pour le lire et appuyez sur **Écouter** pour entendre un extrait sonore.
+
+## Le navigateur d’un équipier sur votre téléphone {#a-crewmates-browser-on-your-phone}
+
+Quand la carte d’un équipier a un navigateur, son bouton **Ouvrir le navigateur** affiche la page de la tâche avec le fil de la carte à côté : sur un iPad, la page est à gauche, et sur un iPhone, le fil se trouve dans une feuille sous la page.
+La fiche d’une tâche affiche le même navigateur depuis **Navigateur** sous **Infos**.
+La plupart des pages s’affichent comme des images de la page sur votre ordinateur ; appuyez sur **Prendre le contrôle** pour y toucher, faire défiler ou taper, et sur **Rendre le contrôle** pour le rendre.
+Une connexion se fait toujours sur votre ordinateur.
+Une page en https, ou en http à une adresse que vous avez ajoutée dans **Réglages → Général → Adresses web de confiance**, s’ouvre sur votre téléphone lui-même, sans rien du navigateur de votre ordinateur, et ne garde aucun téléchargement.
+**Désigner** vous permet de toucher un endroit de la page et d’y écrire une note.
+**À** choisit qui lit vos mots et les endroits que vous désignez : **Cette carte**, l’**Équipier** ou le **Second**, qui ne voit jamais la page elle-même.
 
 ## Le thème propre à votre téléphone {#your-phones-own-theme}
 

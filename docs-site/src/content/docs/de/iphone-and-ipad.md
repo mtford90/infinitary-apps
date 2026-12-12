@@ -18,6 +18,8 @@ source:
     "97fd70c6ffe7b5f2"
   "#a-tasks-files-in-one-place":
     "d9a763349f0e0c7a"
+  "#a-crewmates-browser-on-your-phone":
+    "60fe2b60b724ce1b"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -132,6 +134,16 @@ Ein Panel, das dir eine Datei zeigt, etwa einen Bericht, den es geholt hat, mach
 Im Protokoll einer Aufgabe folgt **Dateien** auf **Karten** und sammelt jede Datei, jedes Bild, jede Aufnahme und jeden Soundclip der Karten der Aufgabe, jeweils einmal, mit ihrer Anzahl daneben.
 Sie stehen unter der Karte, von der sie stammen, die neueste Karte zuerst; tipp auf den Titel einer Karte, um diese Karte zu zeigen.
 **Öffnen** öffnet eine Datei wie auf ihrer Karte, ein Tipp auf ein Bild blättert durch alle Bilder der Aufgabe, ein Tipp auf eine Aufnahme spielt sie ab, und **Anhören** spielt einen Soundclip.
+
+## Der Browser eines Crewmitglieds auf deinem Telefon {#a-crewmates-browser-on-your-phone}
+
+Hat die Karte eines Crewmitglieds einen Browser, zeigt ihr **Browser öffnen** die Seite der Aufgabe mit dem Verlauf der Karte daneben: auf einem iPad steht die Seite links, auf einem iPhone liegt der Verlauf in einem Blatt unter der Seite.
+Das Protokoll einer Aufgabe zeigt denselben Browser über **Browser** unter **Info**.
+Die meisten Seiten erscheinen als Bilder der Seite auf deinem Computer; drück **Kontrolle übernehmen**, um dort zu tippen, zu scrollen oder zu schreiben, und **Kontrolle zurückgeben**, um sie wieder abzugeben.
+Eine Anmeldung findet weiterhin auf deinem Computer statt.
+Eine Seite über https oder über http unter einer Adresse, die du in **Einstellungen → Allgemein → Vertrauenswürdige Webadressen** hinzugefügt hast, öffnet sich direkt auf deinem Telefon, ohne etwas vom Browser deines Computers darin, und behält keine Downloads.
+Mit **Zeigen auf** tippst du auf eine Stelle der Seite und schreibst eine Notiz dazu.
+**An** legt fest, wer deine Worte und die Stellen liest, auf die du zeigst: **Diese Karte**, das **Crewmitglied** oder der **Erste Offizier**, der die Seite selbst nie sieht.
 
 ## Die eigene Darstellung deines Telefons {#your-phones-own-theme}
 

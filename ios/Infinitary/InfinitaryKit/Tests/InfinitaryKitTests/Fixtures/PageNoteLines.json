@@ -1,0 +1,24 @@
+{
+  "about": "Notes on a task's running page and the lines the first mate hears for them, which no picture goes with: pointedAtLines(notes, { pictures: false }) in src/shared/cardNotes.ts and PhoneBrowserNote.firstmateLines on the phone both replay it. emptyNote is the English catalog's cardNoteEmpty.",
+  "emptyNote": "No comment",
+  "notes": [
+    {
+      "kind": "page", "key": "page", "start": 0, "line": 1,
+      "excerpt": "Picks \"board\"", "comment": "Make this button bigger",
+      "place": { "width": 390, "height": 640, "box": { "x": 120, "y": 300, "width": 0, "height": 0 } },
+      "page": { "url": "https://deck.example.test/picks.html?board=Demo", "title": "Picks \"board\"",
+                "under": { "role": "button", "name": "Save" } }
+    },
+    {
+      "kind": "page", "key": "page", "start": 0, "line": 1,
+      "excerpt": "http://deck.example.test:8473/", "comment": "",
+      "place": { "width": 390, "height": 640, "box": { "x": 10, "y": 20, "width": 0, "height": 0 } },
+      "page": { "url": "http://deck.example.test:8473/", "title": "" }
+    }
+  ],
+  "lines": [
+    "Pointed at:",
+    "- page \"Picks \\\"board\\\"\" (https://deck.example.test/picks.html?board=Demo), on button \"Save\", the captain wrote: \"Make this button bigger\"",
+    "- page \"http://deck.example.test:8473/\" (http://deck.example.test:8473/): No comment"
+  ]
+}

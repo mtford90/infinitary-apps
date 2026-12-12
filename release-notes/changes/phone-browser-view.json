@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "phone-browser-view",
+      "kind": "feature",
+      "area": "devices",
+      "title": "See a crewmate's browser on your iPhone and iPad",
+      "body": "Open browser on a crewmate's card now shows the task's page on your phone, with the card's thread beside it on an iPad and in a sheet under it on an iPhone. Most pages show as pictures of the page on your computer, and Take control lets you tap, scroll and type there. A page over https, or at an http address you add under Settings, General, Trusted web addresses, opens on the phone itself. Point at notes a place on the page, and To sends your words to the card, the crewmate or the first mate.",
+      "picture": {
+        "dark": "phone-browser-view-dark.webp",
+        "light": "phone-browser-view-light.webp",
+        "alt": "An iPad showing a crewmate's page on the left and the card's thread on the right, with To offering This card, Crewmate and First mate above a field to reply"
+      },
+      "docsSite": ["iphone-and-ipad"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
