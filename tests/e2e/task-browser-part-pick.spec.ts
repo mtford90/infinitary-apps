@@ -8,6 +8,7 @@ import { createServer, type ViteDevServer } from "vite";
 import { KEY_HIDDEN } from "../../src/core/keyFormats";
 import {
   ANNOTATE,
+  MARKED_PICTURES_LINE,
   NOTE_COMMENT_LABEL,
   POINTED_AT,
   queuedNotesWords,
@@ -49,7 +50,7 @@ import {
   stopTaskBrowsers,
   browserView as view,
 } from "./taskBrowser";
-import { pressKey, pressWindowKey, typeInto, untilFocused } from "./windowKeys";
+import { pressKey, pressWindowKey, runFromSearch, typeInto, untilFocused } from "./windowKeys";
 
 /**
  * Point at's Part of the page (docs/task-browser.md, "Picking an element"). Intent: the approved
@@ -97,6 +98,8 @@ const KEY_NOTE = "Copy should say it copied";
 const BILLING_NOTE = "Billing opens the wrong tab";
 const FIRST_MATE_NOTE = "Hide this key until asked";
 const CARD_NOTE = "Send should name the plan";
+const LANE_NOTE = "Send should say it is final";
+const LANE_WORDS = "Look at the Send button.";
 /** A title naming a secret, which a pick's HTML carries only redacted. */
 const SECRET_TITLE = "Paste your api_key here";
 /** Words a frame of the page's own shows in its field, which no picture may show. */
@@ -719,6 +722,83 @@ test("a part picked beside a crewmate's card waits with the card's notes and goe
     expect(reply).toContain('element <button>, selector "button#send"');
     expect(reply).toContain("React <App> <SignUpForm> <SubmitButton>");
     await expect(beside).not.toContainText(queuedNotesWords(1));
+  } finally {
+    await stopTaskBrowsers(page);
+    await server.close();
+  }
+});
+
+test("a part picked on the First mate lane beside the page opens again as the same note, offers Copy alone, and reaches the first mate as words naming the part with no picture", async () => {
+  test.setTimeout(180_000);
+  const { page, app } = launched;
+  const { url, server } = await servedReactPage(() => true);
+  try {
+    const task = await watchedTask(url);
+    const browser = await watchedView(task);
+    const to = browser.locator("[data-browser-to]");
+    const lane = browser.locator("[data-browser-firstmate]");
+    const queued = lane.locator("[data-crew-notes]");
+    const layer = browser.locator("[data-browser-pointing]");
+    const surface = layer.locator("[data-browser-element-surface]");
+    const pop = page.getByRole("dialog", { name: new RegExp(`^${ANNOTATE} `) });
+    const comment = pop.getByRole("textbox", { name: NOTE_COMMENT_LABEL });
+    const send = JSON.parse(
+      (await onPage(
+        app,
+        url,
+        `JSON.stringify(document.getElementById("send").getBoundingClientRect())`,
+      )) as string,
+    ) as Rect;
+    await runFromSearch(app, page, "browser.to-firstmate");
+    await expect(to).toHaveAttribute("data-browser-to", "firstmate");
+    await expect(lane).toBeVisible();
+
+    await browser.locator("[data-browser-point-at]").click();
+    await expect(layer).toBeVisible();
+    await atRest(page, layer);
+    await browser.locator('[data-browser-tool="element"]').click();
+    await surface.click({ position: await surfacePoint(surface, send) });
+    await expect(pop).toBeVisible();
+    // The note already goes to the first mate here, so Copy is its only way out of the lane.
+    await expect(pop.locator("[data-note-copy-pick]")).toBeVisible();
+    await expect(pop.locator("[data-note-tell-first-mate]")).toHaveCount(0);
+    await untilFocused(comment);
+    await typeInto(comment, LANE_NOTE);
+    await pressKey(comment, "Enter");
+    await expect(pop).toHaveCount(0);
+    await expect(queued).toHaveAttribute("data-crew-notes", "1");
+    // The same part on the same held picture is the note already written, though the lane
+    // keeps no picture of it.
+    await surface.click({ position: await surfacePoint(surface, send) });
+    await expect(pop).toBeVisible();
+    await expect(comment).toHaveValue(LANE_NOTE);
+    await pressKey(comment, "Enter");
+    await expect(pop).toHaveCount(0);
+    await expect(queued).toHaveAttribute("data-crew-notes", "1");
+    await leavePointAt(page, browser);
+
+    expect(
+      (launched.mockProvider?.requestBodies() ?? []).filter((body) => body.includes(LANE_NOTE)),
+    ).toHaveLength(0);
+    const heard = () =>
+      (launched.mockProvider?.requestBodies() ?? []).filter((body) =>
+        lastSaid(body).includes(LANE_WORDS),
+      );
+    const field = lane.locator("[data-firstmate-composer] textarea");
+    await writeIn(field, LANE_WORDS);
+    await pressKey(field, "Enter");
+    await expect.poll(() => heard().length, { timeout: 30_000 }).toBeGreaterThan(0);
+    const request = heard()[0] ?? "";
+    const said = lastSaid(request);
+    expect(said).toContain(`${POINTED_AT}:`);
+    expect(said).toContain(LANE_NOTE);
+    expect(said).toContain('element <button>, selector "button#send"');
+    expect(said).toContain("React <App> <SignUpForm> <SubmitButton>");
+    // No picture, so no mark and no place in one.
+    expect(newestPictures(request)).toHaveLength(0);
+    expect(said).not.toMatch(/ in the \d+×\d+ picture/);
+    expect(said).not.toContain(MARKED_PICTURES_LINE);
+    await expect(queued).toHaveAttribute("data-crew-notes", "0");
   } finally {
     await stopTaskBrowsers(page);
     await server.close();
