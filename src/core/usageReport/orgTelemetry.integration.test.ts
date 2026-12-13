@@ -553,8 +553,12 @@ describe("a batch an organization's managed collector never takes", () => {
       "the dropped count arrived",
     );
     clock += 61_000;
+    // Close only the five-second error batch (docs/usage-report.md), not a retry.
+    // The HTTP collector and the arrival poll need real timers.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     telemetry.heard({ type: "task_finished", taskId: "task-1", status: "failed" });
-    // Sent as soon as its batch closes: no retry after the refusal holds it back.
+    vi.advanceTimersByTime(5_000);
+    vi.useRealTimers();
     await until(
       () => errorsOf(org.arrived).some((e) => e["error.kind"] === "task_failed"),
       "the new error arrived",
