@@ -43,12 +43,13 @@ async function connectWindowHostedPage(
   browser: Pick<HostBrowserOpen, "allow" | "onRefused">,
   clipboard: ProtocolPage["clipboard"],
   grants: AskGrants,
-  admitPendingNavigation?: () => Promise<void>,
+  popup?: { admit: () => Promise<void>; opened: (page: HostBrowserPage) => void },
 ): Promise<HostBrowserPage> {
   const { generation } = lease;
   let ended = false;
   let ready = false;
   const pending = new Set<() => void>();
+  const startupNotices: (() => void)[] = [];
   const relayLifetime = new AbortController();
   const endedError = (): Error => new Error("Window-hosted page ended");
   let { url, title } = lease.initial;
@@ -62,6 +63,7 @@ async function connectWindowHostedPage(
     ended = true;
     for (const refuse of pending) refuse();
     pending.clear();
+    startupNotices.length = 0;
     unlisten?.();
     driver?.end();
     relayLifetime.abort();
@@ -71,6 +73,12 @@ async function connectWindowHostedPage(
     if (ended) return;
     end();
     if (ready) events.onGone(why);
+  };
+  const notifyOwner = (notice: () => void): void => {
+    if (ready) notice();
+    // TaskBrowsers ignores notices until it owns the guest. The first document
+    // can commit while Chromium is still acknowledging network observation.
+    else if (popup) startupNotices.push(notice);
   };
   unlisten = lease.listen((from, notice) => {
     if (from !== generation || ended) return;
@@ -83,7 +91,7 @@ async function connectWindowHostedPage(
         case "navigated":
           url = notice.url;
           title = notice.title;
-          if (ready) events.onNavigated(url);
+          notifyOwner(() => events.onNavigated(notice.url));
           if (notice.newDocument) driver?.watchAgain();
           break;
         case "title":
@@ -92,7 +100,7 @@ async function connectWindowHostedPage(
         case "load-failed":
           url = notice.url;
           title = "";
-          if (ready) events.onLoadFailed(url);
+          notifyOwner(() => events.onLoadFailed(notice.url));
           break;
         case "load-finished":
           driver?.watchAgain();
@@ -144,11 +152,10 @@ async function connectWindowHostedPage(
     };
     const page = protocolDriver(shared, viewport);
     driver = page;
-    await page.prepare(admitPendingNavigation);
+    await page.prepare(popup?.admit);
     if (!alive()) throw endedError();
     const cookies = lease.cookies(generation);
-    ready = true;
-    return {
+    const hosted: HostBrowserPage = {
       ...page.commands,
       cookies: {
         all: () => effect(cookies.all),
@@ -176,6 +183,14 @@ async function connectWindowHostedPage(
       },
       close: end,
     };
+    popup?.opened(hosted);
+    ready = true;
+    for (const notice of startupNotices) {
+      if (!alive()) break;
+      notice();
+    }
+    startupNotices.length = 0;
+    return hosted;
   } catch (error) {
     end();
     throw error;
@@ -270,17 +285,7 @@ export async function openWindowHostedPage(
     endpoint: string,
     size: HostBrowserViewport,
     events: HostPageEvents,
-    admitPendingNavigation?: () => Promise<void>,
-  ) =>
-    connectWindowHostedPage(
-      page.lease(endpoint),
-      size,
-      events,
-      input,
-      systemClipboard,
-      grants,
-      admitPendingNavigation,
-    );
+  ) => connectWindowHostedPage(page.lease(endpoint), size, events, input, systemClipboard, grants);
   try {
     const endpoint = await peer.open(
       {
@@ -299,12 +304,20 @@ export async function openWindowHostedPage(
         return {
           notice: child.tell,
           offered: (endpoint) => {
-            void (async () => {
-              const page = await drive(child, endpoint, popup.viewport, popup.events, async () => {
-                await child.checked({ kind: "prepared" });
-              });
-              popup.opened(page);
-            })().catch(child.close);
+            void connectWindowHostedPage(
+              child.lease(endpoint),
+              popup.viewport,
+              popup.events,
+              input,
+              systemClipboard,
+              grants,
+              {
+                admit: async () => {
+                  await child.checked({ kind: "prepared" });
+                },
+                opened: popup.opened,
+              },
+            ).catch(child.close);
           },
         };
       },

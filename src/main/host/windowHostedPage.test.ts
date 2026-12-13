@@ -99,6 +99,7 @@ it("admits the protected INFI-68 popup while Chromium waits to finish enabling n
   const network = deferred<void>();
   const prepared = deferred<string>();
   const opened = deferred<void>();
+  const ownerEvents: string[] = [];
   const createRelay = (
     page: string,
     send: Parameters<typeof startPageRelay>[0]["target"]["send"],
@@ -133,7 +134,18 @@ it("admits the protected INFI-68 popup while Chromium waits to finish enabling n
         allow: () => true,
         onRefused: no,
         onDownload: no,
-        onPopup: () => ({ events: pageEvents, viewport, opened: () => opened.resolve() }),
+        onPopup: () => ({
+          events: {
+            ...pageEvents,
+            onNavigated: (url) => ownerEvents.push(`navigated ${url}`),
+            onLoadFailed: (url) => ownerEvents.push(`failed ${url}`),
+          },
+          viewport,
+          opened: () => {
+            ownerEvents.push("adopted");
+            opened.resolve();
+          },
+        }),
       },
       peer,
     );
@@ -151,8 +163,19 @@ it("admits the protected INFI-68 popup while Chromium waits to finish enabling n
         "Emulation.setDeviceMetricsOverride",
       ]),
     );
+    const statement = "https://example.com/statement";
+    const unavailable = "https://example.com/statement/archive";
+    popup.notice({
+      kind: "navigated",
+      url: statement,
+      title: "Monthly statement",
+      newDocument: true,
+    });
+    popup.notice({ kind: "load-failed", url: unavailable });
+    expect(ownerEvents).toEqual([]);
     network.resolve();
     await opened.promise;
+    expect(ownerEvents).toEqual(["adopted", `navigated ${statement}`, `failed ${unavailable}`]);
   } finally {
     network.resolve();
     await Promise.all([guest.close(), root.close()]);
