@@ -813,12 +813,16 @@ export function endAsks(state: ProtocolState): void {
  * Ready a page's protocol: the domains its events come from, what every
  * document of it gets (`prepareDocument`), and its size.
  */
-export async function prepareProtocolPage(page: ProtocolPage, state: ProtocolState): Promise<void> {
+export async function prepareProtocolPage(
+  page: ProtocolPage,
+  state: ProtocolState,
+  admitPendingNavigation?: () => Promise<void>,
+): Promise<void> {
   const send = pageSend(page);
   await send("Page.enable");
   await send("Runtime.enable");
   await send("Log.enable");
-  await send("Network.enable");
+  if (!admitPendingNavigation) await send("Network.enable");
   await send("DOM.enable");
   // A page's request for a file comes here rather than to a picker of the
   // Mac's, which would attach to the page's window and put it on the
@@ -827,6 +831,9 @@ export async function prepareProtocolPage(page: ProtocolPage, state: ProtocolSta
   // frame from another site is prepared the same way as it starts.
   await prepareDocument(page, state);
   await layOut(send, state);
+  // Chromium can hold Network.enable's reply behind a pending popup navigation.
+  // Start collecting network events, but let the guarded request proceed once the document is protected.
+  if (admitPendingNavigation) await Promise.all([send("Network.enable"), admitPendingNavigation()]);
 }
 
 /** The page is laid out at its own size whatever shows it, at one pixel per point. */

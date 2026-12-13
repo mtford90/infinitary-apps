@@ -43,6 +43,7 @@ async function connectWindowHostedPage(
   browser: Pick<HostBrowserOpen, "allow" | "onRefused">,
   clipboard: ProtocolPage["clipboard"],
   grants: AskGrants,
+  admitPendingNavigation?: () => Promise<void>,
 ): Promise<HostBrowserPage> {
   const { generation } = lease;
   let ended = false;
@@ -143,7 +144,7 @@ async function connectWindowHostedPage(
     };
     const page = protocolDriver(shared, viewport);
     driver = page;
-    await page.prepare();
+    await page.prepare(admitPendingNavigation);
     if (!alive()) throw endedError();
     const cookies = lease.cookies(generation);
     ready = true;
@@ -269,7 +270,17 @@ export async function openWindowHostedPage(
     endpoint: string,
     size: HostBrowserViewport,
     events: HostPageEvents,
-  ) => connectWindowHostedPage(page.lease(endpoint), size, events, input, systemClipboard, grants);
+    admitPendingNavigation?: () => Promise<void>,
+  ) =>
+    connectWindowHostedPage(
+      page.lease(endpoint),
+      size,
+      events,
+      input,
+      systemClipboard,
+      grants,
+      admitPendingNavigation,
+    );
   try {
     const endpoint = await peer.open(
       {
@@ -289,8 +300,9 @@ export async function openWindowHostedPage(
           notice: child.tell,
           offered: (endpoint) => {
             void (async () => {
-              const page = await drive(child, endpoint, popup.viewport, popup.events);
-              await child.checked({ kind: "prepared" });
+              const page = await drive(child, endpoint, popup.viewport, popup.events, async () => {
+                await child.checked({ kind: "prepared" });
+              });
               popup.opened(page);
             })().catch(child.close);
           },

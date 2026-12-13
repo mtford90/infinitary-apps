@@ -57,7 +57,8 @@ export function protocolDriver(page: ProtocolPage, viewport: HostBrowserViewport
         protocolMessage(page, state, method, params, sessionId);
       }
     },
-    prepare: () => prepareProtocolPage(page, state),
+    prepare: (admitPendingNavigation?: () => Promise<void>) =>
+      prepareProtocolPage(page, state, admitPendingNavigation),
     end() {
       if (ended) return;
       ended = true;

@@ -4,6 +4,22 @@ import { deferred } from "../../../tests/helpers/deferred";
 import { relayKey, startPageRelay } from "../livePages/pageRelay";
 import { openWindowHostedPage } from "./windowHostedPage";
 
+const no = () => undefined;
+const pageEvents: HostPageEvents = {
+  onNavigated: no,
+  onLoadFailed: no,
+  onDialog: no,
+  onFileChooser: no,
+  onPicker: no,
+  onPopup: no,
+  onPageError: no,
+  onConsole: no,
+  onNetwork: no,
+  onGone: no,
+  onClosed: no,
+  onAsk: async () => false,
+};
+
 it("keeps one INFI-68 window page generation and never accepts a navigation answer after its relay closes", async () => {
   const commands: string[] = [];
   const relay = await startPageRelay({
@@ -25,20 +41,10 @@ it("keeps one INFI-68 window page generation and never accepts a navigation answ
   let generation: string | undefined;
   const lifetime = new AbortController();
   let closed: string | undefined;
-  const no = () => undefined;
   const events: HostPageEvents = {
+    ...pageEvents,
     onNavigated: (next) => notices.push(next),
-    onLoadFailed: no,
-    onDialog: no,
-    onFileChooser: no,
-    onPicker: no,
-    onPopup: no,
-    onPageError: no,
-    onConsole: no,
-    onNetwork: no,
     onGone: () => gone.resolve(),
-    onClosed: no,
-    onAsk: async () => false,
   };
   const peer: HostWindowPageProgram = {
     signal: lifetime.signal,
@@ -85,5 +91,70 @@ it("keeps one INFI-68 window page generation and never accepts a navigation answ
     expect(closed).toBe(generation);
   } finally {
     await relay.close();
+  }
+});
+
+it("admits the protected INFI-68 popup while Chromium waits to finish enabling network events", async () => {
+  const commands: string[] = [];
+  const network = deferred<void>();
+  const prepared = deferred<string>();
+  const opened = deferred<void>();
+  const createRelay = (
+    page: string,
+    send: Parameters<typeof startPageRelay>[0]["target"]["send"],
+  ) => startPageRelay({ key: relayKey(), page, target: { send, listen: () => () => undefined } });
+  const root = await createRelay("statement", async () => ({}));
+  const guest = await createRelay("statement-preview", async (method) => {
+    commands.push(method);
+    if (method === "Network.enable") await network.promise;
+    return {};
+  });
+  const viewport = { width: 1000, height: 700 };
+  let offer: Parameters<HostWindowPageProgram["open"]>[3] | undefined;
+  const peer: HostWindowPageProgram = {
+    signal: new AbortController().signal,
+    open: async (_order, _decide, _notice, popup) => {
+      offer = popup;
+      return root.endpoint;
+    },
+    effect: async (_browser, generation, effect) => {
+      if (effect.kind !== "prepared") throw new Error(`Unexpected effect ${effect.kind}`);
+      prepared.resolve(generation);
+      return { ok: true };
+    },
+    close: no,
+  };
+  try {
+    const page = await openWindowHostedPage(
+      {
+        ...pageEvents,
+        viewport,
+        proxy: { host: "127.0.0.1", port: 49152, username: "fixture", password: "fixture" },
+        allow: () => true,
+        onRefused: no,
+        onDownload: no,
+        onPopup: () => ({ events: pageEvents, viewport, opened: () => opened.resolve() }),
+      },
+      peer,
+    );
+    if (!page || !offer) throw new Error("The compatible window did not open a page");
+    const popup = offer("statement-preview", "https://example.com/statement");
+    if (!popup) throw new Error("The statement popup was not reserved");
+    popup.offered(guest.endpoint);
+    await expect(prepared.promise).resolves.toBe("statement-preview");
+    expect(commands).toEqual(
+      expect.arrayContaining([
+        "Page.setInterceptFileChooserDialog",
+        "Runtime.addBinding",
+        "Page.addScriptToEvaluateOnNewDocument",
+        "Target.setAutoAttach",
+        "Emulation.setDeviceMetricsOverride",
+      ]),
+    );
+    network.resolve();
+    await opened.promise;
+  } finally {
+    network.resolve();
+    await Promise.all([guest.close(), root.close()]);
   }
 });

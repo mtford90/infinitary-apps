@@ -1068,6 +1068,7 @@ The compositor-only journey reaches the window registry separately through `INFI
   A page refuses a popup without a provisional slot or a web address.
   The registry adopts Chromium's original guest rather than opening the destination again.
   Its first request waits until the background admits the popup and prepares its protocol guards.
+  The background does not wait for Chromium to acknowledge network observation before deciding that request, because Chromium can hold that acknowledgement until the navigation proceeds.
   No page of a task becomes a window of the program's own outside the registry.
 - **Its owner.**
   A page is a view kept by a hidden window of its own while it is not shown, at the page's size, so it goes on drawing and running unseen; `appWindows()` leaves these owners out (`isLivePageOwner`, `src/main/livePages/owners.ts`).

@@ -16,6 +16,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { seedMockModelCatalog } from "./accountFixtures";
 import { endCommands, run, runEnv } from "./commandRun";
 import { seedRepo } from "./githubStub";
+import { takeTurn } from "./inputQueue";
 import { type LaunchedApp, launchApp } from "./launch";
 import { mockModelsJson } from "./mockModels";
 import { SPAWN_PROMPT_MARKER, startMockProvider } from "./mockProvider";
@@ -46,9 +47,9 @@ import {
   closeSite,
   onPage,
   pageSays,
-  pasteOnView,
   stopTaskBrowsers,
 } from "./taskBrowser";
+import { focusOn } from "./windowKeys";
 import { startWindowTaskIdentity } from "./windowTaskIdentity";
 
 /**
@@ -173,6 +174,19 @@ for (const [mode, label] of [
         expect(listed).toMatchObject({ ok: true, sites: [identity.host] });
       }
       if (mode === "native") {
+        await app.evaluate(({ app }, origin) => {
+          const events: unknown[] = [];
+          Reflect.set(globalThis, "statementNavigationEvents", events);
+          app.on("web-contents-created", (_event, contents) => {
+            contents.on("did-fail-load", (_event, code, message, url, main) => {
+              if (main && url.startsWith(origin))
+                events.push({ id: contents.id, code, message, url });
+            });
+            contents.on("did-navigate", (_event, url, status) => {
+              if (url.startsWith(origin)) events.push({ id: contents.id, url, status });
+            });
+          });
+        }, address);
         const { repoDir } = seedRepo(userDataDir);
         writeFileSync(join(repoDir, WINDOW_ADAPTER_ATTACHMENT), attachment);
         execFileSync("git", ["-C", repoDir, "add", "--", WINDOW_ADAPTER_ATTACHMENT]);
@@ -321,9 +335,37 @@ for (const [mode, label] of [
         )
         .toBe(`${address}statement`);
       await expect.poll(provider.heldThreadAnswers).toBe(1);
-      const readOpener = () => onPage(app, `${address}statement`, "window.opener?.document.title");
-      await expect.poll(readOpener).toBe("Monthly statement");
-      const opener = await readOpener();
+      const statement = `${address}statement`;
+      // A published URL can precede the native document finishing its load.
+      await expect
+        .poll(() =>
+          app.evaluate(({ webContents }, url) => {
+            const popup = webContents.getAllWebContents().find((page) => page.getURL() === url);
+            return !!popup && !popup.isLoadingMainFrame();
+          }, statement),
+        )
+        .toBe(true);
+      const openerReading = (await onPage(
+        app,
+        statement,
+        `(() => {
+        const facts = { ready: document.readyState, origin: location.origin, hasOpener: !!window.opener };
+        try { return { ...facts, title: window.opener?.document.title }; }
+        catch (error) { return { ...facts, error: String(error) }; }
+      })()`,
+      )) as { title?: string; error?: string };
+      const navigations = await app.evaluate(() =>
+        Reflect.get(globalThis, "statementNavigationEvents"),
+      );
+      await test.info().attach("first-opener-read", {
+        body: JSON.stringify({ openerReading, navigations, posted }),
+        contentType: "application/json",
+      });
+      expect(openerReading, JSON.stringify(openerReading)).toHaveProperty(
+        "title",
+        "Monthly statement",
+      );
+      const opener = openerReading.title;
       expect(other?.lives.map((frame) => frame.channel)).not.toContain(LIVE_PAGE_PROGRAM);
       const watched = await detail();
       if (!watched) throw new Error("The background lost the statement task");
@@ -341,7 +383,6 @@ for (const [mode, label] of [
     ]).then(results => results.map(result => result.state))`,
       );
       expect(permission).toEqual(["denied", "denied"]);
-      const statement = `${address}statement`;
       expect(userAgents[0]).toMatch(/Chrome\//);
       expect(userAgents[0]).not.toMatch(/Electron\/|Infinitary\//i);
       expect(posted).toEqual([{ method: "POST", body: "month=April" }]);
@@ -387,7 +428,45 @@ for (const [mode, label] of [
       await expect
         .poll(() => onPage(app, statement, "document.activeElement?.id"))
         .toBe("review-note");
-      await pasteOnView(view.locator("[data-browser-page]"), paste);
+      const canvasInput = view.locator("[data-browser-page]");
+      await focusOn(canvasInput);
+      await takeTurn(page, async () => {
+        // A runner's clipboard may not produce a paste event. Supply the fixture's words
+        // between the real key press and release, without reading or writing that clipboard.
+        await canvasInput.evaluate((node) => {
+          node.addEventListener(
+            "keydown",
+            function preventHostPaste(event) {
+              if (
+                !(event instanceof KeyboardEvent) ||
+                event.key !== "v" ||
+                !(event.ctrlKey || event.metaKey)
+              )
+                return;
+              event.preventDefault();
+              node.removeEventListener("keydown", preventHostPaste, true);
+            },
+            true,
+          );
+        });
+        await page.keyboard.down("ControlOrMeta");
+        try {
+          await page.keyboard.down("v");
+          try {
+            await canvasInput.evaluate((node, words) => {
+              const clipboardData = new DataTransfer();
+              clipboardData.setData("text/plain", words);
+              node.dispatchEvent(
+                new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+              );
+            }, paste);
+          } finally {
+            await page.keyboard.up("v");
+          }
+        } finally {
+          await page.keyboard.up("ControlOrMeta");
+        }
+      });
       const note = () => onPage(app, statement, "document.getElementById('review-note').value");
       await expect.poll(note).toBe(paste);
       await bar.getByRole("button", { name: RETURN_CONTROL_LABEL }).click();
