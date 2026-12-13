@@ -757,9 +757,11 @@ function pageAsked(
   const ended = new Promise<void>((resolve) => {
     end = resolve;
   });
-  state.asking.set(key, { context, ...(sessionId ? { sessionId } : {}), end });
+  const asking = { context, ...(sessionId ? { sessionId } : {}), end };
+  state.asking.set(key, asking);
+  const current = (): boolean => page.alive() && state.asking.get(key) === asking;
   const answer = (allow: boolean): void => {
-    if (!state.asking.has(key) || !page.alive()) return;
+    if (!current()) return;
     void page
       .sendTo(
         "Runtime.evaluate",
@@ -782,6 +784,7 @@ function pageAsked(
   void page.events
     .onAsk({ kind, url: origin, ended })
     .then(async (allow) => {
+      if (!current()) return;
       if (allow) await page.grants.grant(kind, origin);
       answer(allow);
     })

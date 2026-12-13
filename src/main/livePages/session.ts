@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { Session } from "electron";
+import type { Session, WebContents } from "electron";
+import { noteDocumentRequest } from "../host/documentRequest";
 import { allows, type BrowserPolicy, policyRequestOf } from "../host/pagePolicy";
+import { installSignInIdentity } from "../host/taskBrowserRequestIdentity";
+import { type LiveRequestAuthority, requestDecisions } from "./requestDecisions";
 
 /** Without the `persist:` prefix a partition's site data lives in memory only. */
 export const LIVE_PAGE_PARTITION_PREFIX = "fm-live-page-";
@@ -34,6 +37,7 @@ export type LivePageSession = {
 export function openLivePageSession(
   fromPartition: (partition: string) => Session,
   policy: LivePagePolicy,
+  background?: { authority: LiveRequestAuthority; electronAgent: string },
 ): LivePageSession {
   const partition = `${LIVE_PAGE_PARTITION_PREFIX}${randomUUID()}`;
   const ses = fromPartition(partition);
@@ -49,9 +53,33 @@ export function openLivePageSession(
   // The hooks stay for the program's life: Electron keeps a partition's
   // session until the program ends, so an ended one refuses everything.
   ses.on("will-download", (event) => event.preventDefault());
-  ses.webRequest.onBeforeRequest({ urls: ["<all_urls>"] }, (details, callback) =>
-    callback({ cancel: !allow(policyRequestOf(details)) }),
-  );
+  const decisions = background ? requestDecisions(background.authority) : null;
+  const latestDocument = new WeakMap<WebContents, object>();
+  if (background) installSignInIdentity(ses, background.electronAgent);
+  ses.webRequest.onBeforeRequest({ urls: ["<all_urls>"] }, (details, callback) => {
+    const request = policyRequestOf(details);
+    if (!decisions) {
+      callback({ cancel: !allow(request) });
+      return;
+    }
+    const { webContents, method } = details;
+    // Chromium can replace a navigation while the policy reply is in flight. Only the
+    // latest request for a page can update its form state.
+    const document = request.topLevel && webContents ? {} : null;
+    if (document && webContents) latestDocument.set(webContents, document);
+    decisions.ask(
+      request,
+      () =>
+        !webContents ||
+        (!webContents.isDestroyed() && (!document || latestDocument.get(webContents) === document)),
+      (allowed) => {
+        // A popup's first POST can commit before the background learns it opened.
+        // Record the method in the window program before Chromium can release it.
+        if (allowed && request.topLevel && webContents) noteDocumentRequest(webContents, method);
+        callback({ cancel: !allowed });
+      },
+    );
+  });
   ses.setSpellCheckerEnabled(false);
   let ending: Promise<string[]> | null = null;
   return {
@@ -61,6 +89,8 @@ export function openLivePageSession(
     end: () => {
       ending ??= (async () => {
         held = null;
+        decisions?.end();
+        if (background) ses.webRequest.onBeforeSendHeaders(null);
         const problems: string[] = [];
         // In this order: nothing new starts, what is under way stops, then what was
         // kept goes, service workers' registrations among it.

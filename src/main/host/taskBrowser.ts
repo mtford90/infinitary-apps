@@ -34,24 +34,13 @@ import {
 import { deferCoreDisposal } from "../lifecycle";
 import { type ChromeEngine, ChromeUnavailable, createChromeEngine } from "./chrome/chromeEngine";
 import { findInstalledBrowser } from "./chrome/findChrome";
+import { answersForm, noteDocumentRequest } from "./documentRequest";
 import { installedEngineOrder, openInEngine } from "./engineChoice";
 import { systemClipboard } from "./pageClipboard";
 import { allows, guardNavigations, PAGE_PREFERENCES, policyRequestOf } from "./pagePolicy";
-import {
-  AskGrants,
-  cookieUrl,
-  endAsks,
-  layOut,
-  type ProtocolPage,
-  pageSend,
-  pageStorage,
-  prepareProtocolPage,
-  protocolCommands,
-  protocolMessage,
-  protocolState,
-  restream,
-} from "./pageProtocol";
-import { googleSignInHeaders } from "./taskBrowserRequestIdentity";
+import { AskGrants, cookieUrl, type ProtocolPage, pageStorage } from "./pageProtocol";
+import { protocolDriver } from "./protocolDriver";
+import { installSignInIdentity, ordinaryUserAgent } from "./taskBrowserRequestIdentity";
 
 /**
  * The task browser's pages (docs/task-browser.md; docs/architecture.md
@@ -93,50 +82,9 @@ export function isTaskBrowserWindow(win: BrowserWindow): boolean {
 const guardSignIns = new Map<number, { username: string; password: string }>();
 /** Where each task page's refusals go, for the app-wide sign-in event. */
 const pageRefusals = new WeakMap<WebContents, (refusal: HostBrowserRefusal) => void>();
-/** The last document request and whether the page answers a sent form. */
-const documentRequests = new WeakMap<WebContents, { method: string; formAnswer: boolean }>();
-
-/**
- * Track from the session's request hook, before the document can commit.
- * A popup without an opener can commit before did-create-window gives it
- * to drivePage; installing these listeners there misses its first POST.
- */
-function noteDocumentRequest(contents: WebContents, method: string): void {
-  const previous = documentRequests.get(contents);
-  if (previous) {
-    previous.method = method;
-    return;
-  }
-  const state = { method, formAnswer: false };
-  documentRequests.set(contents, state);
-  contents.on("did-navigate", () => {
-    // A redirect that changes POST to GET is an ordinary page again.
-    state.formAnswer = state.method === "POST";
-  });
-  contents.on("did-fail-load", (_event, code, _description, _url, isMainFrame) => {
-    // A load replaced by another (-3) leaves the page where it was.
-    if (isMainFrame && code !== -3) state.formAnswer = state.method === "POST";
-  });
-}
 let signInsAnswered = false;
 
-/** An identity without this app's name and version: an ordinary Chrome's. */
-function ordinaryUserAgent(userAgent: string): string {
-  return userAgent
-    .split(" ")
-    .filter((part) => !/^(Electron|firstmate|infinitary)/i.test(part))
-    .join(" ");
-}
-
 let nativeUserAgent: string | undefined;
-
-function installSignInIdentity(ses: Session, electronAgent: string): void {
-  // A per-session hook sees the first request of popups and redirects without replaying navigation.
-  ses.webRequest.onBeforeSendHeaders((details, callback) => {
-    const requestHeaders = googleSignInHeaders(details, electronAgent);
-    callback(requestHeaders ? { requestHeaders } : {});
-  });
-}
 
 /**
  * Answer a task browser's session when its guard asks it to sign in, and
@@ -628,17 +576,11 @@ async function drivePage(
     url: () => (contents.isDestroyed() ? "" : contents.getURL()),
     clipboard: systemClipboard,
   };
-  const send = pageSend(shared);
-  // The size it lays out at now: its own, until the core resizes it.
-  const state = protocolState(shared, viewport);
-  protocol.on("message", (_event, method, params: Record<string, unknown>, sessionId?: string) => {
-    if (method === "Target.attachedToTarget" || method === "Target.detachedFromTarget") {
-      void state.frames.onEvent(method, params, sessionId || undefined).catch(() => undefined);
-      return;
-    }
-    protocolMessage(shared, state, method, params, sessionId || undefined);
-  });
-  await prepareProtocolPage(shared, state);
+  const driver = protocolDriver(shared, viewport);
+  protocol.on("message", (_event, method, params: Record<string, unknown>, sessionId?: string) =>
+    driver.message(method, params, sessionId || undefined),
+  );
+  await driver.prepare();
 
   let lastStatus: number | undefined;
   let lastNav = "";
@@ -669,16 +611,16 @@ async function drivePage(
   win.on("closed", () => {
     if (!closed && !end) events.onClosed();
     closed = true;
-    endAsks(state);
+    driver.end();
     leaveSession();
   });
 
   return {
     cookies: cookieJar(contents.session),
-    storage: pageStorage(send, true, (origin) =>
+    storage: pageStorage(driver.send, true, (origin) =>
       contents.session.clearStorageData({ origin, storages: ["localstorage"] }),
     ),
-    session: pageStorage(send, false, async () => undefined),
+    session: pageStorage(driver.send, false, async () => undefined),
     url: () => (contents.isDestroyed() ? "" : contents.getURL()),
     title: () => (contents.isDestroyed() ? "" : contents.getTitle()),
     load: async (url) => {
@@ -700,7 +642,7 @@ async function drivePage(
       return done;
     },
     reload: async () => {
-      if (documentRequests.get(contents)?.formAnswer) return { ok: false, code: FORM_RESEND };
+      if (answersForm(contents)) return { ok: false, code: FORM_RESEND };
       const done = nextLoad(contents, SETTLE_MS);
       contents.reload();
       return done;
@@ -711,41 +653,18 @@ async function drivePage(
       if (contents.isDestroyed() || !contents.isLoading()) return;
       await nextLoad(contents, SETTLE_MS);
     },
-    ...protocolCommands(shared, state),
-    watch: (onFrame, rest) => {
-      state.watcher = onFrame;
-      state.rest = rest;
-      void restream(send, state);
-      return () => {
-        if (state.watcher !== onFrame) return;
-        state.watcher = undefined;
-        state.rest = undefined;
-        state.restFrame.changed();
-        if (!closed && !state.capturing && protocol.isAttached()) {
-          void send("Page.stopScreencast").catch(() => undefined);
-        }
-      };
-    },
-    resize: async (next) => {
-      if (closed || contents.isDestroyed()) return;
-      if (next.width === state.size.width && next.height === state.size.height) return;
-      state.restFrame.changed();
-      state.size = { width: next.width, height: next.height };
-      // The hidden window and the page's own viewport take the size together,
-      // and a watched page streams its pictures at it.
-      if (!win.isDestroyed()) win.setContentSize(state.size.width, state.size.height);
-      await layOut(send, state);
-      if (!closed) await restream(send, state);
-    },
+    ...driver.commands,
+    watch: driver.watch,
+    resize: (next) =>
+      driver.resize(next, () => {
+        if (!win.isDestroyed()) win.setContentSize(next.width, next.height);
+      }),
     revokeAsks: () => grants.revoke(),
     allowCopies: () => grants.holdWrites(),
     close: () => {
       if (closed) return;
       closed = true;
-      state.watcher = undefined;
-      state.rest = undefined;
-      state.restFrame.changed();
-      endAsks(state);
+      driver.end();
       leaveSession();
       try {
         if (!contents.isDestroyed() && protocol.isAttached()) protocol.detach();

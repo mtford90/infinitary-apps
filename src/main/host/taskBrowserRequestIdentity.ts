@@ -1,3 +1,5 @@
+import type { Session } from "electron";
+
 function isGoogleSignIn(address: string): boolean {
   const url = URL.parse(address);
   if (url?.protocol !== "https:") return false;
@@ -23,4 +25,20 @@ export function googleSignInHeaders(
   }
   headers["User-Agent"] = electronAgent;
   return headers;
+}
+
+/** An identity without this app's name and version: an ordinary Chrome's. */
+export function ordinaryUserAgent(userAgent: string): string {
+  return userAgent
+    .split(" ")
+    .filter((part) => !/^(Electron|firstmate|infinitary)/i.test(part))
+    .join(" ");
+}
+
+export function installSignInIdentity(ses: Session, electronAgent: string): void {
+  // A per-session hook sees the first request of popups and redirects without replaying navigation.
+  ses.webRequest.onBeforeSendHeaders((details, callback) => {
+    const requestHeaders = googleSignInHeaders(details, electronAgent);
+    callback(requestHeaders ? { requestHeaders } : {});
+  });
 }
