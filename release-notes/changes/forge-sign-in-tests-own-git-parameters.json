@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "forge-sign-in-tests-own-git-parameters",
+      "reason": "The computer sign-in tests clear an inherited GIT_CONFIG_PARAMETERS, so a shell that empties some hosts' credential helpers no longer fails them; no app behavior changes."
+    }
+  ]
+}
