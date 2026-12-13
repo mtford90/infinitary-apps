@@ -5,6 +5,7 @@ import { calledTool, providerMessages } from "../providerRequest";
 
 export const WINDOW_ADAPTER_MARKER = "inspect statement at ";
 export const WINDOW_ADAPTER_ORDINARY = " hidden";
+export const WINDOW_ADAPTER_IDENTITY = " check request identity";
 export const WINDOW_ADAPTER_LOST = " then disconnect";
 export const WINDOW_ADAPTER_REPORT = "The statement browser answered:";
 export const WINDOW_ADAPTER_PICTURE = "statement-receipt";
@@ -29,6 +30,10 @@ export const windowTaskAdapter: Scenario =
         case 0:
           return [browser("open", url)];
         case 1: {
+          if (current.includes(WINDOW_ADAPTER_IDENTITY)) {
+            const ref = knownRefOf(seen, "link", "Open statement sign-in fixture");
+            return ref ? [browser("click", `@${ref}`)] : report();
+          }
           if (current.includes(WINDOW_ADAPTER_LOST)) return [browser("open", `${url}pending`)];
           if (current.includes(WINDOW_ADAPTER_ORDINARY)) {
             const ref = knownRefOf(seen, "button", "Open blank statement");
@@ -38,7 +43,11 @@ export const windowTaskAdapter: Scenario =
           return ref ? [browser("click", `@${ref}`)] : report();
         }
         case 2: {
-          if (current.includes(WINDOW_ADAPTER_ORDINARY) || current.includes(WINDOW_ADAPTER_LOST))
+          if (
+            current.includes(WINDOW_ADAPTER_ORDINARY) ||
+            current.includes(WINDOW_ADAPTER_LOST) ||
+            current.includes(WINDOW_ADAPTER_IDENTITY)
+          )
             return report();
           const ref = knownRefOf(seen, "button", "Preview statement");
           return ref ? [browser("click", `@${ref}`)] : report();

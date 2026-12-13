@@ -30,6 +30,7 @@ import {
 } from "./scenarios/taskBrowserJourneys";
 import {
   WINDOW_ADAPTER_ATTACHMENT,
+  WINDOW_ADAPTER_IDENTITY,
   WINDOW_ADAPTER_LOST,
   WINDOW_ADAPTER_MARKER,
   WINDOW_ADAPTER_ORDINARY,
@@ -49,6 +50,7 @@ import {
   pasteOnView,
   stopTaskBrowsers,
 } from "./taskBrowser";
+import { startWindowTaskIdentity } from "./windowTaskIdentity";
 
 /**
  * INFI-68's background adapter: a task previews a sample statement on a loopback site.
@@ -59,12 +61,14 @@ for (const [mode, label] of [
   ["native", "the background drives the window's original POST popup and never reloads its form"],
   ["ordinary", "a split-browser open outside the fixture stays hidden and admits a blank popup"],
   ["old", "a local window speaking the older wire shape keeps the exact trial address hidden"],
+  ["identity", "the first HTTPS request for the sign-in fixture uses Electron identity"],
   ["kept", "a sign-in at the exact trial address still moves to the hidden kept profile"],
   ["lost", "window-program loss ends a pending navigation without repeating it"],
 ] as const)
   test(label, async () => {
     test.setTimeout(180_000);
     const userDataDir = scratchDir("infinitary-window-task-page-adapter-");
+    let identity: Awaited<ReturnType<typeof startWindowTaskIdentity>> | undefined;
     const posted: { method: string | undefined; body: string }[] = [];
     const userAgents: string[] = [];
     const attachment = "month,total\nMarch,38.75\n";
@@ -124,6 +128,7 @@ for (const [mode, label] of [
           <h1>Monthly statement</h1><a href="/statement.csv">Download statement</a>
           <img src="http://127.0.0.1:${unrelatedPort}/logo.png" alt="">
           <img src="https://statement-assets.example/logo.png" alt="">
+          ${identity ? `<a href="${identity.url}">Open statement sign-in fixture</a>` : ""}
           <button onclick="window.open('', '_blank')">Open blank statement</button>
           <form method="post" action="/statement" target="_blank" rel="opener">
             <input type="hidden" name="month" value="April">
@@ -139,6 +144,7 @@ for (const [mode, label] of [
     let launched: LaunchedApp | undefined;
     let other: ConnectionClient | undefined;
     try {
+      if (mode === "identity") identity = await startWindowTaskIdentity();
       seedMockModelCatalog(userDataDir, mockModelsJson(provider.port));
       const command = run(
         await runEnv(userDataDir, {
@@ -146,16 +152,27 @@ for (const [mode, label] of [
             mode === "ordinary" ? `${address}different-fixture` : address,
           INFINITARY_TASK_BROWSER_HOSTS: JSON.stringify({
             "statement-assets.example": ["127.0.0.1"],
+            ...identity?.lookup,
           }),
         }),
+        [],
+        identity?.entry,
       );
       await command.started();
       launched = await launchApp({
         userDataDir,
         reuseMockProvider: provider,
+        ...(identity ? { args: [identity.certificateSwitch] } : {}),
         env: { INFINITARY_LIVE_PAGES_TRIAL: "1" },
       });
       const { app, page } = launched;
+      if (identity) {
+        const listed = await page.evaluate(
+          (host) => window.infinitary.browser.addPrivateSite(host),
+          identity.host,
+        );
+        expect(listed).toMatchObject({ ok: true, sites: [identity.host] });
+      }
       if (mode === "native") {
         const { repoDir } = seedRepo(userDataDir);
         writeFileSync(join(repoDir, WINDOW_ADAPTER_ATTACHMENT), attachment);
@@ -188,7 +205,9 @@ for (const [mode, label] of [
           ? WINDOW_ADAPTER_ORDINARY
           : mode === "lost"
             ? WINDOW_ADAPTER_LOST
-            : "";
+            : mode === "identity"
+              ? WINDOW_ADAPTER_IDENTITY
+              : "";
       const project = mode === "native" ? `${WINDOW_ADAPTER_PROJECT} ` : "";
       const title =
         mode === "kept"
@@ -203,6 +222,29 @@ for (const [mode, label] of [
           );
           return task ? window.infinitary.tasks.detail(task.id) : null;
         }, title);
+      if (identity) {
+        await expect
+          .poll(async () => (await detail())?.outcome ?? "", { timeout: 60_000 })
+          .toContain("Statement sign-in fixture");
+        await expect
+          .poll(() => onPage(app, identity.url, "document.title"))
+          .toBe("Statement sign-in fixture");
+        const electron = await app.evaluate(() => process.versions.electron);
+        expect(identity.requests).toHaveLength(1);
+        const [first] = identity.requests;
+        expect(first).toMatchObject({ method: "GET", host: new URL(identity.url).host });
+        expect(first?.agent).toContain(`Electron/${electron}`);
+        expect(userAgents[0]).toMatch(/Chrome\//);
+        expect(userAgents[0]).not.toMatch(/Electron\//);
+        const evidence = process.env.INFINITARY_TASK_EVIDENCE_DIR;
+        if (evidence)
+          writeFileSync(
+            join(evidence, "window-adapter-first-identity.txt"),
+            `${JSON.stringify({ ordinary: userAgents[0], signIn: first }, null, 2)}\n`,
+          );
+        await stopTaskBrowsers(page);
+        return;
+      }
       if (mode === "kept") {
         await expect.poll(() => onPage(app, address, "document.title")).toBe("Monthly statement");
         await showCard(page, MOCK_SAVED_CARD_TITLE);
@@ -372,6 +414,11 @@ for (const [mode, label] of [
       await other?.close();
       await launched?.close();
       endCommands();
-      await Promise.all([provider.close(), closeSite(site), closeSite(unrelated)]);
+      await Promise.all([
+        provider.close(),
+        closeSite(site),
+        closeSite(unrelated),
+        identity?.close(),
+      ]);
     }
   });
