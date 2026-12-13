@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "fc0057a377f2a711"
+    "88bd5e4c297b7c98"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":

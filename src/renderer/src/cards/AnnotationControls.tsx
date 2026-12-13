@@ -25,7 +25,7 @@ import {
   sameNote,
   settleAnnotation,
 } from "./annotationBridge";
-import { forgetMarked, markedSource, sentPicture } from "./markedPictures";
+import { firstmateQueue, forgetMarked, markedSource, sentPicture } from "./markedPictures";
 import type { CollectAnswers } from "./PrototypeBody";
 import { copyPick, tellFirstMate } from "./pickDestinations";
 import { cardBodyHtml } from "./prototypeSrcdoc";
@@ -616,27 +616,30 @@ export function AnnotationPopover({
           >
             {copied ? m.cardNoteCopied() : m.cardNoteCopy()}
           </Button>
-          <Button
-            variant="ghost"
-            data-note-tell-first-mate=""
-            onClick={() => {
-              if (told === "telling") return;
-              setTold("telling");
-              const note = pick.note;
-              void tellFirstMate(cardId, note).then(
-                (refusal) => {
-                  setTold({ refusal });
-                  // Staged whole: the note closes, as the message box now holds it.
-                  const open = useShellStore.getState().annotationPick;
-                  if (refusal === null && open && sameNote(open.note, note))
-                    useShellStore.setState({ annotationPick: null });
-                },
-                () => setTold(undefined),
-              );
-            }}
-          >
-            {m.cardNoteTellFirstMate()}
-          </Button>
+          {/* On the First mate lane the note already goes to the first mate, as words alone. */}
+          {!cardId.startsWith(firstmateQueue("")) && (
+            <Button
+              variant="ghost"
+              data-note-tell-first-mate=""
+              onClick={() => {
+                if (told === "telling") return;
+                setTold("telling");
+                const note = pick.note;
+                void tellFirstMate(cardId, note).then(
+                  (refusal) => {
+                    setTold({ refusal });
+                    // Staged whole: the note closes, as the message box now holds it.
+                    const open = useShellStore.getState().annotationPick;
+                    if (refusal === null && open && sameNote(open.note, note))
+                      useShellStore.setState({ annotationPick: null });
+                  },
+                  () => setTold(undefined),
+                );
+              }}
+            >
+              {m.cardNoteTellFirstMate()}
+            </Button>
+          )}
         </div>
       )}
       <div className="inf-annotation-actions">

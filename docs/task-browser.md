@@ -646,6 +646,7 @@ Copy puts the pick's words on the clipboard, without the mark's place.
 Tell your first mate puts the pick in the first mate's message box, as a pasted text naming the task and the pick's own picture beside it, cut round that pick alone and covered, or none where its picture goes nowhere or cannot be drawn, staged together and in one step with the keys given to that box, which ends Point at (`attachPick`, `src/renderer/src/app/composer.ts`); the box shows the picture before anything is sent.
 The pick's task rides the send as its hint, whatever view shows at the send; picks from two tasks name the shown view's task only where it is one of them.
 Where the box would refuse any of it, nothing is staged and the popover stays open with the box's reason.
+On the First mate lane beside the page (above, "To") the popover offers Copy alone: the note already goes to the first mate there, as its words with no picture.
 Nothing is sent until the captain sends.
 
 ## A page from the project
