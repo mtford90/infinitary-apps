@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "managed-collector-batch-clock",
+      "reason": "Only the managed collector test advances the error batch timer. The app still batches errors for five seconds."
+    }
+  ]
+}
