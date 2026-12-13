@@ -1429,8 +1429,10 @@ export class LoadLine {
         held.demand.cpu <= remaining.cpu &&
         held.demand.memoryBytes <= remaining.memoryBytes;
       // Below the at-once count of busy runs only memory is measured: processors may be shared.
+      // A count of one is the lone-run rule alone, so idle runs never open it.
       const atOnce =
         remaining !== null &&
+        startsAtOnce > 1 &&
         running > 0 &&
         busy < startsAtOnce &&
         held.demand.memoryBytes <= remaining.memoryBytes;
