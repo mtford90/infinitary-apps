@@ -112,7 +112,7 @@ extension PhoneJourney {
         // 2. Point at marks the held picture; This card's reply carries the note and the marked picture.
         try markPage(at: CGVector(dx: 0.5, dy: 0.45), comment: "Make this button bigger")
         // Both themes, for the change's hero picture (release-notes/pictures/).
-        try await appearances("browser-point-at", showing: app.descendants(matching: .any)["browser-note-1"])
+        try await heroThemes("browser-point-at", showing: app.descendants(matching: .any)["browser-note-1"])
         try send("Bigger, please", to: nil)
         state = try await browserState { !(($0["replies"] as? [Any]) ?? []).isEmpty }
         let reply = try XCTUnwrap((state["replies"] as? [[String: Any]])?.last?["args"] as? [Any])
@@ -193,8 +193,10 @@ extension PhoneJourney {
         XCTAssertTrue(waitForLabel(line, prefix: "This phone keeps no downloads"), line.label)
         tapOnPhone(copy.links["The board on the computer"])
         XCTAssertTrue(waitForLabel(line, prefix: "This phone shows localhost only as pictures"), line.label)
-        state = try await home("browser-state", method: "GET")
-        XCTAssertFalse((state["tunnels"] as? [[String: Any]] ?? []).contains { ($0["target"] as? String)?.hasPrefix("localhost") == true })
+        // WebKit may open a connection toward a link as it is touched, before the copy refuses it, so the proxy's
+        // tunnels cannot show the refusal; the copy staying on the deck does.
+        XCTAssertTrue(copy.staticTexts[deckTitle].exists, app.debugDescription)
+        XCTAssertFalse(copy.staticTexts["Harbour board"].exists, app.debugDescription)
         // Show the computer's page goes back to its pictures, and the copy's cookie went with the view.
         tapOnPhone(app.buttons["browser-show-computer"])
         XCTAssertTrue(waitForLabel(source, prefix: "Pictures of the page on"), source.label)
@@ -272,8 +274,12 @@ extension PhoneJourney {
         // 5. A sign-in request comes before a mark being written: the held picture steps aside for the computer's line,
         //    and the mark and its comment wait for the request to end.
         _ = try await home("browser-board")
-        _ = try await home("browser-paint")
-        let pointAt = app.buttons["browser-point-at"]
+        _ = try await browserState { $0["watched"] as? Bool == true && !(($0["sizes"] as? [Any]) ?? []).isEmpty }
+        let boardPainted = try await home("browser-paint")
+        XCTAssertEqual(boardPainted["painted"] as? Bool, true, "\(boardPainted)")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "browser-pictures").firstMatch.waitForPresence(timeout: 10),
+                      app.debugDescription)
+        let pointAt = app.switches["browser-point-at"]
         XCTAssertTrue(pointAt.waitForPresence(timeout: 10), app.debugDescription)
         tapOnPhone(pointAt)
         let held = app.descendants(matching: .any).matching(identifier: "browser-held").firstMatch
@@ -292,6 +298,7 @@ extension PhoneJourney {
         XCTAssertEqual(draft.value as? String, "Under the sign-in", "The mark comes back with its comment")
         tapOnPhone(app.buttons["browser-note-add"])
         XCTAssertTrue(app.descendants(matching: .any)["browser-note-1"].waitForPresence(timeout: 10), app.debugDescription)
+        lowerSheet()
         tapOnPhone(pointAt)
         XCTAssertTrue(held.waitForAbsence(timeout: 10), app.debugDescription)
 
@@ -336,6 +343,22 @@ extension PhoneJourney {
         }
     }
 
+    /// Both themes of the view, for the change's hero picture. The page's pictures stay as the computer drew them in
+    /// either theme, so the whole-screen brightness `appearances` confirms cannot hold over a light page; `shown`, a
+    /// part of the card's column, drawing differently is the sign each theme reached the view.
+    private func heroThemes(_ name: String, showing shown: XCUIElement) async throws {
+        let light = waitForRedraw(shown.firstMatch, from: nil)
+        picture(name)
+        _ = try await home("display-dark", budget: displayBudget)
+        app.activate()
+        let dark = waitForRedraw(shown.firstMatch, from: light)
+        XCTAssertNotNil(dark, "The column never drew dark")
+        picture(name + "-dark")
+        _ = try await home("display-light", budget: displayBudget)
+        app.activate()
+        XCTAssertNotNil(waitForRedraw(shown.firstMatch, from: dark), "The column never drew light again")
+    }
+
     private func openBrowserFromCard() throws {
         let open = app.buttons["card-browser"]
         XCTAssertTrue(open.waitForPresence(timeout: 10), app.debugDescription)
@@ -345,7 +368,7 @@ extension PhoneJourney {
 
     /// Point at holds the page; a tap at `spot` on it notes that place, with `comment`, in the queue.
     private func markPage(at spot: CGVector, comment: String) throws {
-        let pointAt = app.buttons["browser-point-at"]
+        let pointAt = app.switches["browser-point-at"]
         XCTAssertTrue(pointAt.waitForPresence(timeout: 10), app.debugDescription)
         tapOnPhone(pointAt)
         XCTAssertTrue(waitForLabel(app.staticTexts["browser-page-line"], prefix: "Tap the place on the page"), app.debugDescription)
@@ -374,6 +397,21 @@ extension PhoneJourney {
         let empty = NSPredicate { _, _ in (field.value as? String).map { $0.isEmpty || $0 != words } ?? true }
         XCTAssertEqual(waitForPhonePredicate(empty, object: nil, timeout: 10), .completed, "The field keeps words it could not send")
         XCTAssertFalse(app.staticTexts["browser-problem"].exists, app.staticTexts["browser-problem"].label)
+        lowerSheet()
+    }
+
+    /// On an iPhone the sheet rises over the page while its field holds the keyboard, as it does after a send; a person
+    /// drags it down by its grabber to reach the page and its controls again. An iPad's column has no sheet.
+    private func lowerSheet() {
+        let top = app.buttons["browser-done"]
+        for _ in 0..<3 where !top.isHittable {
+            let grabber = app.buttons["Sheet Grabber"].firstMatch
+            guard grabber.exists else { break }
+            grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+                forDuration: 0.1, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)))
+            _ = waitForPhonePredicate(NSPredicate { _, _ in top.isHittable }, object: nil, timeout: 3)
+        }
+        XCTAssertTrue(top.isHittable, app.debugDescription)
     }
 
     /// The test home's reading of the task's browser, once `done` holds of it.
