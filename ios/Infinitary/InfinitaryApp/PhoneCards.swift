@@ -1561,7 +1561,7 @@ struct PhoneCardPane: View {
             if merges { afterMerge }
             if let notice = host.notice { Text(notice).foregroundStyle(PhoneTheme.warning).accessibilityIdentifier("card-notice") }
             if card.value["attachment"] != .null {
-                PhoneBrowserStrip(attachment: card.value["attachment"], session: session) { host.notice = PhoneMessages.phoneCardsDoThisOn(computer: session.mac.name) }
+                PhoneBrowserStrip(attachment: card.value["attachment"], session: session, card: card) { host.notice = PhoneMessages.phoneCardsDoThisOn(computer: session.mac.name) }
             }
             if !card.isPast, CardSound.shared.clip?.cardID == card.id {
                 CardSoundStrip(sound: CardSound.shared)

@@ -351,7 +351,7 @@ The body's page builds each note from the part's identity with the Mac's own cod
 On the back a sent reply's notes take the same row with a quiet bar, naming what they point at; a press turns the card to its face and scrolls to the part, or says the part is no longer in the card.
 A lit part, on the Mac and the phone alike, is a rounded tint reaching 4 points past its words inside the body's own inset, and a queued part's bar sits in that inset where its words start, on the right in a right-to-left language.
 A link in the body, an address written as words among them (`docs/card-authoring.md`), opens in the device's default browser, and a draft button puts its words at the start of the message box, unsent.
-A crewmate's browser on its card is a strip naming Browser, the page's site and who is driving, read from its task's record; its button names the computer.
+A crewmate's browser on its card is a strip naming Browser, the page's site and who is driving, read from its task's record; its button opens the task's Browser view ("A task's page on the phone" below) on a computer whose welcome lists `phone-browser-view`, and names the computer on an older one.
 A request to take over a crewmate's browser stays on Home with its thread while the captain holds its page on a computer, as it stays docked beside the page there (`docs/task-browser.md`, "The request beside the page"): its strip reads you have control, its open-browser choice names the computer and sends nothing, and a reply from its field rides the card's thread, so it shows in the column beside the page and reaches the crewmate with the fact that the captain holds its browser (`browserHeld` on `thread-reply`).
 The strip reads its task's record again whenever the board row's turn or last write moves (`PhoneRecord.browserLineRead`), since the computer notes each take and return of the browser on the record while the crewmate's turn stays as it was.
 A lone or marked card stays; an ordinary reply with another card declares its departure to the core.
@@ -432,6 +432,32 @@ The one exception is a card's file the captain opens, whose copy waits on disk o
 An out-of-reach session refuses changes, except a card's draft, which waits in memory and goes on return ("Unsent picks on the phone" below); a lost reply has an unknown result and is never retried or queued across reconnection.
 The phone containment review is in `docs/live-prototype-security.md`, “Phone cards”.
 
+### A task's page on the phone
+
+A crewmate's browser opens on the phone in a Browser view (`PhoneBrowserView`): the task's page beside its card's thread, as the computer's browser column docks it (`docs/task-browser.md`, "The request beside the page").
+On an iPad the page is on the left and the column on the right; on an iPhone the page is full width and the column is a sheet over its foot, which a tap on the page leaves open.
+The column holds the card's title and thread, a To switch (This card, Crewmate, First mate; This card only when the view opened from a card), the queued notes and one field with Send (⌘Return).
+This card replies under the card with the notes and their marked pictures, Crewmate steers the task's crewmate with the same, and First mate sends the words with the notes' lines and no picture, as `pointedAtLines` words them on the computer (`PhoneBrowserNote.firstmateLines`, which `src/shared/pageNoteLines.test.ts` and `PhoneBrowserPageTests` hold to one fixture).
+
+Where the page comes from follows one rule (`PhoneBrowserSource`): an https address, or an http address whose exact origin is on the phone's **Trusted web addresses**, opens as this phone's own copy; anything else, a loopback address and a tailnet name among them, shows pictures of the computer's page.
+The list lives in Settings, General, starts empty and stays on the phone (`PhoneTrustedOrigins`, in the app's own defaults), and an entry matches scheme, name and port exactly, as the computer's trusted addresses do (`trustedOriginOf`; `TrustedOrigins.json` holds both to the same cases).
+A tailnet name shows pictures until a device proves the phone reaches it through Tailscale in this app.
+**Show the page on** the computer switches a copy to the computer's pictures, and **Open on this phone** switches back.
+
+The phone's own copy (`PhoneDirectPage`) is a web view with website data in memory that goes with the view, no script message handler, no user script and no bridge; it is never a card's web view.
+It keeps no download, and a link to an address the rule would show as pictures stays where it is, with a line naming the site.
+In the isolated phone check its network is a proxy on the test computer (`INFINITARY_TEST_WEB_PROXY`), which answers the made-up trusted site the browser part opens; a build for a device has none.
+
+Pictures come over the phone's own connection: the phone watches the task's browser (`inf:browser:watch`), the computer sends its page's pictures to that phone alone as live frames (`inf:browser:frame`), and the phone sizes the page to its page area (`inf:browser:size`); a drop ends the watch, and each welcome that lists `phone-browser-view` watches again.
+The phone sends the page area's size again after each watch begins, since the computer keeps a viewer's size only while it watches.
+**Take control** and **Return control** use the computer's own take and return; while the captain holds the page a tap on the picture clicks where it touched, a drag scrolls and Keyboard types there (`inf:browser:input`), one input after another in the order made, each checking control as it goes, and otherwise a touch, or one beside the picture, sends nothing; input still queued when Return control is pressed or the view closes is dropped, and none is taken while Return is on its way, when a second press of Return does nothing.
+A card's door in control (`browser_control`; `card-browser-control.md`) opens the view on the computer's pictures, held already or not, and takes control of the browser it names, once, when the phone reads that browser open; an ordinary door and the task record's line open to watch, and a page from the project keeps naming the computer.
+While a sign-in request stands the view shows the computer's pictures, never the phone's own copy, names the computer to sign in on and leaves Take control off; the phone sends the page no input, even if the captain holds it, and Point at steps aside, keeping its marks and unsent notes for when the request ends.
+**Point at** holds the shown picture, or a snapshot of the copy; a tap there notes that place, with a comment, in the queue, and the notes go with the next message, their marks drawn and numbered on the pictures.
+A send takes the notes queued when it started and removes only those once the computer accepts it; a note queued or written meanwhile stays.
+A page note's address, title, excerpt and comment are cut between characters to the computer's limits, counted in code points as its schema counts them (`PhoneBrowserNote.limits`), so a long page title never refuses the send.
+Tab and the arrows walk the bar's controls, the To switch and the field, the left and right arrows step To, Return or Space presses the ringed control, and Esc is Done.
+
 ### Files on a card
 
 A card — open or past — draws its latest version's files for the captain (`docs/card-authoring.md`, "Files for the captain") as the desktop's rows with Open in place of Save (`PhoneCardFileRows`; INF-7850 part 2, past cards in INF-9315 part 1): the micro label, the name in mono and its size, folding at five files into three rows and a counting row with Show all and Show fewer, and no Save all.
@@ -508,8 +534,9 @@ The placement is held only while the app runs, never saved or sent to the comput
 Settings is this phone's own sheet, `PhoneSettingsSheet`, opening on Your computer (`PhoneComputerPage`, "Several computers"), then General, Appearance, Projects, Intelligence, Runbooks, Usage, Automation, Integrations and Devices, the desktop's names in the desktop's order.
 The names, the sheet's own Settings title and Back are the catalog's messages, never words typed into the sheet (`docs/i18n.md`, "On the phone").
 The phone's own sections, Your computer among them (`phoneComputerTitle`), Settings, Done and Back to Settings are the phone's own messages (`PhoneMessages.phoneSettings…`, `phoneCommonSettings`, `phoneCommonDone`); the five pages read from the computer take the computer's own tab names (`PhoneMessages.panelSettings…`).
-General ends with **Privacy policy** (`phoneSettingsPrivacy`), which opens the published policy in the browser (`docs/sharing.md`), then **Infinitary on the App Store** (`phoneSettingsAppStore`), which opens the App Store listing.
+General lists **Privacy policy** (`phoneSettingsPrivacy`), which opens the published policy in the browser (`docs/sharing.md`), then **Infinitary on the App Store** (`phoneSettingsAppStore`), which opens the App Store listing, and ends with **Trusted web addresses** (`PhoneTrustedAddressesSection`, "A task's page on the phone" below) on a joined phone.
 With no update offered, Return opens the privacy policy with nothing ringed; Tab or the arrows ring one link at a time, and Return opens the ringed one.
+The trusted list's field and each row's Remove are rings too: Return on the field gives it the keys, and Return on a Remove takes that address off.
 Back's spoken name on a page under a section is `phoneSettingsBackTo`, and from a page under a page it is the shared `shellTopBarBack`.
 On iOS 26 the sheet's top bar draws two matching circles, as Apple's own sheets do: Back is the chevron alone, still speaking where it goes, and the sheet closes with the system's X (`Button(role: .close)`), since each choice saves as it is made; iOS 18 keeps the chevron with the place's name and the word Done.
 Each row has its name, one current-state line and a chevron, with no icon, and opens its page inside the same sheet on iPhone and iPad alike.
@@ -881,7 +908,8 @@ Stop ends a running turn and keeps its task steerable; Continue is offered only 
 Unlike the Mac's, the record stays open after Start, Start again, Drop task and Stop, since it already shows their result.
 Tool results open on demand through their published read.
 Tags shows the tags the task carries, or No tags, once its project has tags or it carries one, as the Mac's record does; the phone offers no Edit tags.
-Browser pages, Move to a computer, Knowledge used, Why this model and rich transcript pictures remain outside this piece.
+Info shows a Browser line while the task has a browser, the strip's site and driver words with Open, which opens the same Browser view without This card.
+Move to a computer, Knowledge used, Why this model and rich transcript pictures remain outside this piece.
 
 A mutation requires both **In reach** and the welcome’s `full` access.
 The phone connects as a view, and its hello says its build's view floor (`viewFloor`, generated from the published contract), so it keeps changing things across majors that kept views, in both directions (`docs/contract.md`, "The version rule").

@@ -181,11 +181,17 @@ enum class PhoneRequest(val raw: String) {
     `ownThemes`("inf:settings:own-themes:get"),
     `sentPicture`("inf:pictures:sent"),
     `firstRun`("inf:app:first-run"),
+    `browserWatch`("inf:browser:watch"),
+    `browserUnwatch`("inf:browser:unwatch"),
+    `browserSize`("inf:browser:size"),
+    `browserTake`("inf:browser:take"),
+    `browserReturn`("inf:browser:return"),
+    `browserInput`("inf:browser:input"),
     ;
 
     val changes: Boolean
         get() = when (this) {
-            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `homeUpdateInstall`, `homeUpdateLater`, `devicesPush`, `takeBack`, `crewGroupingSet` -> true
+            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `homeUpdateInstall`, `homeUpdateLater`, `devicesPush`, `takeBack`, `crewGroupingSet`, `browserSize`, `browserTake`, `browserReturn`, `browserInput` -> true
             else -> false
         }
 

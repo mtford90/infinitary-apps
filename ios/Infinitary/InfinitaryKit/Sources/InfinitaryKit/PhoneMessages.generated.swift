@@ -2830,6 +2830,35 @@ public enum PhoneMessages {
     public static func `phoneAskedReplied`() -> String { PhoneWords.format("phoneAskedReplied", []) }
     public static func `phoneAskedRepliedOn`(`card`: String) -> String { PhoneWords.format("phoneAskedRepliedOn", [`card`]) }
     public static func `phoneAskedSaid`() -> String { PhoneWords.format("phoneAskedSaid", []) }
+    public static func `phoneBrowserCrewmateAbout`() -> String { PhoneWords.format("phoneBrowserCrewmateAbout", []) }
+    public static func `phoneBrowserDownloadRefused`() -> String { PhoneWords.format("phoneBrowserDownloadRefused", []) }
+    public static func `phoneBrowserFieldCard`() -> String { PhoneWords.format("phoneBrowserFieldCard", []) }
+    public static func `phoneBrowserFieldCrewmate`() -> String { PhoneWords.format("phoneBrowserFieldCrewmate", []) }
+    public static func `phoneBrowserFieldFirstmate`() -> String { PhoneWords.format("phoneBrowserFieldFirstmate", []) }
+    public static func `phoneBrowserFirstmateAbout`() -> String { PhoneWords.format("phoneBrowserFirstmateAbout", []) }
+    public static func `phoneBrowserKeyboard`() -> String { PhoneWords.format("phoneBrowserKeyboard", []) }
+    public static func `phoneBrowserLeftTrusted`(`site`: String) -> String { PhoneWords.format("phoneBrowserLeftTrusted", [`site`]) }
+    public static func `phoneBrowserNone`(`computer`: String) -> String { PhoneWords.format("phoneBrowserNone", [`computer`]) }
+    public static func `phoneBrowserNotSent`() -> String { PhoneWords.format("phoneBrowserNotSent", []) }
+    public static func `phoneBrowserNoteAdd`() -> String { PhoneWords.format("phoneBrowserNoteAdd", []) }
+    public static func `phoneBrowserNoteComment`() -> String { PhoneWords.format("phoneBrowserNoteComment", []) }
+    public static func `phoneBrowserNoteRemove`() -> String { PhoneWords.format("phoneBrowserNoteRemove", []) }
+    public static func `phoneBrowserOnPhone`() -> String { PhoneWords.format("phoneBrowserOnPhone", []) }
+    public static func `phoneBrowserPictures`(`computer`: String) -> String { PhoneWords.format("phoneBrowserPictures", [`computer`]) }
+    public static func `phoneBrowserPointAt`() -> String { PhoneWords.format("phoneBrowserPointAt", []) }
+    public static func `phoneBrowserPointHint`() -> String { PhoneWords.format("phoneBrowserPointHint", []) }
+    public static func `phoneBrowserReturnControl`() -> String { PhoneWords.format("phoneBrowserReturnControl", []) }
+    public static func `phoneBrowserShowComputer`(`computer`: String) -> String { PhoneWords.format("phoneBrowserShowComputer", [`computer`]) }
+    public static func `phoneBrowserShowPhone`() -> String { PhoneWords.format("phoneBrowserShowPhone", []) }
+    public static func `phoneBrowserSignInOn`(`computer`: String) -> String { PhoneWords.format("phoneBrowserSignInOn", [`computer`]) }
+    public static func `phoneBrowserStopped`() -> String { PhoneWords.format("phoneBrowserStopped", []) }
+    public static func `phoneBrowserTakeControl`() -> String { PhoneWords.format("phoneBrowserTakeControl", []) }
+    public static func `phoneBrowserTo`() -> String { PhoneWords.format("phoneBrowserTo", []) }
+    public static func `phoneBrowserToCard`() -> String { PhoneWords.format("phoneBrowserToCard", []) }
+    public static func `phoneBrowserToCrewmate`() -> String { PhoneWords.format("phoneBrowserToCrewmate", []) }
+    public static func `phoneBrowserToFirstmate`() -> String { PhoneWords.format("phoneBrowserToFirstmate", []) }
+    public static func `phoneBrowserWaiting`() -> String { PhoneWords.format("phoneBrowserWaiting", []) }
+    public static func `phoneBrowserWatching`() -> String { PhoneWords.format("phoneBrowserWatching", []) }
     public static func `phoneCardBrowser`() -> String { PhoneWords.format("phoneCardBrowser", []) }
     public static func `phoneCardFileMismatch`() -> String { PhoneWords.format("phoneCardFileMismatch", []) }
     public static func `phoneCardFileProgress`(`received`: String, `total`: String) -> String { PhoneWords.format("phoneCardFileProgress", [`received`, `total`]) }
@@ -3062,6 +3091,7 @@ public enum PhoneMessages {
     public static func `phoneRecordAttentionPausedGuidance`() -> String { PhoneWords.format("phoneRecordAttentionPausedGuidance", []) }
     public static func `phoneRecordAttentionStartTime`() -> String { PhoneWords.format("phoneRecordAttentionStartTime", []) }
     public static func `phoneRecordAttentionWaitingOn`(`keys`: String) -> String { PhoneWords.format("phoneRecordAttentionWaitingOn", [`keys`]) }
+    public static func `phoneRecordBrowserOpen`() -> String { PhoneWords.format("phoneRecordBrowserOpen", []) }
     public static func `phoneRecordCardAside`() -> String { PhoneWords.format("phoneRecordCardAside", []) }
     public static func `phoneRecordCardClosed`() -> String { PhoneWords.format("phoneRecordCardClosed", []) }
     public static func `phoneRecordCardDecision`() -> String { PhoneWords.format("phoneRecordCardDecision", []) }
@@ -3336,6 +3366,14 @@ public enum PhoneMessages {
     public static func `phoneSettingsThisIpadInline`() -> String { PhoneWords.format("phoneSettingsThisIpadInline", []) }
     public static func `phoneSettingsThisPhone`() -> String { PhoneWords.format("phoneSettingsThisPhone", []) }
     public static func `phoneSettingsThisPhoneInline`() -> String { PhoneWords.format("phoneSettingsThisPhoneInline", []) }
+    public static func `phoneSettingsTrustedAbout`() -> String { PhoneWords.format("phoneSettingsTrustedAbout", []) }
+    public static func `phoneSettingsTrustedAdd`() -> String { PhoneWords.format("phoneSettingsTrustedAdd", []) }
+    public static func `phoneSettingsTrustedField`() -> String { PhoneWords.format("phoneSettingsTrustedField", []) }
+    public static func `phoneSettingsTrustedNone`() -> String { PhoneWords.format("phoneSettingsTrustedNone", []) }
+    public static func `phoneSettingsTrustedRefused`() -> String { PhoneWords.format("phoneSettingsTrustedRefused", []) }
+    public static func `phoneSettingsTrustedRemove`() -> String { PhoneWords.format("phoneSettingsTrustedRemove", []) }
+    public static func `phoneSettingsTrustedRemoveOne`(`address`: String) -> String { PhoneWords.format("phoneSettingsTrustedRemoveOne", [`address`]) }
+    public static func `phoneSettingsTrustedTitle`() -> String { PhoneWords.format("phoneSettingsTrustedTitle", []) }
     public static func `phoneSettingsVersion`(`version`: String) -> String { PhoneWords.format("phoneSettingsVersion", [`version`]) }
     public static func `phoneShortcutCardType`() -> String { PhoneWords.format("phoneShortcutCardType", []) }
     public static func `phoneShortcutCards`(`cards`: String) -> String { PhoneWords.format("phoneShortcutCards", [`cards`]) }
@@ -9716,6 +9754,35 @@ extension PhoneWords {
         "phoneAskedReplied": [],
         "phoneAskedRepliedOn": ["card"],
         "phoneAskedSaid": [],
+        "phoneBrowserCrewmateAbout": [],
+        "phoneBrowserDownloadRefused": [],
+        "phoneBrowserFieldCard": [],
+        "phoneBrowserFieldCrewmate": [],
+        "phoneBrowserFieldFirstmate": [],
+        "phoneBrowserFirstmateAbout": [],
+        "phoneBrowserKeyboard": [],
+        "phoneBrowserLeftTrusted": ["site"],
+        "phoneBrowserNone": ["computer"],
+        "phoneBrowserNotSent": [],
+        "phoneBrowserNoteAdd": [],
+        "phoneBrowserNoteComment": [],
+        "phoneBrowserNoteRemove": [],
+        "phoneBrowserOnPhone": [],
+        "phoneBrowserPictures": ["computer"],
+        "phoneBrowserPointAt": [],
+        "phoneBrowserPointHint": [],
+        "phoneBrowserReturnControl": [],
+        "phoneBrowserShowComputer": ["computer"],
+        "phoneBrowserShowPhone": [],
+        "phoneBrowserSignInOn": ["computer"],
+        "phoneBrowserStopped": [],
+        "phoneBrowserTakeControl": [],
+        "phoneBrowserTo": [],
+        "phoneBrowserToCard": [],
+        "phoneBrowserToCrewmate": [],
+        "phoneBrowserToFirstmate": [],
+        "phoneBrowserWaiting": [],
+        "phoneBrowserWatching": [],
         "phoneCardBrowser": [],
         "phoneCardFileMismatch": [],
         "phoneCardFileProgress": ["received", "total"],
@@ -9948,6 +10015,7 @@ extension PhoneWords {
         "phoneRecordAttentionPausedGuidance": [],
         "phoneRecordAttentionStartTime": [],
         "phoneRecordAttentionWaitingOn": ["keys"],
+        "phoneRecordBrowserOpen": [],
         "phoneRecordCardAside": [],
         "phoneRecordCardClosed": [],
         "phoneRecordCardDecision": [],
@@ -10222,6 +10290,14 @@ extension PhoneWords {
         "phoneSettingsThisIpadInline": [],
         "phoneSettingsThisPhone": [],
         "phoneSettingsThisPhoneInline": [],
+        "phoneSettingsTrustedAbout": [],
+        "phoneSettingsTrustedAdd": [],
+        "phoneSettingsTrustedField": [],
+        "phoneSettingsTrustedNone": [],
+        "phoneSettingsTrustedRefused": [],
+        "phoneSettingsTrustedRemove": [],
+        "phoneSettingsTrustedRemoveOne": ["address"],
+        "phoneSettingsTrustedTitle": [],
         "phoneSettingsVersion": ["version"],
         "phoneShortcutCardType": [],
         "phoneShortcutCards": ["cards"],

@@ -1,31 +1,26 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { trustedOriginOf } from "./trustedOrigins";
 
 /**
  * The ask for a trusted-address setting: an entry is one exact http origin,
- * with no wildcard, suffix, user name or password.
+ * with no wildcard, suffix, user name or password. The cases are typed once
+ * in the phone kit's fixture, which the phone's own list replays
+ * (`PhoneBrowserSourceTests`; docs/ios.md, "A task's page on the phone").
  */
-describe("trustedOriginOf", () => {
-  it("keeps the origin of a pasted address: scheme, hostname and port", () => {
-    expect(trustedOriginOf(" http://Deck.Example.test:8473/picks.html?board=Demo#top ")).toBe(
-      "http://deck.example.test:8473",
-    );
-    expect(trustedOriginOf("http://deck.example.test:80/")).toBe("http://deck.example.test");
-  });
+const fixture = JSON.parse(
+  readFileSync(
+    join(
+      import.meta.dirname,
+      "../../ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/TrustedOrigins.json",
+    ),
+    "utf8",
+  ),
+) as { cases: { entry: string; origin: string | null }[] };
 
-  it.each([
-    "deck.example.test:8473",
-    "https://deck.example.test:8473",
-    "ftp://deck.example.test",
-    "file:///etc/passwd",
-    "javascript:alert(1)",
-    "http://*.example.test",
-    "http://.example.test",
-    "http://someone@deck.example.test:8473",
-    "http://someone:secret@deck.example.test:8473",
-    "not an address",
-    "",
-  ])("names no origin in %j", (entry) => {
-    expect(trustedOriginOf(entry)).toBeNull();
+describe("trustedOriginOf", () => {
+  it.each(fixture.cases)("names $origin in $entry", ({ entry, origin }) => {
+    expect(trustedOriginOf(entry)).toBe(origin);
   });
 });

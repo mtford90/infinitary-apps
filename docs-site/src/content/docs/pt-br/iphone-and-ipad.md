@@ -18,6 +18,8 @@ source:
     "97fd70c6ffe7b5f2"
   "#a-tasks-files-in-one-place":
     "d9a763349f0e0c7a"
+  "#a-crewmates-browser-on-your-phone":
+    "60fe2b60b724ce1b"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -132,6 +134,16 @@ Um painel que mostra um arquivo, como um relatório que ele buscou, faz o mesmo:
 No registro de uma tarefa, **Arquivos** vem depois de **Cartões** e reúne cada arquivo, imagem, gravação e clipe de som dos cartões da tarefa, uma vez cada, com quantos são ao lado.
 Eles ficam sob o cartão de onde vieram, o mais recente primeiro; toque no título de um cartão para mostrá-lo.
 Use **Abrir** em um arquivo como no cartão dele, toque em uma imagem para passar por todas as imagens da tarefa, toque em uma gravação para reproduzi-la e toque em **Ouvir** para escutar um clipe de som.
+
+## O navegador de um tripulante no seu celular {#a-crewmates-browser-on-your-phone}
+
+Quando o cartão de um tripulante tem um navegador, o **Abrir navegador** dele mostra a página da tarefa com a conversa do cartão ao lado: no iPad a página fica à esquerda, e no iPhone a conversa fica em uma folha abaixo da página.
+O registro de uma tarefa mostra o mesmo navegador em **Navegador**, dentro de **Info**.
+A maioria das páginas aparece como imagens da página no seu computador; toque em **Assumir o controle** para tocar, rolar ou digitar lá, e em **Devolver o controle** para devolvê-lo.
+Um login ainda acontece no seu computador.
+Uma página em https, ou em http em um endereço que você adicionou em **Ajustes → Geral → Endereços web confiáveis**, abre no próprio celular, sem nada do navegador do seu computador, e não guarda downloads.
+**Apontar para** permite tocar em um lugar da página e escrever uma nota sobre ele.
+**Para** escolhe quem lê suas palavras e os lugares para onde você aponta: **Este cartão**, o **Tripulante** ou o **Imediato**, que nunca vê a página em si.
 
 ## O tema próprio do seu celular {#your-phones-own-theme}
 

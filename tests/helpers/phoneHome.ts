@@ -63,6 +63,7 @@ import { disposableCustody } from "./disposableCustody";
 import { standInDnsSd } from "./dnsSdStandIn";
 import { raiseAskedCard, raiseAskedOriginCards } from "./phoneAskedCards";
 import { phoneBackgroundWaits } from "./phoneBackgroundWaits";
+import { phoneBrowserControls, phoneBrowserHost } from "./phoneBrowser";
 import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
@@ -106,7 +107,7 @@ import {
   seedPhoneSettings,
 } from "./phoneSettings";
 import { phoneTakeOverControls } from "./phoneTakeOver";
-import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
+import { phoneTalkControls, TALK_WRITES, talkWrite } from "./phoneTalk";
 import { seedTaskList, updateTaskList } from "./phoneTaskFixtures";
 import { tasksRestCommand } from "./phoneTasksRest";
 import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
@@ -217,7 +218,10 @@ export async function startPhoneHome(
   // INF-5531 piece 2: the `sql` read's query process, the core's own entry built as the app builds it. Only the
   // cards-reads part asks for it, so its controls build it there, before a card first reads the record.
   let sqlEntry: string | undefined;
+  // INFI-93's part 2: the computer's task browsers, each page a stand-in that paints pictures and keeps what the phone sends.
+  const browserHost = phoneBrowserHost();
   const core = await startCore({
+    browser: browserHost.host,
     frameLib,
     sqlProcess: {
       spawn: () => {
@@ -330,6 +334,7 @@ export async function startPhoneHome(
   };
   const views = new Set<string>();
   const cardRequests: { channel: string; args: unknown }[] = [];
+  const browser = phoneBrowserControls(core, browserHost.pages, userData, { writes, cardRequests });
   const newCards = phoneNewCards(core);
   /** INF-5445 piece 2: each change the phone sent to a card's draft, as it arrived. */
   const draftChanges: unknown[] = [];
@@ -599,7 +604,7 @@ export async function startPhoneHome(
     without: readonly string[] = [],
   ) => {
     const connection = startConnection({
-      dispatch: async (channel, args, actor) => {
+      dispatch: async (channel, args, actor, viewer) => {
         if (channel === "inf:conversation:state" || channel === "inf:computers:presence") {
           sceneObservationReads += 1;
           if (!sceneSupport) throw new Error("This older home has no scene observation reads");
@@ -628,22 +633,7 @@ export async function startPhoneHome(
         newCards.refuse(channel, args);
         if (channel === "inf:cards:draft")
           draftChanges.push(structuredClone((args as unknown[])[1]));
-        if (TALK_WRITES.includes(channel)) {
-          const safe = (Array.isArray(args) ? args : []).map((arg: unknown) =>
-            typeof arg === "object" && arg !== null && "images" in arg
-              ? {
-                  ...arg,
-                  images: (arg as { images?: { mimeType: string; data: string }[] }).images?.map(
-                    (image) => ({
-                      mimeType: image.mimeType,
-                      bytes: Buffer.from(image.data, "base64").length,
-                    }),
-                  ),
-                }
-              : arg,
-          );
-          writes.push({ channel, actor, args: safe });
-        }
+        if (TALK_WRITES.includes(channel)) writes.push(talkWrite(channel, actor, args));
         if (channel === "inf:tasks:board" && boardHold && !boardHold.taken) {
           const held = boardHold;
           held.taken = true;
@@ -671,7 +661,7 @@ export async function startPhoneHome(
             homeUpdate = { ...homeUpdate, step: "offered", waitingFor: [] };
           return homeUpdate as Awaited<ReturnType<typeof core.dispatch<typeof channel>>>;
         }
-        const result = await core.dispatch(channel, args, actor);
+        const result = await core.dispatch(channel, args, actor, viewer);
         const lost = channel === "inf:converse" ? loseNextReply : undefined;
         if (lost === "after" || typeof lost === "number") loseNextReply = undefined;
         if (lost === "after") await connection.close();
@@ -3372,6 +3362,9 @@ export async function startPhoneHome(
             controlBody(request),
           );
           result ??= await sentRows.command(request, command, controlBody);
+          result ??= await browser.command(`${request.method} ${command}`, () =>
+            controlBody(request),
+          );
           result ??= await newCards.command(
             `${request.method} ${command}`,
             await controlBody(request),
@@ -3471,6 +3464,7 @@ export async function startPhoneHome(
       await new Promise<void>((resolve) => relayServer.close(() => resolve()));
       stopConversationReading();
       google.close();
+      browser.close();
       if (options.settings) delete process.env.INFINITARY_QUOTA_FIXTURE_DIR;
       await core.dispose();
       await provider.close();

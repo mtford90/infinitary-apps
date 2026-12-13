@@ -94,6 +94,7 @@
   "InfinitaryTests/ScenePenAgreementTests/testTheFirstMateDrawsTheSameThroughBothPens",
   "InfinitaryUITests/PhoneJourney/testActivityAndCatchUp",
   "InfinitaryUITests/PhoneJourney/testAwayLeaveAndRemoved",
+  "InfinitaryUITests/PhoneJourney/testBrowserView",
   "InfinitaryUITests/PhoneJourney/testCardBodyFieldKeyboard",
   "InfinitaryUITests/PhoneJourney/testCardChoiceCarries",
   "InfinitaryUITests/PhoneJourney/testCardDiagramCover",

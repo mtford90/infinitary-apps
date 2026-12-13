@@ -28,6 +28,7 @@ public enum PhoneContract {
     public static let phonePush = "phone-push"
     public static let phonePushWithdraw = "phone-push-withdraw"
     public static let phoneTailscale = "phone-tailscale"
+    public static let phoneBrowserView = "phone-browser-view"
     public static let pushRelay = "https://push.getinfinitary.com/v1/push"
     public static let privacyPolicyPage = "https://getinfinitary.com/privacy/"
     public static let downloadsPage = "https://getinfinitary.com/downloads/"
@@ -167,8 +168,14 @@ public enum PhoneRequest: String, Sendable {
     case ownThemes = "inf:settings:own-themes:get"
     case sentPicture = "inf:pictures:sent"
     case firstRun = "inf:app:first-run"
+    case browserWatch = "inf:browser:watch"
+    case browserUnwatch = "inf:browser:unwatch"
+    case browserSize = "inf:browser:size"
+    case browserTake = "inf:browser:take"
+    case browserReturn = "inf:browser:return"
+    case browserInput = "inf:browser:input"
     public var changes: Bool {
-        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .crewGroupingSet: true; default: false }
+        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .crewGroupingSet, .browserSize, .browserTake, .browserReturn, .browserInput: true; default: false }
     }
 }
 
