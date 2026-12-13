@@ -222,8 +222,7 @@ export async function startHomeDevices(options: {
   // the line it leaves (docs/heavy-runs.md, "A task that moves").
   const awayMode = new AwayMode({
     changed: () => loadLine.reconsider(),
-    ended: () =>
-      broadcastEvent({ type: "firstmate_note", ...saidLine(said("feedAwayModeEnded")) }),
+    ended: () => broadcastEvent({ type: "firstmate_note", ...saidLine(said("feedAwayModeEnded")) }),
   });
   const loadLine = new LoadLine({
     stateFile: join(paths.userData, "load", "holds.json"),

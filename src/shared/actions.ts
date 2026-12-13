@@ -45,13 +45,13 @@ import {
 import { type CoreInvokeChannel, invokeContract } from "./ipc";
 import { keptFilesLines } from "./keptFilesActions";
 import type { KeptJobsView } from "./keptJobs";
-import { AWAY_RUNS } from "./load";
 import {
   type KnowledgeDirectionChanged,
   type KnowledgeDirectionHeard,
   type KnowledgeDirections,
   knowledgeDirectionChangeSchema,
 } from "./knowledge";
+import { AWAY_RUNS } from "./load";
 import { reasoningChoiceSchema, slotSchema } from "./modelSlots";
 import { panelLines } from "./panelActions";
 import { phoneOffer } from "./phoneInviteOffer";

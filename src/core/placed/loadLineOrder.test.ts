@@ -759,7 +759,12 @@ ${pid}  ${pid - 1}  ${pid} ${time}  3100 Tue Nov  3 21:25:10 2026
       );
       f.line.observe(saturated, rows);
       const ask = { cpu: 4, memoryBytes: 2 * gib };
-      for (const [task, pid] of [["A", 4302], ["B", 4403], ["C", 4503], ["D", 4603]] as const)
+      for (const [task, pid] of [
+        ["A", 4302],
+        ["B", 4403],
+        ["C", 4503],
+        ["D", 4603],
+      ] as const)
         await f.line.forTask(task).claim({ pid, demand: ask });
       expect(states(f)).toContainEqual(["D", "waiting"]);
       clock = 30_000;
