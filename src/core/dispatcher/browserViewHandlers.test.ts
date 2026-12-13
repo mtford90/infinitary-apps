@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { heldReading, heldReads } from "../../../tests/helpers/heldPageReading";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { harness } from "../../../tests/helpers/taskBrowserStandIn";
+import { type FakePage, harness, shownForm } from "../../../tests/helpers/taskBrowserStandIn";
 import { asAView } from "../askedFromAView";
 import { WebSignIns } from "../browser/webSignIns";
 import type { CoreServices } from "../coreServices";
@@ -35,5 +36,40 @@ describe("a paired view reaches nothing of a browser the captain opened", () => 
     await expect.poll(() => h.ended).toEqual(["b1"]);
     expect(await asAView(() => handlers["inf:browser:reopen"]("b1"))).toEqual(ONLY_HERE);
     expect(h.pages).toHaveLength(1);
+  });
+
+  it("gets nothing of its page from Point at in a view, where a crewmate's page still answers", async () => {
+    const signIns = new WebSignIns(scratchDir("infinitary-web-sign-ins-"), () => 1_000);
+    const h = harness({ signIns, now: () => 1_000 });
+    const handlers = browserViewHandlers(
+      { browsers: h.browsers } as unknown as CoreServices,
+      "No task browsers here.",
+    );
+    // Both pages read their parts as installed Chrome read a sign-up page, so only whose
+    // browser it is tells them apart.
+    const reading = heldReading();
+    const at = reading.hits.send?.at ?? { x: 0, y: 0 };
+    await h.browsers.forTask("t1").navigate({ url: "http://localhost:5173/sign-up" });
+    expect(await h.browsers.launch("b1")).toMatchObject({ ok: true });
+    expect(
+      await h.browsers.captainInput("b1", { kind: "open", url: "https://online.bank.example/" }),
+    ).toEqual({ ok: true });
+    for (const page of h.pages as FakePage[]) {
+      page.nodeList = shownForm(page);
+      Object.assign(page, heldReads(reading));
+    }
+
+    const crewmates = await asAView(() => handlers["inf:browser:places"]("t1"));
+    if (!crewmates.ok || !crewmates.document)
+      throw new Error("the crewmate's page offers no parts");
+    const document = crewmates.document;
+    expect(
+      await asAView(() => handlers["inf:browser:element"]("t1", { at, document })),
+    ).toMatchObject({ ok: true, label: "button#send" });
+
+    expect(await asAView(() => handlers["inf:browser:places"]("b1"))).toEqual({ ok: false });
+    expect(await asAView(() => handlers["inf:browser:element"]("b1", { at, document }))).toEqual({
+      ok: false,
+    });
   });
 });
