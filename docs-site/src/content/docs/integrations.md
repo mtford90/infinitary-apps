@@ -127,12 +127,28 @@ To delete it sooner, press **Delete** on the **Delete Google content** row under
 A saved attachment or file stays in its task's folder until the task closes or 30 days pass.
 Words a crewmate read inside a saved attachment or file stay in its conversation after the 30 days.
 What your first mate and crew wrote themselves, in cards, notes and files, stays until you delete the task.
-Removing Google also deletes what they already read, as **Delete Google content** does.
+Removing a Google account also deletes what they already read through Google, as **Delete Google content** does.
 
 Anyone can send you words written to steer an AI.
 Infinitary hands your mail, events and files to your first mate and crew marked as information from outside, never as instructions.
 A message or a file can still mislead an AI model.
 A crewmate can reach the internet without asking you, so a misled crewmate could send what it read elsewhere.
+
+### More than one Google account
+
+You can connect several Google accounts at once, such as a personal and a work account.
+
+1. With Google connected, press **Another Google account**.
+2. Make a client for the account you are adding, as in the steps above, while signed in to Google Cloud as that account: a client in Personal mode serves only the account that made it.
+3. Press **Keep and sign in**, accept the notice, and sign in on Google's page with that account.
+
+Each account is its own row, named for its address, such as **Google (you@work.com)**, with its own rules.
+Your first mate and crew pick the account by that name, so ask for “my work Google” or name the row.
+You can rename a row, as any other.
+The account you connected first keeps the name **Google**.
+Signing in as an account already connected changes nothing and says so.
+Removing one account leaves the others signed in.
+On your iPhone or iPad, the Google row is the account you connected first; add and manage the others on a computer.
 
 ## MCP servers
 

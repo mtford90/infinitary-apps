@@ -2356,9 +2356,11 @@
     <string name="integrationsConnectOfferOpen">Откройте Интеграции, чтобы войти в %1$s.</string>
     <string name="integrationsConnectOfferTitle">Подключить %1$s</string>
     <string name="integrationsForgeSignedIn">Вход в %1$s выполнен.</string>
+    <string name="integrationsGoogleAccountConnected">%1$s уже подключён в разделе Настройки → Интеграции. Чтобы добавить аккаунт, войдите в другой аккаунт Google.</string>
     <string name="integrationsGoogleAgentOn">Теперь Google принимает ваш клиент.</string>
     <string name="integrationsGoogleAgentRefused">Отметьте клиент для агентов</string>
     <string name="integrationsGoogleAgentRefusedDetail">Серверы Gmail, Календаря и Диска от Google принимают только клиент, отмеченный для агента на базе ИИ. Откройте свой клиент в Google Cloud, поставьте флажок «Use this client for an AI-powered agent» и сохраните. Infinitary проверит снова, когда вы вернётесь.</string>
+    <string name="integrationsGoogleAnotherAccount">Другой аккаунт Google</string>
     <string name="integrationsGoogleChecking">Проверка…</string>
     <string name="integrationsGoogleClientFileIncomplete">В этом файле клиента нет идентификатора клиента или секрета. Скачайте его заново на странице Google.</string>
     <string name="integrationsGoogleClientFileNotJson">Это не файл клиента Google. На странице Google скачайте файл своего клиента кнопкой «Скачать JSON», затем перетащите его сюда.</string>
@@ -2399,6 +2401,7 @@
     <string name="integrationsGoogleSetUp">Настроить</string>
     <string name="integrationsGoogleSetUpAgain">Настроить заново</string>
     <string name="integrationsGoogleSetUpFirst">Сначала настройте собственный клиент Google в разделе Настройки → Интеграции → Google.</string>
+    <string name="integrationsGoogleSetupAnother">Создайте этот клиент, войдя в Google Cloud под аккаунтом, который вы добавляете: Google позволяет входить через клиент только аккаунту, который его создал.</string>
     <string name="integrationsGoogleSetupChoose">Выбрать файл</string>
     <string name="integrationsGoogleSetupChosen">Файл %1$s готов к сохранению.</string>
     <string name="integrationsGoogleSetupDrop">Перетащите файл клиента сюда</string>

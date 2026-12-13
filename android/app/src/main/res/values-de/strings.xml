@@ -2214,9 +2214,11 @@
     <string name="integrationsConnectOfferOpen">Öffne Integrationen, um dich bei %1$s anzumelden.</string>
     <string name="integrationsConnectOfferTitle">%1$s verbinden</string>
     <string name="integrationsForgeSignedIn">Bei %1$s angemeldet.</string>
+    <string name="integrationsGoogleAccountConnected">%1$s ist schon unter Einstellungen → Integrationen verbunden. Melde dich mit einem anderen Google-Konto an, um eines hinzuzufügen.</string>
     <string name="integrationsGoogleAgentOn">Google nimmt deinen Client jetzt an.</string>
     <string name="integrationsGoogleAgentRefused">Client für Agenten kennzeichnen</string>
     <string name="integrationsGoogleAgentRefusedDetail">Die Gmail-, Kalender- und Drive-Server von Google nehmen nur einen Client an, der für einen KI-gestützten Agenten gekennzeichnet ist. Öffne deinen Client in Google Cloud, setz das Häkchen bei „Use this client for an AI-powered agent“ und speichere. Infinitary prüft erneut, wenn du zurückkommst.</string>
+    <string name="integrationsGoogleAnotherAccount">Weiteres Google-Konto</string>
     <string name="integrationsGoogleChecking">Wird geprüft …</string>
     <string name="integrationsGoogleClientFileIncomplete">In dieser Client-Datei fehlen Client-ID oder Geheimnis. Lade sie auf Googles Seite erneut herunter.</string>
     <string name="integrationsGoogleClientFileNotJson">Das ist keine Google-Client-Datei. Lade auf Googles Seite die Datei deines Clients mit Download JSON herunter und lege sie dann hier ab.</string>
@@ -2249,6 +2251,7 @@
     <string name="integrationsGoogleSetUp">Einrichten</string>
     <string name="integrationsGoogleSetUpAgain">Erneut einrichten</string>
     <string name="integrationsGoogleSetUpFirst">Richte zuerst deinen eigenen Google-Client ein, unter Einstellungen → Integrationen → Google.</string>
+    <string name="integrationsGoogleSetupAnother">Erstelle diesen Client, während du in Google Cloud mit dem Konto angemeldet bist, das du hinzufügst: Google lässt nur das Konto, das einen Client erstellt hat, sich damit anmelden.</string>
     <string name="integrationsGoogleSetupChoose">Datei auswählen</string>
     <string name="integrationsGoogleSetupChosen">%1$s ist bereit zum Aufbewahren.</string>
     <string name="integrationsGoogleSetupDrop">Client-Datei hier ablegen</string>

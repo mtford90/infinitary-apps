@@ -273,6 +273,9 @@ export type IntegrationConfirmed = { state: string; choice: string };
  */
 export class IntegrationOutcomeUnknown extends Error {}
 
+/** Which row a browser sign-in is for, as `IntegrationSignInTarget` names it, read field by field. */
+export type SignInTarget = { id?: string; another?: true };
+
 /** A sign-in page opened in the person's browser: its address, and a way to open it again. */
 export type IntegrationSignInPage = { page: string; again: () => Promise<void> };
 
@@ -357,20 +360,24 @@ export type IntegrationBinding = {
    * throws words when it cannot, and ends when `signal` aborts. `settle`
    * takes the wait for good before the sign-in is saved or a failure undoes
    * what it would replace, so nothing ends it after; false when it had
-   * already ended.
+   * already ended. `target` names the row to sign in again, or asks for
+   * another account's row beside those there; without one, the kind's own
+   * row signs in.
    */
-  signIn?: (signal: AbortSignal, settle: () => boolean) => Promise<string>;
+  signIn?: (signal: AbortSignal, settle: () => boolean, target?: SignInTarget) => Promise<string>;
   /**
    * The client a kind signs in as, when it signs in as the person's own
    * (Google's): whether one is kept, and what the place said of it and of
-   * the sign-in made with it (`IntegrationView.client`).
+   * the sign-in `id` names, made with it (`IntegrationView.client`); without
+   * an id, only the client's own facts, for the kind's addable entry.
    */
-  client?: () => IntegrationClientView;
+  client?: (id?: string) => IntegrationClientView;
   /**
    * Keep the person's own client from the file its place gave them, as they
-   * dropped or pasted it; throws words when it is not such a file.
+   * dropped or pasted it, for the account `target` names (the kind's own
+   * without one); throws words when it is not such a file.
    */
-  keepClientFile?: (text: string) => Promise<void>;
+  keepClientFile?: (text: string, target?: SignInTarget) => Promise<void>;
   /** Ask the place who the person is now, and keep its answer as the health. */
   check: (id: string) => Promise<void>;
   /** Discover the replacement before handing its synchronous publish to the service. */

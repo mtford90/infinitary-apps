@@ -2143,9 +2143,11 @@
     <string name="integrationsConnectOfferOpen">開啟「整合」登入 %1$s。</string>
     <string name="integrationsConnectOfferTitle">連結 %1$s</string>
     <string name="integrationsForgeSignedIn">已登入 %1$s。</string>
+    <string name="integrationsGoogleAccountConnected">%1$s 已在 設定 → 整合 中連接。要新增帳號，請用另一個 Google 帳號登入。</string>
     <string name="integrationsGoogleAgentOn">Google 現在接受你的用戶端了。</string>
     <string name="integrationsGoogleAgentRefused">請把你的用戶端標示為供代理程式使用</string>
     <string name="integrationsGoogleAgentRefusedDetail">Google 的 Gmail、日曆和雲端硬碟伺服器只接受標記為 AI 代理使用的用戶端。在 Google Cloud 中開啟你的用戶端，勾選「Use this client for an AI-powered agent」並儲存。你回來時，Infinitary 會再次檢查。</string>
+    <string name="integrationsGoogleAnotherAccount">另一個 Google 帳號</string>
     <string name="integrationsGoogleChecking">正在檢查…</string>
     <string name="integrationsGoogleClientFileIncomplete">這個用戶端檔案缺少用戶端 ID 或密鑰。請從 Google 的頁面重新下載。</string>
     <string name="integrationsGoogleClientFileNotJson">這不是 Google 用戶端檔案。請在 Google 的頁面上用 Download JSON 下載用戶端檔案，然後拖到這裡。</string>
@@ -2174,6 +2176,7 @@
     <string name="integrationsGoogleSetUp">設定</string>
     <string name="integrationsGoogleSetUpAgain">重新設定</string>
     <string name="integrationsGoogleSetUpFirst">請先設定你自己的 Google 用戶端：設定 → 整合 → Google。</string>
+    <string name="integrationsGoogleSetupAnother">請在用你要新增的帳號登入 Google Cloud 時建立這個用戶端：Google 只允許建立用戶端的帳號用它登入。</string>
     <string name="integrationsGoogleSetupChoose">選擇檔案</string>
     <string name="integrationsGoogleSetupChosen">%1$s 已可保存。</string>
     <string name="integrationsGoogleSetupDrop">把用戶端檔案拖到這裡</string>

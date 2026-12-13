@@ -2004,9 +2004,11 @@ public enum PhoneMessages {
     public static func `integrationsConnectOfferOpen`(`name`: String) -> String { PhoneWords.format("integrationsConnectOfferOpen", [`name`]) }
     public static func `integrationsConnectOfferTitle`(`name`: String) -> String { PhoneWords.format("integrationsConnectOfferTitle", [`name`]) }
     public static func `integrationsForgeSignedIn`(`name`: String) -> String { PhoneWords.format("integrationsForgeSignedIn", [`name`]) }
+    public static func `integrationsGoogleAccountConnected`(`account`: String) -> String { PhoneWords.format("integrationsGoogleAccountConnected", [`account`]) }
     public static func `integrationsGoogleAgentOn`() -> String { PhoneWords.format("integrationsGoogleAgentOn", []) }
     public static func `integrationsGoogleAgentRefused`() -> String { PhoneWords.format("integrationsGoogleAgentRefused", []) }
     public static func `integrationsGoogleAgentRefusedDetail`() -> String { PhoneWords.format("integrationsGoogleAgentRefusedDetail", []) }
+    public static func `integrationsGoogleAnotherAccount`() -> String { PhoneWords.format("integrationsGoogleAnotherAccount", []) }
     public static func `integrationsGoogleChecking`() -> String { PhoneWords.format("integrationsGoogleChecking", []) }
     public static func `integrationsGoogleClientFileIncomplete`() -> String { PhoneWords.format("integrationsGoogleClientFileIncomplete", []) }
     public static func `integrationsGoogleClientFileNotJson`() -> String { PhoneWords.format("integrationsGoogleClientFileNotJson", []) }
@@ -2027,6 +2029,7 @@ public enum PhoneMessages {
     public static func `integrationsGoogleSetUp`() -> String { PhoneWords.format("integrationsGoogleSetUp", []) }
     public static func `integrationsGoogleSetUpAgain`() -> String { PhoneWords.format("integrationsGoogleSetUpAgain", []) }
     public static func `integrationsGoogleSetUpFirst`() -> String { PhoneWords.format("integrationsGoogleSetUpFirst", []) }
+    public static func `integrationsGoogleSetupAnother`() -> String { PhoneWords.format("integrationsGoogleSetupAnother", []) }
     public static func `integrationsGoogleSetupChoose`() -> String { PhoneWords.format("integrationsGoogleSetupChoose", []) }
     public static func `integrationsGoogleSetupChosen`(`name`: String) -> String { PhoneWords.format("integrationsGoogleSetupChosen", [`name`]) }
     public static func `integrationsGoogleSetupDrop`() -> String { PhoneWords.format("integrationsGoogleSetupDrop", []) }
@@ -8887,9 +8890,11 @@ extension PhoneWords {
         "integrationsConnectOfferOpen": ["name"],
         "integrationsConnectOfferTitle": ["name"],
         "integrationsForgeSignedIn": ["name"],
+        "integrationsGoogleAccountConnected": ["account"],
         "integrationsGoogleAgentOn": [],
         "integrationsGoogleAgentRefused": [],
         "integrationsGoogleAgentRefusedDetail": [],
+        "integrationsGoogleAnotherAccount": [],
         "integrationsGoogleChecking": [],
         "integrationsGoogleClientFileIncomplete": [],
         "integrationsGoogleClientFileNotJson": [],
@@ -8910,6 +8915,7 @@ extension PhoneWords {
         "integrationsGoogleSetUp": [],
         "integrationsGoogleSetUpAgain": [],
         "integrationsGoogleSetUpFirst": [],
+        "integrationsGoogleSetupAnother": [],
         "integrationsGoogleSetupChoose": [],
         "integrationsGoogleSetupChosen": ["name"],
         "integrationsGoogleSetupDrop": [],

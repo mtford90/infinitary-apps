@@ -46,6 +46,7 @@ import {
   integrationSecretValueSchema,
   integrationSignInAttemptSchema,
   integrationSignInConsentSchema,
+  integrationSignInTargetSchema,
   integrationsViewSchema,
 } from "../integrations";
 import { slotSchema } from "../modelSlots";
@@ -564,7 +565,11 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([integrationKindSchema, integrationClientFileSchema]),
+    request: z.tuple([
+      integrationKindSchema,
+      integrationClientFileSchema,
+      integrationSignInTargetSchema.optional(),
+    ]),
     response: integrationsViewSchema,
   },
   "inf:integrations:add": {
@@ -594,12 +599,18 @@ export const signInChannels = {
   },
   // Sign in to a kind that signs in in the person's browser (Google): the
   // answer comes once the browser is back, and the cancel ends the wait.
-  // A kind with a notice needs its accept (INF-949), or nothing opens.
+  // A kind with a notice needs its accept (INF-949), or nothing opens. The
+  // optional target names one of several Google accounts' rows, or another
+  // account's (the `google-accounts` contract change).
   "inf:integrations:sign-in": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([integrationKindSchema, integrationSignInConsentSchema.optional()]),
+    request: z.tuple([
+      integrationKindSchema,
+      integrationSignInConsentSchema.optional(),
+      integrationSignInTargetSchema.optional(),
+    ]),
     response: z.object({ id: integrationIdSchema, view: integrationsViewSchema }).strict(),
   },
   // What the browser brought back to a sign-in's return on the computer the

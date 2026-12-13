@@ -2285,9 +2285,11 @@
     <string name="integrationsConnectOfferOpen">Abre Integraciones para iniciar sesión en %1$s.</string>
     <string name="integrationsConnectOfferTitle">Conectar %1$s</string>
     <string name="integrationsForgeSignedIn">Sesión iniciada en %1$s.</string>
+    <string name="integrationsGoogleAccountConnected">%1$s ya está conectada en Ajustes → Integraciones. Inicia sesión con otra cuenta de Google para añadir una.</string>
     <string name="integrationsGoogleAgentOn">Google ya acepta tu cliente.</string>
     <string name="integrationsGoogleAgentRefused">Marca tu cliente para agentes</string>
     <string name="integrationsGoogleAgentRefusedDetail">Los servidores de Gmail, Calendar y Drive de Google solo aceptan un cliente marcado para un agente con IA. Abre tu cliente en Google Cloud, marca “Use this client for an AI-powered agent” y guarda. Infinitary vuelve a comprobarlo cuando regresas.</string>
+    <string name="integrationsGoogleAnotherAccount">Otra cuenta de Google</string>
     <string name="integrationsGoogleChecking">Comprobando…</string>
     <string name="integrationsGoogleClientFileIncomplete">A ese archivo de cliente le falta el ID o el secreto del cliente. Vuelve a descargarlo desde la página de Google.</string>
     <string name="integrationsGoogleClientFileNotJson">Ese no es un archivo de cliente de Google. En la página de Google, descarga el archivo de tu cliente con Download JSON y suéltalo aquí.</string>
@@ -2324,6 +2326,7 @@
     <string name="integrationsGoogleSetUp">Configurar</string>
     <string name="integrationsGoogleSetUpAgain">Volver a configurar</string>
     <string name="integrationsGoogleSetUpFirst">Primero configura tu propio cliente de Google, en Ajustes → Integraciones → Google.</string>
+    <string name="integrationsGoogleSetupAnother">Crea este cliente con la sesión de Google Cloud iniciada en la cuenta que vas a añadir: Google solo deja iniciar sesión con un cliente a la cuenta que lo creó.</string>
     <string name="integrationsGoogleSetupChoose">Elegir archivo</string>
     <string name="integrationsGoogleSetupChosen">%1$s está listo para guardarse.</string>
     <string name="integrationsGoogleSetupDrop">Suelta aquí el archivo de cliente</string>

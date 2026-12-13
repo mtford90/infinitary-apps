@@ -7,7 +7,9 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "c18e5e1e9d926033"
+    "2f1d0be72990f87c"
+  "#more-than-one-google-account":
+    "b2bb06f211eb762a"
   "#mcp-servers":
     "c0484ebbf4f55513"
   "#on-a-computer-your-organization-manages":
@@ -158,12 +160,28 @@ Google 提問時，Infinitary 會在一張註明由 Gmail、日曆、雲端硬�
 存下來的附件或檔案會留在任務的資料夾中，直到任務關閉或經過 30 天。
 船員在存下的附件或檔案裡讀到的文字，過了 30 天仍會留在它的對話中。
 大副和船員自己寫下的內容，包括卡片、筆記和檔案，會保留到你刪除任務為止。
-移除 Google 也會刪除他們已經讀過的內容，就像 **刪除 Google 內容** 一樣。
+移除一個 Google 帳號也會刪除他們已經透過 Google 讀過的內容，就像 **刪除 Google 內容** 一樣。
 
 任何人都可以寄給你專門用來操縱 AI 的文字。
 Infinitary 把你的郵件、活動和檔案交給大副和船員時，會標示為來自外部的資訊，絕不當作指示。
 但一則訊息或一個檔案仍然可能誤導 AI 模型。
 船員可以不經詢問就連上網際網路，所以被誤導的船員可能會把讀到的內容傳到別處。
+
+### 多個 Google 帳號 {#more-than-one-google-account}
+
+你可以同時連結多個 Google 帳號，例如一個個人帳號和一個工作帳號。
+
+1. 連結 Google 後，按 **另一個 Google 帳號**。
+2. 依照上面的步驟，在以要新增的帳號登入 Google Cloud 的情況下，為該帳號建立用戶端：Personal mode 的用戶端只供建立它的那個帳號使用。
+3. 按 **保存並登入**，接受通知，然後在 Google 的頁面上用該帳號登入。
+
+每個帳號各自一列，以其地址命名，例如 **Google (you@work.com)**，並有自己的規則。
+大副和船員會依這個名稱選擇帳號，所以你可以說「我的工作 Google」，或直接說出這一列的名稱。
+你可以像其他列一樣重新命名它。
+你最先連結的帳號會保留 **Google** 這個名稱。
+用已經連結的帳號登入不會改變任何東西，並會說明這一點。
+移除一個帳號後，其他帳號仍保持登入。
+在 iPhone 或 iPad 上，Google 那一列是你最先連結的帳號；其他帳號請在電腦上新增和管理。
 
 ## MCP 伺服器 {#mcp-servers}
 

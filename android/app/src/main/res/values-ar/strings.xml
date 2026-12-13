@@ -2498,9 +2498,11 @@
     <string name="integrationsConnectOfferOpen">افتح التكاملات لتسجيل الدخول إلى %1$s.</string>
     <string name="integrationsConnectOfferTitle">ربط %1$s</string>
     <string name="integrationsForgeSignedIn">تم تسجيل الدخول إلى %1$s.</string>
+    <string name="integrationsGoogleAccountConnected">%1$s متصل بالفعل في الإعدادات ← التكاملات. سجّل الدخول بحساب Google آخر لإضافة حساب.</string>
     <string name="integrationsGoogleAgentOn">صارت Google تقبل عميلك.</string>
     <string name="integrationsGoogleAgentRefused">ميّز عميلك للوكلاء</string>
     <string name="integrationsGoogleAgentRefusedDetail">لا تقبل خوادم Gmail والتقويم وDrive من Google إلا عميلًا محددًا لوكيل مدعوم بالذكاء الاصطناعي. افتح عميلك في Google Cloud، وحدّد «Use this client for an AI-powered agent» واحفظ. يتحقق Infinitary مجددًا عند عودتك.</string>
+    <string name="integrationsGoogleAnotherAccount">حساب Google آخر</string>
     <string name="integrationsGoogleChecking">جارٍ التحقق…</string>
     <string name="integrationsGoogleClientFileIncomplete">ملف العميل هذا لا يحتوي على معرّف العميل أو سرّه. نزّله من صفحة Google مجددًا.</string>
     <string name="integrationsGoogleClientFileNotJson">هذا ليس ملف عميل Google. نزّل ملف العميل من صفحة Google بزر Download JSON، ثم أفلته هنا.</string>
@@ -2549,6 +2551,7 @@
     <string name="integrationsGoogleSetUp">إعداد</string>
     <string name="integrationsGoogleSetUpAgain">إعداد من جديد</string>
     <string name="integrationsGoogleSetUpFirst">أعدّ عميل Google الخاص بك أولًا، من الإعدادات ← التكاملات ← Google.</string>
+    <string name="integrationsGoogleSetupAnother">أنشئ هذا العميل وأنت مسجّل الدخول إلى Google Cloud بالحساب الذي تضيفه: لا يسمح Google بتسجيل الدخول بعميل إلا للحساب الذي أنشأه.</string>
     <string name="integrationsGoogleSetupChoose">اختيار ملف</string>
     <string name="integrationsGoogleSetupChosen">%1$s جاهز للحفظ.</string>
     <string name="integrationsGoogleSetupDrop">أفلت ملف العميل هنا</string>

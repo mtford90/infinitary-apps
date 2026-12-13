@@ -1998,9 +1998,11 @@ integrationsConnectOfferNotNow
 integrationsConnectOfferOpen	name	
 integrationsConnectOfferTitle	name	
 integrationsForgeSignedIn	name	
+integrationsGoogleAccountConnected	account	
 integrationsGoogleAgentOn		
 integrationsGoogleAgentRefused		
 integrationsGoogleAgentRefusedDetail		
+integrationsGoogleAnotherAccount		
 integrationsGoogleChecking		
 integrationsGoogleClientFileIncomplete		
 integrationsGoogleClientFileNotJson		
@@ -2021,6 +2023,7 @@ integrationsGoogleServicesOn	count,services	count
 integrationsGoogleSetUp		
 integrationsGoogleSetUpAgain		
 integrationsGoogleSetUpFirst		
+integrationsGoogleSetupAnother		
 integrationsGoogleSetupChoose		
 integrationsGoogleSetupChosen	name	
 integrationsGoogleSetupDrop		

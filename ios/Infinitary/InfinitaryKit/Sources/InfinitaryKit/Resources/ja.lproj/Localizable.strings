@@ -1928,9 +1928,11 @@
 "integrationsConnectOfferOpen" = "連携を開いて %1$@ にサインインしてください。";
 "integrationsConnectOfferTitle" = "%1$@ に接続";
 "integrationsForgeSignedIn" = "%1$@ にサインインしました。";
+"integrationsGoogleAccountConnected" = "%1$@ はすでに 設定 → 連携 で接続されています。追加するには、別の Google アカウントでサインインしてください。";
 "integrationsGoogleAgentOn" = "Google がクライアントを受け付けるようになりました。";
 "integrationsGoogleAgentRefused" = "クライアントをエージェント用に設定してください";
 "integrationsGoogleAgentRefusedDetail" = "Google の Gmail、カレンダー、ドライブのサーバーは、AI エージェント用に設定されたクライアントしか受け付けません。Google Cloud でクライアントを開き、「Use this client for an AI-powered agent」にチェックを入れて保存してください。戻ってくると Infinitary がもう一度確認します。";
+"integrationsGoogleAnotherAccount" = "別の Google アカウント";
 "integrationsGoogleChecking" = "確認中…";
 "integrationsGoogleClientFileIncomplete" = "このクライアント ファイルにはクライアント ID かシークレットがありません。Google のページからもう一度ダウンロードしてください。";
 "integrationsGoogleClientFileNotJson" = "これは Google のクライアント ファイルではありません。Google のページで Download JSON からクライアントのファイルをダウンロードし、ここにドロップしてください。";
@@ -1947,6 +1949,7 @@
 "integrationsGoogleSetUp" = "設定";
 "integrationsGoogleSetUpAgain" = "もう一度設定";
 "integrationsGoogleSetUpFirst" = "先に自分の Google クライアントを設定してください（設定 → 連携 → Google）。";
+"integrationsGoogleSetupAnother" = "追加するアカウントで Google Cloud にサインインした状態で、このクライアントを作成してください。Google では、クライアントを作成したアカウントだけがそのクライアントでサインインできます。";
 "integrationsGoogleSetupChoose" = "ファイルを選択";
 "integrationsGoogleSetupChosen" = "%1$@ を保管できます。";
 "integrationsGoogleSetupDrop" = "ここにクライアント ファイルをドロップ";

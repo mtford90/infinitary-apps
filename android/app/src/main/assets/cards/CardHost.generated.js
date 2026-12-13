@@ -69369,6 +69369,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Signed in to ${name}.`;
   }
+  function integrationsGoogleAccountConnected(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account} متصل بالفعل في الإعدادات ← التكاملات. سجّل الدخول بحساب Google آخر لإضافة حساب.`;
+      case "de":
+        return `${account} ist schon unter Einstellungen → Integrationen verbunden. Melde dich mit einem anderen Google-Konto an, um eines hinzuzufügen.`;
+      case "es":
+        return `${account} ya está conectada en Ajustes → Integraciones. Inicia sesión con otra cuenta de Google para añadir una.`;
+      case "fr":
+        return `${account} est déjà connecté dans Réglages → Intégrations. Connectez-vous avec un autre compte Google pour en ajouter un.`;
+      case "ja":
+        return `${account} はすでに 設定 → 連携 で接続されています。追加するには、別の Google アカウントでサインインしてください。`;
+      case "ko":
+        return `${account}은(는) 이미 설정 → 연동에 연결돼 있어요. 추가하려면 다른 Google 계정으로 로그인하세요.`;
+      case "pt-BR":
+        return `${account} já está conectada em Ajustes → Integrações. Entre com outra conta do Google para adicionar uma.`;
+      case "ru":
+        return `${account} уже подключён в разделе Настройки → Интеграции. Чтобы добавить аккаунт, войдите в другой аккаунт Google.`;
+      case "vi":
+        return `${account} đã được kết nối trong Cài đặt → Tích hợp. Hãy đăng nhập bằng một tài khoản Google khác để thêm.`;
+      case "zh-Hans":
+        return `${account} 已在 设置 → 集成 中连接。要添加账号，请用另一个 Google 账号登录。`;
+      case "zh-Hant":
+        return `${account} 已在 設定 → 整合 中連接。要新增帳號，請用另一個 Google 帳號登入。`;
+      case "en-XA":
+        return `[${account} îš áļŕéáðý çöññéçţéð îñ Šéţţîñĝš → Îñţéĝŕáţîöñš. Šîĝñ îñ ŵîţĥ áñöţĥéŕ Ĝööĝļé áççöûñţ ţö áðð öñé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${account}‮ is already connected in Settings → Integrations. Sign in with another Google account to add one.‬`;
+    }
+    return `${account} is already connected in Settings → Integrations. Sign in with another Google account to add one.`;
+  }
   function integrationsGoogleAgentOn() {
     switch (currentLanguage()) {
       case "ar":
@@ -69461,6 +69493,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save. Infinitary checks again when you come back.‬`;
     }
     return `Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save. Infinitary checks again when you come back.`;
+  }
+  function integrationsGoogleAnotherAccount() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حساب Google آخر`;
+      case "de":
+        return `Weiteres Google-Konto`;
+      case "es":
+        return `Otra cuenta de Google`;
+      case "fr":
+        return `Autre compte Google`;
+      case "ja":
+        return `別の Google アカウント`;
+      case "ko":
+        return `다른 Google 계정`;
+      case "pt-BR":
+        return `Outra conta do Google`;
+      case "ru":
+        return `Другой аккаунт Google`;
+      case "vi":
+        return `Tài khoản Google khác`;
+      case "zh-Hans":
+        return `另一个 Google 账号`;
+      case "zh-Hant":
+        return `另一個 Google 帳號`;
+      case "en-XA":
+        return `[Åñöţĥéŕ Ĝööĝļé áççöûñţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Another Google account‬`;
+    }
+    return `Another Google account`;
   }
   function integrationsGoogleChecking() {
     switch (currentLanguage()) {
@@ -70400,6 +70463,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Set up your own Google client first, in Settings → Integrations → Google.‬`;
     }
     return `Set up your own Google client first, in Settings → Integrations → Google.`;
+  }
+  function integrationsGoogleSetupAnother() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أنشئ هذا العميل وأنت مسجّل الدخول إلى Google Cloud بالحساب الذي تضيفه: لا يسمح Google بتسجيل الدخول بعميل إلا للحساب الذي أنشأه.`;
+      case "de":
+        return `Erstelle diesen Client, während du in Google Cloud mit dem Konto angemeldet bist, das du hinzufügst: Google lässt nur das Konto, das einen Client erstellt hat, sich damit anmelden.`;
+      case "es":
+        return `Crea este cliente con la sesión de Google Cloud iniciada en la cuenta que vas a añadir: Google solo deja iniciar sesión con un cliente a la cuenta que lo creó.`;
+      case "fr":
+        return `Créez ce client en étant connecté à Google Cloud avec le compte que vous ajoutez : Google ne laisse se connecter avec un client que le compte qui l’a créé.`;
+      case "ja":
+        return `追加するアカウントで Google Cloud にサインインした状態で、このクライアントを作成してください。Google では、クライアントを作成したアカウントだけがそのクライアントでサインインできます。`;
+      case "ko":
+        return `추가하는 계정으로 Google Cloud에 로그인한 상태에서 이 클라이언트를 만드세요. Google은 클라이언트를 만든 계정만 그 클라이언트로 로그인하게 해요.`;
+      case "pt-BR":
+        return `Crie este cliente com o Google Cloud conectado na conta que você está adicionando: o Google só deixa entrar com um cliente a conta que o criou.`;
+      case "ru":
+        return `Создайте этот клиент, войдя в Google Cloud под аккаунтом, который вы добавляете: Google позволяет входить через клиент только аккаунту, который его создал.`;
+      case "vi":
+        return `Hãy tạo ứng dụng khách này khi đang đăng nhập Google Cloud bằng tài khoản bạn đang thêm: Google chỉ cho tài khoản đã tạo ứng dụng khách đăng nhập bằng nó.`;
+      case "zh-Hans":
+        return `请在用你要添加的账号登录 Google Cloud 时创建这个客户端：Google 只允许创建客户端的账号用它登录。`;
+      case "zh-Hant":
+        return `請在用你要新增的帳號登入 Google Cloud 時建立這個用戶端：Google 只允許建立用戶端的帳號用它登入。`;
+      case "en-XA":
+        return `[Ṁáķé ţĥîš çļîéñţ ŵĥîļé šîĝñéð îñ ţö Ĝööĝļé Çļöûð áš ţĥé áççöûñţ ýöû áŕé áððîñĝ: Ĝööĝļé ļéţš öñļý ţĥé áççöûñţ ţĥáţ ɱáðé á çļîéñţ šîĝñ îñ ŵîţĥ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Make this client while signed in to Google Cloud as the account you are adding: Google lets only the account that made a client sign in with it.‬`;
+    }
+    return `Make this client while signed in to Google Cloud as the account you are adding: Google lets only the account that made a client sign in with it.`;
   }
   function integrationsGoogleSetupChoose() {
     switch (currentLanguage()) {
@@ -197238,9 +197332,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsConnectOfferOpen,
     integrationsConnectOfferTitle,
     integrationsForgeSignedIn,
+    integrationsGoogleAccountConnected,
     integrationsGoogleAgentOn,
     integrationsGoogleAgentRefused,
     integrationsGoogleAgentRefusedDetail,
+    integrationsGoogleAnotherAccount,
     integrationsGoogleChecking,
     integrationsGoogleClientFileIncomplete,
     integrationsGoogleClientFileNotJson,
@@ -197261,6 +197357,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsGoogleSetUp,
     integrationsGoogleSetUpAgain,
     integrationsGoogleSetUpFirst,
+    integrationsGoogleSetupAnother,
     integrationsGoogleSetupChoose,
     integrationsGoogleSetupChosen,
     integrationsGoogleSetupDrop,
@@ -202842,9 +202939,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsConnectOfferOpen": ["name"],
     "integrationsConnectOfferTitle": ["name"],
     "integrationsForgeSignedIn": ["name"],
+    "integrationsGoogleAccountConnected": ["account"],
     "integrationsGoogleAgentOn": [],
     "integrationsGoogleAgentRefused": [],
     "integrationsGoogleAgentRefusedDetail": [],
+    "integrationsGoogleAnotherAccount": [],
     "integrationsGoogleChecking": [],
     "integrationsGoogleClientFileIncomplete": [],
     "integrationsGoogleClientFileNotJson": [],
@@ -202865,6 +202964,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsGoogleSetUp": [],
     "integrationsGoogleSetUpAgain": [],
     "integrationsGoogleSetUpFirst": [],
+    "integrationsGoogleSetupAnother": [],
     "integrationsGoogleSetupChoose": [],
     "integrationsGoogleSetupChosen": ["name"],
     "integrationsGoogleSetupDrop": [],
@@ -220886,6 +220986,12 @@ ${startersHtml()}`;
        * Integrations offers its fields (docs/integrations.md, "An app of your own").
        */
       mcpOwnApps: literal(true).optional(),
+      /**
+       * The first mate's computer connects several Google accounts (the
+       * `google-accounts` contract change), so Settings → Integrations offers
+       * another Google account (docs/integrations.md, "Several Google accounts").
+       */
+      googleAccounts: literal(true).optional(),
       homeUsageTaskSort: literal(true).optional(),
       /**
        * What this Mac's cards ask of the first mate there, read from its latest

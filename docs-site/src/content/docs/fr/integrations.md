@@ -7,7 +7,9 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "aaf85f26d19f3420"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "c18e5e1e9d926033"
+    "2f1d0be72990f87c"
+  "#more-than-one-google-account":
+    "b2bb06f211eb762a"
   "#mcp-servers":
     "c0484ebbf4f55513"
   "#on-a-computer-your-organization-manages":
@@ -158,12 +160,28 @@ Pour l’effacer plus tôt, appuyez sur **Supprimer** sur la ligne **Supprimer l
 Une pièce jointe ou un fichier enregistré reste dans le dossier de sa tâche jusqu’à la fermeture de la tâche ou pendant 30 jours.
 Les mots qu’un équipier a lus dans une pièce jointe ou un fichier enregistré restent dans sa conversation après les 30 jours.
 Ce que votre second et votre équipage ont écrit eux-mêmes, dans des cartes, des notes et des fichiers, reste jusqu’à ce que vous supprimiez la tâche.
-Retirer Google supprime aussi ce qu’ils ont déjà lu, comme le fait **Supprimer le contenu Google**.
+Retirer un compte Google supprime aussi ce qu’ils ont déjà lu par Google, comme le fait **Supprimer le contenu Google**.
 
 N’importe qui peut vous envoyer des mots écrits pour orienter une IA.
 Infinitary remet votre courrier, vos événements et vos fichiers à votre second et à votre équipage marqués comme des informations venues de l’extérieur, jamais comme des instructions.
 Un message ou un fichier peut tout de même induire un modèle d’IA en erreur.
 Un équipier peut accéder à internet sans vous demander, donc un équipier induit en erreur pourrait envoyer ailleurs ce qu’il a lu.
+
+### Plusieurs comptes Google {#more-than-one-google-account}
+
+Vous pouvez connecter plusieurs comptes Google à la fois, par exemple un compte personnel et un compte professionnel.
+
+1. Une fois Google connecté, appuyez sur **Autre compte Google**.
+2. Créez un client pour le compte que vous ajoutez, comme dans les étapes ci-dessus, en étant connecté à Google Cloud avec ce compte : un client en Personal mode ne sert que le compte qui l’a créé.
+3. Appuyez sur **Garder et se connecter**, acceptez l’avis, puis connectez-vous sur la page de Google avec ce compte.
+
+Chaque compte a sa propre ligne, nommée d’après son adresse, comme **Google (you@work.com)**, avec ses propres règles.
+Votre second et votre équipage choisissent le compte par ce nom : demandez « mon Google du travail » ou nommez la ligne.
+Vous pouvez renommer une ligne, comme toute autre.
+Le compte connecté en premier garde le nom **Google**.
+Se connecter avec un compte déjà connecté ne change rien, et le dit.
+Retirer un compte laisse les autres connectés.
+Sur votre iPhone ou votre iPad, la ligne Google est le compte connecté en premier ; ajoutez et gérez les autres sur un ordinateur.
 
 ## Serveurs MCP {#mcp-servers}
 
