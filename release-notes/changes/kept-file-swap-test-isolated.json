@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "kept-file-swap-test-isolated",
+      "reason": "Test configuration only: the panel kept-files test mocks node:fs/promises, so it runs in the isolated unit project and passes in any file order."
+    }
+  ]
+}

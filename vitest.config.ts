@@ -52,6 +52,9 @@ const isolatedUnit = [
   "src/core/runbooks/runbooks.scanReads.test.ts",
   "src/core/tasks/keptJobs.reads.test.ts",
   "src/core/userBin.keptLookup.test.ts",
+  // Swaps a file mid-keep through a mock of node:fs/promises, which never
+  // reaches panelKeptFiles.ts once another file in a shared worker loaded it.
+  "src/core/personal/panelKeptFiles.test.ts",
   // Stands in for a runtime without ML-KEM by mocking node:crypto, which a
   // shared worker may already hold through another file's import.
   "src/core/standby/noKem.test.ts",
