@@ -7,6 +7,7 @@ import { app, clipboard, dialog, Notification, shell } from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { followProcessesGone } from "../processesGone";
+import { endForGood } from "../programEnd";
 import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
 import { appWindows, frontWindows } from "../windows";
 import { type AutostartEntry, readAutostart, writeAutostart } from "./autostartEntry";
@@ -164,12 +165,47 @@ export function forgetAutostart(name: string): void {
 
 /** Presence (D-17): dock on by default; off keeps the window-only presence. */
 export function applyDockVisibility(showInDock: boolean): void {
+  dockWanted = showInDock;
+  showDock();
+}
+
+/** The person's own choice, which a hold for live pages after a quit sets aside until it lets go. */
+let dockWanted = true;
+let dockHeld = false;
+
+/** Keeps the Dock icon hidden while live pages outlast a quit (../livePages/lifetime.ts). */
+export function holdDockHidden(held: boolean): void {
+  dockHeld = held;
+  showDock();
+}
+
+/**
+ * Electron ignores a Dock hide asked within a second of its last show
+ * (`Browser::DockHide`, against a macOS fault that leaves two icons), and
+ * each welcome applies Show in Dock again, so a hide asked that soon is asked
+ * again once the second is past; Electron notes its show a moment after this
+ * program does, hence the margin.
+ */
+const DOCK_SHOW_SETTLES_MS = 1_100;
+let dockShownAt = Number.NEGATIVE_INFINITY;
+let dockHideAgain: ReturnType<typeof setTimeout> | null = null;
+
+function showDock(): void {
   if (hostPlatform() !== "darwin" || !app.dock) return;
-  if (showInDock) {
+  if (dockHideAgain) clearTimeout(dockHideAgain);
+  dockHideAgain = null;
+  if (dockWanted && !dockHeld) {
+    dockShownAt = Date.now();
     void app.dock.show();
-  } else {
-    app.dock.hide();
+    return;
   }
+  app.dock.hide();
+  const settles = dockShownAt + DOCK_SHOW_SETTLES_MS - Date.now();
+  if (settles > 0)
+    dockHideAgain = setTimeout(() => {
+      dockHideAgain = null;
+      showDock();
+    }, settles);
 }
 
 /** Copy value's private clipboard writer on this platform; none where it cannot load. */
@@ -248,9 +284,21 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     options.prepareUpdateRestart
       ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
       : {}),
-    // A development or test run may stand in a direct copy's update (macUpdateStandIn.ts).
+    // A development or test run may stand in a direct copy's update (macUpdateStandIn.ts),
+    // which may end the program as a release's install does, past the same preparation.
     ...(() => {
-      const standIn = macUpdateStandIn(process.env, app.isPackaged);
+      const standIn = macUpdateStandIn(
+        process.env,
+        app.isPackaged,
+        options.prepareUpdateRestart && {
+          prepare: options.prepareUpdateRestart,
+          // As the release driver ends after it: for good, then Squirrel's quit.
+          end: () => {
+            endForGood("update");
+            app.quit();
+          },
+        },
+      );
       return standIn ? { macUpdates: standIn } : {};
     })(),
     ...(options.openOwnWindow ? { openOwnWindow: options.openOwnWindow } : {}),
@@ -261,12 +309,14 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     relaunch:
       options.relaunch ??
       ((execPath) => {
+        endForGood("restart");
         if (!isolatedUserDataDir) app.relaunch(execPath ? { execPath, args: [] } : undefined);
         app.quit();
       }),
     // A Windows installer's hand-over opens the new copy: a window only quits,
     // and a command ends as its own update ends it, for its starter.
     endForInstaller: () => {
+      endForGood("update");
       if (options.relaunch) options.relaunch();
       else app.quit();
     },

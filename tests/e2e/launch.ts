@@ -47,6 +47,15 @@ export type LaunchedApp = {
 };
 
 /**
+ * Chromium's switches that keep a launch of the built app out of the login
+ * Keychain: Chromium's saved-data key becomes its own fixed stand-in, never
+ * the `<name> Safe Storage` item (docs/reset.md), which a scratch HOME does
+ * not keep out. Playwright's Electron launch appends the same two; a journey
+ * that starts the built app itself puts them on its command line.
+ */
+export const STAND_IN_KEY_SWITCHES = ["--use-mock-keychain", "--password-store=basic"];
+
+/**
  * Refuse before Playwright starts Electron when this checkout has not been
  * built. Otherwise Electron interprets the bare worktree as an app and macOS
  * presents its "Unable to find Electron app" dialog for the missing main

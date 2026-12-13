@@ -65,3 +65,30 @@ it("holds the second quit until the core's disposal has settled", async () => {
   settle();
   await vi.waitFor(() => expect(quit).toHaveBeenCalledOnce());
 });
+
+// Intent: INFI-68's plan for the window's live pages - a window-only quit they outlast keeps
+// the window program's link to the background, so its disposal waits for a quit not held.
+it("leaves the core alone while a quit is held, and disposes it on the next quit", async () => {
+  const lifecycle = new EventEmitter();
+  const scheduled: Array<() => void> = [];
+  const quit = vi.fn();
+  const dispose = vi.fn();
+  let held = true;
+  deferCoreDisposal({ on: (event, listener) => lifecycle.on(event, listener), quit }, dispose, {
+    schedule: (run) => scheduled.push(run),
+    held: () => held,
+  });
+
+  const heldQuit = { preventDefault: vi.fn() } satisfies BeforeQuitEvent;
+  lifecycle.emit("before-quit", heldQuit);
+  expect(heldQuit.preventDefault).not.toHaveBeenCalled();
+  expect(scheduled).toHaveLength(0);
+
+  held = false;
+  const quitForGood = { preventDefault: vi.fn() } satisfies BeforeQuitEvent;
+  lifecycle.emit("before-quit", quitForGood);
+  expect(quitForGood.preventDefault).toHaveBeenCalledOnce();
+  scheduled[0]?.();
+  await vi.waitFor(() => expect(quit).toHaveBeenCalledOnce());
+  expect(dispose).toHaveBeenCalledOnce();
+});

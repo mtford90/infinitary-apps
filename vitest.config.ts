@@ -165,6 +165,10 @@ const isolatedUnit = [
   // It puts its Electron stand-in in Node's module cache for the updater library.
   "src/main/host/macUpdateFeed.test.ts",
   "src/main/host/macUpdates.test.ts",
+  // Each stands Electron in with its own module mock, and the window program's
+  // file loads the registry under its mock and changes process.platform.
+  "src/main/livePages/registry.test.ts",
+  "src/main/livePages/windowProgram.test.ts",
   "src/main/voice/voiceHelper.test.ts",
   "src/main/voice/voiceProtocol.test.ts",
   "src/main/work.test.ts",

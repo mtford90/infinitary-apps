@@ -1030,6 +1030,42 @@ The host makes each page (`src/main/host/taskBrowser.ts`, behind `HostTaskBrowse
 These windows are not the app's.
 `appWindows()` (`src/main/windows.ts`) leaves them out of every app push, reload, focus, notification click and dock activation, and a development run that `pnpm dev`'s starter did not start still quits when its last own window closes.
 
+## A live page in the window
+
+The window opened beside a command can keep a task page live in its own program and draw it natively in the window, the page itself rather than its pictures (`LivePages`, `src/main/livePages/registry.ts`).
+No task's page opens there yet: only a source build's journey reaches it, through `INFINITARY_LIVE_PAGES_TRIAL` (`tests/e2e/live-pages-window.spec.ts`), and every task page still opens as "The page itself" above says.
+
+- **Its session.**
+  Each browser's pages share one session of their own, in memory only, in a partition unique to that browser (`fm-live-page-`), and nothing else does (`openLivePageSession`, `src/main/livePages/session.ts`).
+  It refuses every permission, device permission, screen capture and download, and asks the browser's policy before every request and before a navigation or redirect to any address that is not on the web, saying whether it moves the page or one of its frames, as a task page does (`guardNavigations`, `src/main/host/pagePolicy.ts`); a policy that throws refuses.
+  When the browser's last page ends, the session refuses everything from then on and lets go of the browser's policy, since Electron keeps the session until the program ends; it then closes its connections and clears its site data, its service workers among it, its cache and its sign-ins, and waits up to five seconds for each service worker it ran to stop, since Chromium stops one a moment after its registration goes and keeps it running while a debugger is attached; what it could not clear, and any worker still running, is logged before the page is reported gone.
+  A page has the same preferences as a task page (`PAGE_PREFERENCES`, `src/main/host/pagePolicy.ts`): sandboxed, context isolation and web security on, no preload, no Node.
+  A window it asks to open is refused, from before its first load, so no page of a task becomes a window of the program's own outside the registry.
+- **Its owner.**
+  A page is a view kept by a hidden window of its own while it is not shown, at the page's size, so it goes on drawing and running unseen; `appWindows()` leaves these owners out (`isLivePageOwner`, `src/main/livePages/owners.ts`).
+  Shown, the view moves into the window at the bounds it was given; a window the person does not see takes no new page.
+  When the window closes, reloads its own page or loses its renderer, each page it showed moves back to its owner, the same page with what it holds; a page that moves to another window lets go of the one it left.
+- **Its relay.**
+  The background program drives a page only through its relay (`startPageRelay`, `src/main/livePages/pageRelay.ts`): a socket on loopback whose path is the browser's 256-bit key, which all its pages share and which is never logged, then the page's name.
+  It refuses an upgrade with an `Origin`, one whose `Host` is not that loopback port, one without the key and page, and any after its one client; a handshake that fails takes no seat, a refused peer that keeps its side open is cut a second later, or when the relay ends, and one that resets its connection is let go.
+  It forwards only the commands the page protocol above sends, to that page's own debugger and the frames it attached, and refuses any other by name, `Page.navigate` and every browser-wide command included; another target the page attached, such as a worker, is only let run or detached through the session it came through, and a target that detaches takes every target attached through it along.
+  A client that stops reading is cut once 32 MiB of answers and events wait for it, as the connection cuts a device that falls behind.
+  The page ends when its client leaves, sends a frame that is no command, or is cut, or when none came within 30 seconds.
+  From the moment the relay ends, whatever ends it, or its client's socket starts closing from either side, nothing its client sends reaches the page.
+  A relay that ends while its client's socket is still open, as when the page closes or the client sent a frame that is no command, answers each command still waiting as ended and sends a close, and a client that has not answered the close a second later is cut.
+  A client that left, was cut or whose socket is already closing gets no answer, since no open socket is left to send it on, so a client never counts on a reply once its connection is lost.
+- **The person's input.**
+  A shown page starts fenced: a transparent view sits above it, so the person's pointer lands on it and never the page, and the page's `before-input-event` holds back the person's keys.
+  The relay's input passes the fence: a protocol key event never reaches `before-input-event`, though a protocol mouse event does reach `before-mouse-event`, which is why the pointer fence is a view and not that hook.
+- **Its end.**
+  A page ends once, closed, crashed, gone or with its debugger taken away, and its end closes its relay, its listeners, its debugger, its views, its owner and, with its browser's last page, its session; each step is taken whatever the one before it threw, what failed is logged, and the page always leaves the registry.
+  A page that ends while it opens, or fails to, leaves nothing listening: an end while its relay starts waits for that relay and closes it before the page is reported gone.
+  A page's name stays taken until it is reported gone, its session cleared, so a page opened under that name meanwhile is refused and never reported ready before it.
+  A quit or an update that goes on ends every page first and waits for every open and end still under way, the session each clears included, then disposes the rest of the program even if a page could not be wholly ended (`LivePages.dispose`); no page opens after.
+  An update started from the window ends its pages in that preparation, before the program quits for the copy to be replaced.
+  The source build's journey checks that preparation and quit with the update stood in, and replaces no copy.
+  Replacing a signed copy is the release rehearsal's own check (`docs/alpha.md`, "Isolated signed verification"), which runs on a signed build, where no live page opens.
+
 ## Installed browser engines
 
 A task browser uses the built-in Electron engine on every computer by default.

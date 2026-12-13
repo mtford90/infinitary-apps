@@ -35,6 +35,7 @@ import { type ChromeEngine, ChromeUnavailable, createChromeEngine } from "./chro
 import { findInstalledBrowser } from "./chrome/findChrome";
 import { installedEngineOrder, openInEngine } from "./engineChoice";
 import { systemClipboard } from "./pageClipboard";
+import { allows, guardNavigations, PAGE_PREFERENCES, policyRequestOf } from "./pagePolicy";
 import {
   AskGrants,
   cookieUrl,
@@ -118,36 +119,6 @@ function noteDocumentRequest(contents: WebContents, method: string): void {
   });
 }
 let signInsAnswered = false;
-
-/** An address a page's navigation reaches over the network, where its request is judged. */
-const WEB_NAVIGATION = /^https?:/i;
-
-/**
- * The address of the document a request came from: a page's own requests to
- * a server on this computer its top-level move reached go through, and no
- * other's. The browser names the document that started a request (its
- * initiator, which no page sets and no referrer policy hides), and that
- * decides; a frame's recorded address can still read the page before a new
- * document, or nothing, while that document asks for its parts, so it
- * decides only a request the browser started with no initiator. An opaque
- * initiator ("null") names no page.
- */
-function topPageOf(details: { initiatorOrigin?: string; frame?: Electron.WebFrameMain | null }): {
-  page?: string;
-} {
-  if (details.initiatorOrigin !== undefined) {
-    return details.initiatorOrigin && details.initiatorOrigin !== "null"
-      ? { page: details.initiatorOrigin }
-      : {};
-  }
-  try {
-    const page = details.frame?.top?.url;
-    return page ? { page } : {};
-  } catch {
-    // A frame that went away mid-request has no address to read.
-    return {};
-  }
-}
 
 /** An identity without this app's name and version: an ordinary Chrome's. */
 function ordinaryUserAgent(userAgent: string): string {
@@ -275,20 +246,6 @@ function windowOptions(width: number, height: number): BrowserWindowConstructorO
   };
 }
 
-const PAGE_PREFERENCES = {
-  contextIsolation: true,
-  nodeIntegration: false,
-  nodeIntegrationInSubFrames: false,
-  nodeIntegrationInWorker: false,
-  sandbox: true,
-  webSecurity: true,
-  webviewTag: false,
-  backgroundThrottling: false,
-  spellcheck: false,
-  navigateOnDragDrop: false,
-  safeDialogs: true,
-} as const;
-
 /**
  * Each page in the built-in engine's kept profile (`KEPT_PARTITION`), by its
  * contents' id: the browser it belongs to. Every browser opened in the
@@ -330,15 +287,11 @@ async function keptProfileSession(
       if (details.resourceType === "mainFrame" && details.webContents) {
         noteDocumentRequest(details.webContents, details.method);
       }
-      const request = {
-        url: details.url,
-        topLevel: details.resourceType === "mainFrame",
-        ...topPageOf(details),
-      };
+      const request = policyRequestOf(details);
       const open = keptOpenOf(details.webContents);
       const allowed = open
-        ? open.allow(request)
-        : [...new Set(keptPages.values())].some((each) => each.allow(request));
+        ? allows(open.allow, request)
+        : [...new Set(keptPages.values())].some((each) => allows(each.allow, request));
       callback({ cancel: !allowed });
     });
     ses.setSpellCheckerEnabled(false);
@@ -525,13 +478,7 @@ async function openTaskPage(
     if (details.resourceType === "mainFrame" && details.webContents) {
       noteDocumentRequest(details.webContents, details.method);
     }
-    callback({
-      cancel: !input.allow({
-        url: details.url,
-        topLevel: details.resourceType === "mainFrame",
-        ...topPageOf(details),
-      }),
-    });
+    callback({ cancel: !allows(input.allow, policyRequestOf(details)) });
   });
   // Every connection off this Mac's loopback goes through the browser's own
   // guard, which connects only to a public address it checked; loopback,
@@ -599,18 +546,7 @@ async function drivePage(
   contents.setUserAgent(ordinaryUserAgent(contents.getUserAgent()));
   // WebRTC reaches its peers only through the proxy, so never around the guard.
   contents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
-  // A web address the policy refuses is refused by its request
-  // (`onBeforeRequest`), so the page shows the browser's own refusal at that
-  // address, as Google Chrome's does, and never stays put as if nothing was
-  // asked (docs/task-browser.md, "A page on a refused address"); any other
-  // scheme never reaches the network, so it is refused here.
-  const refuse = (event: { preventDefault: () => void }, url: string, topLevel: boolean): void => {
-    if (WEB_NAVIGATION.test(url)) return;
-    if (!open.allow({ url, topLevel })) event.preventDefault();
-  };
-  contents.on("will-navigate", (event) => refuse(event, event.url, true));
-  contents.on("will-redirect", (event) => refuse(event, event.url, true));
-  contents.on("will-frame-navigate", (event) => refuse(event, event.url, event.isMainFrame));
+  guardNavigations(contents, open.allow);
   contents.on("certificate-error", (event, url, error, _certificate, callback) => {
     event.preventDefault();
     callback(false);

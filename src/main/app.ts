@@ -91,9 +91,11 @@ import { KeyReminderStore } from "./keyReminders";
 import { launchMarks } from "./launchMarks";
 import { deferCoreDisposal } from "./lifecycle";
 import { answerStartupAsks, STARTUP_ASK_BUTTONS, startupAsks } from "./linuxStartup";
+import { startLivePages, type WindowProgramLivePages } from "./livePages/windowProgram";
 import { openMainWindow } from "./mainWindow";
 import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { choosePresenceReading, presenceWatch } from "./presence";
+import { endForGood } from "./programEnd";
 import { followSecondLaunches, watchRefusedLaunch } from "./refusedLaunch";
 import { resetsFor } from "./reset/wiring";
 import {
@@ -345,6 +347,7 @@ export async function startApp(
   const relaunchNote =
     isDev && isolatedUserDataDir ? settingFrom(process.env, "RELAUNCH_NOTE") : undefined;
   const relaunchWith = (args: string[], execPath?: string) => {
+    endForGood("restart");
     if (!isolatedUserDataDir) app.relaunch({ args, ...(execPath ? { execPath } : {}) });
     else if (relaunchNote) writeFileSync(relaunchNote, JSON.stringify(args));
   };
@@ -382,6 +385,8 @@ export async function startApp(
   const keepsWorkingClosed = hostPlatform() === "darwin" || desktop.closeToIcon;
   // Opens the window again where closing it left Firstmate working with none.
   let reopen: () => void = () => {};
+  // The window beside a command's live pages (./livePages/windowProgram.ts), once it started.
+  let livePages: WindowProgramLivePages | null = null;
 
   // The data folder: the record and everything a first mate keeps. Beside a
   // run the window joins it as a view of its first mate (docs/run.md, "The
@@ -583,7 +588,10 @@ export async function startApp(
       ...{ dataDir, choice: userDataChoice, starter, work, isolated: Boolean(isolatedUserDataDir) },
       countsStarts: !windowless && !move && !besideRun && app.getPath("userData") === dataDir,
       relaunch: (args) => relaunchWith(args, besideRun ? process.env.APPIMAGE : undefined),
-      quit: () => app.quit(),
+      quit: () => {
+        endForGood("reset");
+        app.quit();
+      },
       ...(windowless ? { endRun: () => life.endForGood(RUN_WORDS.reset()) } : {}),
     });
     if (resets.couldNotStart(hideWindow, confirmationWindow)) return;
@@ -822,7 +830,11 @@ export async function startApp(
         // crew's work saved, before this window's update replaces the copy.
         prepareUpdateRestart: async () => {
           await shell.updateReplacing();
-          await shell.dispose();
+          try {
+            await livePages?.pages.dispose();
+          } finally {
+            await shell.dispose();
+          }
         },
         // A run has no window to reopen: it ends for its starter to start the new copy.
         ...(windowless ? { relaunch: life.endUpdated } : {}),
@@ -1361,7 +1373,28 @@ export async function startApp(
       reopen = opened.reopen;
       if (desktop.closeToIcon && !quitsWithWindow) showTrayIcon(reopen);
 
-      deferCoreDisposal(app, () => shell.dispose());
+      // The window beside a command keeps live pages, which a quit of only the window outlasts
+      // (./livePages/windowProgram.ts); a source build's journey alone opens one yet.
+      const pages = besideRun
+        ? startLivePages({
+            unseenRun: hideWindow,
+            reopen: () => reopen(),
+            trial: !app.isPackaged && settingFrom(process.env, "LIVE_PAGES_TRIAL") === "1",
+          })
+        : null;
+      livePages = pages;
+      // A quit that goes on ends every live page, and its relay client hears it, before the core goes.
+      deferCoreDisposal(
+        app,
+        async () => {
+          try {
+            await pages?.pages.dispose();
+          } finally {
+            await shell.dispose();
+          }
+        },
+        pages ? { held: () => pages.lifetime.holdsQuit() } : {},
+      );
     });
     // The window's start leaves a failure to the process's own handlers
     // (./processErrors.ts); a run that could not start ends with its reason,
