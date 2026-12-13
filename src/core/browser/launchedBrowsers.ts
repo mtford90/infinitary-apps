@@ -7,12 +7,55 @@ import type {
 } from "@shared/taskBrowser";
 import { browserPolicyResult } from "./browserPolicy";
 import type { Browser, BrowsersCore } from "./browserRecord";
+import type { TaskBrowsersOptions } from "./taskBrowserOptions";
 
 /**
  * How long a browser the captain opened waits for a window to watch it:
  * long enough for its window to show it, or to load again, and no longer.
  */
 export const LAUNCH_GRACE_MS = 10_000;
+
+// i18n-exempt: the crewmate's tool answer, served only to a model
+export const LAUNCHED_REFUSAL =
+  "This task's browser is the captain's own: no crewmate or first mate can read or drive it.";
+
+/**
+ * The options every owner of `TaskBrowsers` reads, with a browser the
+ * captain opened kept out of what they tell: no line on its task's record,
+ * no crewmate wake, and no page kept for a restart. Its change still reaches
+ * the window, which reads it through its own channel alone.
+ */
+export function fenceLaunched(
+  options: TaskBrowsersOptions,
+  launched: ReadonlySet<string>,
+): TaskBrowsersOptions {
+  const told = (taskId: string, tell: () => void): void => {
+    if (!launched.has(taskId)) tell();
+  };
+  const { note, onReturned, onUnanswered, onSlotFree, kept } = options;
+  return {
+    ...options,
+    ...(note ? { note: (taskId, text) => told(taskId, () => note(taskId, text)) } : {}),
+    ...(onReturned
+      ? { onReturned: (taskId, back) => told(taskId, () => onReturned(taskId, back)) }
+      : {}),
+    ...(onUnanswered
+      ? { onUnanswered: (taskId, said) => told(taskId, () => onUnanswered(taskId, said)) }
+      : {}),
+    ...(onSlotFree
+      ? { onSlotFree: (taskId, free) => told(taskId, () => onSlotFree(taskId, free)) }
+      : {}),
+    ...(kept
+      ? {
+          kept: {
+            read: (taskId) => (launched.has(taskId) ? undefined : kept.read(taskId)),
+            write: (taskId, page) => told(taskId, () => kept.write(taskId, page)),
+            remove: (taskId) => kept.remove(taskId),
+          },
+        }
+      : {}),
+  };
+}
 
 /** What only `TaskBrowsers` holds that the browsers the captain opens reach. */
 export type LaunchedCore = {
@@ -21,14 +64,12 @@ export type LaunchedCore = {
    * nothing it says on the way reaches the record, a crewmate or the disk.
    */
   readonly tasks: Set<string>;
-  /** Whether a view watches the task's browser now. */
-  watched(taskId: string): boolean;
-  /** A watch from before the launch goes: it is nobody's view of it. */
-  forgetWatch(taskId: string): void;
+  /** The tasks a view watches the browser of now, by task. */
+  readonly watchers: { has(taskId: string): boolean; delete(taskId: string): boolean };
   disabled(): boolean;
+  /** Whether the computer runs as many task browsers as it may. */
+  full(): boolean;
   policyCancellation(): () => boolean;
-  /** Why Open browser cannot open one now (`TaskBrowsers.launchRefusal`). */
-  refusal(): string | undefined;
   lifecycleFact(taskId: string): TaskBrowserFact | undefined;
   /** The browser goes, and this run forgets its task (`TaskBrowsers.dropLaunched`). */
   drop(taskId: string, browser: Browser): void;
@@ -49,6 +90,25 @@ export class LaunchedBrowsers {
     private readonly core: BrowsersCore,
     private readonly own: LaunchedCore,
   ) {}
+
+  /**
+   * Why Open browser cannot open a browser on this computer now
+   * (docs/task-browser.md, "A browser you open"): the policy, or the limit,
+   * which it never makes room under by stopping another. Nothing when it can.
+   */
+  refusal(): string | undefined {
+    if (this.own.disabled()) return browserPolicyResult().text;
+    if (this.own.full()) return m.cardBrowserLaunchFull();
+    return undefined;
+  }
+
+  /** The task of the browser the captain opened that runs here now, if one does and is not ending. */
+  open(): string | undefined {
+    for (const [taskId, browser] of this.core.browsers) {
+      if (browser.launched && !browser.ending) return taskId;
+    }
+    return undefined;
+  }
 
   /**
    * A window that shows a browser the captain opened holds it while that
@@ -74,7 +134,7 @@ export class LaunchedBrowsers {
       const held = this.core.browsers.get(taskId);
       if (!held?.launched || held.generation !== generation) return;
       held.holders = Math.max(0, (held.holders ?? 1) - 1);
-      if (!held.holders && !this.own.watched(taskId)) this.awaitWatch(taskId, held);
+      if (!held.holders && !this.own.watchers.has(taskId)) this.awaitWatch(taskId, held);
     };
   }
 
@@ -90,12 +150,12 @@ export class LaunchedBrowsers {
     const cancelled = this.own.policyCancellation();
     if (cancelled()) return browserPolicyResult();
     this.own.tasks.add(taskId);
-    // Only the window the launch answers watches it.
-    this.own.forgetWatch(taskId);
+    // Only the window the launch answers watches it: an earlier watch is nobody's view of it.
+    this.own.watchers.delete(taskId);
     return this.core.serial(
       taskId,
       async (): Promise<{ ok: true; handle: TaskBrowserHandle } | { ok: false; text: string }> => {
-        const full = this.own.refusal();
+        const full = this.refusal();
         if (full) return { ok: false, text: full };
         const browser = await this.core.start(taskId, "about:blank", "", {
           captains: true,
@@ -107,7 +167,7 @@ export class LaunchedBrowsers {
             ? browserPolicyResult()
             : { ok: false, text: m.cardBrowserLaunchFailed() };
         }
-        if (!this.own.watched(taskId)) this.awaitWatch(taskId, browser);
+        if (!this.own.watchers.has(taskId)) this.awaitWatch(taskId, browser);
         return { ok: true, handle: { session: this.core.session, generation: browser.generation } };
       },
     );
@@ -165,7 +225,7 @@ export class LaunchedBrowsers {
       this.core.options.launchGraceMs ?? LAUNCH_GRACE_MS,
       () => {
         browser.cancelGrace = undefined;
-        if (this.core.browsers.get(taskId) === browser && !this.own.watched(taskId)) {
+        if (this.core.browsers.get(taskId) === browser && !this.own.watchers.has(taskId)) {
           void this.end(taskId);
         }
       },

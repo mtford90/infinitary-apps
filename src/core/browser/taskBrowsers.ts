@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { HERE } from "@shared/deviceNames";
-import * as m from "@shared/i18n/messages.generated";
 import type { PageElementAnswer, PageElementAsk } from "@shared/pageElement";
 import { listsPrivateSite } from "@shared/privateSites";
 import {
@@ -54,7 +53,7 @@ import { PageDiagnostics } from "./diagnostics";
 import { checkedAnswer } from "./elementChecks";
 import { saveDownload, saveOwnDownload } from "./evidenceFiles";
 import { type HeldPage, heldAnswer, holdPage } from "./heldPage";
-import { LaunchedBrowsers } from "./launchedBrowsers";
+import { fenceLaunched, LAUNCHED_REFUSAL, LaunchedBrowsers } from "./launchedBrowsers";
 import { type BrowserNode, RefBook } from "./outline";
 import { PageActions } from "./pageActions";
 import { PageEvents } from "./pageEvents";
@@ -185,10 +184,6 @@ function reachesOrigin(browser: Browser, host: string, port: number): boolean {
   });
 }
 
-// i18n-exempt: the crewmate's tool answer, served only to a model
-const LAUNCHED_REFUSAL =
-  "This task's browser is the captain's own: no crewmate or first mate can read or drive it.";
-
 const reopenGone = () => ({ ok: false as const, text: "This task has no browser to open again." });
 
 export class TaskBrowsers {
@@ -278,17 +273,13 @@ export class TaskBrowsers {
    */
   private policyEpoch = 0;
   private keptGuard?: Promise<ConnectionGuardHandle | undefined>;
-  /**
-   * The tasks whose browser the captain opened with Open browser
-   * (docs/task-browser.md, "A browser you open"), named before it starts so
-   * nothing it says on the way reaches the record, a crewmate or the disk.
-   */
+  /** The tasks whose browser the captain opened (`LaunchedCore.tasks`). */
   private readonly launchedTasks = new Set<string>();
   private readonly launchedBrowsers: LaunchedBrowsers;
   private readonly options: TaskBrowsersOptions;
 
   constructor(options: TaskBrowsersOptions) {
-    this.options = this.fenced(options);
+    this.options = fenceLaunched(options, this.launchedTasks);
     this.max = options.max ?? TASK_BROWSERS_MAX;
     this.idleMs = options.idleMs ?? TASK_BROWSER_IDLE_MS;
     this.timer = options.timer ?? defaultTimer;
@@ -345,49 +336,13 @@ export class TaskBrowsers {
     this.events = new PageEvents(core);
     this.launchedBrowsers = new LaunchedBrowsers(core, {
       tasks: this.launchedTasks,
-      watched: (taskId) => this.watchers.has(taskId),
-      forgetWatch: (taskId) => this.watchers.delete(taskId),
+      watchers: this.watchers,
       disabled: () => this.disabled(),
+      full: () => this.full(),
       policyCancellation: () => this.policyCancellation(),
-      refusal: () => this.launchRefusal(),
       lifecycleFact: (taskId) => this.lifecycleFact(taskId),
       drop: (taskId, browser) => this.dropLaunched(taskId, browser),
     });
-  }
-
-  /**
-   * The options every owner reads, with a browser the captain opened kept
-   * out of what they tell: no line on its task's record, no crewmate wake,
-   * and no page kept for a restart. Its change still reaches the window,
-   * which reads it through its own channel alone.
-   */
-  private fenced(options: TaskBrowsersOptions): TaskBrowsersOptions {
-    const told = (taskId: string, tell: () => void): void => {
-      if (!this.launchedTasks.has(taskId)) tell();
-    };
-    const { note, onReturned, onUnanswered, onSlotFree, kept } = options;
-    return {
-      ...options,
-      ...(note ? { note: (taskId, text) => told(taskId, () => note(taskId, text)) } : {}),
-      ...(onReturned
-        ? { onReturned: (taskId, back) => told(taskId, () => onReturned(taskId, back)) }
-        : {}),
-      ...(onUnanswered
-        ? { onUnanswered: (taskId, said) => told(taskId, () => onUnanswered(taskId, said)) }
-        : {}),
-      ...(onSlotFree
-        ? { onSlotFree: (taskId, free) => told(taskId, () => onSlotFree(taskId, free)) }
-        : {}),
-      ...(kept
-        ? {
-            kept: {
-              read: (taskId) => (this.launchedTasks.has(taskId) ? undefined : kept.read(taskId)),
-              write: (taskId, page) => told(taskId, () => kept.write(taskId, page)),
-              remove: (taskId) => kept.remove(taskId),
-            },
-          }
-        : {}),
-    };
   }
 
   /**
@@ -606,8 +561,7 @@ export class TaskBrowsers {
       if (!open) return;
       open.stopWatching?.();
       open.stopWatching = undefined;
-      // A browser the captain opened lives while a window that shows it
-      // holds it (`holdLaunched`), its view shown or hidden.
+      // A browser the captain opened lives while a window holds it (`holdLaunched`), shown or not.
       if (open.launched) {
         if (!open.holders) this.launchedBrowsers.awaitWatch(taskId, open);
       } else this.touch(taskId, open);
@@ -1038,23 +992,14 @@ export class TaskBrowsers {
     return { ok: true, handle: { session: this.session, generation: browser.generation } };
   }
 
-  /**
-   * Why Open browser cannot open a browser on this computer now
-   * (docs/task-browser.md, "A browser you open"): the policy, or the limit,
-   * which it never makes room under by stopping another. Nothing when it can.
-   */
+  /** Why Open browser cannot open a browser on this computer now (`LaunchedBrowsers.refusal`). */
   launchRefusal(): string | undefined {
-    if (this.disabled()) return browserPolicyResult().text;
-    if (this.full()) return m.cardBrowserLaunchFull();
-    return undefined;
+    return this.launchedBrowsers.refusal();
   }
 
   /** The task of the browser the captain opened that runs here now, if one does and is not ending. */
   launchedOpen(): string | undefined {
-    for (const [taskId, browser] of this.browsers) {
-      if (browser.launched && !browser.ending) return taskId;
-    }
-    return undefined;
+    return this.launchedBrowsers.open();
   }
 
   /**
@@ -1092,13 +1037,6 @@ export class TaskBrowsers {
   /** A browser the captain opened goes, and this run forgets its task; the room it frees wakes whoever waits. */
   private dropLaunched(taskId: string, browser: Browser): void {
     this.stop(taskId);
-    this.forgetTask(taskId);
-    this.wakeWaiting(`${this.session}:${taskId}:${browser.generation}`);
-    this.options.onChange?.(taskId);
-  }
-
-  /** Whatever this run holds of a task whose browser goes for good. */
-  private forgetTask(taskId: string): void {
     this.options.starts?.forget(taskId);
     this.ended.delete(taskId);
     this.endedServers.delete(taskId);
@@ -1107,6 +1045,8 @@ export class TaskBrowsers {
     this.outages.forget(taskId);
     this.stopped.delete(taskId);
     this.waiting.delete(taskId);
+    this.wakeWaiting(`${this.session}:${taskId}:${browser.generation}`);
+    this.options.onChange?.(taskId);
   }
 
   /** The signed-in sites this computer keeps, by site, as Settings lists them. */
@@ -1225,8 +1165,7 @@ export class TaskBrowsers {
   closeAll(): void {
     this.quitting = true;
     for (const [taskId, browser] of [...this.browsers]) {
-      // A browser the captain opened is never opened again: its task ends with the app,
-      // its sign-in kept as its last page move left it.
+      // A browser the captain opened ends with the app, its sign-in as its last page move left it.
       if (browser.launched) {
         void this.launchedBrowsers.end(taskId, { quitting: true });
         continue;
