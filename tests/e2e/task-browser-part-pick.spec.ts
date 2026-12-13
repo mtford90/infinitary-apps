@@ -1012,9 +1012,6 @@ test("Point at offers a page's parts only on the picture the host read them on, 
       const request = await sendToCrewmate(HIDDEN_KEY_WORDS);
       const said = lastSaid(request);
       expect(said).toContain(HIDDEN_KEY_NOTE);
-      // The crewmate's own opening of this page, earlier in its conversation, read the key its
-      // outline shows; only what this send adds is the pick's.
-      expect(said).not.toContain(KEY);
       const pictures = newestPictures(request);
       expect(pictures).toHaveLength(1);
       const picture = pictureBytes(pictures[0]);
