@@ -21,7 +21,7 @@ type HeldPage = {
 };
 
 /** Receives orders only from BesideWindow's current authenticated local-door connection. */
-export function pageOrders(pages: LivePages, electronAgent: string, eligible: () => boolean) {
+export function pageOrders(pages: LivePages, electronAgent: () => string, eligible: () => boolean) {
   const held = new Map<string, HeldPage>();
   const current = (page: HeldPage): boolean =>
     !page.connection.aborted && held.get(page.generation) === page;
@@ -191,7 +191,7 @@ export function pageOrders(pages: LivePages, electronAgent: string, eligible: ()
         // Network requests wait for the background; synchronous navigation hooks refuse local schemes.
         allow: ({ url }) => url === "about:blank" && current(parent),
         background: {
-          electronAgent,
+          electronAgent: electronAgent(),
           proxy: order.proxy,
           authority: {
             generation,

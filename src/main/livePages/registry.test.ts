@@ -483,7 +483,11 @@ it("adopts Chromium's reserved guest without starting a replacement navigation",
 
 it("holds the native popup's first document until the background prepares the original guest", async () => {
   const { pages, sessions } = livePages();
-  const order = pageOrders(pages, "Mozilla/5.0 Chrome/148.0.0.0 Electron/43.8.13", () => true);
+  const order = pageOrders(
+    pages,
+    () => "Mozilla/5.0 Chrome/148.0.0.0 Electron/43.8.13",
+    () => true,
+  );
   const connection = new AbortController();
   const parent = { browser: "statement-browser", generation: "statement-page" };
   const first = deferred<void>();

@@ -77,7 +77,7 @@ export function startLivePages(options: {
     powerMonitor.on("shutdown", () => endForGood("shutdown"));
   const order = pageOrders(
     pages,
-    taskBrowserUserAgents(app.userAgentFallback).electron,
+    () => taskBrowserUserAgents(app.userAgentFallback).electron,
     () => (options.trial || hostPlatformProfile().mac) && openMainWindows().some(eligible),
   );
   if (options.trial) {

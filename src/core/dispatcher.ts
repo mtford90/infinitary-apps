@@ -177,8 +177,10 @@ export const VIEWER_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvok
   "inf:window:someone-here",
 ]);
 
-/** A request that names the window asking it, asked by something that is not a window. */
-const OWN_WINDOW_ONLY = "Only this computer's own window asks this of its first mate.";
+function ownWindowOnly(): never {
+  // i18n-exempt: a protocol refusal for a caller outside this computer's own window
+  throw new Error("Only this computer's own window asks this of its first mate.");
+}
 
 /** Whether a window is in front or someone is at its computer, said by something that is not a window. */
 // i18n-exempt: an error for a caller that is not a window, never shown
@@ -945,16 +947,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       request.kind === "personal"
         ? services.runbooks.personalFolder()
         : services.runbooks.view(request.id, host.temporaryDir?.() ?? tmpdir()),
-    // Both name the window that asks, which only its own connection does (`answerViewer`).
-    "inf:own-window:here": () => {
-      throw new Error(OWN_WINDOW_ONLY);
-    },
-    "inf:own-window:live-page-reply": () => {
-      throw new Error(OWN_WINDOW_ONLY);
-    },
-    "inf:update:hold": () => {
-      throw new Error(OWN_WINDOW_ONLY);
-    },
+    "inf:own-window:here": ownWindowOnly,
+    "inf:own-window:live-page-reply": ownWindowOnly,
+    "inf:update:hold": ownWindowOnly,
     "inf:window:front": () => {
       throw new Error(WINDOW_ONLY);
     },
@@ -1628,7 +1623,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       return { ok: true };
     }
     if (channel === "inf:own-window:live-page-reply") {
-      if (!viewer.orderLivePage) throw new Error(OWN_WINDOW_ONLY);
+      if (!viewer.orderLivePage) return ownWindowOnly();
       const allowed = ownWindow?.livePageReply(viewer, ...parseInvokeRequest(channel, rawArgs));
       return { ok: true, ...(allowed === undefined ? {} : { allowed }) };
     }
