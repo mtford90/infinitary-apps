@@ -72,6 +72,7 @@ import type { AutomaticPlacement } from "./placed/automaticPlacement";
 import type { ComputerLoads } from "./placed/computerLoads";
 import type { ComputerResourceFeed } from "./placed/computerResourceFeed";
 import type { ComputerResources } from "./placed/computerResources";
+import type { AwayMode } from "./placed/awayMode";
 import type { LoadLine } from "./placed/loadLine";
 import type { HomeBrowsers } from "./placed/placedBrowsers";
 import type { PlacedWork } from "./placed/placedWork";
@@ -371,6 +372,8 @@ export type CoreServices = {
   computerResources: ComputerResources;
   computerResourceFeed: ComputerResourceFeed;
   loadLine: LoadLine;
+  /** Away mode over this Mac's own heavy-run line (docs/heavy-runs.md, "Away mode"). */
+  awayMode: AwayMode;
   computerLoads: ComputerLoads;
   automaticPlacement: AutomaticPlacement;
   /**

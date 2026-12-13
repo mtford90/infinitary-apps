@@ -1981,6 +1981,7 @@
     <string name="feedAnswered">Réponse donnée</string>
     <string name="feedAnsweredWith">Réponse : %1$s</string>
     <string name="feedAsksFirst">demande d’abord</string>
+    <string name="feedAwayModeEnded">Mode absence désactivé · Vous êtes de retour</string>
     <string name="feedBatchBlocked">%3$s : %1$s a réussi ses vérifications, et %2$s le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.</string>
     <string name="feedBatchBlockedHost">%2$s : %1$s a réussi ses vérifications, et l’hébergeur du projet le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.</string>
     <string name="feedBatchChecksNotCancelled">%3$s : %2$s a été arrêté, mais les vérifications encore en cours n’ont pas été annulées là où se trouve le projet ; elles continuent jusqu’à leur fin : %1$s</string>
@@ -5720,6 +5721,8 @@
     <string name="settingsForgeThisMacRole">cet ordinateur · ouvre, vérifie et fusionne les demandes de tirage</string>
     <string name="settingsForgeTryAgain">Réessayer</string>
     <string name="settingsForgeUnreachable">Impossible de joindre %1$s – réessayez.</string>
+    <string name="settingsGeneralAwayMode">Mode absence</string>
+    <string name="settingsGeneralAwayModeDescription">En votre absence, cet ordinateur exécute jusqu’à %1$s compilations ou suites de tests à la fois, même quand ses processeurs sont occupés. Il se désactive à votre retour.</string>
     <string name="settingsGeneralCustomApi">API personnalisée</string>
     <string name="settingsGeneralDictation">Dictée</string>
     <string name="settingsGeneralDictationDescription">Appuyez sur la touche ou maintenez-la pour parler au lieu d’écrire, avec une transcription sur %1$s. Désactivé, la touche et le micro restent aux autres apps.</string>

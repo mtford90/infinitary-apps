@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "d02e579e0cedb9ab"
+    "97b90e667dc27fff"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -54,6 +54,8 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 - **Ouvrir à la connexion** ouvre Infinitary quand vous vous connectez à votre ordinateur.
 - **Afficher dans le Dock**, sur un Mac, masque l’icône du Dock quand il est désactivé, tandis que la fenêtre reste.
 - **M’avertir quand mon second a besoin de moi** envoie une notification discrète pour les décisions et les rapports pendant que la fenêtre est à l’arrière-plan.
+- **Mode absence** permet à cet ordinateur d’exécuter jusqu’à trois compilations ou suites de tests à la fois en votre absence, même quand ses processeurs sont occupés, et se désactive tout seul à votre retour.
+  Activé ici, il commence quand vous verrouillez l’écran ou laissez l’ordinateur intact pendant cinq minutes ; depuis votre téléphone, demandez à votre second de l’activer.
 - **Dictée** vous permet d’appuyer sur une touche ou de la maintenir pour parler au lieu de taper, transformé en mots sur votre ordinateur.
   Désactivée, elle laisse la touche et le micro aux autres apps.
   Voir [Le second](/fr/the-first-mate/#talk-instead-of-typing).

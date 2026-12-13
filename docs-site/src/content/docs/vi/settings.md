@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "d02e579e0cedb9ab"
+    "97b90e667dc27fff"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -54,6 +54,8 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 - **Khởi chạy khi đăng nhập** mở Infinitary khi bạn đăng nhập vào máy tính.
 - **Hiện trên Dock**, trên máy Mac, ẩn biểu tượng trên Dock khi tắt, còn cửa sổ vẫn giữ nguyên.
 - **Thông báo khi thuyền phó cần tôi** gửi một thông báo nhẹ nhàng cho các quyết định và báo cáo khi cửa sổ đang ở chế độ nền.
+- **Chế độ vắng mặt** cho máy tính này chạy tối đa ba bản dựng hoặc bộ kiểm thử cùng lúc khi bạn vắng mặt, kể cả khi bộ xử lý đang bận, và tự tắt khi bạn quay lại.
+  Bật ở đây thì chế độ bắt đầu khi bạn khóa màn hình hoặc không chạm vào máy tính trong năm phút; từ điện thoại, hãy nhờ thuyền phó bật nó.
 - **Nhập giọng nói** cho phép bạn nhấn hoặc giữ một phím để nói thay vì gõ, được chuyển thành chữ trên máy tính của bạn.
   Khi tắt, phím và micrô được để lại cho các ứng dụng khác.
   Xem [Thuyền phó](/vi/the-first-mate/#talk-instead-of-typing).

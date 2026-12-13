@@ -1718,6 +1718,7 @@ feedAmbientMusicOnThere	computer,style,volume,who
 feedAnswered		
 feedAnsweredWith	answer	
 feedAsksFirst		
+feedAwayModeEnded		
 feedBatchBlocked	label,place,project	
 feedBatchBlockedHost	label,project	
 feedBatchChecksNotCancelled	detail,label,project	
@@ -4977,6 +4978,8 @@ settingsForgeStarting
 settingsForgeThisMacRole		
 settingsForgeTryAgain		
 settingsForgeUnreachable	host	
+settingsGeneralAwayMode		
+settingsGeneralAwayModeDescription	runs	
 settingsGeneralCustomApi		
 settingsGeneralDictation		
 settingsGeneralDictationDescription	place	

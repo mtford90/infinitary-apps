@@ -1654,6 +1654,7 @@
 "feedAnswered" = "Réponse donnée";
 "feedAnsweredWith" = "Réponse : %1$@";
 "feedAsksFirst" = "demande d’abord";
+"feedAwayModeEnded" = "Mode absence désactivé · Vous êtes de retour";
 "feedBatchBlocked" = "%3$@ : %1$@ a réussi ses vérifications, et %2$@ le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.";
 "feedBatchBlockedHost" = "%2$@ : %1$@ a réussi ses vérifications, et l’hébergeur du projet le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.";
 "feedBatchChecksNotCancelled" = "%3$@ : %2$@ a été arrêté, mais les vérifications encore en cours n’ont pas été annulées là où se trouve le projet ; elles continuent jusqu’à leur fin : %1$@";
@@ -4793,6 +4794,8 @@
 "settingsForgeThisMacRole" = "cet ordinateur · ouvre, vérifie et fusionne les demandes de tirage";
 "settingsForgeTryAgain" = "Réessayer";
 "settingsForgeUnreachable" = "Impossible de joindre %1$@ – réessayez.";
+"settingsGeneralAwayMode" = "Mode absence";
+"settingsGeneralAwayModeDescription" = "En votre absence, cet ordinateur exécute jusqu’à %1$@ compilations ou suites de tests à la fois, même quand ses processeurs sont occupés. Il se désactive à votre retour.";
 "settingsGeneralCustomApi" = "API personnalisée";
 "settingsGeneralDictation" = "Dictée";
 "settingsGeneralDictationDescription" = "Appuyez sur la touche ou maintenez-la pour parler au lieu d’écrire, avec une transcription sur %1$@. Désactivé, la touche et le micro restent aux autres apps.";

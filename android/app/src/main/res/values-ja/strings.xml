@@ -1851,6 +1851,7 @@
     <string name="feedAnswered">回答済み</string>
     <string name="feedAnsweredWith">回答：%1$s</string>
     <string name="feedAsksFirst">先に確認</string>
+    <string name="feedAwayModeEnded">離席モードをオフにしました · おかえりなさい</string>
     <string name="feedBatchBlocked">%3$s：%1$s はチェックに合格しましたが、%2$s が必須のレビューなどメインブランチのルールにより保留しています。そのルールが許可すると、マージされます。</string>
     <string name="feedBatchBlockedHost">%2$s：%1$s はチェックに合格しましたが、プロジェクトのホストが必須のレビューなどメインブランチのルールにより保留しています。そのルールが許可すると、マージされます。</string>
     <string name="feedBatchChecksNotCancelled">%3$s：%2$s を停止しましたが、実行中のチェックをプロジェクトの置き場所で取り消せなかったため、終わるまで実行されます：%1$s</string>
@@ -5350,6 +5351,8 @@
     <string name="settingsForgeThisMacRole">このコンピューター · プルリクエストの作成、チェック、マージ</string>
     <string name="settingsForgeTryAgain">再試行</string>
     <string name="settingsForgeUnreachable">%1$s に接続できませんでした - もう一度お試しください。</string>
+    <string name="settingsGeneralAwayMode">離席モード</string>
+    <string name="settingsGeneralAwayModeDescription">離席中は、プロセッサーが混んでいても、このコンピューターでビルドやテストを最大 %1$s 件同時に実行します。戻るとオフになります。</string>
     <string name="settingsGeneralCustomApi">カスタム API</string>
     <string name="settingsGeneralDictation">音声入力</string>
     <string name="settingsGeneralDictationDescription">キーを押すか押し続けると、入力する代わりに話せます。文字起こしは %1$s で行われます。オフにすると、キーとマイクはほかのアプリが使えます。</string>

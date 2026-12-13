@@ -21,7 +21,7 @@ import {
 } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import { overridePasses } from "@shared/holds";
-import { saidLine } from "@shared/i18n/said";
+import { said, saidLine } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { ComputerResourcesView } from "@shared/resources";
@@ -36,6 +36,7 @@ import { hostEnv } from "../hostEnv";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import { TICK_PERIOD_MS, type Ticker } from "../orchestrator/ticker";
 import type { AppPaths } from "../paths";
+import { AwayMode } from "../placed/awayMode";
 import { ComputerLoads, placedPriorities } from "../placed/computerLoads";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
@@ -111,6 +112,8 @@ export type HomeDevices = {
    */
   work: WorkDevices;
   loadLine: LoadLine;
+  /** Away mode over this Mac's own line (docs/heavy-runs.md, "Away mode"). */
+  awayMode: AwayMode;
   computerResources: ComputerResources;
   computerLoads: ComputerLoads;
   /** Pairing: the one writer over userData/devices, and the connection's pairing seam. */
@@ -217,8 +220,14 @@ export async function startHomeDevices(options: {
   };
   // A move waiting for its safe pause takes the task's waiting runs out of
   // the line it leaves (docs/heavy-runs.md, "A task that moves").
+  const awayMode = new AwayMode({
+    changed: () => loadLine.reconsider(),
+    ended: () =>
+      broadcastEvent({ type: "firstmate_note", ...saidLine(said("feedAwayModeEnded", {})) }),
+  });
   const loadLine = new LoadLine({
     stateFile: join(paths.userData, "load", "holds.json"),
+    startsAtOnce: () => awayMode.startsAtOnce(),
     overridden: loadOverridden,
     moving: (taskId) => tasks.movingOffComputer(RUNS_ON_THIS_MAC).includes(taskId),
     // Waiting runs start by their task's priority, then join time (docs/heavy-runs.md).
@@ -700,6 +709,7 @@ export async function startHomeDevices(options: {
   return {
     work: workDevices,
     loadLine,
+    awayMode,
     computerResources,
     computerLoads,
     pairing: devices,

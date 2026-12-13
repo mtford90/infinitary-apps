@@ -45,6 +45,7 @@ import {
 import { type CoreInvokeChannel, invokeContract } from "./ipc";
 import { keptFilesLines } from "./keptFilesActions";
 import type { KeptJobsView } from "./keptJobs";
+import { AWAY_RUNS } from "./load";
 import {
   type KnowledgeDirectionChanged,
   type KnowledgeDirectionHeard,
@@ -1591,6 +1592,18 @@ const actionLines = {
     toRequest: (v) => [v.enabled],
     readValue: enabledValue,
     done: (v) => `notifications ${v.enabled ? "on" : "off"}`,
+  },
+  "away-mode": {
+    area: "general",
+    tier: "asked",
+    change: "inf:settings:away-mode:set",
+    current: "inf:settings:away-mode:get",
+    value: z.strictObject({ on: z.boolean() }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: `Turn away mode on or off when asked, such as when the captain says they are away and you may use ${HERE.this} heavily. While on and nobody is at ${HERE.this}, its heavy-run line starts up to ${AWAY_RUNS} runs at once however busy its processors are, memory still permitting. It ends by itself the first time someone is back at ${HERE.this} after being away.`,
+    toRequest: (v) => [v.on],
+    readValue: (c) => ({ on: c as boolean }),
+    done: (v) => `away mode ${v.on ? "on" : "off"}`,
   },
   runbook: {
     area: "intelligence",

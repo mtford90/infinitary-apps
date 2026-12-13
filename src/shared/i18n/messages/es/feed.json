@@ -6,6 +6,7 @@
   "feedAnswered": "Respondida",
   "feedAnsweredWith": "Respuesta: {answer}",
   "feedAsksFirst": "pregunta antes",
+  "feedAwayModeEnded": "Modo ausente desactivado · Regresaste",
   "feedBatchBlocked": "{project}: {label} superó sus comprobaciones, y {place} lo retiene por una revisión obligatoria u otra regla de la rama principal. Se fusiona en cuanto esa regla lo permita.",
   "feedBatchBlockedHost": "{project}: {label} superó sus comprobaciones, y el sitio que aloja el proyecto lo retiene por una revisión obligatoria u otra regla de la rama principal. Se fusiona en cuanto esa regla lo permita.",
   "feedBatchChecksNotCancelled": "{project}: {label} se detuvo, pero las comprobaciones que seguían en marcha no se cancelaron donde vive el proyecto, así que siguen hasta terminar: {detail}",

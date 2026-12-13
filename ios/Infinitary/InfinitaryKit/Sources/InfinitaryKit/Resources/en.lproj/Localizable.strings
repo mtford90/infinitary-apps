@@ -1654,6 +1654,7 @@
 "feedAnswered" = "Answered";
 "feedAnsweredWith" = "Answered: %1$@";
 "feedAsksFirst" = "asks first";
+"feedAwayModeEnded" = "Away mode off · You're back";
 "feedBatchBlocked" = "%3$@: %1$@ passed its checks, and %2$@ holds it for a required review or another rule on the main branch. It merges once that rule lets it through.";
 "feedBatchBlockedHost" = "%2$@: %1$@ passed its checks, and the project's host holds it for a required review or another rule on the main branch. It merges once that rule lets it through.";
 "feedBatchChecksNotCancelled" = "%3$@: %2$@ stopped, but the checks still running for it were not cancelled where the project lives, so they run until they finish: %1$@";
@@ -4793,6 +4794,8 @@
 "settingsForgeThisMacRole" = "this computer · opens, checks and merges pull requests";
 "settingsForgeTryAgain" = "Try again";
 "settingsForgeUnreachable" = "Could not reach %1$@ - try again.";
+"settingsGeneralAwayMode" = "Away mode";
+"settingsGeneralAwayModeDescription" = "While you're away, this computer runs up to %1$@ builds or test suites at once, even when its processors are busy. It turns off when you're back.";
 "settingsGeneralCustomApi" = "Custom API";
 "settingsGeneralDictation" = "Dictation";
 "settingsGeneralDictationDescription" = "Press or hold the key to talk instead of typing, transcribed on %1$@. Off leaves the key and the microphone to other apps.";

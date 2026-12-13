@@ -895,6 +895,8 @@
   "settingsForgeThisMacRole": "this computer · opens, checks and merges pull requests",
   "settingsForgeTryAgain": "Try again",
   "settingsForgeUnreachable": "Could not reach {host} - try again.",
+  "settingsGeneralAwayMode": "Away mode",
+  "settingsGeneralAwayModeDescription": "While you're away, this computer runs up to {runs} builds or test suites at once, even when its processors are busy. It turns off when you're back.",
   "settingsGeneralCustomApi": "Custom API",
   "settingsGeneralDictation": "Dictation",
   "settingsGeneralDictationDescription": "Press or hold the key to talk instead of typing, transcribed on {place}. Off leaves the key and the microphone to other apps.",

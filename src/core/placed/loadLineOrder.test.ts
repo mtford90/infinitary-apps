@@ -679,6 +679,86 @@ ${pid}  ${pid - 1}  ${pid} 0:00.03  3100 Tue Nov  3 21:25:10 2026
     }
   });
 
+  // INFI-119, the captain's ask for "a mode that allows you to heavily use" their laptop
+  // while they are away: below the line's at-once count a run starts by memory alone.
+  describe("with an at-once count", () => {
+    const saturated = { ...reading, cpu: { ...reading.cpu, idleFraction: 0 } };
+    function counted(rows: () => ProcessReading[], count: () => number) {
+      const folder = scratchDir("at-once-line-");
+      const created = new LoadLine({
+        stateFile: join(folder, "holds.json"),
+        now: () => 0,
+        wallClock: () => wall,
+        processes: async () => rows(),
+        groupExists: () => true,
+        startsAtOnce: count,
+      });
+      lines.push(created);
+      const admits = () =>
+        readFileSync(join(folder, JOURNAL_FILE), "utf8")
+          .trim()
+          .split("\n")
+          .map((text): LoadJournalEntry => JSON.parse(text))
+          .filter((entry) => entry.event === "admit")
+          .map((entry) => [entry.taskId, entry.basis]);
+      return { line: created, admits };
+    }
+    const states = (f: { line: LoadLine }) =>
+      f.line.snapshot().runs.map((run) => [run.taskId, run.state]);
+
+    it("starts runs beside busy processors up to the count, then only by measured room once it drops back to one", async () => {
+      let rows = [...leader(4302), ...leader(4403), ...leader(4503), ...leader(4603)];
+      let count = 3;
+      const f = counted(
+        () => rows,
+        () => count,
+      );
+      f.line.observe(saturated, rows);
+      const ask = { cpu: 4, memoryBytes: 2 * gib };
+      await f.line.forTask("A").claim({ pid: 4302, demand: ask });
+      await f.line.forTask("B").claim({ pid: 4403, demand: ask });
+      await f.line.forTask("C").claim({ pid: 4503, demand: ask });
+      await f.line.forTask("D").claim({ pid: 4603, demand: ask });
+      expect(states(f)).toEqual([
+        ["A", "running"],
+        ["B", "running"],
+        ["C", "running"],
+        ["D", "waiting"],
+      ]);
+      expect(f.admits()).toEqual([
+        ["A", "installed"],
+        ["B", "at-once"],
+        ["C", "at-once"],
+      ]);
+      // The person came back: one at once again, so A ending leaves no room for D
+      // beside two runs on processors with nothing idle.
+      count = 1;
+      rows = without(rows, 4302);
+      f.line.observe(saturated, rows);
+      expect(states(f)).toEqual([
+        ["B", "running"],
+        ["C", "running"],
+        ["D", "waiting"],
+      ]);
+    });
+
+    it("keeps a run whose memory does not fit the measured room waiting below the count", async () => {
+      const rows = [...leader(4302), ...leader(4403)];
+      const f = counted(
+        () => rows,
+        () => 3,
+      );
+      f.line.observe(saturated, rows);
+      await f.line.forTask("A").claim({ pid: 4302, demand: { cpu: 4, memoryBytes: 4 * gib } });
+      // 16 GiB available less the 2.4 GiB margin leaves 13.6 GiB; A holds 4 of it.
+      const b = await f.line
+        .forTask("B")
+        .claim({ pid: 4403, demand: { cpu: 1, memoryBytes: 10 * gib } });
+      expect(b).toMatchObject({ state: "waiting", reason: "capacity" });
+      expect(f.admits()).toEqual([["A", "installed"]]);
+    });
+  });
+
   it("counts only runs waiting before it, and the first in line carries the room it waits for", async () => {
     let rows = [...leader(4302), ...leader(4403), ...leader(4503), ...leader(4603)];
     const f = line(() => rows);

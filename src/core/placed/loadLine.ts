@@ -126,8 +126,12 @@ export type LoadJournalEntry = {
   demand?: LoadDemand;
   /** What the line had left to give when it compared, or null without a fresh normal reading. */
   capacity?: LoadDemand | null;
-  /** installed: judged against installed memory with nothing running; override: a recorded override passed it. */
-  basis?: "capacity" | "installed" | "override";
+  /**
+   * installed: judged against installed memory with nothing running; at-once: started by
+   * measured memory alone beside fewer runs than the line's at-once count (`startsAtOnce`);
+   * override: a recorded override passed it.
+   */
+  basis?: "capacity" | "installed" | "at-once" | "override";
   /** Blocked front's passing rule: window while smaller runs may pass (PASSING_WINDOW_MS), closed after it. */
   passing?: "window" | "closed";
   pressure?: string;
@@ -395,6 +399,13 @@ export class LoadLine {
        * holding the move ends. A running run keeps its place.
        */
       moving?: (taskId: string) => boolean;
+      /**
+       * How many runs may be running before processor room counts, read on every pass
+       * (docs/heavy-runs.md, "Away mode"). One, the lone-run rule alone, when absent: past
+       * the first, a run below this count starts when its memory fits the measured room,
+       * however busy the processors are.
+       */
+      startsAtOnce?: () => number;
       changed?: () => void;
       now?: () => number;
       /** Wall-clock time for journal lines and join times; admission keeps its monotonic clock. */
@@ -1322,6 +1333,7 @@ export class LoadLine {
     const entries: Omit<LoadJournalEntry, "at">[] = [];
     const pressure = this.observation()?.value.memory.memoryPressure;
     const priorities = this.priorities();
+    const startsAtOnce = this.options.startsAtOnce?.() ?? 1;
     let frontPriority = NORMAL_PRIORITY;
     const compared = (): LoadDemand | null =>
       remaining === null
@@ -1339,6 +1351,12 @@ export class LoadLine {
         running > 0 &&
         held.demand.cpu <= remaining.cpu &&
         held.demand.memoryBytes <= remaining.memoryBytes;
+      // Below the at-once count only memory is measured: processors may be shared.
+      const atOnce =
+        remaining !== null &&
+        running > 0 &&
+        running < startsAtOnce &&
+        held.demand.memoryBytes <= remaining.memoryBytes;
       // Behind a blocked front only measured room counts: the lone-run rule is the front's.
       // Only a run of the front's own priority passes it; a less urgent one never does.
       const fits =
@@ -1347,7 +1365,7 @@ export class LoadLine {
           ? frontPassing && measured && priority === frontPriority
           : running === 0
             ? held.demand.memoryBytes <= installed
-            : measured);
+            : measured || atOnce);
       const entry = {
         taskId: held.taskId,
         hold: held.id,
@@ -1391,7 +1409,13 @@ export class LoadLine {
       entries.push({
         ...entry,
         event: "admit",
-        basis: !fits ? "override" : running === 0 ? "installed" : "capacity",
+        basis: !fits
+          ? "override"
+          : running === 0
+            ? "installed"
+            : front === undefined && !measured
+              ? "at-once"
+              : "capacity",
         ...(fits && front !== undefined ? { passed: front } : {}),
       });
       if (remaining) {

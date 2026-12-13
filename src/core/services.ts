@@ -571,6 +571,7 @@ export async function createServices(
   const {
     work: workDevices,
     loadLine,
+    awayMode,
     computerResources,
     computerLoads,
     pairing: devices,
@@ -662,6 +663,8 @@ export async function createServices(
     cardStore,
     board: () => taskProtocol.board(),
   });
+  // Away mode follows whether someone is at this Mac, as its own windows read it.
+  someoneHere.onOwn((here) => awayMode.heard(here));
   const sourceComputer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
   const homeName = (): string => devices.names.own() ?? sourceComputer;
   const sourceLocation = {
@@ -1634,6 +1637,7 @@ export async function createServices(
     computerResources,
     computerResourceFeed,
     loadLine,
+    awayMode,
     computerLoads,
     automaticPlacement,
     placed,

@@ -8,7 +8,9 @@ import {
   dictationKeyLabel,
   dictationKeySchema,
 } from "@shared/dictation";
+import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import { AWAY_RUNS } from "@shared/load";
 import { catalogEntry, providerServesRole } from "@shared/providers";
 import type { PiModelRefView } from "@shared/quota";
 import type { PresenceSettings } from "@shared/update";
@@ -481,6 +483,44 @@ function DictationRow() {
  * Stop"): quitting closes only the window, so this row is where the person
  * ends the first mate and crew. A first press arms it, as Purge does.
  */
+/** How often the row reads away mode again while it shows, since the mode ends by itself. */
+const AWAY_MODE_READ_MS = 5_000;
+
+/**
+ * Away mode on this computer's own first mate (docs/heavy-runs.md, "Away
+ * mode"): it ends by itself once the person is back, so the row reads it
+ * again while it shows rather than keep what it read at first.
+ */
+function AwayModeRow() {
+  const save = useSettingSave(() => window.infinitary.settings.getAwayMode());
+  const on = save.value;
+
+  useEffect(() => {
+    void save.refresh();
+    const timer = setInterval(() => void save.refresh(), AWAY_MODE_READ_MS);
+    return () => clearInterval(timer);
+  }, [save.refresh]);
+
+  return (
+    <SettingRow
+      id="away-mode"
+      error={save.error}
+      title={m.settingsGeneralAwayMode()}
+      description={m.settingsGeneralAwayModeDescription({ runs: formatNumber(AWAY_RUNS) })}
+      control={
+        <Switch
+          aria-label={m.settingsGeneralAwayMode()}
+          checked={on ?? false}
+          disabled={on === null || save.saving}
+          onChange={(checked) => {
+            void save.save(() => window.infinitary.settings.setAwayMode(checked));
+          }}
+        />
+      }
+    />
+  );
+}
+
 function StopCommandRow() {
   const [armed, setArmed] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -659,6 +699,7 @@ export function GeneralTab() {
             />
           }
         />
+        {!remote && <AwayModeRow />}
         {!remote && <DictationRow />}
         {!remote && <YourPanelsRow />}
         <KeptFilesRow remote={remote} purges={purges} />

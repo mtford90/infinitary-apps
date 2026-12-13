@@ -881,6 +881,8 @@
   "settingsForgeThisMacRole": "這台電腦 · 開啟、檢查並合併 pull request",
   "settingsForgeTryAgain": "再試一次",
   "settingsForgeUnreachable": "無法連絡 {host}，請再試一次。",
+  "settingsGeneralAwayMode": "離開模式",
+  "settingsGeneralAwayModeDescription": "你離開時，這台電腦會同時執行最多 {runs} 個建置或測試套件，即使處理器正忙。你回來後自動關閉。",
   "settingsGeneralCustomApi": "自訂 API",
   "settingsGeneralDictation": "聽寫",
   "settingsGeneralDictationDescription": "按下或按住這個鍵，就能用說的代替打字，在 {place} 上轉成文字。關閉後，這個鍵和麥克風會留給其他 App 使用。",

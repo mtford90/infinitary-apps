@@ -2046,6 +2046,7 @@
     <string name="feedAnswered">Ответ дан</string>
     <string name="feedAnsweredWith">Ответ: %1$s</string>
     <string name="feedAsksFirst">сначала спрашивает</string>
+    <string name="feedAwayModeEnded">Режим отсутствия выключен · Вы вернулись</string>
     <string name="feedBatchBlocked">%3$s: пакет %1$s прошёл проверки, но %2$s задерживает его из-за обязательного ревью или другого правила основной ветки. Он будет слит, как только это правило его пропустит.</string>
     <string name="feedBatchBlockedHost">%2$s: пакет %1$s прошёл проверки, но хостинг проекта задерживает его из-за обязательного ревью или другого правила основной ветки. Он будет слит, как только это правило его пропустит.</string>
     <string name="feedBatchChecksNotCancelled">%3$s: пакет %2$s остановлен, но проверки, которые ещё шли для него, не отменены там, где размещён проект, поэтому они продолжатся до конца: %1$s</string>
@@ -5905,6 +5906,8 @@
     <string name="settingsForgeThisMacRole">этот компьютер · открывает, проверяет и сливает пул-реквесты</string>
     <string name="settingsForgeTryAgain">Повторить</string>
     <string name="settingsForgeUnreachable">Не удалось связаться с %1$s — попробуйте снова.</string>
+    <string name="settingsGeneralAwayMode">Режим отсутствия</string>
+    <string name="settingsGeneralAwayModeDescription">Пока вас нет рядом, этот компьютер выполняет до %1$s сборок или наборов тестов одновременно, даже если его процессоры заняты. Режим выключится, когда вы вернётесь.</string>
     <string name="settingsGeneralCustomApi">Свой API</string>
     <string name="settingsGeneralDictation">Диктовка</string>
     <string name="settingsGeneralDictationDescription">Нажмите или удерживайте клавишу, чтобы говорить вместо набора текста; речь распознаёт %1$s. Если выключено, клавиша и микрофон остаются другим приложениям.</string>

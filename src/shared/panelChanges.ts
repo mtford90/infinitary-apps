@@ -140,6 +140,7 @@ export const PANEL_CHANGES = {
   "cost-limit": true,
   "summary-point": true,
   notifications: true,
+  "away-mode": true,
   runbook: true,
   "runbook-copy": true,
   "personal-resources": true,
