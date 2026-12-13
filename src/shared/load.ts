@@ -21,6 +21,13 @@ export function loadPriority(value: unknown): number {
   return loadPrioritySchema.safeParse(value).success ? (value as number) : NORMAL_PRIORITY;
 }
 
+/**
+ * How many heavy runs the first mate's own computer starts in away mode while
+ * nobody is at it, however busy its processors are (docs/heavy-runs.md, "Away
+ * mode"). Memory and pressure still gate each one.
+ */
+export const AWAY_RUNS = 3;
+
 export const loadRunSchema = z.object({
   id: z.string().uuid(),
   taskId: z.string().min(1),

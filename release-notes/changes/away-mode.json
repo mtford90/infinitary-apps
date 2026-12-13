@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "away-mode",
+      "kind": "feature",
+      "title": "Away mode lets this computer run more checks while you are away",
+      "body": "Settings, General has a new Away mode switch, and your first mate can turn it on for you. While you are away from the computer, it runs up to 3 builds or test suites at once, even when its processors are busy, so waiting work gets through sooner. Each run still needs room in memory. Away mode turns itself off when you come back and use the computer, and Activity says so.",
+      "area": "settings",
+      "picture": {
+        "dark": "away-mode-dark.webp",
+        "light": "away-mode-light.webp",
+        "alt": "Settings, General with the new Away mode row turned on between Notify me when my first mate needs me and Dictation"
+      },
+      "docsSite": ["settings"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

@@ -881,6 +881,8 @@
   "settingsForgeThisMacRole": "このコンピューター · プルリクエストの作成、チェック、マージ",
   "settingsForgeTryAgain": "再試行",
   "settingsForgeUnreachable": "{host} に接続できませんでした - もう一度お試しください。",
+  "settingsGeneralAwayMode": "離席モード",
+  "settingsGeneralAwayModeDescription": "離席中は、プロセッサーが混んでいても、このコンピューターでビルドやテストを最大 {runs} 件同時に実行します。戻るとオフになります。",
   "settingsGeneralCustomApi": "カスタム API",
   "settingsGeneralDictation": "音声入力",
   "settingsGeneralDictationDescription": "キーを押すか押し続けると、入力する代わりに話せます。文字起こしは {place} で行われます。オフにすると、キーとマイクはほかのアプリが使えます。",

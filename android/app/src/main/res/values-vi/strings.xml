@@ -1851,6 +1851,7 @@
     <string name="feedAnswered">Đã trả lời</string>
     <string name="feedAnsweredWith">Đã trả lời: %1$s</string>
     <string name="feedAsksFirst">hỏi trước</string>
+    <string name="feedAwayModeEnded">Đã tắt chế độ vắng mặt · Bạn đã quay lại</string>
     <string name="feedBatchBlocked">%3$s: %1$s đã đạt các kiểm tra, nhưng %2$s đang tạm giữ vì cần rà soát bắt buộc hoặc một quy tắc khác trên nhánh chính. Lô sẽ được gộp khi quy tắc đó cho phép.</string>
     <string name="feedBatchBlockedHost">%2$s: %1$s đã đạt các kiểm tra, nhưng máy chủ dự án đang tạm giữ vì cần rà soát bắt buộc hoặc một quy tắc khác trên nhánh chính. Lô sẽ được gộp khi quy tắc đó cho phép.</string>
     <string name="feedBatchChecksNotCancelled">%3$s: %2$s đã dừng, nhưng các kiểm tra vẫn đang chạy cho lô này không được hủy tại nơi lưu trữ dự án, nên chúng sẽ chạy cho đến khi xong: %1$s</string>
@@ -2838,6 +2839,7 @@
     <string name="panelChangeAutomationEdit">Viết hoặc sửa một tự động hóa</string>
     <string name="panelChangeAutomationPauseAll">Tạm dừng mọi tự động hóa</string>
     <string name="panelChangeAutomationState">Tạm dừng hoặc tiếp tục một tự động hóa</string>
+    <string name="panelChangeAwayMode">Chế độ vắng mặt</string>
     <string name="panelChangeCardSize">Kích thước thẻ</string>
     <string name="panelChangeCopyStop">Ngừng giữ bản sao trên máy tính khác</string>
     <string name="panelChangeCostLimit">Khi nào tác vụ hỏi trước khi chi thêm</string>
@@ -5350,6 +5352,8 @@
     <string name="settingsForgeThisMacRole">máy tính này · mở, kiểm tra và gộp pull request</string>
     <string name="settingsForgeTryAgain">Thử lại</string>
     <string name="settingsForgeUnreachable">Không thể liên lạc với %1$s — hãy thử lại.</string>
+    <string name="settingsGeneralAwayMode">Chế độ vắng mặt</string>
+    <string name="settingsGeneralAwayModeDescription">Khi bạn vắng mặt, máy tính này chạy tối đa %1$s bản dựng hoặc bộ kiểm thử cùng lúc, kể cả khi bộ xử lý đang bận. Chế độ tự tắt khi bạn quay lại.</string>
     <string name="settingsGeneralCustomApi">API tùy chỉnh</string>
     <string name="settingsGeneralDictation">Đọc chính tả</string>
     <string name="settingsGeneralDictationDescription">Nhấn hoặc giữ phím để nói thay vì gõ, được chuyển thành chữ trên %1$s. Khi tắt, phím và micrô được dành cho các ứng dụng khác.</string>

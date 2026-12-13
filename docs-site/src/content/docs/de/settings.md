@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "d02e579e0cedb9ab"
+    "97b90e667dc27fff"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -54,6 +54,8 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
 - **Bei Anmeldung starten** öffnet Infinitary, wenn du dich an deinem Computer anmeldest.
 - **Im Dock anzeigen** blendet auf einem Mac das Dock-Symbol aus, wenn es aus ist, während das Fenster bleibt.
 - **Benachrichtigen, wenn mein erster Offizier mich braucht** sendet eine leise Benachrichtigung bei Entscheidungen und Berichten, solange das Fenster im Hintergrund ist.
+- **Abwesenheitsmodus** lässt diesen Computer bis zu drei Builds oder Testläufe gleichzeitig ausführen, solange du weg bist, auch wenn seine Prozessoren ausgelastet sind, und schaltet sich von selbst ab, sobald du zurück bist.
+  Hier eingeschaltet, beginnt er, sobald du den Bildschirm sperrst oder den Computer fünf Minuten nicht berührst; vom Telefon aus bittest du deinen ersten Offizier, ihn einzuschalten.
 - **Diktat** lässt dich eine Taste drücken oder halten, um zu sprechen statt zu tippen, auf deinem Computer in Text umgewandelt.
   Aus lässt die Taste und das Mikrofon anderen Apps.
   Siehe [Der erste Offizier](/de/the-first-mate/#talk-instead-of-typing).

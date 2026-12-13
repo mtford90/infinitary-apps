@@ -37,6 +37,8 @@ See [Your other computers](/your-other-computers/).
 - **Start at login** opens Infinitary when you sign in to your computer.
 - **Show in dock**, on a Mac, hides the dock icon when it is off, while the window stays.
 - **Notify me when my first mate needs me** sends a quiet notification for decisions and reports while the window is in the background.
+- **Away mode** lets this computer run up to three builds or test suites at once while you're away, even when its processors are busy, and turns off by itself when you're back.
+  Turned on here, it starts once you lock the screen or leave the computer untouched for five minutes; from your phone, ask your first mate to turn it on.
 - **Dictation** lets you press or hold a key to talk instead of typing, turned into words on your computer.
   Off leaves the key and the microphone to other apps.
   See [The first mate](/the-first-mate/#talk-instead-of-typing).

@@ -1851,6 +1851,7 @@
     <string name="feedAnswered">已回答</string>
     <string name="feedAnsweredWith">已回答：%1$s</string>
     <string name="feedAsksFirst">先問過你</string>
+    <string name="feedAwayModeEnded">離開模式已關閉 · 你回來了</string>
     <string name="feedBatchBlocked">%3$s：%1$s 已通過檢查，但 %2$s 因必要的審查或主分支的其他規則擋下它。等這條規則放行後，它就會合併。</string>
     <string name="feedBatchBlockedHost">%2$s：%1$s 已通過檢查，但專案的主機因必要的審查或主分支的其他規則擋下它。等這條規則放行後，它就會合併。</string>
     <string name="feedBatchChecksNotCancelled">%3$s：%2$s 已停止，但在專案所在之處仍在執行的檢查未能取消，它們會執行到結束：%1$s</string>
@@ -2838,6 +2839,7 @@
     <string name="panelChangeAutomationEdit">撰寫或修改自動化</string>
     <string name="panelChangeAutomationPauseAll">暫停所有自動化</string>
     <string name="panelChangeAutomationState">暫停或恢復自動化</string>
+    <string name="panelChangeAwayMode">離開模式</string>
     <string name="panelChangeCardSize">卡片大小</string>
     <string name="panelChangeCopyStop">停止在另一台電腦上保留副本</string>
     <string name="panelChangeCostLimit">任務何時在多花之前詢問</string>
@@ -5350,6 +5352,8 @@
     <string name="settingsForgeThisMacRole">這台電腦 · 開啟、檢查並合併 pull request</string>
     <string name="settingsForgeTryAgain">再試一次</string>
     <string name="settingsForgeUnreachable">無法連絡 %1$s，請再試一次。</string>
+    <string name="settingsGeneralAwayMode">離開模式</string>
+    <string name="settingsGeneralAwayModeDescription">你離開時，這台電腦會同時執行最多 %1$s 個建置或測試套件，即使處理器正忙。你回來後自動關閉。</string>
     <string name="settingsGeneralCustomApi">自訂 API</string>
     <string name="settingsGeneralDictation">聽寫</string>
     <string name="settingsGeneralDictationDescription">按下或按住這個鍵，就能用說的代替打字，在 %1$s 上轉成文字。關閉後，這個鍵和麥克風會留給其他 App 使用。</string>

@@ -881,6 +881,8 @@
   "settingsForgeThisMacRole": "máy tính này · mở, kiểm tra và gộp pull request",
   "settingsForgeTryAgain": "Thử lại",
   "settingsForgeUnreachable": "Không thể liên lạc với {host} — hãy thử lại.",
+  "settingsGeneralAwayMode": "Chế độ vắng mặt",
+  "settingsGeneralAwayModeDescription": "Khi bạn vắng mặt, máy tính này chạy tối đa {runs} bản dựng hoặc bộ kiểm thử cùng lúc, kể cả khi bộ xử lý đang bận. Chế độ tự tắt khi bạn quay lại.",
   "settingsGeneralCustomApi": "API tùy chỉnh",
   "settingsGeneralDictation": "Đọc chính tả",
   "settingsGeneralDictationDescription": "Nhấn hoặc giữ phím để nói thay vì gõ, được chuyển thành chữ trên {place}. Khi tắt, phím và micrô được dành cho các ứng dụng khác.",

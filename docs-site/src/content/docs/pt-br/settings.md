@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "d02e579e0cedb9ab"
+    "97b90e667dc27fff"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -54,6 +54,8 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 - **Abrir ao fazer login** abre o Infinitary quando você faz login no seu computador.
 - **Mostrar no Dock**, no Mac, esconde o ícone do Dock quando está desligado, e a janela continua.
 - **Avisar quando meu imediato precisar de mim** manda um aviso discreto para decisões e relatórios enquanto a janela está em segundo plano.
+- **Modo ausente** deixa este computador executar até três builds ou conjuntos de testes ao mesmo tempo enquanto você está fora, mesmo com os processadores ocupados, e desliga sozinho quando você volta.
+  Ligado aqui, ele começa quando você bloqueia a tela ou deixa o computador sem tocar por cinco minutos; pelo telefone, peça ao seu imediato para ligá-lo.
 - **Ditado** permite pressionar ou segurar uma tecla para falar em vez de digitar, e a fala vira texto no seu computador.
   Desligado, ele deixa a tecla e o microfone para outros apps.
   Veja [O imediato](/pt-br/the-first-mate/#talk-instead-of-typing).

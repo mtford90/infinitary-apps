@@ -1851,6 +1851,7 @@
     <string name="feedAnswered">답변함</string>
     <string name="feedAnsweredWith">답변함: %1$s</string>
     <string name="feedAsksFirst">먼저 물어봄</string>
+    <string name="feedAwayModeEnded">자리 비움 모드 꺼짐 · 돌아오셨어요</string>
     <string name="feedBatchBlocked">%3$s: %1$s은(는) 검사를 통과했지만, %2$s이(가) 필수 검토나 기본 분기의 다른 규칙 때문에 보류하고 있어요. 그 규칙이 허용하면 병합돼요.</string>
     <string name="feedBatchBlockedHost">%2$s: %1$s은(는) 검사를 통과했지만, 프로젝트 호스트가 필수 검토나 기본 분기의 다른 규칙 때문에 보류하고 있어요. 그 규칙이 허용하면 병합돼요.</string>
     <string name="feedBatchChecksNotCancelled">%3$s: %2$s을(를) 중지했지만, 실행 중인 검사를 프로젝트가 있는 곳에서 취소하지 못해 끝날 때까지 실행돼요: %1$s</string>
@@ -2838,6 +2839,7 @@
     <string name="panelChangeAutomationEdit">자동화 작성 또는 변경</string>
     <string name="panelChangeAutomationPauseAll">모든 자동화 일시 중지</string>
     <string name="panelChangeAutomationState">자동화 일시 중지 또는 재개</string>
+    <string name="panelChangeAwayMode">자리 비움 모드</string>
     <string name="panelChangeCardSize">카드 크기</string>
     <string name="panelChangeCopyStop">다른 컴퓨터의 사본 보관 중지</string>
     <string name="panelChangeCostLimit">작업이 더 쓰기 전에 묻는 시점</string>
@@ -5350,6 +5352,8 @@
     <string name="settingsForgeThisMacRole">이 컴퓨터 · 끌어오기 요청을 열고, 검사하고, 병합해요</string>
     <string name="settingsForgeTryAgain">다시 시도</string>
     <string name="settingsForgeUnreachable">%1$s에 연결할 수 없어요. 다시 시도하세요.</string>
+    <string name="settingsGeneralAwayMode">자리 비움 모드</string>
+    <string name="settingsGeneralAwayModeDescription">자리를 비운 동안 이 컴퓨터는 프로세서가 바빠도 빌드나 테스트를 최대 %1$s개까지 동시에 실행해요. 돌아오면 꺼져요.</string>
     <string name="settingsGeneralCustomApi">사용자 지정 API</string>
     <string name="settingsGeneralDictation">받아쓰기</string>
     <string name="settingsGeneralDictationDescription">타이핑 대신 말하려면 키를 누르거나 누르고 있으세요. 받아쓰기는 %1$s에서 처리돼요. 끄면 키와 마이크를 다른 앱이 쓸 수 있어요.</string>

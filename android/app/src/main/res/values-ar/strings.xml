@@ -2176,6 +2176,7 @@
     <string name="feedAnswered">تمت الإجابة</string>
     <string name="feedAnsweredWith">الإجابة: %1$s</string>
     <string name="feedAsksFirst">يسأل أولًا</string>
+    <string name="feedAwayModeEnded">وضع الغياب متوقف · لقد عدت</string>
     <string name="feedBatchBlocked">%3$s: نجحت فحوصات الدفعة %1$s، لكن %2$s يُبقيها معلّقة بسبب مراجعة مطلوبة أو قاعدة أخرى على الفرع الرئيسي. تُدمج حالما تسمح تلك القاعدة.</string>
     <string name="feedBatchBlockedHost">%2$s: نجحت فحوصات الدفعة %1$s، لكن مستضيف المشروع يُبقيها معلّقة بسبب مراجعة مطلوبة أو قاعدة أخرى على الفرع الرئيسي. تُدمج حالما تسمح تلك القاعدة.</string>
     <string name="feedBatchChecksNotCancelled">%3$s: أُوقفت الدفعة %2$s، لكن الفحوصات التي ما زالت تعمل لم تُلغَ حيث يوجد المشروع، فستستمر حتى تنتهي: %1$s</string>
@@ -3348,6 +3349,7 @@
     <string name="panelChangeAutomationEdit">كتابة أتمتة أو تغييرها</string>
     <string name="panelChangeAutomationPauseAll">إيقاف كل الأتمتة مؤقتًا</string>
     <string name="panelChangeAutomationState">إيقاف أتمتة مؤقتًا أو استئنافها</string>
+    <string name="panelChangeAwayMode">وضع الغياب</string>
     <string name="panelChangeCardSize">حجم البطاقات</string>
     <string name="panelChangeCopyStop">إيقاف الاحتفاظ بنسخة على حاسوب آخر</string>
     <string name="panelChangeCostLimit">متى تسأل المهمة قبل أن تنفق أكثر</string>
@@ -6275,6 +6277,8 @@
     <string name="settingsForgeThisMacRole">هذا الحاسوب · يفتح طلبات السحب ويفحصها ويدمجها</string>
     <string name="settingsForgeTryAgain">المحاولة مجددًا</string>
     <string name="settingsForgeUnreachable">تعذّر الوصول إلى %1$s - حاول مجددًا.</string>
+    <string name="settingsGeneralAwayMode">وضع الغياب</string>
+    <string name="settingsGeneralAwayModeDescription">أثناء ابتعادك يشغّل هذا الحاسوب حتى %1$s عمليات بناء أو مجموعات اختبار في الوقت نفسه، حتى لو كانت معالجاته مشغولة. يتوقف عند رجوعك.</string>
     <string name="settingsGeneralCustomApi">واجهة API مخصصة</string>
     <string name="settingsGeneralDictation">الإملاء</string>
     <string name="settingsGeneralDictationDescription">اضغط المفتاح أو اضغط عليه مطولًا لتتحدث بدل الكتابة، ويُحوَّل كلامك إلى نص على %1$s. الإيقاف يترك المفتاح والميكروفون للتطبيقات الأخرى.</string>

@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "d02e579e0cedb9ab"
+    "97b90e667dc27fff"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -54,6 +54,8 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 - **Abrir al iniciar sesión** abre Infinitary cuando inicias sesión en tu computadora.
 - **Mostrar en el Dock**, en una Mac, oculta el icono del Dock cuando está desactivado, mientras la ventana se queda.
 - **Avisarme cuando mi primer oficial me necesite** envía una notificación discreta para decisiones e informes mientras la ventana está en segundo plano.
+- **Modo ausente** permite que esta computadora ejecute hasta tres compilaciones o conjuntos de pruebas a la vez mientras no estás, aunque sus procesadores estén ocupados, y se apaga solo cuando regresas.
+  Si lo activas aquí, empieza cuando bloqueas la pantalla o dejas la computadora sin tocar cinco minutos; desde tu teléfono, pídele a tu primer oficial que lo active.
 - **Dictado** te deja presionar o mantener una tecla para hablar en lugar de escribir, y lo convierte en palabras en tu computadora.
   Desactivado deja la tecla y el micrófono a otras apps.
   Consulta [El primer oficial](/es/the-first-mate/#talk-instead-of-typing).

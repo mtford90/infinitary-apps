@@ -6,6 +6,7 @@
   "feedAnswered": "已回答",
   "feedAnsweredWith": "已回答：{answer}",
   "feedAsksFirst": "先询问",
+  "feedAwayModeEnded": "离开模式已关闭 · 你回来了",
   "feedBatchBlocked": "{project}：{label} 已通过检查，但 {place} 因必需的审查或主分支的其他规则暂缓了它。等这条规则放行后，它就会合并。",
   "feedBatchBlockedHost": "{project}：{label} 已通过检查，但项目的托管平台因必需的审查或主分支的其他规则暂缓了它。等这条规则放行后，它就会合并。",
   "feedBatchChecksNotCancelled": "{project}：{label} 已停止，但在项目所在之处仍在运行的检查未能取消，它们会运行到结束：{detail}",
