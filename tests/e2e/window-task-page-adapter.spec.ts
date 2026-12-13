@@ -223,11 +223,12 @@ for (const [mode, label] of [
           return task ? window.infinitary.tasks.detail(task.id) : null;
         }, title);
       if (identity) {
+        const { url } = identity;
         await expect
           .poll(async () => (await detail())?.outcome ?? "", { timeout: 60_000 })
           .toContain("Statement sign-in fixture");
         await expect
-          .poll(() => onPage(app, identity.url, "document.title"))
+          .poll(() => onPage(app, url, "document.title"))
           .toBe("Statement sign-in fixture");
         const electron = await app.evaluate(() => process.versions.electron);
         expect(identity.requests).toHaveLength(1);
