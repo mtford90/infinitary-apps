@@ -5,7 +5,7 @@ import { calledTool, providerMessages } from "../providerRequest";
 
 export const WINDOW_ADAPTER_MARKER = "inspect statement at ";
 export const WINDOW_ADAPTER_ORDINARY = " hidden";
-export const WINDOW_ADAPTER_IDENTITY = " check request identity";
+export const WINDOW_ADAPTER_IDENTITY = " check identity";
 export const WINDOW_ADAPTER_LOST = " then disconnect";
 export const WINDOW_ADAPTER_REPORT = "The statement browser answered:";
 export const WINDOW_ADAPTER_PICTURE = "statement-receipt";

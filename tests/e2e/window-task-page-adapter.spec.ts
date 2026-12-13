@@ -12,7 +12,6 @@ import { appPathsFor } from "../../src/core/paths";
 import type { DeviceGrant } from "../../src/shared/devices";
 import { LIVE_PAGE_PROGRAM } from "../../src/shared/livePageProgram";
 import { type ConnectionClient, connectClient } from "../helpers/connectionClient";
-import { deferred } from "../helpers/deferred";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedMockModelCatalog } from "./accountFixtures";
 import { endCommands, run, runEnv } from "./commandRun";
@@ -76,8 +75,7 @@ for (const [mode, label] of [
     let downloads = 0;
     let blockedHits = 0;
     let pendingHits = 0;
-    const pending = deferred<void>();
-    const pendingClosed = deferred<void>();
+    let pendingClosed = false;
     const unrelated = createServer((_request, response) => {
       blockedHits++;
       response.end("This separate origin never received permission");
@@ -90,8 +88,9 @@ for (const [mode, label] of [
       switch (request.url) {
         case "/pending":
           pendingHits++;
-          pending.resolve();
-          response.once("close", () => pendingClosed.resolve());
+          response.once("close", () => {
+            pendingClosed = true;
+          });
           break;
         case "/statement": {
           let body = "";
@@ -101,9 +100,9 @@ for (const [mode, label] of [
             .writeHead(200, type)
             .end(`<!doctype html><title>Statement preview</title><h1>Statement preview</h1>
             <input type="file" id="statement-file" hidden>
-            <button id="choose">Choose statement file</button><output id="chosen"></output>
-            <button id="notify">Ask for notifications</button><output id="notification"></output>
-            <label>Review note <input id="review-note"></label>
+            <p><button id="choose">Choose statement file</button> <output id="chosen"></output></p>
+            <p><button id="notify">Ask for notifications</button> <output id="notification"></output></p>
+            <p><label>Review note <input id="review-note" style="font: inherit; padding: .4em"></label></p>
             <script>
               const file = document.querySelector('#statement-file');
               document.querySelector('#choose').onclick = () => file.click();
@@ -265,13 +264,19 @@ for (const [mode, label] of [
         return;
       }
       if (mode === "lost") {
-        await pending.promise;
-        expect(await onPage(app, address, "document.title")).toBe("Monthly statement");
+        await expect.poll(() => pendingHits, { timeout: 60_000 }).toBe(1);
+        // Evaluating the document during the held navigation waits for the response we intend to cancel.
+        const windowOwnsPage = await app.evaluate(
+          ({ webContents }, url) =>
+            webContents.getAllWebContents().some((contents) => contents.getURL() === url),
+          address,
+        );
+        expect(windowOwnsPage).toBe(true);
         const child = app.process();
         const exited = once(child, "exit");
         expect(child.kill("SIGKILL")).toBe(true);
         await exited;
-        await pendingClosed.promise;
+        await expect.poll(() => pendingClosed, { timeout: 15_000 }).toBe(true);
         await launched.close();
         launched = await launchApp({ userDataDir, reuseMockProvider: provider });
         const reopened = launched.page;
@@ -377,6 +382,7 @@ for (const [mode, label] of [
       const ask = view.locator('[data-browser-ask="notifications"]');
       await ask.getByRole("button", { name: ALLOW_ONCE_LABEL }).click();
       await expect.poll(() => pageSays(app, statement, "notification")).toBe("granted");
+      await expect(ask).toHaveCount(0);
       await clickOnPage(app, page, watched.id, statement, "review-note");
       await expect
         .poll(() => onPage(app, statement, "document.activeElement?.id"))
