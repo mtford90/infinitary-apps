@@ -8,6 +8,8 @@ export const WINDOW_ADAPTER_ORDINARY = " hidden";
 export const WINDOW_ADAPTER_LOST = " then disconnect";
 export const WINDOW_ADAPTER_REPORT = "The statement browser answered:";
 export const WINDOW_ADAPTER_PICTURE = "statement-receipt";
+export const WINDOW_ADAPTER_PROJECT = "Ledger";
+export const WINDOW_ADAPTER_ATTACHMENT = "statement.csv";
 
 /** Reads the browser's actual answers; the journey releases selection once the background owns the guest. */
 export const windowTaskAdapter: Scenario =
@@ -53,6 +55,8 @@ export const windowTaskAdapter: Scenario =
           return ref ? [browser("click", `@${ref}`)] : report();
         }
         case 7:
+          return [browser("upload", WINDOW_ADAPTER_ATTACHMENT)];
+        case 8:
           return report();
         default:
           return undefined;

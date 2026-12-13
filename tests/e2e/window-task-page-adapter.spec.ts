@@ -1,36 +1,65 @@
+import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { ALLOW_ONCE_LABEL, RETURN_CONTROL_LABEL, TAKE_CONTROL_LABEL } from "@shared/taskBrowser";
+import { contractChange } from "../../src/core/connection/contractChanges";
+import { dialLocalDoor } from "../../src/core/connection/localDoor";
+import { appPathsFor } from "../../src/core/paths";
+import type { DeviceGrant } from "../../src/shared/devices";
+import { LIVE_PAGE_PROGRAM } from "../../src/shared/livePageProgram";
+import { type ConnectionClient, connectClient } from "../helpers/connectionClient";
 import { deferred } from "../helpers/deferred";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedMockModelCatalog } from "./accountFixtures";
 import { endCommands, run, runEnv } from "./commandRun";
+import { seedRepo } from "./githubStub";
 import { type LaunchedApp, launchApp } from "./launch";
 import { mockModelsJson } from "./mockModels";
 import { SPAWN_PROMPT_MARKER, startMockProvider } from "./mockProvider";
 import { promptInput } from "./prompt";
 import { expandDock, pressRow, recordCard, taskFact } from "./rails";
 import {
+  MOCK_SAVED_ACTION,
+  MOCK_SAVED_CARD_TITLE,
+  TASK_BROWSER_SAVED_MARKER,
+  taskBrowserJourneys,
+} from "./scenarios/taskBrowserJourneys";
+import {
+  WINDOW_ADAPTER_ATTACHMENT,
   WINDOW_ADAPTER_LOST,
   WINDOW_ADAPTER_MARKER,
   WINDOW_ADAPTER_ORDINARY,
   WINDOW_ADAPTER_PICTURE,
+  WINDOW_ADAPTER_PROJECT,
   WINDOW_ADAPTER_REPORT,
   windowTaskAdapter,
 } from "./scenarios/windowTaskAdapter";
-import { canvasReading, closeSite, onPage, stopTaskBrowsers } from "./taskBrowser";
+import { showCard, shownCard } from "./stack";
+import {
+  browserView,
+  canvasReading,
+  clickOnPage,
+  closeSite,
+  onPage,
+  pageSays,
+  pasteOnView,
+  stopTaskBrowsers,
+} from "./taskBrowser";
 
 /**
  * INFI-68's background adapter: a task previews a sample statement on a loopback site.
  * The fixture owns both sites and the mock provider; the background and window share
- * only the disposable app scope. No sign-in, payment or real download target is used.
+ * only the disposable app scope. The kept handoff uses no credentials or external site.
  */
 for (const [mode, label] of [
   ["native", "the background drives the window's original POST popup and never reloads its form"],
   ["ordinary", "a split-browser open outside the fixture stays hidden and admits a blank popup"],
+  ["old", "a local window speaking the older wire shape keeps the exact trial address hidden"],
+  ["kept", "a sign-in at the exact trial address still moves to the hidden kept profile"],
   ["lost", "window-program loss ends a pending navigation without repeating it"],
 ] as const)
   test(label, async () => {
@@ -38,6 +67,8 @@ for (const [mode, label] of [
     const userDataDir = scratchDir("infinitary-window-task-page-adapter-");
     const posted: { method: string | undefined; body: string }[] = [];
     const userAgents: string[] = [];
+    const attachment = "month,total\nMarch,38.75\n";
+    const paste = "Review the April statement";
     let downloads = 0;
     let blockedHits = 0;
     let pendingHits = 0;
@@ -66,8 +97,17 @@ for (const [mode, label] of [
             .writeHead(200, type)
             .end(`<!doctype html><title>Statement preview</title><h1>Statement preview</h1>
             <input type="file" id="statement-file" hidden>
-            <button id="choose">Choose statement file</button>
-            <script>document.querySelector('#choose').onclick = () => document.querySelector('#statement-file').click()</script>`);
+            <button id="choose">Choose statement file</button><output id="chosen"></output>
+            <button id="notify">Ask for notifications</button><output id="notification"></output>
+            <label>Review note <input id="review-note"></label>
+            <script>
+              const file = document.querySelector('#statement-file');
+              document.querySelector('#choose').onclick = () => file.click();
+              file.onchange = async () => { document.querySelector('#chosen').textContent = await file.files[0].text(); };
+              document.querySelector('#notify').onclick = async () => {
+                document.querySelector('#notification').textContent = await Notification.requestPermission();
+              };
+            </script>`);
           break;
         }
         case "/statement.csv":
@@ -93,8 +133,11 @@ for (const [mode, label] of [
     });
     await new Promise<void>((ready) => site.listen(0, "127.0.0.1", ready));
     const address = `http://127.0.0.1:${(site.address() as AddressInfo).port}/`;
-    const provider = await startMockProvider({ scenarios: [windowTaskAdapter] });
+    const provider = await startMockProvider({
+      scenarios: [windowTaskAdapter, taskBrowserJourneys],
+    });
     let launched: LaunchedApp | undefined;
+    let other: ConnectionClient | undefined;
     try {
       seedMockModelCatalog(userDataDir, mockModelsJson(provider.port));
       const command = run(
@@ -113,10 +156,44 @@ for (const [mode, label] of [
         env: { INFINITARY_LIVE_PAGES_TRIAL: "1" },
       });
       const { app, page } = launched;
+      if (mode === "native") {
+        const { repoDir } = seedRepo(userDataDir);
+        writeFileSync(join(repoDir, WINDOW_ADAPTER_ATTACHMENT), attachment);
+        execFileSync("git", ["-C", repoDir, "add", "--", WINDOW_ADAPTER_ATTACHMENT]);
+        execFileSync("git", [
+          "-C",
+          repoDir,
+          "commit",
+          "-m",
+          "Add the statement attachment fixture",
+        ]);
+        await page.evaluate(
+          ({ path, name }) => window.infinitary.repos.setup({ kind: "adopt", path, name }),
+          { path: repoDir, name: WINDOW_ADAPTER_PROJECT },
+        );
+      }
       expect(app.process().pid).not.toBe(command.child.pid);
+      if (mode === "old" || mode === "native") {
+        const door = appPathsFor(userDataDir).localDoorDir;
+        // The scratch door authenticates both clients. Only the older window registers as present.
+        other = await connectClient({} as DeviceGrant, {
+          open: () => dialLocalDoor(door),
+          as: "view",
+          changes: mode === "old" ? [] : [contractChange("window-task-page-program")],
+        });
+        if (mode === "old") await other.invoke("inf:own-window:here", []);
+      }
       const suffix =
-        mode === "ordinary" ? WINDOW_ADAPTER_ORDINARY : mode === "lost" ? WINDOW_ADAPTER_LOST : "";
-      const title = `${WINDOW_ADAPTER_MARKER}${address}${suffix}`;
+        mode === "ordinary" || mode === "old"
+          ? WINDOW_ADAPTER_ORDINARY
+          : mode === "lost"
+            ? WINDOW_ADAPTER_LOST
+            : "";
+      const project = mode === "native" ? `${WINDOW_ADAPTER_PROJECT} ` : "";
+      const title =
+        mode === "kept"
+          ? `${TASK_BROWSER_SAVED_MARKER}${address}`
+          : `${project}${WINDOW_ADAPTER_MARKER}${address}${suffix}`;
       await promptInput(page).fill(`${SPAWN_PROMPT_MARKER} ${title}`);
       await promptInput(page).press("Enter");
       const detail = (opened: Page = page) =>
@@ -126,6 +203,24 @@ for (const [mode, label] of [
           );
           return task ? window.infinitary.tasks.detail(task.id) : null;
         }, title);
+      if (mode === "kept") {
+        await expect.poll(() => onPage(app, address, "document.title")).toBe("Monthly statement");
+        await showCard(page, MOCK_SAVED_CARD_TITLE);
+        await shownCard(page, MOCK_SAVED_CARD_TITLE)
+          .getByRole("button", { name: MOCK_SAVED_ACTION })
+          .click();
+        await expect
+          .poll(async () => (await detail())?.browser)
+          .toMatchObject({
+            state: "open",
+            control: "captain",
+            kept: true,
+            url: address,
+          });
+        await expect.poll(() => onPage(app, address, "document.title")).toBeNull();
+        await stopTaskBrowsers(page);
+        return;
+      }
       if (mode === "lost") {
         await pending.promise;
         expect(await onPage(app, address, "document.title")).toBe("Monthly statement");
@@ -152,7 +247,7 @@ for (const [mode, label] of [
           );
         return;
       }
-      if (mode === "ordinary") {
+      if (mode === "ordinary" || mode === "old") {
         await expect
           .poll(async () => (await detail())?.outcome ?? "", { timeout: 60_000 })
           .toContain("Monthly statement");
@@ -163,6 +258,8 @@ for (const [mode, label] of [
           })
           .toBe(2);
         expect(await onPage(app, address, "location.pathname")).toBeNull();
+        if (other)
+          expect(other.lives.map((frame) => frame.channel)).not.toContain(LIVE_PAGE_PROGRAM);
         await stopTaskBrowsers(page);
         return;
       }
@@ -179,6 +276,7 @@ for (const [mode, label] of [
       const readOpener = () => onPage(app, `${address}statement`, "window.opener?.document.title");
       await expect.poll(readOpener).toBe("Monthly statement");
       const opener = await readOpener();
+      expect(other?.lives.map((frame) => frame.channel)).not.toContain(LIVE_PAGE_PROGRAM);
       const watched = await detail();
       if (!watched) throw new Error("The background lost the statement task");
       await expandDock(page, "now");
@@ -195,6 +293,7 @@ for (const [mode, label] of [
     ]).then(results => results.map(result => result.state))`,
       );
       expect(permission).toEqual(["denied", "denied"]);
+      const statement = `${address}statement`;
       expect(userAgents[0]).toMatch(/Chrome\//);
       expect(userAgents[0]).not.toMatch(/Electron\/|Infinitary\//i);
       expect(posted).toEqual([{ method: "POST", body: "month=April" }]);
@@ -211,6 +310,10 @@ for (const [mode, label] of [
       expect(outcome).toContain("Statement preview");
       expect(outcome).toContain("The browser cancelled downloads without keeping files");
       expect(outcome).toContain("The page asks for a file");
+      expect(outcome).toContain(`Attached "${WINDOW_ADAPTER_ATTACHMENT}"`);
+      const attached = () =>
+        onPage(app, statement, "document.getElementById('chosen').textContent");
+      await expect.poll(attached).toBe(attachment);
       expect(outcome).toContain("statement-assets.example");
       expect(outcome).toContain("refused at the connection");
       expect(outcome).toContain("Did not reload: this page is the answer to a form that was sent");
@@ -223,6 +326,30 @@ for (const [mode, label] of [
       expect(png.readUInt32BE(16)).toBeGreaterThan(0);
       expect(png.readUInt32BE(20)).toBeGreaterThan(0);
       expect(existsSync(join(taskEvidence, "downloads", "statement.csv"))).toBe(false);
+      const view = browserView(page, watched.id);
+      const bar = view.locator("[data-browser-chrome]");
+      await bar.getByRole("button", { name: TAKE_CONTROL_LABEL }).click();
+      await expect(view).toHaveAttribute("data-browser-state", "captain");
+      await clickOnPage(app, page, watched.id, statement, "notify");
+      const ask = view.locator('[data-browser-ask="notifications"]');
+      await ask.getByRole("button", { name: ALLOW_ONCE_LABEL }).click();
+      await expect.poll(() => pageSays(app, statement, "notification")).toBe("granted");
+      await clickOnPage(app, page, watched.id, statement, "review-note");
+      await expect
+        .poll(() => onPage(app, statement, "document.activeElement?.id"))
+        .toBe("review-note");
+      await pasteOnView(view.locator("[data-browser-page]"), paste);
+      const note = () => onPage(app, statement, "document.getElementById('review-note').value");
+      await expect.poll(note).toBe(paste);
+      await bar.getByRole("button", { name: RETURN_CONTROL_LABEL }).click();
+      await expect(view).not.toHaveAttribute("data-browser-state", "captain");
+      await expect.poll(() => onPage(app, statement, "Notification.permission")).toBe("denied");
+      const effects = {
+        attachment: await attached(),
+        note: await note(),
+        notification: await pageSays(app, statement, "notification"),
+        permissionAfterReturn: await onPage(app, statement, "Notification.permission"),
+      };
       await app.evaluate(({ webContents }, url) => {
         const root = webContents.getAllWebContents().find((contents) => contents.getURL() === url);
         if (!root) throw new Error("The window no longer owns the statement page");
@@ -238,10 +365,11 @@ for (const [mode, label] of [
         copyFileSync(picture, join(evidence, "window-adapter-statement.png"));
         writeFileSync(
           join(evidence, "window-adapter-readings.txt"),
-          `${outcome}\n\n${JSON.stringify({ opener, posted, downloads, blockedHits, watch, permission, userAgents }, null, 2)}\n`,
+          `${outcome}\n\n${JSON.stringify({ opener, posted, downloads, blockedHits, watch, permission, userAgents, effects }, null, 2)}\n`,
         );
       }
     } finally {
+      await other?.close();
       await launched?.close();
       endCommands();
       await Promise.all([provider.close(), closeSite(site), closeSite(unrelated)]);
