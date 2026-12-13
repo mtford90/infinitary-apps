@@ -94,9 +94,9 @@ it("keeps one INFI-68 window page generation and never accepts a navigation answ
   }
 });
 
-it("admits the protected INFI-68 popup while Chromium waits to finish enabling network events", async () => {
+it("admits the protected INFI-68 popup while Chromium holds observation and focus acknowledgements", async () => {
   const commands: string[] = [];
-  const network = deferred<void>();
+  const navigation = deferred<void>();
   const prepared = deferred<string>();
   const opened = deferred<void>();
   const ownerEvents: string[] = [];
@@ -107,7 +107,9 @@ it("admits the protected INFI-68 popup while Chromium waits to finish enabling n
   const root = await createRelay("statement", async () => ({}));
   const guest = await createRelay("statement-preview", async (method) => {
     commands.push(method);
-    if (method === "Network.enable") await network.promise;
+    if (method === "Network.enable" || method === "Emulation.setFocusEmulationEnabled") {
+      await navigation.promise;
+    }
     return {};
   });
   const viewport = { width: 1000, height: 700 };
@@ -160,7 +162,6 @@ it("admits the protected INFI-68 popup while Chromium waits to finish enabling n
         "Runtime.addBinding",
         "Page.addScriptToEvaluateOnNewDocument",
         "Target.setAutoAttach",
-        "Emulation.setDeviceMetricsOverride",
       ]),
     );
     const statement = "https://example.com/statement";
@@ -173,11 +174,18 @@ it("admits the protected INFI-68 popup while Chromium waits to finish enabling n
     });
     popup.notice({ kind: "load-failed", url: unavailable });
     expect(ownerEvents).toEqual([]);
-    network.resolve();
+    navigation.resolve();
     await opened.promise;
+    expect(commands).toEqual(
+      expect.arrayContaining([
+        "Network.enable",
+        "Emulation.setFocusEmulationEnabled",
+        "Emulation.setDeviceMetricsOverride",
+      ]),
+    );
     expect(ownerEvents).toEqual(["adopted", `navigated ${statement}`, `failed ${unavailable}`]);
   } finally {
-    network.resolve();
+    navigation.resolve();
     await Promise.all([guest.close(), root.close()]);
   }
 });

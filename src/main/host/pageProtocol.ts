@@ -530,6 +530,7 @@ async function prepareDocument(
   page: ProtocolPage,
   state: ProtocolState,
   sessionId?: string,
+  deferFocus = false,
 ): Promise<void> {
   const { sendTo } = page;
   if (sessionId) {
@@ -549,14 +550,17 @@ async function prepareDocument(
     { source: IN_PAGE_LISTS, runImmediately: true },
     sessionId,
   );
-  // A page nobody looks at is never in front, so it would think it is in
-  // the background: no clipboard, and a site that waits to be looked at.
-  await sendTo("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
+  if (!deferFocus) await emulateFocus(sendTo, sessionId);
   await sendTo(
     "Target.setAutoAttach",
     { autoAttach: true, waitForDebuggerOnStart: true, flatten: true },
     sessionId,
   );
+}
+
+function emulateFocus(send: SessionSend, sessionId?: string): Promise<unknown> {
+  // A hidden page otherwise behaves as though it is in the background, including for clipboard input.
+  return send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
 }
 
 /**
@@ -819,21 +823,33 @@ export async function prepareProtocolPage(
   admitPendingNavigation?: () => Promise<void>,
 ): Promise<void> {
   const send = pageSend(page);
-  await send("Page.enable");
-  await send("Runtime.enable");
-  await send("Log.enable");
-  if (!admitPendingNavigation) await send("Network.enable");
-  await send("DOM.enable");
+  if (!admitPendingNavigation) {
+    await send("Page.enable");
+    await send("Runtime.enable");
+    await send("Log.enable");
+    await send("Network.enable");
+    await send("DOM.enable");
+  }
   // A page's request for a file comes here rather than to a picker of the
   // Mac's, which would attach to the page's window and put it on the
   // desktop with no way to close it (docs/task-browser.md, "A page that asks
   // for a file"); printing and the color picker never open at all. Each
   // frame from another site is prepared the same way as it starts.
-  await prepareDocument(page, state);
-  await layOut(send, state);
-  // Chromium can hold Network.enable's reply behind a pending popup navigation.
-  // Start collecting network events, but let the guarded request proceed once the document is protected.
-  if (admitPendingNavigation) await Promise.all([send("Network.enable"), admitPendingNavigation()]);
+  await prepareDocument(page, state, undefined, !!admitPendingNavigation);
+  if (admitPendingNavigation) {
+    // Chromium can hold observational and emulation acknowledgements behind the first
+    // navigation. Only document protections must finish before the policy decides it.
+    await Promise.all([
+      send("Page.enable"),
+      send("Runtime.enable"),
+      send("Log.enable"),
+      send("Network.enable"),
+      send("DOM.enable"),
+      emulateFocus(page.sendTo),
+      layOut(send, state),
+      admitPendingNavigation(),
+    ]);
+  } else await layOut(send, state);
 }
 
 /** The page is laid out at its own size whatever shows it, at one pixel per point. */
