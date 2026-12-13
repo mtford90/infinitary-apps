@@ -75,6 +75,9 @@ extension PhoneJourney {
         }
         // The keyboard types on the page while the captain holds it.
         tapOnPhone(app.buttons["browser-keyboard"])
+        // The page's field takes the keyboard just after the press, so a key typed before the keyboard rises is lost,
+        // as it is for a person who types before it shows.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForPresence(timeout: 10), app.debugDescription)
         app.typeKey("o", modifierFlags: [])
         app.typeKey("k", modifierFlags: [])
         state = try await browserState { (($0["inputs"] as? [[String: Any]]) ?? []).filter { $0["kind"] as? String == "key" }.count >= 4 }
