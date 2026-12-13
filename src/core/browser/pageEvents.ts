@@ -184,7 +184,9 @@ export class PageEvents {
       }
     }
     if (nativeRefused) {
+      // i18n-exempt: served only to the crewmate's model
       const target = url && url !== "about:blank" ? shown(browser, url) : "a blank page";
+      // i18n-exempt: served only to the crewmate's model
       browser.notices.keep("pageNotes", `The browser refused to open ${target} in another page.`);
       return undefined;
     }

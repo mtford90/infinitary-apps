@@ -1298,7 +1298,14 @@ export class TaskBrowsers {
     }
     const current = () => !cancelled() && options.stillOpening?.() !== false;
     const page = current()
-      ? await this.openPageIn(taskId, browser, first, options.kept === true, cancelled)
+      ? await this.openPageIn(
+          taskId,
+          browser,
+          first,
+          options.kept === true,
+          cancelled,
+          browser.firstUrl,
+        )
       : undefined;
     if (!page || "refused" in page || !current()) {
       if (page && !("refused" in page)) page.close();
@@ -1377,6 +1384,7 @@ export class TaskBrowsers {
     entry: PageEntry,
     kept: boolean,
     cancelled = this.policyCancellation(),
+    initialUrl?: string,
   ): Promise<HostBrowserPage | ReturnType<typeof browserPolicyRefusal> | undefined> {
     if (cancelled()) return browserPolicyRefusal();
     const guard = kept ? await this.keptGuardFor() : browser.guard;
@@ -1385,6 +1393,7 @@ export class TaskBrowsers {
     const notices = browser.notices;
     try {
       const page = await this.options.host.open({
+        ...(initialUrl ? { initialUrl } : {}),
         viewport: { ...browser.size },
         proxy: {
           host: guard.host,

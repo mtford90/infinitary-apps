@@ -371,6 +371,7 @@ export class PageNotices {
       "The browser downloaded files into the task's evidence folder, where you can read them and hand them on by path in your report:",
       this.downloads,
     );
+    // i18n-exempt: served only to the crewmate's model
     listed("The browser cancelled downloads without keeping files:", this.cancelledDownloads);
     if (this.downloading.size > 0) {
       lines.push(

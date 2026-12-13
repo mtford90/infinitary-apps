@@ -1175,6 +1175,10 @@ export async function startApp(
           // journey stops it while its first mate starts (tests/e2e/run-command.spec.ts); it marks
           // the hold reached beside that file, its stops already listened for.
           await devHold("RUN_START_HOLD");
+          const windowTaskFixture =
+            windowless && !app.isPackaged
+              ? URL.parse(settingFrom(process.env, "WINDOW_TASK_PAGE_ADAPTER_TRIAL") ?? "")
+              : null;
           const core = await startCore(voiceHost, {
             startedByCommand: windowless,
             ...(capabilities.forkTrial && {
@@ -1182,10 +1186,10 @@ export async function startApp(
                 releaseForkWork = release;
               },
             }),
-            trialWindowTaskPages:
-              windowless &&
-              !app.isPackaged &&
-              settingFrom(process.env, "WINDOW_TASK_PAGE_ADAPTER_TRIAL") === "1",
+            ...(windowTaskFixture?.protocol === "http:" &&
+            windowTaskFixture.hostname === "127.0.0.1"
+              ? { trialWindowTaskPageUrl: windowTaskFixture.href }
+              : {}),
             // A run reads the stops asked of it once its saved data is accepted, before its first
             // mate starts; one a stop already reached starts nothing.
             ...(windowless

@@ -3,8 +3,9 @@ import { browser, knownRefOf, lookingAgain, toolAnswers } from "../browserScript
 import type { Scenario } from "../mockProvider";
 import { calledTool, providerMessages } from "../providerRequest";
 
-export const WINDOW_ADAPTER_MARKER = "check the window-hosted statement at ";
-export const WINDOW_ADAPTER_ORDINARY = " without the adapter";
+export const WINDOW_ADAPTER_MARKER = "inspect statement at ";
+export const WINDOW_ADAPTER_ORDINARY = " hidden";
+export const WINDOW_ADAPTER_LOST = " then disconnect";
 export const WINDOW_ADAPTER_REPORT = "The statement browser answered:";
 export const WINDOW_ADAPTER_PICTURE = "statement-receipt";
 
@@ -16,9 +17,7 @@ export const windowTaskAdapter: Scenario =
     if (calledTool(body, "report")) return { text: "done" };
     let atPopup = false;
     const step = lookingAgain(body, (current): ScriptedCall[] | undefined => {
-      const url = current.match(
-        /check the window-hosted statement at (http:\/\/127\.0\.0\.1:\d+\/)/,
-      )?.[1];
+      const url = current.match(/inspect statement at (http:\/\/127\.0\.0\.1:\d+\/)/)?.[1];
       if (!url) return;
       const seen = toolAnswers(providerMessages(current));
       const report = (): ScriptedCall[] => [
@@ -28,11 +27,17 @@ export const windowTaskAdapter: Scenario =
         case 0:
           return [browser("open", url)];
         case 1: {
-          if (current.includes(WINDOW_ADAPTER_ORDINARY)) return report();
+          if (current.includes(WINDOW_ADAPTER_LOST)) return [browser("open", `${url}pending`)];
+          if (current.includes(WINDOW_ADAPTER_ORDINARY)) {
+            const ref = knownRefOf(seen, "button", "Open blank statement");
+            return ref ? [browser("click", `@${ref}`)] : report();
+          }
           const ref = knownRefOf(seen, "link", "Download statement");
           return ref ? [browser("click", `@${ref}`)] : report();
         }
         case 2: {
+          if (current.includes(WINDOW_ADAPTER_ORDINARY) || current.includes(WINDOW_ADAPTER_LOST))
+            return report();
           const ref = knownRefOf(seen, "button", "Preview statement");
           return ref ? [browser("click", `@${ref}`)] : report();
         }

@@ -59,7 +59,7 @@ export type CoreOptions = {
    */
   startedByCommand?: boolean;
   /** Source-only split-process browser journey; packaged and ordinary opens never use it. */
-  trialWindowTaskPages?: boolean;
+  trialWindowTaskPageUrl?: string;
   /**
    * The language the computer itself asks for (docs/i18n.md, "The language
    * choice"): the core speaks the captain's saved choice over it from the
@@ -102,7 +102,10 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
                   ...givenBrowser,
                   open: async (input) => {
                     const peer =
-                      options.trialWindowTaskPages && !input.kept && ownWindow.livePageProgram();
+                      input.initialUrl &&
+                      input.initialUrl === options.trialWindowTaskPageUrl &&
+                      !input.kept &&
+                      ownWindow.livePageProgram();
                     if (peer && givenBrowser.openWindowTrial) {
                       const page = await givenBrowser.openWindowTrial(input, peer);
                       if (page) {

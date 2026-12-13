@@ -103,10 +103,11 @@ describe("this computer's window, as a first mate a command started asks it", ()
     const guest = "23003f78-e491-46bc-ab62-bc945b652022";
     const offered = vi.fn();
     const guestNotice = vi.fn();
+    const rootNotice = vi.fn();
     const answer = peer.open(
       open,
       (request) => request.url === address,
-      undefined,
+      rootNotice,
       (generation) => (generation === guest ? { offered, notice: guestNotice } : undefined),
     );
     const binding = { browser: open.browser, generation: open.generation };
@@ -114,6 +115,16 @@ describe("this computer's window, as a first mate a command started asks it", ()
     own.livePageReply(connection().viewer, { ...binding, kind: "refused" });
     own.livePageReply(home.viewer, { ...binding, kind: "opened", endpoint });
     await expect(answer).resolves.toBe(endpoint);
+    const navigation = {
+      ...binding,
+      kind: "notice",
+      notice: { kind: "navigated", url: address, title: "Travel", newDocument: true },
+    } as const;
+    own.livePageReply(home.viewer, { ...navigation, generation: guest });
+    own.livePageReply(connection().viewer, navigation);
+    expect(rootNotice).not.toHaveBeenCalled();
+    own.livePageReply(home.viewer, navigation);
+    expect(rootNotice).toHaveBeenCalledExactlyOnceWith(navigation.notice);
     const request = {
       ...binding,
       kind: "request",
@@ -155,6 +166,11 @@ describe("this computer's window, as a first mate a command started asks it", ()
     own.here(program([]).viewer);
     expect(own.livePageProgram()).toBeNull();
     expect(own.livePageReply(home.viewer, request)).not.toBe(true);
+    own.livePageReply(home.viewer, {
+      ...navigation,
+      notice: { ...navigation.notice, url: "https://example.com/old" },
+    });
+    expect(rootNotice).toHaveBeenCalledExactlyOnceWith(navigation.notice);
     await expect(waiting).rejects.toThrow("did not offer a page");
     await expect(unsettled).rejects.toThrow("did not answer");
     expect(peer.signal.aborted).toBe(true);

@@ -1053,7 +1053,9 @@ These windows are not the app's.
 ## A live page in the window
 
 The window opened beside a command can keep a task page live in its own program and draw it natively in the window, the page itself rather than its pictures (`LivePages`, `src/main/livePages/registry.ts`).
-Ordinary task pages still open as "The page itself" above says; only an isolated source build can select the background adapter with `INFINITARY_WINDOW_TASK_PAGE_ADAPTER_TRIAL`.
+Ordinary task pages still open as "The page itself" above says.
+An isolated source build selects the background adapter only for the exact loopback fixture URL named in `INFINITARY_WINDOW_TASK_PAGE_ADAPTER_TRIAL`, where it tests HTTP popups with an initial network request.
+Any other initial destination uses the hidden host, where blank popups remain available.
 The compositor-only journey reaches the window registry separately through `INFINITARY_LIVE_PAGES_TRIAL` (`tests/e2e/live-pages-window.spec.ts`); the background adapter journey drives it through normal task-browser commands (`tests/e2e/window-task-page-adapter.spec.ts`).
 
 - **Its session.**
