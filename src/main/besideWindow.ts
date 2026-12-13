@@ -20,6 +20,7 @@ import {
 } from "@shared/ipc";
 import type { JoinAtOptions, LinkAtAnswer } from "@shared/joinByAddress";
 import type { SavedKeymap, SavedKeymapRead } from "@shared/keymap";
+import type { LivePageProgramOrder, LivePageProgramReply } from "@shared/livePageProgram";
 import { removeFromOwnList } from "@shared/ownList";
 import {
   dockPresenceSchema,
@@ -68,6 +69,7 @@ const JOIN_BY_ADDRESS_BESIDE = contractChange("join-by-address-beside");
 const JOIN_BY_ADDRESS_REACH = contractChange("join-by-address-reach");
 /** The one list of own styles and themes the first mate keeps (`shared-own-list.md`). */
 const SHARED_OWN_LIST = contractChange("shared-own-list");
+const WINDOW_TASK_PAGE_PROGRAM = contractChange("window-task-page-program");
 
 /** How often the window reads whether the command still runs while it is out of reach. */
 const BESIDE_RUN_READ_MS = 1_000;
@@ -84,6 +86,12 @@ const ANSWER_WAIT_MS = 30_000;
 export type BesideOptions = {
   /** The command's local door, which the window dials. */
   door: string;
+  /** The live page host is in this program, never in its renderer. */
+  livePageOrder?: (
+    order: LivePageProgramOrder,
+    connection: AbortSignal,
+    reply: (reply: LivePageProgramReply) => Promise<boolean>,
+  ) => void;
   /** Where the command's first mate keeps its card pictures. */
   crewmatesDir: string;
   /** Keeps the copy of the first mate's look and keys this window draws with before it answers. */
@@ -303,6 +311,8 @@ export class BesideWindow {
     return owned ? { owned } : "outside";
   }
 
+  private livePageLink: { welcome: number; abort: AbortController } | null = null;
+
   constructor(private readonly options: BesideWindowOptions) {
     const { beside } = options;
     this.asked = new AskedInstall(options.updates);
@@ -338,6 +348,7 @@ export class BesideWindow {
       onLost: () => {
         this.relaunchOnItsOwn();
       },
+      onLivePageOrder: (order) => this.orderLivePage(order),
       onWelcome: () => this.back(),
       onBack: () => options.linkBack(),
       onMoved: () => {
@@ -345,7 +356,10 @@ export class BesideWindow {
         this.away();
       },
       onContact: (inReach) => {
-        if (!inReach) this.away();
+        if (!inReach) {
+          this.endLivePageLink();
+          this.away();
+        }
       },
       ...(options.localWindow?.link ? { link: options.localWindow.link } : {}),
     });
@@ -748,12 +762,45 @@ export class BesideWindow {
 
   close(): void {
     this.closed = true;
+    this.endLivePageLink();
     // A window closed before its first welcome lets what waited go; its closed link refuses it.
     this.letHeldGo();
     this.stopReading();
     this.stopOwnerLater();
     this.notices.stop();
     this.window.close();
+  }
+
+  private endLivePageLink(): void {
+    const old = this.livePageLink;
+    this.livePageLink = null;
+    old?.abort.abort();
+  }
+
+  private orderLivePage(order: LivePageProgramOrder): void {
+    const handle = this.options.beside.livePageOrder;
+    const welcome = this.window.connection()?.welcome;
+    if (
+      !handle ||
+      this.closed ||
+      welcome === undefined ||
+      !listsChange(this.window.homeChanges(), WINDOW_TASK_PAGE_PROGRAM)
+    )
+      return;
+    if (!this.livePageLink || this.livePageLink.welcome !== welcome) {
+      this.endLivePageLink();
+      this.livePageLink = { welcome, abort: new AbortController() };
+    }
+    const link = this.livePageLink;
+    handle(order, link.abort.signal, async (reply) => {
+      if (link.abort.signal.aborted || this.window.connection()?.welcome !== welcome) return false;
+      const result = await this.window.dispatch("inf:own-window:live-page-reply", [reply]);
+      return (
+        !link.abort.signal.aborted &&
+        this.window.connection()?.welcome === welcome &&
+        result.allowed === true
+      );
+    });
   }
 
   /** One push from the first mate. */
@@ -1114,6 +1161,8 @@ export class BesideWindow {
     // A start, or Restart it, ends only on a welcome from the run it started, through the door that
     // run opened: never the run replaced, or one started by hand meanwhile.
     this.welcomedOn = this.window.connection();
+    if (this.livePageLink && this.livePageLink.welcome !== this.welcomedOn?.welcome)
+      this.endLivePageLink();
     const status = this.options.beside.status();
     this.settleRestart(status);
     this.settleStart(status);

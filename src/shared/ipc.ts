@@ -278,6 +278,7 @@ export const PROGRAM_ONLY_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<Cor
   "inf:secrets:paired-copy",
   "inf:home-reset:start",
   "inf:secrets:enroll-confirm",
+  "inf:own-window:live-page-reply",
 ]);
 
 /**

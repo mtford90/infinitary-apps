@@ -52,7 +52,7 @@ import { CrewmateCommands, refused } from "./crewmateCommands";
 import { checkOpenable, decidePageRequest, originKey, pageBlock } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
 import { checkedAnswer } from "./elementChecks";
-import { saveDownload, saveOwnDownload } from "./evidenceFiles";
+import { noteCancelledDownload, saveDownload, saveOwnDownload } from "./evidenceFiles";
 import { type HeldPage, heldAnswer, holdPage } from "./heldPage";
 import { fenceLaunched, LAUNCHED_REFUSAL, LaunchedBrowsers } from "./launchedBrowsers";
 import { type BrowserNode, RefBook } from "./outline";
@@ -1420,6 +1420,11 @@ export class TaskBrowsers {
         onRefused: (refusal) => {
           const words = refusalWords(refusal);
           if (!notices.refusals.includes(words)) notices.keep("refusals", words);
+        },
+        onDownloadCancelled: (offer) => {
+          if (this.browsers.get(taskId) !== browser) return;
+          noteCancelledDownload(offer, notices);
+          this.options.onChange?.(taskId);
         },
         // A browser the captain opened saves nothing into a task's folder: only where they choose.
         onDownload: (offer) =>

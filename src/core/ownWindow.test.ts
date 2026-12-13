@@ -1,5 +1,6 @@
+import type { LivePageProgramOrder } from "@shared/livePageProgram";
 import { OWN_WINDOW_WORDS, type OwnWindowAsked } from "@shared/ownWindow";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { BrowserViewer } from "./browser/browserViews";
 import { OwnWindow } from "./ownWindow";
 
@@ -69,6 +70,94 @@ describe("this computer's window, as a first mate a command started asks it", ()
     own.here(again.viewer);
     window.drop();
     expect(own.open()).toBe(true);
+  });
+
+  // INFI-68 part 2 keeps the browser generation and its relay on the one local program connection.
+  it("holds a page offer to the current compatible window, and retires its lease when replaced", async () => {
+    const { own } = firstMate();
+    const orders: LivePageProgramOrder[] = [];
+    const program = (changes: readonly string[]) => {
+      const door = connection(changes);
+      return {
+        ...door,
+        viewer: {
+          ...door.viewer,
+          orderLivePage: (order: LivePageProgramOrder) => orders.push(order) > 0,
+        },
+      };
+    };
+    own.here(program([]).viewer);
+    expect(own.livePageProgram()).toBeNull();
+    const home = program(["window-task-page-program"]);
+    own.here(home.viewer);
+    const peer = own.livePageProgram();
+    if (!peer) throw new Error("The compatible window did not take page orders");
+    const open = {
+      kind: "open",
+      browser: "726579b5-668d-4b56-bf80-e34c4f9a2156",
+      generation: "5b25235a-d60a-44ca-a402-a0e511a42ee1",
+      viewport: { width: 1280, height: 800 },
+      proxy: { host: "127.0.0.1", port: 49152, username: "fixture", password: "fixture" },
+    } as const;
+    const address = "https://example.com/travel";
+    const guest = "23003f78-e491-46bc-ab62-bc945b652022";
+    const offered = vi.fn();
+    const guestNotice = vi.fn();
+    const answer = peer.open(
+      open,
+      (request) => request.url === address,
+      undefined,
+      (generation) => (generation === guest ? { offered, notice: guestNotice } : undefined),
+    );
+    const binding = { browser: open.browser, generation: open.generation };
+    const endpoint = `ws://127.0.0.1:49153/${"c".repeat(64)}/${open.generation}`;
+    own.livePageReply(connection().viewer, { ...binding, kind: "refused" });
+    own.livePageReply(home.viewer, { ...binding, kind: "opened", endpoint });
+    await expect(answer).resolves.toBe(endpoint);
+    const request = {
+      ...binding,
+      kind: "request",
+      request: { url: address, topLevel: true },
+    } as const;
+    expect(own.livePageReply(home.viewer, request)).toBe(true);
+    expect(own.livePageReply(connection().viewer, request)).not.toBe(true);
+    expect(own.livePageReply(home.viewer, { ...request, browser: "another-browser" })).toBe(false);
+    const load = peer.effect(open.browser, open.generation, { kind: "load", url: address });
+    const command = orders.at(-1);
+    if (command?.kind !== "effect") throw new Error("Expected a load for the live page");
+    const completion = { ...binding, kind: "effect-result", call: command.call } as const;
+    own.livePageReply(home.viewer, {
+      ...completion,
+      generation: "54d2daaa-79c4-41c6-b66b-780db225f848",
+      result: { ok: false, code: "stale" },
+    });
+    own.livePageReply(home.viewer, { ...completion, result: { ok: true, status: 201 } });
+    await expect(load).resolves.toEqual({ ok: true, status: 201 });
+    expect(
+      own.livePageReply(home.viewer, { ...binding, kind: "popup", child: guest, url: address }),
+    ).toBe(true);
+    const guestBinding = { browser: open.browser, generation: guest };
+    await expect(peer.effect(open.browser, guest, { kind: "reload" })).rejects.toThrow(
+      "lease is unavailable",
+    );
+    expect(own.livePageReply(home.viewer, { ...request, ...guestBinding })).toBe(true);
+    peer.close(open.browser, guest);
+    own.livePageReply(home.viewer, { ...guestBinding, kind: "opened", endpoint });
+    expect(offered).not.toHaveBeenCalled();
+    expect(own.livePageReply(home.viewer, { ...request, ...guestBinding })).toBe(false);
+    expect(
+      own.livePageReply(home.viewer, { ...binding, kind: "popup", child: guest, url: address }),
+    ).toBe(true);
+    const next = { ...open, generation: "54d2daaa-79c4-41c6-b66b-780db225f848" };
+    const waiting = peer.open(next, () => false);
+    const unsettled = peer.effect(open.browser, open.generation, { kind: "reload" });
+    const lastOrder = orders.at(-1);
+    own.here(program(["window-task-page-program"]).viewer);
+    await expect(waiting).rejects.toThrow("did not offer a page");
+    await expect(unsettled).rejects.toThrow("did not answer");
+    expect(peer.signal.aborted).toBe(true);
+    peer.close(open.browser, open.generation);
+    expect(orders).toEqual([open, command, { ...guestBinding, kind: "close" }, next, lastOrder]);
   });
 
   // Outside issue #654: beside a command the first mate's program draws no

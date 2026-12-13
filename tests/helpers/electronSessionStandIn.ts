@@ -61,6 +61,7 @@ export function sessionStandIn(
       onBeforeRequest: (_filter: unknown, listener: BeforeRequest) => {
         beforeRequest = listener;
       },
+      onBeforeSendHeaders: () => undefined,
     },
     serviceWorkers: {
       getAllRunning: () =>

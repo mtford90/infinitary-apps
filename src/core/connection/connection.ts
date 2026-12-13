@@ -26,7 +26,6 @@ import {
   FETCH_SOURCE_PATH,
   invokeArgs,
   listedChanges,
-  PAIR_BODY_MAX_BYTES,
   PAIR_PATH,
   REMOVAL_NOTICE,
   REPLACED_PUSH_CHANNEL,
@@ -58,6 +57,7 @@ import {
   PROTOCOL_VERSION,
   VIEW_FLOOR,
 } from "@shared/ipc";
+import { LIVE_PAGE_PROGRAM, type LivePageProgramOrder } from "@shared/livePageProgram";
 import { HOME_GOODBYE_LIVE, HOME_ROUTES_LIVE } from "@shared/standby";
 import type { TaskBrowserFrame } from "@shared/taskBrowser";
 import { WebSocket, WebSocketServer } from "ws";
@@ -614,6 +614,21 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     const viewerOf = (client: Client): BrowserViewer => {
       client.viewer ??= {
         show: (frame) => showLive(client, frame),
+        ...(client.local && !client.phone
+          ? {
+              orderLivePage: (order: LivePageProgramOrder) => {
+                if (client.closing || client.ws.readyState !== WebSocket.OPEN) return false;
+                client.out.live(
+                  JSON.stringify({
+                    t: "live",
+                    channel: channelIn(LIVE_PAGE_PROGRAM, client.spelling),
+                    payload: order,
+                  }),
+                );
+                return true;
+              },
+            }
+          : {}),
         onGone: (listener) => client.gone.push(listener),
         get changes() {
           return client.changes;

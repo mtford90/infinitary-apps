@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { savedKeymapSchema } from "../keymap";
+import { livePageProgramReply } from "../livePageProgram";
 import {
   dockPresenceSchema,
   ownWindowAnswerSchema,
@@ -54,6 +55,13 @@ export const ownWindowChannels = {
     reach: "home",
     request: z.tuple([ownWindowAskedSchema.shape.id, ownWindowAnswerSchema]),
     response: okSchema,
+  },
+  "inf:own-window:live-page-reply": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([livePageProgramReply]),
+    response: z.strictObject({ ok: z.literal(true), allowed: z.boolean().optional() }),
   },
   /** The window came to the front: a stale reading of the plan's allowance is read again. */
   "inf:own-window:focused": {

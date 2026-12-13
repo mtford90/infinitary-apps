@@ -35,6 +35,14 @@ export function ordinaryUserAgent(userAgent: string): string {
     .join(" ");
 }
 
+let originalAgent: string | undefined;
+
+/** The ordinary fallback is installed early; later sessions still need the unmodified Electron identity. */
+export function taskBrowserUserAgents(fallback: string): { electron: string; ordinary: string } {
+  originalAgent ??= fallback;
+  return { electron: originalAgent, ordinary: ordinaryUserAgent(originalAgent) };
+}
+
 export function installSignInIdentity(ses: Session, electronAgent: string): void {
   // A per-session hook sees the first request of popups and redirects without replaying navigation.
   ses.webRequest.onBeforeSendHeaders((details, callback) => {

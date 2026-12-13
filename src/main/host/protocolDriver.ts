@@ -9,7 +9,6 @@ import {
   protocolMessage,
   protocolState,
   restream,
-  screencast,
 } from "./pageProtocol";
 
 /** A page's protocol commands, watches and pending asks, independent of which program owns it. */
@@ -18,7 +17,7 @@ export function protocolDriver(page: ProtocolPage, viewport: HostBrowserViewport
   const send = pageSend(page);
   let ended = false;
   const watchAgain = (): void => {
-    if (!ended && page.alive() && state.watcher) screencast(send, state);
+    if (!ended && page.alive() && state.watcher) void restream(send, state);
   };
   const watch: HostBrowserPage["watch"] = (onFrame, rest) => {
     if (ended || !page.alive()) return () => undefined;

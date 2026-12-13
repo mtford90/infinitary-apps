@@ -3,11 +3,7 @@ import { expect, it, vi } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
 import { relayKey, startPageRelay } from "../livePages/pageRelay";
 import { AskGrants } from "./pageProtocol";
-import {
-  connectWindowHostedPage,
-  type WindowPageLease,
-  type WindowPageNotice,
-} from "./windowHostedPage";
+import { connectWindowHostedPage, type WindowPageLease } from "./windowHostedPage";
 
 it("keeps one INFI-68 window page generation and never accepts a navigation answer after its relay closes", async () => {
   const commands: string[] = [];
@@ -26,7 +22,9 @@ it("keeps one INFI-68 window page generation and never accepts a navigation answ
   const load = deferred<HostLoadOutcome>();
   const gone = deferred<void>();
   const notices: string[] = [];
-  let hear: ((generation: string, notice: WindowPageNotice) => void) | undefined;
+  let hear:
+    | ((generation: string, notice: import("@shared/livePageProgram").LivePageNotice) => void)
+    | undefined;
   let closed: string | undefined;
   const no = () => undefined;
   const events: HostPageEvents = {

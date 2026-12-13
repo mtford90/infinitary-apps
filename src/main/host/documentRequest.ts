@@ -27,5 +27,8 @@ export function noteDocumentRequest(contents: WebContents, method: string): void
 }
 /** Reload must not resend a form, even if Chromium only has its error page. */
 export function answersForm(contents: WebContents): boolean {
-  return documentRequests.get(contents)?.formAnswer === true;
+  const request = documentRequests.get(contents);
+  return (
+    request?.formAnswer === true || (request?.method === "POST" && contents.isLoadingMainFrame())
+  );
 }

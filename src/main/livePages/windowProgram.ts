@@ -1,9 +1,11 @@
 import { app, type BrowserWindow, powerMonitor, session } from "electron";
 import { hostPlatformProfile } from "../../core/platform";
 import { holdDockHidden } from "../host/electronHost";
+import { taskBrowserUserAgents } from "../host/taskBrowserRequestIdentity";
 import { endForGood, endsForGood } from "../programEnd";
 import { appWindows, openMainWindows, personWindows } from "../windows";
 import { LivePageLifetime } from "./lifetime";
+import { pageOrders } from "./pageOrders";
 import { LivePages } from "./registry";
 
 /** Where a source build's journey finds the window program's live pages (`LIVE_PAGES_TRIAL`). */
@@ -20,6 +22,7 @@ export type LivePagesTrial = WindowProgramLivePages & {
 export type WindowProgramLivePages = {
   readonly pages: LivePages;
   readonly lifetime: LivePageLifetime;
+  readonly order: ReturnType<typeof pageOrders>;
 };
 
 /**
@@ -37,8 +40,10 @@ export function startLivePages(options: {
 }): WindowProgramLivePages {
   let lifetime: LivePageLifetime | null = null;
   const heard: string[] = [];
+  const eligible = (win: BrowserWindow) =>
+    options.unseenRun || (win.isVisible() && !win.isMinimized());
   const pages = new LivePages({
-    eligible: (win) => options.unseenRun || (win.isVisible() && !win.isMinimized()),
+    eligible,
     fromPartition: (partition) => session.fromPartition(partition),
     emptied: () => lifetime?.emptied(),
     ...(options.trial
@@ -70,11 +75,23 @@ export function startLivePages(options: {
   // open: on a Mac, or in a source build's journey.
   if (hostPlatformProfile().mac || options.trial)
     powerMonitor.on("shutdown", () => endForGood("shutdown"));
+  const order = pageOrders(
+    pages,
+    taskBrowserUserAgents(app.userAgentFallback).electron,
+    () => (options.trial || hostPlatformProfile().mac) && openMainWindows().some(eligible),
+  );
   if (options.trial) {
-    const trial: LivePagesTrial = { pages, lifetime: held, appWindows, personWindows, heard };
+    const trial: LivePagesTrial = {
+      pages,
+      lifetime: held,
+      order,
+      appWindows,
+      personWindows,
+      heard,
+    };
     (globalThis as Record<symbol, unknown>)[LIVE_PAGES_TRIAL] = trial;
   }
-  return { pages, lifetime: held };
+  return { pages, lifetime: held, order };
 }
 
 /**

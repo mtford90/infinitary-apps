@@ -1053,20 +1053,24 @@ These windows are not the app's.
 ## A live page in the window
 
 The window opened beside a command can keep a task page live in its own program and draw it natively in the window, the page itself rather than its pictures (`LivePages`, `src/main/livePages/registry.ts`).
-No task's page opens there yet: only a source build's journey reaches it, through `INFINITARY_LIVE_PAGES_TRIAL` (`tests/e2e/live-pages-window.spec.ts`), and every task page still opens as "The page itself" above says.
+Ordinary task pages still open as "The page itself" above says; only an isolated source build can select the background adapter with `INFINITARY_WINDOW_TASK_PAGE_ADAPTER_TRIAL`.
+The compositor-only journey reaches the window registry separately through `INFINITARY_LIVE_PAGES_TRIAL` (`tests/e2e/live-pages-window.spec.ts`); the background adapter journey drives it through normal task-browser commands (`tests/e2e/window-task-page-adapter.spec.ts`).
 
 - **Its session.**
   Each browser's pages share one session of their own, in memory only, in a partition unique to that browser (`fm-live-page-`), and nothing else does (`openLivePageSession`, `src/main/livePages/session.ts`).
-  It refuses every permission, device permission, screen capture and download, and asks the browser's policy before every request and before a navigation or redirect to any address that is not on the web, saying whether it moves the page or one of its frames, as a task page does (`guardNavigations`, `src/main/host/pagePolicy.ts`); a policy that throws refuses.
+  It refuses device permission, screen capture and downloads. The background adapter may grant the same site permissions as a task page, for the same origin and only while the task browser holds the grant; a cancelled download goes to the task's notices without creating a file.
+  It asks the browser's policy before every request and refuses an unexpected non-web navigation or redirect synchronously (`guardNavigations`, `src/main/host/pagePolicy.ts`); a policy that throws refuses.
   When the browser's last page ends, the session refuses everything from then on and lets go of the browser's policy, since Electron keeps the session until the program ends; it then closes its connections and clears its site data, its service workers among it, its cache and its sign-ins, and waits up to five seconds for each service worker it ran to stop, since Chromium stops one a moment after its registration goes and keeps it running while a debugger is attached; what it could not clear, and any worker still running, is logged before the page is reported gone.
   A page has the same preferences as a task page (`PAGE_PREFERENCES`, `src/main/host/pagePolicy.ts`): sandboxed, context isolation and web security on, no preload, no Node.
-  A window it asks to open is refused, from before its first load, so no page of a task becomes a window of the program's own outside the registry.
+  A page refuses a popup without a provisional slot. The registry adopts Chromium's original guest rather than opening the destination again, and its requests wait until the background admits the popup.
+  No page of a task becomes a window of the program's own outside the registry.
 - **Its owner.**
   A page is a view kept by a hidden window of its own while it is not shown, at the page's size, so it goes on drawing and running unseen; `appWindows()` leaves these owners out (`isLivePageOwner`, `src/main/livePages/owners.ts`).
   Shown, the view moves into the window at the bounds it was given; a window the person does not see takes no new page.
   When the window closes, reloads its own page or loses its renderer, each page it showed moves back to its owner, the same page with what it holds; a page that moves to another window lets go of the one it left.
 - **Its relay.**
-  The background program drives a page only through its relay (`startPageRelay`, `src/main/livePages/pageRelay.ts`): a socket on loopback whose path is the browser's 256-bit key, which all its pages share and which is never logged, then the page's name.
+  The background program drives the page protocol through its relay (`startPageRelay`, `src/main/livePages/pageRelay.ts`): a socket on loopback whose path is the browser's 256-bit key, which all its pages share and which is never logged, then the page's name.
+  Page creation, native effects, request decisions and replies travel only between the paired local programs on the local door, bound to the browser and page generation and never sent as numbered or replayed pushes.
   It refuses an upgrade with an `Origin`, one whose `Host` is not that loopback port, one without the key and page, and any after its one client; a handshake that fails takes no seat, a refused peer that keeps its side open is cut a second later, or when the relay ends, and one that resets its connection is let go.
   It forwards only the commands the page protocol above sends, to that page's own debugger and the frames it attached, and refuses any other by name, `Page.navigate` and every browser-wide command included; another target the page attached, such as a worker, is only let run or detached through the session it came through, and a target that detaches takes every target attached through it along.
   A client that stops reading is cut once 32 MiB of answers and events wait for it, as the connection cuts a device that falls behind.

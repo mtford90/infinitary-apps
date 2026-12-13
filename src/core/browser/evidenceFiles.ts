@@ -163,6 +163,14 @@ export function saveOwnDownload(
   };
 }
 
+export function noteCancelledDownload(offer: HostDownloadOffer, notices: PageNotices): void {
+  notices.downloaded = true;
+  notices.keepDownload(
+    // i18n-exempt: served only to the crewmate's model
+    `${quoted(clip(offer.name))} from ${downloadSiteOf(offer.url)} did not finish downloading (cancelled); nothing was kept.`,
+  );
+}
+
 export function captureFileName(name: string | undefined): string | undefined {
   if (name === undefined) return undefined;
   const base = name

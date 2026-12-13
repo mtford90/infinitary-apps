@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type {
   HostBrowserCookies,
   HostBrowserOpen,
@@ -5,19 +6,13 @@ import type {
   HostBrowserViewport,
   HostLoadOutcome,
   HostPageEvents,
+  HostWindowPageProgram,
 } from "@core/host";
-import type { ProtocolPage } from "./pageProtocol";
-import { type AskGrants, pageStorage } from "./pageProtocol";
+import type { LivePageEffect, LivePageNotice } from "@shared/livePageProgram";
+import { systemClipboard } from "./pageClipboard";
+import { AskGrants, type ProtocolPage, pageStorage } from "./pageProtocol";
 import { connectPageRelay } from "./pageRelayClient";
 import { protocolDriver } from "./protocolDriver";
-
-export type WindowPageNotice =
-  | { kind: "navigated"; url: string; title: string; newDocument: boolean }
-  | { kind: "title"; title: string }
-  | { kind: "load-failed"; url: string }
-  | { kind: "load-finished" }
-  | { kind: "closed" }
-  | { kind: "gone"; reason: string };
 
 /** One lease of a page, from the paired window program. A replacement never reuses the lease. */
 export type WindowPageLease = {
@@ -25,13 +20,14 @@ export type WindowPageLease = {
   endpoint: string;
   initial: { url: string; title: string };
   alive(generation: string): boolean;
-  listen(hear: (generation: string, notice: WindowPageNotice) => void): () => void;
+  listen(hear: (generation: string, notice: LivePageNotice) => void): () => void;
   load(generation: string, url: string): Promise<HostLoadOutcome>;
   history(generation: string, direction: "back" | "forward"): Promise<HostLoadOutcome>;
   reload(generation: string): Promise<HostLoadOutcome>;
   settle(generation: string): Promise<void>;
   resize(generation: string, viewport: HostBrowserViewport): Promise<void>;
   clearLocalStorage(generation: string, origin: string): Promise<void>;
+  revokePermissions?(generation: string): Promise<void>;
   cookies(generation: string): HostBrowserCookies;
   close(generation: string): void;
 };
@@ -130,7 +126,7 @@ export async function connectWindowHostedPage(
     relay = await connectPageRelay(
       lease.endpoint,
       (method, params, session) => driver?.message(method, params, session),
-      () => gone("window page relay disconnected"),
+      () => gone("window-host-disconnected"),
       relayLifetime.signal,
     );
     const attached = relay;
@@ -170,7 +166,11 @@ export async function connectWindowHostedPage(
       settle: () => effect(() => lease.settle(generation)),
       resize: (size) => page.resize(size, () => effect(() => lease.resize(generation, size))),
       watch: page.watch,
-      revokeAsks: () => grants.revoke(),
+      revokeAsks: async () => {
+        await grants.revoke();
+        if (lease.revokePermissions)
+          await effect(() => lease.revokePermissions?.(generation) ?? Promise.resolve());
+      },
       allowCopies: () => {
         if (alive()) grants.holdWrites();
       },
@@ -178,6 +178,135 @@ export async function connectWindowHostedPage(
     };
   } catch (error) {
     end();
+    throw error;
+  }
+}
+
+type PeerPage = ReturnType<typeof peerPage>;
+
+function peerPage(peer: HostWindowPageProgram, browser: string, generation: string) {
+  const listeners = new Set<(generation: string, notice: LivePageNotice) => void>();
+  let ended = false;
+  const initial = { url: "about:blank", title: "" };
+  const tell = (notice: LivePageNotice): void => {
+    if (notice.kind === "navigated")
+      Object.assign(initial, { url: notice.url, title: notice.title });
+    else if (notice.kind === "title") initial.title = notice.title;
+    else if (notice.kind === "load-failed") Object.assign(initial, { url: notice.url, title: "" });
+    for (const hear of listeners) hear(generation, notice);
+    if (notice.kind === "gone" || notice.kind === "closed") close();
+  };
+  const gone = (): void => tell({ kind: "gone", reason: "window-host-disconnected" });
+  const close = (): void => {
+    if (ended) return;
+    ended = true;
+    peer.signal.removeEventListener("abort", gone);
+    listeners.clear();
+    peer.close(browser, generation);
+  };
+  peer.signal.addEventListener("abort", gone, { once: true });
+  const run = (effect: LivePageEffect) => peer.effect(browser, generation, effect);
+  const checked = async (effect: LivePageEffect) => {
+    const result = await run(effect);
+    if (!result.ok) throw new Error(result.code);
+    return result;
+  };
+  return {
+    close,
+    tell,
+    checked,
+    lease: (endpoint: string): WindowPageLease => ({
+      generation,
+      endpoint,
+      initial,
+      alive: (from) => from === generation && !ended && !peer.signal.aborted,
+      listen: (hear) => {
+        listeners.add(hear);
+        return () => listeners.delete(hear);
+      },
+      load: (_from, url) => run({ kind: "load", url }),
+      history: (_from, direction) => run({ kind: "history", direction }),
+      reload: () => run({ kind: "reload" }),
+      settle: async () => {
+        await checked({ kind: "settle" });
+      },
+      resize: async (_from, viewport) => {
+        await checked({ kind: "resize", viewport });
+      },
+      clearLocalStorage: async (_from, origin) => {
+        await checked({ kind: "clear-storage", origin });
+      },
+      revokePermissions: async () => {
+        await checked({ kind: "revoke-permissions" });
+      },
+      cookies: () => ({
+        all: async () => (await checked({ kind: "cookies-all" })).cookies ?? [],
+        set: async (cookies) => {
+          await checked({ kind: "cookies-set", cookies: [...cookies] });
+        },
+        remove: async (cookies) => {
+          await checked({ kind: "cookies-remove", cookies: [...cookies] });
+        },
+      }),
+      close,
+    }),
+  };
+}
+
+/** The source-build trial reaches the same adapter a later rollout can select. */
+export async function openWindowHostedPage(
+  input: HostBrowserOpen,
+  peer: HostWindowPageProgram,
+): Promise<HostBrowserPage> {
+  if (input.kept || input.proxy.host !== "127.0.0.1")
+    throw new Error("Not a local transient task browser");
+  const browser = randomUUID();
+  const generation = randomUUID();
+  const root = peerPage(peer, browser, generation);
+  const grants = new AskGrants(async (permission, origin, granted) => {
+    await root.checked({ kind: "permission", permission, origin, granted });
+  });
+  const drive = (
+    page: PeerPage,
+    endpoint: string,
+    size: HostBrowserViewport,
+    events: HostPageEvents,
+  ) => connectWindowHostedPage(page.lease(endpoint), size, events, input, systemClipboard, grants);
+  try {
+    const endpoint = await peer.open(
+      {
+        kind: "open",
+        browser,
+        generation,
+        viewport: input.viewport,
+        proxy: { ...input.proxy, host: "127.0.0.1" },
+      },
+      input.allow,
+      root.tell,
+      (childGeneration, url) => {
+        const popup = input.onPopup(url);
+        if (!popup) return;
+        const child = peerPage(peer, browser, childGeneration);
+        return {
+          notice: child.tell,
+          offered: (endpoint) => {
+            void drive(child, endpoint, popup.viewport, popup.events).then(
+              popup.opened,
+              child.close,
+            );
+          },
+        };
+      },
+      (effect) => {
+        if (effect.kind === "download-cancelled") {
+          const { url, name, bytes } = effect;
+          input.onDownloadCancelled?.({ url, name, bytes });
+        } else input.onRefused(effect);
+      },
+    );
+    return await drive(root, endpoint, input.viewport, input);
+  } catch (error) {
+    root.close();
     throw error;
   }
 }

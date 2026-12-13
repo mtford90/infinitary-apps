@@ -1094,6 +1094,15 @@ export async function startApp(
                 ...(answerWaitMs === undefined ? {} : { answerWaitMs }),
                 presence: host.presence,
                 chooseFiles: async (choice) => (await host.browser?.chooseFiles?.(choice)) ?? [],
+                livePageOrder: (order, connection, reply) => {
+                  if (livePages) livePages.order(order, connection, reply);
+                  else if (order.kind === "open")
+                    void reply({
+                      kind: "refused",
+                      browser: order.browser,
+                      generation: order.generation,
+                    }).catch(() => undefined);
+                },
                 ...(host.capture ? { capturePanel: host.capture.capturePanel } : {}),
                 // Only a window installs an update on a Mac that updates itself.
                 installsUpdates: Boolean(host.macUpdates || host.forkUpdates),
@@ -1173,6 +1182,10 @@ export async function startApp(
                 releaseForkWork = release;
               },
             }),
+            trialWindowTaskPages:
+              windowless &&
+              !app.isPackaged &&
+              settingFrom(process.env, "WINDOW_TASK_PAGE_ADAPTER_TRIAL") === "1",
             // A run reads the stops asked of it once its saved data is accepted, before its first
             // mate starts; one a stop already reached starts nothing.
             ...(windowless

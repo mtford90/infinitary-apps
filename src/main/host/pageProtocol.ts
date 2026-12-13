@@ -323,8 +323,13 @@ export class AskGrants {
   }
 
   async grant(kind: HostAskKind, origin: string): Promise<void> {
+    const revokes = this.revokes;
     for (const permission of ASK_PERMISSIONS[kind]) {
       await this.apply(permission, origin, true);
+      if (revokes !== this.revokes) {
+        await this.apply(permission, origin, false).catch(() => undefined);
+        return;
+      }
       this.held.add(`${origin} ${permission}`);
     }
   }

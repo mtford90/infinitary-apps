@@ -1,5 +1,13 @@
 import type { BuildIdentity } from "@shared/buildIdentity";
 import type { KeymapSnapshot } from "@shared/keymap";
+import type {
+  LivePageEffect,
+  LivePageEffectValue,
+  LivePageNotice,
+  LivePageProgramOrder,
+  LivePageRequest,
+  LivePageSideEffect,
+} from "@shared/livePageProgram";
 import type { FrameLibPins } from "@shared/plugins/frameLib";
 import type { ResourceMemory } from "@shared/resources";
 import type { TaskBrowserInput } from "@shared/taskBrowser";
@@ -353,6 +361,8 @@ export type HostBrowserOpen = HostPageEvents & {
    * download still running when the browser goes is cancelled.
    */
   onDownload: (offer: HostDownloadOffer) => HostDownloadTarget | undefined;
+  /** A native hook cancelled before a destination could be provided. */
+  onDownloadCancelled?: (offer: HostDownloadOffer) => void;
   /**
    * Open in this computer's kept profile for the engine that draws it
    * (docs/task-browser.md, "Signed-in sites") rather than in an empty
@@ -646,8 +656,35 @@ export type HostBrowserRest = {
 };
 
 /** The host's task browser: absent on a host with no browser engine. */
+export type HostWindowPopup = {
+  notice: (notice: LivePageNotice) => void;
+  offered: (endpoint: string) => void;
+};
+
+export type HostWindowPageProgram = {
+  signal: AbortSignal;
+  open: (
+    page: Extract<LivePageProgramOrder, { kind: "open" }>,
+    decide: (request: LivePageRequest) => boolean,
+    notice: (notice: LivePageNotice) => void,
+    popup: (generation: string, url: string) => HostWindowPopup | undefined,
+    sideEffect: (effect: LivePageSideEffect) => void,
+  ) => Promise<string>;
+  close: (browser: string, generation: string) => void;
+  effect: (
+    browser: string,
+    generation: string,
+    effect: LivePageEffect,
+  ) => Promise<LivePageEffectValue>;
+};
+
 export type HostTaskBrowser = {
   open: (input: HostBrowserOpen) => Promise<HostBrowserPage>;
+  /** A sourced, isolated trial only. Normal opens do not select this path. */
+  openWindowTrial?: (
+    input: HostBrowserOpen,
+    program: HostWindowPageProgram,
+  ) => Promise<HostBrowserPage>;
   /**
    * The captain's own pick of files for a page they hold, in the app's own
    * picker over the app's window: the files' paths, or none when they

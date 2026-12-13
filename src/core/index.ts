@@ -58,6 +58,8 @@ export type CoreOptions = {
    * page a view's own request opens always does (`inf:app:open-page`).
    */
   startedByCommand?: boolean;
+  /** Source-only split-process browser journey; packaged and ordinary opens never use it. */
+  trialWindowTaskPages?: boolean;
   /**
    * The language the computer itself asks for (docs/i18n.md, "The language
    * choice"): the core speaks the captain's saved choice over it from the
@@ -87,16 +89,27 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   const ownWindow = options.startedByCommand
     ? new OwnWindow((asked) => events.emit("inf:own-window:ask", asked))
     : undefined;
+  const givenBrowser = given.browser;
   const host: HostCapabilities = {
     ...given,
     ...(ownWindow
       ? {
           presence: { ...given.presence, setShowInDock: () => {} },
           notifications: { ...given.notifications, supported: () => false },
-          ...(given.browser
+          ...(givenBrowser
             ? {
                 browser: {
-                  ...given.browser,
+                  ...givenBrowser,
+                  open: async (input) => {
+                    const peer =
+                      options.trialWindowTaskPages && !input.kept && ownWindow.livePageProgram();
+                    if (peer && givenBrowser.openWindowTrial) {
+                      const page = await givenBrowser.openWindowTrial(input, peer);
+                      page.engine = { kind: "built-in" };
+                      return page;
+                    }
+                    return givenBrowser.open(input);
+                  },
                   // Nobody to show the picker to is the captain choosing nothing.
                   chooseFiles: async ({ multiple }) =>
                     ownWindow.open()

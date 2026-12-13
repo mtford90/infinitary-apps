@@ -1,3 +1,4 @@
+import type { LivePageProgramOrder } from "@shared/livePageProgram";
 import type { TaskBrowserDisplay, TaskBrowserFrame, TaskBrowserSize } from "@shared/taskBrowser";
 import type { BrowserFrameSink } from "./taskBrowsers";
 
@@ -15,6 +16,8 @@ export type BrowserViewer = {
   onGone(listener: () => void): void;
   /** The contract changes its connection's hello listed, for a viewer on one. */
   readonly changes?: readonly string[];
+  /** Only the authenticated local program connection can receive private page orders. */
+  orderLivePage?: (order: LivePageProgramOrder) => boolean;
 };
 
 /** The browsers a viewer watches: this computer's and those of tasks on other computers. */

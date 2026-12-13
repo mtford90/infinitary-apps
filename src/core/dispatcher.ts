@@ -169,6 +169,7 @@ export const VIEWER_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvok
   // This computer's window, named by its own connection: it says it is
   // open, and holds the crew's saved work while it installs an update.
   "inf:own-window:here",
+  "inf:own-window:live-page-reply",
   "inf:update:hold",
   // A window in a program of its own, named by its connection, says whether it is in front
   // and whether someone is at its computer.
@@ -948,6 +949,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:own-window:here": () => {
       throw new Error(OWN_WINDOW_ONLY);
     },
+    "inf:own-window:live-page-reply": () => {
+      throw new Error(OWN_WINDOW_ONLY);
+    },
     "inf:update:hold": () => {
       throw new Error(OWN_WINDOW_ONLY);
     },
@@ -1622,6 +1626,11 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         );
       }
       return { ok: true };
+    }
+    if (channel === "inf:own-window:live-page-reply") {
+      if (!viewer.orderLivePage) throw new Error(OWN_WINDOW_ONLY);
+      const allowed = ownWindow?.livePageReply(viewer, ...parseInvokeRequest(channel, rawArgs));
+      return { ok: true, ...(allowed === undefined ? {} : { allowed }) };
     }
     if (channel === "inf:update:hold") {
       return updateHold(viewer, ...parseInvokeRequest("inf:update:hold", rawArgs));
