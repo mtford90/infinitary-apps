@@ -419,6 +419,16 @@
       "launches": 2
     }
   },
+  "browser": {
+    "ipad": {
+      "reads": 874,
+      "launches": 1
+    },
+    "iphone": {
+      "reads": 926,
+      "launches": 1
+    }
+  },
   "cards-swipe": {
     "iphone": {
       "reads": 444,
