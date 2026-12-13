@@ -156,6 +156,8 @@ it("admits the protected INFI-68 popup while Chromium holds observation and focu
     if (!popup) throw new Error("The statement popup was not reserved");
     popup.offered(guest.endpoint);
     await expect(prepared.promise).resolves.toBe("statement-preview");
+    expect(commands.indexOf("Page.enable")).toBe(0);
+    expect(commands.indexOf("Runtime.enable")).toBe(1);
     expect(commands).toEqual(
       expect.arrayContaining([
         "Page.setInterceptFileChooserDialog",

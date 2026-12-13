@@ -823,9 +823,10 @@ export async function prepareProtocolPage(
   admitPendingNavigation?: () => Promise<void>,
 ): Promise<void> {
   const send = pageSend(page);
+  // Dialog events and bindings for new execution contexts are part of the document guard.
+  await send("Page.enable");
+  await send("Runtime.enable");
   if (!admitPendingNavigation) {
-    await send("Page.enable");
-    await send("Runtime.enable");
     await send("Log.enable");
     await send("Network.enable");
     await send("DOM.enable");
@@ -840,8 +841,6 @@ export async function prepareProtocolPage(
     // Chromium can hold observational and emulation acknowledgements behind the first
     // navigation. Only document protections must finish before the policy decides it.
     await Promise.all([
-      send("Page.enable"),
-      send("Runtime.enable"),
       send("Log.enable"),
       send("Network.enable"),
       send("DOM.enable"),
