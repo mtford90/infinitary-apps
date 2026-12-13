@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { HERE } from "@shared/deviceNames";
+import type { PageElementAnswer, PageElementAsk } from "@shared/pageElement";
 import { listsPrivateSite } from "@shared/privateSites";
 import {
   type OfferedSignIn,
@@ -9,6 +10,7 @@ import {
   type TaskBrowserAskAnswer,
   type TaskBrowserBlock,
   type TaskBrowserCommandResult,
+  type TaskBrowserCover,
   type TaskBrowserFact,
   type TaskBrowserHandle,
   type TaskBrowserInput,
@@ -20,6 +22,7 @@ import {
   type TaskBrowserStop,
 } from "@shared/taskBrowser";
 import type { HostBrowserPage, HostBrowserViewport, HostLoadOutcome } from "../host";
+import { hideKeys } from "../keyFormats";
 import { BrowserControl } from "./browserControl";
 import { browserPolicyRefusal, browserPolicyResult } from "./browserPolicy";
 import {
@@ -46,14 +49,16 @@ import { type ConnectionGuardHandle, startConnectionGuard } from "./connectionGu
 import { CrewmateCommands, refused } from "./crewmateCommands";
 import { checkOpenable, decidePageRequest, originKey, pageBlock } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
+import { checkedAnswer } from "./elementChecks";
 import { saveDownload } from "./evidenceFiles";
-import { RefBook } from "./outline";
+import { type HeldPage, heldAnswer, holdPage } from "./heldPage";
+import { type BrowserNode, RefBook } from "./outline";
 import { PageActions } from "./pageActions";
 import { PageEvents } from "./pageEvents";
 import { PageNotices, refusalWords } from "./pageNotices";
 import { PageOutages } from "./pageOutages";
 import { startAfterOpen, startBeforeOpen, startMissing } from "./pageStartSteps";
-import { pagePlaces } from "./places";
+import { heldCovers, pageCovers, pagePlaces } from "./places";
 import { type ProjectServer, serveProjectFolder } from "./projectServer";
 import { SavedSignInGrants } from "./savedSignInGrants";
 import { SiteAsks } from "./siteAsks";
@@ -154,6 +159,14 @@ const defaultTimer = (ms: number, fn: () => void): (() => void) => {
   return () => clearTimeout(handle);
 };
 
+/** How often Point at reads a page for Part of the page before giving up on one still moving. */
+const HELD_READ_TRIES = 3;
+/** The largest picture Part of the page is offered on, as `taskBrowserPlacesSchema` carries it. */
+const HELD_PICTURE_MAX = 8_000_000;
+
+/** How many held pictures of one document Point at keeps for asks; an older one answers none. */
+const HOLDS_KEPT = 2;
+
 /**
  * Whether a browser's crewmate opened a loopback origin at this host and
  * port, or a page's own move reached it: the guard asks this for any page's
@@ -209,6 +222,10 @@ export class TaskBrowsers {
    * other page or an earlier browser never names an element on this one.
    */
   private readonly books = new Map<string, number>();
+  /** The last number a page's document took for Point at's asks in this run (`documentOf`). */
+  private documents = 0;
+  /** The last number a picture Part of the page was offered on took in this run (`heldRead`). */
+  private holdsTaken = 0;
   /**
    * This run of the task browsers, new each time the app starts: with a
    * generation it names one browser, so a card emitted before a restart
@@ -674,21 +691,136 @@ export class TaskBrowsers {
     const browser = this.browsers.get(taskId);
     if (!browser) return { ok: false };
     try {
-      const nodes = await browser.current.page.nodes();
+      const { nodes, pick } = await this.heldRead(browser);
       const size = { width: browser.size.width, height: browser.size.height };
       // A mark made while the captain holds the browser reads as its crewmate's next read will.
       const held = browser.control === "captain";
+      // The address and title as the crewmate's own reads give them (`shown`, `titleOf`).
+      const url = shown(browser, addressOf(browser, browser.current), held);
+      const title = titleOf(browser, browser.current, held);
       return {
         ok: true,
         ...size,
-        // The address and title as the crewmate's own reads give them (`shown`, `titleOf`).
-        url: shown(browser, addressOf(browser, browser.current), held).slice(0, 2_048),
-        title: titleOf(browser, browser.current, held).slice(0, 240),
+        url: url.slice(0, 2_048),
+        title: title.slice(0, 240),
         places: pagePlaces(nodes, size, { hideKeys: held || signedIn(browser) }),
+        // Only a host that reads a page's parts and its layout offers Part of the page, on the
+        // picture taken while the layout held still, with where that picture is covered; an
+        // older host, a page that kept moving or one whose covers cannot be read leaves it out.
+        ...(pick
+          ? {
+              elements: true as const,
+              document: pick.document,
+              covers: pick.covers,
+              picture: pick.picture,
+              // A pick's note names the page with every key hidden, on any page.
+              elementPage: {
+                url: hideKeys(url).slice(0, 2_048),
+                title: hideKeys(title).slice(0, 240),
+              },
+            }
+          : {}),
       };
     } catch {
       return { ok: false };
     }
+  }
+
+  /**
+   * The outline Point at reads, and for Part of the page the picture it is offered on with where
+   * it is covered, held whole (`holdPage`): the page's snapshot and its picture are read while the
+   * page's key stayed the same, on the page still current and still on its document, and the
+   * token every element ask names finds that picture's own hold and the key it was taken at
+   * (`element`). A page that
+   * changes through every try, whose picture is too large to carry, whose host reads no layout or
+   * whose snapshot cannot be held or covered whole offers no part to pick.
+   */
+  private async heldRead(browser: Browser): Promise<{
+    nodes: BrowserNode[];
+    pick?: {
+      document: string;
+      picture: { data: string; width: number; height: number };
+      covers: TaskBrowserCover[];
+    };
+  }> {
+    const entry = browser.current;
+    const page = entry.page;
+    if (!page.layout || !page.snapshot || !page.nodeAt || !page.nameOf)
+      return { nodes: await page.nodes() };
+    let nodes: BrowserNode[] = [];
+    for (let attempt = 0; attempt < HELD_READ_TRIES; attempt += 1) {
+      const document = this.documentOf(entry);
+      const before = await page.layout();
+      nodes = await page.nodes();
+      const snapshot = before ? await page.snapshot() : null;
+      const shot = snapshot ? await page.capture({ fullPage: false }) : null;
+      const after = shot ? await page.layout() : null;
+      const data = shot ? Buffer.from(shot.png).toString("base64") : "";
+      if (browser.current !== entry || this.documentOf(entry) !== document) break;
+      if (!snapshot || !shot || !before || after !== before || data.length > HELD_PICTURE_MAX)
+        continue;
+      const size = { width: browser.size.width, height: browser.size.height };
+      const held = holdPage(snapshot, size);
+      const covers = held ? heldCovers(pageCovers(nodes, size), held.covers) : undefined;
+      if (!held || !covers) return { nodes };
+      // Each picture has a hold of its own, even of a page laid out the same, since the key does
+      // not see inside a closed shadow tree, which the snapshot does.
+      const token = `${document}:${++this.holdsTaken}`;
+      const holds = entry.holds ?? new Map<string, { held: HeldPage; layout: string }>();
+      holds.set(token, { held, layout: before });
+      for (const old of holds.keys()) if (holds.size > HOLDS_KEPT) holds.delete(old);
+      entry.holds = holds;
+      return {
+        nodes,
+        pick: {
+          document: token,
+          picture: { data, width: shot.width, height: shot.height },
+          covers,
+        },
+      };
+    }
+    return { nodes };
+  }
+
+  /**
+   * Point at's Part of the page on the task's page (docs/task-browser.md, "Picking an element"):
+   * the element under a point, one a step away, or a pick's whole read, answered from the page
+   * held with the picture the ask names (`heldAnswer`) and checked here (`elementChecks.ts`);
+   * nothing is written to the page or recorded.
+   */
+  async element(taskId: string, ask: PageElementAsk): Promise<PageElementAnswer> {
+    const browser = this.browsers.get(taskId);
+    const entry = browser?.current;
+    const hold = entry?.holds?.get(ask.document);
+    if (!browser || !entry || !hold || this.disabled()) return { ok: false };
+    // The page answers only while it shows the document whose picture the captain holds, laid
+    // out as it was when that picture was taken (`heldRead`), before and after the read, so the
+    // browser's hit test and the name it reads are of the page the hold shows.
+    const split = ask.document.indexOf(":");
+    const document = split > 0 ? ask.document.slice(0, split) : "";
+    // The tab and document are checked after each layout read, its last wait, so a page
+    // replaced while the key was read never answers.
+    const current = () => browser.current === entry && this.documentOf(entry) === document;
+    const laidOut = async () => (await entry.page.layout?.()) === hold.layout;
+    if (!(await laidOut()) || !current()) return { ok: false };
+    try {
+      const size = { width: browser.size.width, height: browser.size.height };
+      const { document: _held, ...question } = ask;
+      const answer = checkedAnswer(
+        await heldAnswer(hold.held, entry.page, question),
+        size,
+        "pick" in ask,
+      );
+      return (await laidOut()) && current() ? answer : { ok: false };
+    } catch {
+      return { ok: false };
+    }
+  }
+
+  /** The document a page shows, as Point at's asks name it (`PageEntry.document`). */
+  private documentOf(entry: PageEntry): string {
+    entry.document ??= ++this.documents;
+    return `d${entry.document}`;
   }
 
   /** Whether the captain's window is on the computer the task's browser runs on. */

@@ -1087,6 +1087,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     // holds its picture (docs/task-browser.md, "Pointing at a page"); nothing is recorded.
     "inf:browser:places": async (taskId) =>
       services.browsers ? services.browsers.places(taskId) : { ok: false as const },
+    "inf:browser:element": async (taskId, ask) =>
+      services.browsers ? services.browsers.element(taskId, ask) : { ok: false as const },
 
     // The captain's own clicks in a task's browser view (docs/task-browser.md).
     "inf:browser:stop": (taskId) =>

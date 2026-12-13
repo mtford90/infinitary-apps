@@ -24,6 +24,7 @@ import { type HelperRun, startHelper } from "../../src/core/helper/run";
 import { SessionHost } from "../../src/core/helper/sessionHost";
 import { startSignIns } from "../../src/core/helper/signIns";
 import { WorkingCopies } from "../../src/core/helper/workingCopies";
+import type { HostTaskBrowser } from "../../src/core/host";
 import { JobManager } from "../../src/core/jobs/jobManager";
 import type { AccountVault } from "../../src/core/pi/accountVault";
 import { CREWMATE_TOOLS } from "../../src/core/pi/crewmateTaskTools";
@@ -436,6 +437,11 @@ export async function world(
     /** Expose the command channel’s browser orders for legacy policy transition checks. */
     taskBrowserOrders?: true;
     /**
+     * The engine the computer's task browsers open pages in, given `taskChannel`, as the work
+     * mode's own engine is; otherwise no page opens there.
+     */
+    pages?: HostTaskBrowser;
+    /**
      * The computer's own folder for a Secrets use's private copies, as
      * `startConversations` gives it, so its Secrets command takes uses and
      * asks the home lets it take; otherwise it lists the catalog alone.
@@ -525,6 +531,8 @@ export async function world(
   const ordered: string[] = [];
   /** Each spec the home asked the computer to open, oldest first. */
   const openedSpecs: PlacedSpec[] = [];
+  /** The running computer's task browsers, given `taskChannel`. */
+  let computerBrowsers: ComputerBrowsers | undefined;
   const startComputer = (
     tools: readonly CrewmateTool[] | undefined = options.tools,
     version = protocolVersion,
@@ -594,11 +602,11 @@ export async function world(
               belowUi: false,
             })
           : undefined;
-        // Its task channel, as `startConversations` opens it; no page opens here.
+        // Its task channel, as `startConversations` opens it; no page opens here unless given an engine.
         const entry = options.taskChannel;
         const channel = entry
           ? await ComputerBrowsers.open({
-              host: {
+              host: options.pages ?? {
                 open: async () => {
                   throw new Error("No page opens on this computer here.");
                 },
@@ -618,6 +626,7 @@ export async function world(
                 process.env.PLACED_DEBUG && process.stderr.write(`[channel] ${line}\n`),
             })
           : undefined;
+        computerBrowsers = channel;
         host = new SessionHost({
           tasks,
           copies,
@@ -802,6 +811,8 @@ export async function world(
     },
     folders: (taskId: string) =>
       placedTaskFolders(join(dataDir, "tasks"), taskId, join(dataDir, "worktrees")),
+    /** The running computer's task browsers, given `taskChannel`: its side of each task's page. */
+    computerBrowsers: () => computerBrowsers,
     /** Every binding the home asked the computer to resolve, oldest first. */
     bound,
     ordered,

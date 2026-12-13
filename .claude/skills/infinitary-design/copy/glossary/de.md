@@ -132,6 +132,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Overruled (the Wrapped number) | Überstimmt | The share of decisions where the recommendation was changed. |
 | panel | Panel | Neuter, plural "Panels"; common in German software. |
 | part (of a task) | Teil | Plural "Teile", as in "Alle Teile einklappen". |
+| part of the page (Point at's pick) | Teil der Seite | What Point at lights and picks on a page; the same "Teil" as a task's part, never the web word "Element". |
 | passcode (iOS) | Code | iOS German says "Face ID & Code". |
 | phone | Telefon | |
 | pin / unpin (a task) | anheften / nicht mehr angeheftet | |

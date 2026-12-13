@@ -1,4 +1,5 @@
 import { CARD_DRAFTS } from "@shared/cardDrafts";
+import type { CardNote } from "@shared/cardNotes";
 import { fillShownBodies } from "../cards/draftFill";
 import { changesOff, isView } from "../devices/viewWords";
 import { type DraftBase, type DraftLocal, DraftSync, withDraftAnswers } from "./draftSync";
@@ -40,10 +41,43 @@ function typingReply(cardId: string): boolean {
   return active?.closest?.(`[data-card-reply="${CSS.escape(cardId)}"]`) != null;
 }
 
+/**
+ * A note as the draft the first mate's computer keeps it: what the host read of a picked part
+ * of a page, and the name it read it by, stay in this window until the captain sends them
+ * (docs/task-browser.md, "Picking an element"), so the draft holds the pick as its mark on the
+ * page's picture, with its words and its id (`NotePage.pick`).
+ */
+function keptNote(note: CardNote): CardNote {
+  if (!note.page?.pick) return note;
+  const { element: _read, under: _named, ...page } = note.page;
+  return { ...note, page };
+}
+
+/**
+ * Notes another window's draft holds, each pick this window read given back its read and name
+ * by its id: a pick's read never left this window, so the draft lacks it.
+ */
+function withReads(notes: CardNote[], held: readonly CardNote[]): CardNote[] {
+  const reads = new Map(
+    held.flatMap((note) =>
+      note.page?.pick && note.page.element ? [[note.page.pick, note.page]] : [],
+    ),
+  );
+  if (reads.size === 0) return notes;
+  return notes.map((note) => {
+    const read = note.page?.pick ? reads.get(note.page.pick) : undefined;
+    if (!note.page || !read?.element || note.page.element) return note;
+    return {
+      ...note,
+      page: { ...note.page, element: read.element, ...(read.under ? { under: read.under } : {}) },
+    };
+  });
+}
+
 const localOf = (state: ShellState, cardId: string): DraftLocal => ({
   answers: state.cardAnswers[cardId]?.answers ?? null,
   words: state.replyDrafts[cardId] ?? null,
-  notes: state.replyNotes[cardId] ?? null,
+  notes: state.replyNotes[cardId]?.map(keptNote) ?? null,
 });
 
 /**
@@ -78,9 +112,10 @@ export function startCardDrafts(
           waitingWords.set(cardId, { words: parts.words, over: get().replyDrafts[cardId] });
         else waitingWords.delete(cardId);
       }
+      const notes = parts.notes && withReads(parts.notes, get().replyNotes[cardId] ?? []);
       markTaken(cardId, {
         ...(parts.words !== undefined && !typing ? { words: parts.words } : {}),
-        ...(parts.notes ? { notes: parts.notes } : {}),
+        ...(notes ? { notes } : {}),
       });
       // A body on screen skips a value it does not offer, such as a revised
       // card's new option while the earlier body still shows, so the answers
@@ -100,10 +135,10 @@ export function startCardDrafts(
         ...(parts.words !== undefined && !typing
           ? { replyDrafts: { ...s.replyDrafts, [cardId]: parts.words } }
           : {}),
-        ...(parts.notes
+        ...(notes
           ? {
-              replyNotes: parts.notes.length
-                ? { ...s.replyNotes, [cardId]: parts.notes }
+              replyNotes: notes.length
+                ? { ...s.replyNotes, [cardId]: notes }
                 : withoutKey(s.replyNotes, cardId),
             }
           : {}),

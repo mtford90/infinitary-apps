@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "fde27eb345b0c4e1"
+    "e68207c02e049af8"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -130,6 +130,17 @@ Thủy thủ chỉ chụp ảnh trang khi có lý do mà nó nêu ra, lý do đ�
 3. Gõ một nhận xét, hoặc để trống, và nhấn **Xếp hàng**.
    Ghi chú hiển thị chính xác ảnh sẽ được gửi.
 
+Để chỉ vào một phần của trang, như một nút, một tiêu đề hay một hàng, hãy chọn **Phần của trang**.
+Công cụ này hiện ra khi trang đứng yên và mọi ô trên trang đều tìm được; trên mọi trang khác, hãy chỉ bằng một khung hoặc một đường.
+Phần nằm dưới con trỏ sáng lên cùng tên của nó, và nhấn vào đó sẽ chọn nó.
+Từ bàn phím, phím mũi tên lên và xuống đi ra phần bao quanh và đi vào phần đầu tiên bên trong, phím mũi tên trái và phải chuyển sang các phần bên cạnh, và Enter chọn phần đang sáng.
+**Chỉ vào** vẫn bật sau mỗi lần chọn, nên bạn có thể chọn nhiều phần.
+Khi mọi dấu trên một ảnh đều là phần đã chọn, ảnh được gửi đi được cắt sát quanh chúng; nếu trên ảnh còn có một khung hoặc một nét, cả ảnh được gửi đi.
+Ngoài ảnh, thủy thủ nhận được phần đó là gì: vị trí của nó trong trang, chữ của nó, vai trò và tên, kích thước và vẻ ngoài, và trên một trang làm bằng React ở chế độ phát triển, thành phần đã vẽ ra nó.
+Thủy thủ không bao giờ nhận được những gì bạn đã nhập: một ô bạn đã gõ vào được chọn như một ô, không kèm chữ của nó.
+Trong ảnh, mọi ô đều được che đi, cả khung trang chứa một ô hoặc không đọc được cũng vậy; và khi không tìm được hết các ô, ảnh đó không được gửi cùng bất kỳ dấu nào trên ảnh, và ghi chú sẽ nói vậy, cũng như khi không vẽ được ảnh.
+Ghi chú của một phần đã chọn còn có **Sao chép**, để sao chép nội dung ghi chú, và **Báo cho thuyền phó**, để đặt ghi chú vào ô tin nhắn của thuyền phó, kèm một ảnh chỉ riêng phần đó khi vẽ được, để bạn xem trước khi gửi.
+
 Escape thoát khỏi **Chỉ vào** mà không tạo ghi chú.
 
 Ghi chú chờ phía trên ô mà **Gửi tới** hiển thị, và được gửi kèm những gì bạn gửi ở đó.
@@ -137,6 +148,7 @@ Với **Thẻ này**, ghi chú được gửi kèm phản hồi của bạn cho 
 Không có gì đến được thủy thủ trước khi bạn gửi.
 Sau đó thủy thủ nhận được ảnh kèm các dấu đánh dấu của bạn, địa chỉ và tiêu đề của trang, và tên của thứ bạn đã đánh dấu.
 Với **Thuyền phó**, thuyền phó của bạn nhận địa chỉ và tiêu đề của trang và tên của thứ bạn đã đánh dấu, không bao giờ nhận ảnh.
+Ở đó, ghi chú của một phần đã chọn có **Sao chép** nhưng không có **Báo cho thuyền phó**, vì ghi chú vốn đã gửi tới thuyền phó, kèm phần đó là gì và không kèm ảnh.
 
 **Chỉ vào** hoạt động khi bạn đang theo dõi và khi bạn đang điều khiển.
 Khi bạn đang điều khiển, ghi chú ghi “Khi gửi, ảnh chụp trang này sẽ được gửi cho thủy thủ.”

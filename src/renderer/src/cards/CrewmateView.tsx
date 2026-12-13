@@ -43,7 +43,7 @@ import { AnnotationPopover, NO_NOTES, QueuedNotes } from "./AnnotationControls";
 import { openIcon } from "./CardThread";
 import { CrewmateLines, forgetCrewReads } from "./CrewmateLines";
 import { type CrewState, crewStateOf, liveWords, runningCalls } from "./crewmateState";
-import { forgetMarked, markedPictureCount, markedPictures, pageQueue } from "./markedPictures";
+import { forgetMarked, markedPictureCount, markedSend, pageQueue } from "./markedPictures";
 import { RecordPaneChrome } from "./RecordPaneChrome";
 import { ReplyPictureChips } from "./ReplyPictureChips";
 import { recordPillToneOf } from "./recordFooter";
@@ -347,7 +347,9 @@ const Composer = memo(function Composer({
     try {
       // Each marked picture of the page rides the line as one picture, drawn as it was marked,
       // after the pictures given to the box.
-      const marked = queued.length ? await markedPictures(pageNotes, queued) : [];
+      const { notes: sent, pictures: marked } = queued.length
+        ? await markedSend(pageNotes, queued)
+        : { notes: [], pictures: [] };
       const pictures = [
         ...chosen.map((image) => ({
           mimeType: image.mimeType,
@@ -359,7 +361,7 @@ const Composer = memo(function Composer({
       const more =
         queued.length || pictures.length || pasted.length || keptFiles.length
           ? {
-              ...(queued.length ? { notes: queued } : {}),
+              ...(queued.length ? { notes: sent } : {}),
               ...(pictures.length ? { images: pictures } : {}),
               ...(pasted.length
                 ? { files: pasted.map(({ text, name }) => ({ text, ...(name ? { name } : {}) })) }

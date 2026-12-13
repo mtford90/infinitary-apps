@@ -1,10 +1,10 @@
 import { marksSource, smallCopy } from "@shared/cardNoteMarks";
-import { type CardNote, markNumbers, noteLabel, placeKey } from "@shared/cardNotes";
+import { type CardNote, markKey, markNumbers, noteLabel } from "@shared/cardNotes";
 import { notePart } from "@shared/cardNoteTargets";
 import { CARD_REPLY_MAX_CHARS } from "@shared/cards";
 import { limitBand } from "@shared/composer";
 import * as m from "@shared/i18n/messages.generated";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDictationField } from "../app/dictationField";
 import { useCommandKeys } from "../app/keyHints";
@@ -25,8 +25,9 @@ import {
   sameNote,
   settleAnnotation,
 } from "./annotationBridge";
-import { forgetMarked, markedSource } from "./markedPictures";
+import { firstmateQueue, forgetMarked, markedSource, sentPicture } from "./markedPictures";
 import type { CollectAnswers } from "./PrototypeBody";
+import { copyPick, tellFirstMate } from "./pickDestinations";
 import { cardBodyHtml } from "./prototypeSrcdoc";
 import { useAnnotationHome } from "./useAnnotationHome";
 import "./annotations.css";
@@ -103,7 +104,7 @@ export function AnnotationPopovers({
       {offer && !pick && !sending && <AnnotateOffer cardId={cardId} />}
       {pick && (
         <AnnotationPopover
-          key={`${pick.note.key}-${JSON.stringify(pick.note.span)}-${placeKey(pick.note.place)}`}
+          key={`${pick.note.key}-${JSON.stringify(pick.note.span)}-${markKey(pick.note)}`}
           cardId={cardId}
           collect={collect}
         />
@@ -131,7 +132,7 @@ export function QueuedNotes({ cardId }: { cardId: string }) {
       {notes.map((note, at) => (
         <div
           className="inf-queued-note"
-          key={JSON.stringify([note.key, note.start, note.span, placeKey(note.place)])}
+          key={JSON.stringify([note.key, note.start, note.span, markKey(note)])}
         >
           <NoteAnchor cardId={cardId} note={note} mark={marks[at]} />
           <MarkedCopy cardId={cardId} note={note} mark={marks[at]} />
@@ -205,6 +206,89 @@ function MarkedCopy({ cardId, note, mark }: { cardId: string; note: CardNote; ma
         draggable={false}
       />
     </span>
+  );
+}
+
+/**
+ * The picture a page's note will send with the queue, drawn by the very step that draws it for
+ * the send (`sentPicture`): the same part of the picture, what it fills in and every numbered
+ * mark the queue puts on it, under `caption`. A picture that goes nowhere says so instead, with
+ * no caption; one that cannot be drawn says so for a picked part, whose note goes without one,
+ * and shows nothing for another mark.
+ */
+function SentCopy({
+  cardId,
+  notes,
+  note,
+  mark,
+  caption,
+}: {
+  cardId: string;
+  notes: readonly CardNote[];
+  note: CardNote;
+  mark: number | undefined;
+  caption: ReactNode;
+}) {
+  const look = useMarkLook();
+  const [drawn, setDrawn] = useState<
+    { src: string; width: number; height: number } | "withheld" | "gone"
+  >();
+  const asked = useRef({ notes, note });
+  asked.current = { notes, note };
+  // The picture changes only with which marks the queue holds, where they sit, and their look.
+  const marks = JSON.stringify([notes.map(markKey), markKey(note), look]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the picture changes only with its marks and their look
+  useEffect(() => {
+    let current = true;
+    const draw = async () => {
+      const picture = await sentPicture(cardId, asked.current.notes, asked.current.note);
+      if (picture === undefined || picture === "withheld") return picture ?? "gone";
+      const src = `data:${picture.mimeType};base64,${picture.data}`;
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      return { src, width: image.naturalWidth, height: image.naturalHeight };
+    };
+    void draw()
+      .catch(() => "gone" as const)
+      .then((shown) => {
+        if (current) setDrawn(shown);
+      });
+    return () => {
+      current = false;
+    };
+  }, [cardId, marks]);
+  if (drawn === "gone")
+    return note.page?.element ? (
+      <p className="inf-annotation-withheld" data-note-page-withheld="drawn">
+        {m.cardNotePageNoPicture()}
+      </p>
+    ) : null;
+  if (drawn === "withheld")
+    return (
+      <p className="inf-annotation-withheld" data-note-page-withheld="">
+        {m.cardNotePageWithheld()}
+      </p>
+    );
+  const copy = drawn && smallCopy(drawn, MARKED_COPY.width, MARKED_COPY.height);
+  return (
+    <figure className="inf-annotation-picture" data-note-page-picture="">
+      <span
+        className="inf-marked-copy"
+        role="img"
+        aria-label={m.cardNoteMarkedPicture()}
+        aria-busy={drawn ? undefined : true}
+        data-marked-copy={mark}
+        style={
+          drawn && copy
+            ? { aspectRatio: `${drawn.width} / ${drawn.height}`, width: copy.width }
+            : { width: MARKED_COPY.width, height: MARKED_COPY.height }
+        }
+      >
+        {drawn && <img src={drawn.src} alt="" draggable={false} />}
+      </span>
+      <figcaption>{caption}</figcaption>
+    </figure>
   );
 }
 
@@ -359,6 +443,14 @@ export function AnnotationPopover({
   const field = useRef<HTMLTextAreaElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const [hint, setHint] = useState(false);
+  const [copied, setCopied] = useState(false);
+  // Why the first mate's message box took none of the pick; the pick stays open with it.
+  const [told, setTold] = useState<{ refusal: string | null } | "telling">();
+  useEffect(() => {
+    if (!copied) return;
+    const settle = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(settle);
+  }, [copied]);
   // The dictation key writes into the comment while it has focus (docs/composer.md, "Voice").
   const dictation = useDictationField(
     field,
@@ -405,7 +497,7 @@ export function AnnotationPopover({
     else if (send) send();
     else void useShellStore.getState().sendReply(cardId, collect);
   };
-  // A page's note shows the exact picture that will be sent, with its mark as numbered.
+  // A page's note shows the exact picture that will be sent, with its marks as numbered.
   const pagePicture = pick.note.page ? markedSource(cardId, pick.note) : undefined;
   const numbers = markNumbers(notes);
   const queuedAt = notes.findIndex((n) => sameNote(n, pick.note));
@@ -461,13 +553,19 @@ export function AnnotationPopover({
       </strong>
       <blockquote>{pick.note.excerpt}</blockquote>
       {pagePicture && (
-        <figure className="inf-annotation-picture" data-note-page-picture="">
-          <MarkedCopy cardId={cardId} note={pick.note} mark={mark} />
-          <figcaption>
-            {m.cardNotePagePicture()}
-            {pagePicture.shows && <span data-note-page-shows=""> {m.cardNotePageShows()}</span>}
-          </figcaption>
-        </figure>
+        <SentCopy
+          cardId={cardId}
+          notes={notes}
+          note={pick.note}
+          mark={mark}
+          caption={
+            <>
+              {/* A pick's picture is the queue's: Tell your first mate stages its own in that box. */}
+              {pick.note.page?.element ? m.cardNotePickPicture() : m.cardNotePagePicture()}
+              {pagePicture.shows && <span data-note-page-shows=""> {m.cardNotePageShows()}</span>}
+            </>
+          }
+        />
       )}
       <textarea
         ref={field}
@@ -497,13 +595,53 @@ export function AnnotationPopover({
         <span>
           {over
             ? m.composerTooLongShorten()
-            : hint
-              ? m.cardNoteDiscardHint()
-              : m.cardAnnotationKeys({ sendKey })}
+            : told && told !== "telling" && told.refusal
+              ? told.refusal
+              : hint
+                ? m.cardNoteDiscardHint()
+                : m.cardAnnotationKeys({ sendKey })}
         </span>
         <ComposerCount length={pick.note.comment.length} max={CARD_REPLY_MAX_CHARS} />
       </p>
       <VoiceNotice width="100%" field={dictation.field} />
+      {pick.note.page?.element && (
+        // A picked part of a page also goes to the clipboard or the first mate's message box.
+        <div className="inf-annotation-actions" data-note-pick-elsewhere="">
+          <Button
+            variant="ghost"
+            data-note-copy-pick=""
+            onClick={() => {
+              void copyPick(pick.note).then(setCopied);
+            }}
+          >
+            {copied ? m.cardNoteCopied() : m.cardNoteCopy()}
+          </Button>
+          {/* On the First mate lane the note already goes to the first mate, as words alone. */}
+          {!cardId.startsWith(firstmateQueue("")) && (
+            <Button
+              variant="ghost"
+              data-note-tell-first-mate=""
+              onClick={() => {
+                if (told === "telling") return;
+                setTold("telling");
+                const note = pick.note;
+                void tellFirstMate(cardId, note).then(
+                  (refusal) => {
+                    setTold({ refusal });
+                    // Staged whole: the note closes, as the message box now holds it.
+                    const open = useShellStore.getState().annotationPick;
+                    if (refusal === null && open && sameNote(open.note, note))
+                      useShellStore.setState({ annotationPick: null });
+                  },
+                  () => setTold(undefined),
+                );
+              }}
+            >
+              {m.cardNoteTellFirstMate()}
+            </Button>
+          )}
+        </div>
+      )}
       <div className="inf-annotation-actions">
         {queued && (
           // Remove sits apart at the row's start, away from Cancel and Queue.

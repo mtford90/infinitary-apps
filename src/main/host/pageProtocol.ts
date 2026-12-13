@@ -8,6 +8,8 @@ import {
   marksFromSnapshot,
   type PageSnapshot,
   screenFromSnapshot,
+  snapshotInPagePixels,
+  snapshotRatio,
 } from "@core/browser/reading";
 import {
   HOST_ASK_KINDS,
@@ -24,6 +26,7 @@ import {
   type HostPageStorage,
 } from "@core/host";
 import { TASK_BROWSER_PASTE_MAX } from "@shared/taskBrowser";
+import { pageElements } from "./pageGrab";
 import { cropPng } from "./pngCrop";
 import { PageFrames, type SessionSend } from "./taskBrowserFrames";
 import { type ProtocolSend, wheelScroll } from "./wheelScroll";
@@ -972,6 +975,11 @@ export type ProtocolCommands = Pick<
   | "choose"
   | "capture"
   | "input"
+  | "layout"
+  | "snapshot"
+  | "nodeAt"
+  | "nameOf"
+  | "reactOf"
 >;
 
 export function protocolCommands(page: ProtocolPage, state: ProtocolState): ProtocolCommands {
@@ -1040,10 +1048,14 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       // frame's read as where their frame is.
       return frames.nodes(async (nodes, sessionId) => {
         try {
-          const snapshot = await sendTo<PageSnapshot>(
-            "DOMSnapshot.captureSnapshot",
-            { computedStyles: [], includeDOMRects: false },
-            sessionId,
+          const snapshot = snapshotInPagePixels(
+            await sendTo<PageSnapshot>(
+              "DOMSnapshot.captureSnapshot",
+              { computedStyles: [], includeDOMRects: false },
+              sessionId,
+            ),
+            // The screen density is the window's, so the page's own metrics give it for its frames too.
+            snapshotRatio(await sendTo("Page.getLayoutMetrics")),
           );
           const marked = applyMarks(nodes, marksFromSnapshot(snapshot));
           return sessionId ? marked : applyScreen(marked, screenFromSnapshot(snapshot, state.size));
@@ -1218,6 +1230,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       const png = Buffer.from(shot.data, "base64");
       return { png, ...pngSize(png) };
     },
+    ...pageElements((method, params) => sendTo(method, params), page.alive),
     input: async (input, options) => {
       const copying = state.copying;
       const pressed = (input.kind === "pointer" || input.kind === "key") && input.type === "down";

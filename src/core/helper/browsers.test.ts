@@ -5,10 +5,12 @@ import { PROTOCOL_VERSION } from "@shared/ipc";
 import type { TaskBrowserFact } from "@shared/taskBrowser";
 import { workRequests } from "@shared/work";
 import { afterEach, describe, expect, it } from "vitest";
+import { HELD_KEY, heldNode, heldReading, heldReads } from "../../../tests/helpers/heldPageReading";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { FakePage, flush } from "../../../tests/helpers/taskBrowserStandIn";
+import { FakePage, flush, shownForm } from "../../../tests/helpers/taskBrowserStandIn";
 import { keptPagesIn } from "../browser/keptPages";
 import type { BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
+import { KEY_HIDDEN } from "../keyFormats";
 import { PlacedBrowsers } from "../placed/placedBrowsers";
 import { ComputerBrowsers } from "./browsers";
 
@@ -264,5 +266,120 @@ describe('a work computer\'s browser stop, heard at the home (docs/task-browser.
     for (let i = 0; i < 20 && !sent.includes("slot-free"); i += 1) await flush();
     expect(sent).toContain("slot-free");
     expect(woken).toEqual([]);
+  });
+});
+
+// The approved element-grab plan: Part of the page works for a browser on another computer, by
+// an order to it. ComputerBrowsers answers a real PlacedBrowsers, with a stand-in page there that
+// reads as installed Chrome read a sign-up page (tests/helpers/heldPageReading.ts).
+describe('Part of the page on a work computer\'s page, asked from the home (docs/task-browser.md, "Picking an element")', () => {
+  const reading = heldReading();
+  const at = reading.hits.send?.at ?? { x: 0, y: 0 };
+  const ref = { node: heldNode(reading, "send"), frame: reading.hits.send?.hit?.frame ?? "" };
+  const box = { x: 20, y: 91, width: 47, height: 21 };
+
+  async function workComputer(changes: string[]) {
+    const folders = scratchDir("infinitary-work-part-");
+    const dir = scratchDir("infinitary-work-part-run-");
+    const asked: unknown[] = [];
+    let computer: ComputerBrowsers | undefined;
+    const home = new PlacedBrowsers({
+      devices: {
+        ask: async (_device, channel, args) => computer?.answer(channel, args),
+        onWorkDevice: () => () => {},
+        version: () => ({ contract: PROTOCOL_VERSION, takesWork: true, changes }),
+      },
+      deviceOf: () => "work",
+      nameOf: () => "Work computer",
+      note: () => {},
+      onChange: () => {},
+      onReturned: () => {},
+      log: () => {},
+    });
+    computer = await ComputerBrowsers.open({
+      host: {
+        open: async (input) => {
+          const page = new FakePage(input);
+          // Its outline places the form's fields, so the picture's covers can be placed.
+          page.nodeList = shownForm(page);
+          const reads = heldReads(reading);
+          Object.assign(page, reads, {
+            nodeAt: async (point: { x: number; y: number }) => {
+              asked.push({ nodeAt: point });
+              return reads.nodeAt(point);
+            },
+            nameOf: async (node: number) => {
+              asked.push({ nameOf: node });
+              return reads.nameOf(node);
+            },
+          });
+          return page;
+        },
+      },
+      spawner: {
+        spawn: () => {
+          throw new Error("No command runs on this computer here.");
+        },
+      },
+      binDir: join(dir, "bin"),
+      version: "9.9.9-test",
+      keysDir: join(dir, "task-channel"),
+      evidenceDir: (task) => join(folders, task, "evidence"),
+      taskFolder: (task) => join(folders, task),
+      heldTasks: () => ["t1"],
+      tell: async () => undefined,
+      ask: async () => undefined,
+      log: () => {},
+    });
+    opened.push(computer);
+    await computer.browsers.forTask("t1").navigate({ url: "http://localhost:5173/sign-up" });
+    return { home, asked };
+  }
+
+  it("lights the part under a point and steps from it there, and brings a pick back checked there", async () => {
+    const { home, asked } = await workComputer(["card-note-places", "browser-element-pick"]);
+    const places = await home.places("t1");
+    expect(places).toMatchObject({ ok: true, elements: true });
+    // The document there is named by that computer, and every ask names it back.
+    const document = places.ok ? (places.document ?? "") : "";
+    expect(document).not.toBe("");
+    expect(await home.element("t1", { at, document })).toEqual({
+      ok: true,
+      width: 1280,
+      height: 800,
+      ref,
+      box,
+      label: "button#send",
+    });
+    expect(await home.element("t1", { from: ref, step: "parent", document })).toMatchObject({
+      ok: true,
+      label: "div.row",
+    });
+    const picked = await home.element("t1", { pick: ref, document });
+    // That computer's own core checked the read: the key in the button's label is hidden.
+    expect(picked).toMatchObject({
+      ok: true,
+      ref,
+      element: {
+        tag: "button",
+        selector: "button#send",
+        html: `<button id="send" type="submit" aria-label="Send as ${KEY_HIDDEN}">Send</button>`,
+        text: "Send",
+        role: "button",
+        name: `Send as ${KEY_HIDDEN}`,
+        box,
+      },
+    });
+    expect(JSON.stringify(picked)).not.toContain(HELD_KEY);
+    expect(asked).toEqual([{ nodeAt: at }, { nameOf: ref.node }]);
+  });
+
+  it("offers nothing new for a computer not yet updated, and asks its page for no part", async () => {
+    const { home, asked } = await workComputer(["card-note-places"]);
+    const read = await home.places("t1");
+    expect(read).toMatchObject({ ok: true });
+    expect(read).not.toHaveProperty("elements");
+    expect(await home.element("t1", { pick: ref, document: "d1" })).toEqual({ ok: false });
+    expect(asked).toEqual([]);
   });
 });

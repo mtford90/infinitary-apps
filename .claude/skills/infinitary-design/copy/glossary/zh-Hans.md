@@ -129,6 +129,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | pace (the crew's work, to a budget) | 控制工作节奏 | 按你设定的金额控制工作节奏. |
 | panel | 面板 | |
 | part (of a program or task) | 部分 / 组成部分 | |
+| part of the page (Point at's pick) | 页面的一部分 | What Point at lights and picks on a page; plain 部分, never the web word 元素. |
 | passcode (iOS) | 密码 | iOS's word. |
 | personal context | 个人背景 | What the person tells the first mate about themselves, kept in Knowledge. |
 | phone | 手机 | |

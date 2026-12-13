@@ -267,6 +267,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/browser/taskBrowsers.ts": {
     TASK_BROWSERS_MAX: physical("refused in words; stop one, or try again once one closes"),
+    HELD_PICTURE_MAX: physical("Part of the page is not offered on it; Box and Line still mark the page"),
   },
   "src/core/browser/window.ts": {
     FOLD_MIN: physical("a repeat folds to a pointer naming the line of its first copy"),
@@ -1001,6 +1002,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/phonePush.ts": {
     GLANCE_CARD_LIMIT: record("the push's open count says how many more wait; the widget says +N more and the app shows them all"),
     GLANCE_TASK_LIMIT: record("the push's working count says how many work; the app's Tasks shows them all"),
+  },
+  "src/shared/pageElement.ts": {
+    ELEMENT_BUDGET: physical(
+      "a longer part of a pick is cut, ending in (truncated); the crewmate reads the rest from the page in its own browser",
+    ),
   },
   "src/shared/placement.ts": {
     RESOLVED_TOOL_LIMIT: record("none needed: no resolved set can exceed it"),

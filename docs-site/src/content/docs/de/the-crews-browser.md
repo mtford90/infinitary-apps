@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "fde27eb345b0c4e1"
+    "e68207c02e049af8"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -130,6 +130,17 @@ Um dem Crewmitglied etwas zu einer Stelle der Seite zu sagen, zeig darauf.
 3. Schreib einen Kommentar, oder lass ihn leer, und drück **Vormerken**.
    Die Notiz zeigt genau das Bild, das gesendet wird.
 
+Um auf einen Teil der Seite zu zeigen, etwa eine Schaltfläche, eine Überschrift oder eine Zeile, wähl **Teil der Seite**.
+Es erscheint, sobald die Seite stillhält und sich jedes Feld darauf finden lässt; auf jeder anderen Seite zeigst du stattdessen mit einem Rahmen oder einer Linie.
+Der Teil unter dem Zeiger leuchtet mit seinem Namen auf, und ein Druck darauf wählt ihn.
+Mit der Tastatur gehen die Pfeiltasten nach oben und unten hinaus zum umgebenden Teil und hinein zum ersten Teil darin, die Pfeiltasten nach links und rechts zu den Teilen daneben, und Enter wählt den leuchtenden Teil.
+**Zeigen auf** bleibt nach jeder Wahl an, sodass du mehrere Teile wählen kannst.
+Ist jede Markierung auf einem Bild ein gewählter Teil, ist das gesendete Bild eng um sie zugeschnitten; steht auch ein Rahmen oder eine Linie darauf, wird das ganze Bild gesendet.
+Neben dem Bild bekommt das Crewmitglied, was der Teil ist: seinen Platz in der Seite, seine Wörter, seine Rolle und seinen Namen, seine Größe und sein Aussehen und auf einer mit React im Entwicklungsmodus gebauten Seite die Komponente, die ihn gezeichnet hat.
+Was du eingegeben hast, bekommt es nie: Ein Feld, in das du geschrieben hast, wird als Feld gewählt, ohne seine Wörter.
+Auf seinem Bild ist jedes Feld verdeckt, ebenso ein eingebetteter Rahmen, der ein Feld enthält oder sich nicht lesen lässt; und wo sich nicht alle Felder finden lassen, wird dieses Bild mit keiner Markierung darauf gesendet, und die Notiz sagt das, wie auch dann, wenn sich ein Bild nicht zeichnen lässt.
+Die Notiz eines gewählten Teils bietet außerdem **Kopieren**, das kopiert, was die Notiz sagt, und **Sag es deinem ersten Offizier**, das die Notiz in das Nachrichtenfeld deines ersten Offiziers legt, mit einem Bild nur dieses Teils, wo sich eins zeichnen lässt, sodass du sie vor dem Senden siehst.
+
 Esc verlässt **Zeigen auf** ohne Notiz.
 
 Die Notiz wartet über dem Feld, das **An** zeigt, und geht mit dem, was du dort sendest.
@@ -137,6 +148,7 @@ Bei **Diese Karte** geht sie mit deiner Antwort an die Karte neben der Seite; be
 Nichts erreicht das Crewmitglied, bevor du sendest.
 Dann bekommt das Crewmitglied das Bild mit deinen Markierungen, die Adresse und den Titel der Seite und den Namen dessen, was du markiert hast.
 Bei **Erster Offizier** bekommt dein erster Offizier die Adresse und den Titel der Seite und den Namen dessen, was du markiert hast, nie das Bild.
+Dort bietet die Notiz eines gewählten Teils **Kopieren** ohne **Sag es deinem ersten Offizier**, denn die Notiz geht ohnehin an deinen ersten Offizier, mit dem, was der Teil ist, und ohne Bild.
 
 **Zeigen auf** funktioniert, während du zusiehst und während du die Steuerung hast.
 Während du die Steuerung hast, sagt die Notiz: „Beim Senden sieht das Crewmitglied dieses Bild der Seite.“

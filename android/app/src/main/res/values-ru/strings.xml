@@ -1065,8 +1065,13 @@
     <string name="cardNoteMarkedPicture">Изображение с отметками</string>
     <string name="cardNoteNotSent">Не отправлено</string>
     <string name="cardNotePageHint">Страница остановлена · нажмите на место, растяните рамку или рисуйте · стрелки листают страницу, Enter — написать пометку</string>
+    <string name="cardNotePageNoPicture">Выбранная часть уйдёт без изображения: его не удалось нарисовать.</string>
     <string name="cardNotePagePicture">Изображение, которое будет отправлено</string>
     <string name="cardNotePageShows">При отправке член экипажа увидит это изображение страницы.</string>
+    <string name="cardNotePageWithheld">Выбранная часть уйдёт без изображения: на нём не удалось найти поля ввода, чтобы скрыть их.</string>
+    <string name="cardNotePartHint">Страница остановлена · нажмите на часть страницы, чтобы выбрать её · стрелки ведут наружу, внутрь и в сторону, Enter — написать пометку</string>
+    <string name="cardNotePickPicture">Это изображение уйдёт вместе с заметкой из очереди</string>
+    <string name="cardNotePickedPart">Выбранная часть страницы</string>
     <string name="cardNotePicturesFull">Максимум изображений в одном сообщении: %1$s. Сначала отправьте пометки или уберите одно изображение.</string>
     <string name="cardNotePlaceholder">Добавьте комментарий или поставьте в очередь как есть</string>
     <string name="cardNotePointAt">Указать</string>
@@ -1086,8 +1091,10 @@
         <item quantity="other">Отправить %1$s пометки</item>
     </plurals>
     <string name="cardNoteStale">Этой части больше нет в карточке</string>
+    <string name="cardNoteTellFirstMate">Сообщить старпому</string>
     <string name="cardNoteToolBox">Рамка или точка</string>
     <string name="cardNoteToolLine">Линия от руки</string>
+    <string name="cardNoteToolPart">Часть страницы</string>
     <string name="cardNoteUnavailable">Эту часть нельзя показать в этом виде</string>
     <string name="cardOverlayHide">Скрыть карточки</string>
     <string name="cardOverlayNothing">Нет ожидающих карточек</string>

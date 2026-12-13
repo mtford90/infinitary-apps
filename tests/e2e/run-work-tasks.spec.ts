@@ -1,17 +1,30 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { FoundTools } from "@shared/connection";
+import electronPath from "electron";
 import { CLAUDE_CONTROL_PROFILE } from "../../src/core/claude/claudeQueryCore";
 import { DevicePairing } from "../../src/core/devices/pairing";
 import { helperWords } from "../../src/core/helper/words";
 import { writeLoginShellStub } from "../../src/core/loginShellStub";
 import { crewmatePlacedDir, crewmateSessionsDir } from "../../src/core/paths";
 import { PI_CONTROL_PROFILE } from "../../src/core/pi/controlProfile";
+import { PlacedBrowsers } from "../../src/core/placed/placedBrowsers";
 import { couldNotStartOf, seedTask } from "../../src/core/tasks/seedTask";
 import { git } from "../../src/core/workspace/git";
 import { keptRefFor } from "../../src/core/workspace/workspaceService";
+import { ENGINE_SWITCH } from "../../src/main/host/engineChoice";
+import {
+  type CardNote,
+  PAGE_NOTE_KEY,
+  PAGE_NOTE_KIND,
+  POINTED_AT,
+} from "../../src/shared/cardNotes";
+import type { PageElement } from "../../src/shared/pageElement";
+import type { TaskBrowserPlaces } from "../../src/shared/taskBrowser";
 import { claimedPort } from "../helpers/claimedPort";
 import { startPlacedHome } from "../helpers/placedHome";
 import { scratchDir } from "../helpers/scratchDirs";
@@ -24,6 +37,7 @@ import {
 } from "./crewScripts";
 import { builtAppDir } from "./launch";
 import { startMockProvider } from "./mockProvider";
+import { messageText } from "./providerRequest";
 import { endRunWork, homes, ME, pairings, providers, THIS_MAC, user, work } from "./runWork";
 import {
   PLACED_CLAUDE_CONTROL_PROMPT,
@@ -32,6 +46,7 @@ import {
   placedClaudeControl,
 } from "./scenarios/bedrock";
 import { GIT_STATUS_PROMPT_MARKER, gitStatus, MOCK_GIT_REPORT_PREFIX } from "./scenarios/gitStatus";
+import { TASK_BROWSER_WATCH_MARKER, taskBrowserJourneys } from "./scenarios/taskBrowserJourneys";
 import { MAC_ONLY_TAG } from "./tags";
 
 /**
@@ -513,5 +528,204 @@ test("placed Claude strips ambient AWS settings and refuses managed Bedrock (INF
       expect(fixture.launches()).toEqual([[]]);
       expect(model.requests()).toBe(requests);
     });
+  }
+});
+
+/** The name the crewmate types into the page there, which no note may carry. */
+const TYPED_NAME = "Sam4471";
+/**
+ * A sign-up page whose parts sit where its own style puts them, so the home points at each by
+ * the page's own pixels: the Name field's middle at 200,52 and the Send button's at 100,120.
+ * It tells its server what its Name field holds as it is typed, and asks whether the crewmate
+ * may go on, which it never may here.
+ */
+const PICK_PAGE = `<!doctype html><title>Sign up</title>
+<style>body { margin: 0; font: 16px sans-serif } * { box-sizing: border-box }</style>
+<form id="sign-up">
+<label for="name" style="position: absolute; left: 40px; top: 44px">Name</label>
+<input id="name" name="name" style="position: absolute; left: 100px; top: 40px; width: 200px; height: 24px">
+<button id="send" type="button" style="position: absolute; left: 40px; top: 100px; width: 120px; height: 40px">Send</button>
+</form>
+<p id="ready" style="position: absolute; left: 40px; top: 160px"></p>
+<script>document.getElementById("name").addEventListener("input", (event) => {
+  fetch("/typed", { method: "POST", body: event.target.value });
+});
+setInterval(async () => {
+  document.getElementById("ready").textContent = await (await fetch("/ready")).text();
+}, 200);</script>`;
+
+test("a part of a page picked from the home in a task's built-in browser on a computer that runs work reaches its crewmate there as what the part is, with nothing typed", async () => {
+  // The task's browser there is the app's own engine; the home reads it over the connection
+  // as Point at does, and sends the picks to the crewmate there as the Crewmate column does.
+  const model = await startMockProvider({ scenarios: [taskBrowserJourneys] });
+  providers.push(model);
+  const me = user(model);
+  // The work there opens a task's page on the app's own engine whatever this run's own choice.
+  const workEnv = { ...me.env, [ENGINE_SWITCH]: "built-in" };
+  // The engine's own Chromium, which names its whole version where an installed Chrome names
+  // only its major one.
+  const engineChrome = execFileSync(
+    electronPath as unknown as string,
+    ["-p", "process.versions.chrome"],
+    {
+      env: { ...workEnv, ELECTRON_RUN_AS_NODE: "1" },
+    },
+  )
+    .toString()
+    .trim();
+  const userData = scratchDir("infinitary-run-work-home-");
+  const port = await claimedPort();
+  const pairing = new DevicePairing({
+    dir: join(userData, "devices"),
+    onProblem: () => {},
+    ownUid: ME.uid + 1,
+  });
+  pairings.push(pairing);
+  let there: PlacedBrowsers | undefined;
+  const browsersThere = (): PlacedBrowsers => {
+    if (!there) throw new Error("The home's browsers of tasks there are not made yet");
+    return there;
+  };
+  const home = startPlacedHome({
+    userData,
+    port,
+    pairing: () => pairing,
+    now: Date.now,
+    binding: { backend: "claude", accountId: "claude" },
+    profiles: { pi: PI_CONTROL_PROFILE, claude: CLAUDE_CONTROL_PROFILE },
+    browsers: () => there,
+    // The crew reads a task's browser through the home's, so a task placed there gets its own.
+    crewBrowsers: {
+      forTask: (task) => browsersThere().forTask(task),
+      fact: (task) => there?.fact(task),
+      withCaptain: (task) => there?.withCaptain(task) ?? false,
+      requestHelp: (task, request) => browsersThere().requestHelp(task, request),
+      takeControl: (task, handle) => browsersThere().takeControl(task, handle),
+      turn: (task, running) => there?.turn(task, running),
+    },
+  });
+  homes.push(home);
+  there = new PlacedBrowsers({
+    devices: {
+      version: (id) => home.devices.version(id),
+      ask: (id, channel, args) => home.devices.ask(id, channel, args),
+      onWorkDevice: () => () => {},
+    },
+    computers: () => pairing.list().map((device) => device.id),
+    deviceOf: (task) => home.tasks.get(task)?.deviceId,
+    nameOf: () => "Studio Mac",
+    note: () => {},
+    onChange: () => {},
+    onReturned: () => {},
+    log: () => {},
+  });
+  let typed = "";
+  let agent = "";
+  const server = createServer((request, response) => {
+    if (request.url === "/typed") {
+      let body = "";
+      request.on("data", (chunk) => {
+        body += String(chunk);
+      });
+      request.on("end", () => {
+        typed = body;
+        response.end();
+      });
+      return;
+    }
+    const ready = request.url === "/ready";
+    if (!ready) agent = request.headers["user-agent"] ?? "";
+    response.setHeader("content-type", ready ? "text/plain" : "text/html");
+    response.end(ready ? "" : PICK_PAGE);
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  try {
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    await home.listen();
+    const { link } = pairing.invite({ kind: "work", at: `127.0.0.1:${port}` });
+    await home.settled();
+    expect(await work(["join", link], workEnv, "yes\n").exited).toBe(0);
+    const deviceId = pairing.list()[0]?.id ?? "";
+    const running = work(["run"], workEnv);
+    await expect.poll(running.lines).toContain(helperWords.inReach(THIS_MAC, "MacBook Pro")[0]);
+    await expect.poll(() => home.placed.ready(deviceId, "none")).toBe(true);
+
+    await test.step("the task's crewmate opens the page in its browser there and types a name into it", async () => {
+      seedTask(home.tasks, {
+        id: "t-sign-up",
+        title: "sign-up page",
+        prompt: `Please ${TASK_BROWSER_WATCH_MARKER}${url} as ${TYPED_NAME}.`,
+        status: "queued",
+        deviceId,
+      });
+      await home.supervisor.starts.dispatchQueuedTask("t-sign-up");
+      await expect
+        .poll(() => there?.fact("t-sign-up")?.state ?? "", { timeout: 60_000 })
+        .toBe("open");
+      // The page there is the app's own engine's, and its Name field holds what was typed.
+      expect(agent).toContain(`Chrome/${engineChrome} `);
+      await expect.poll(() => typed, { timeout: 60_000 }).toBe(TYPED_NAME);
+    });
+
+    await test.step("the home picks the Send button and the typed field there, and its crewmate reads what each is in its next request", async () => {
+      const places = (await browsersThere().places("t-sign-up")) as Extract<
+        TaskBrowserPlaces,
+        { ok: true }
+      >;
+      expect(places).toMatchObject({ ok: true, elements: true });
+      const document = places.document ?? "";
+      const pick = async (at: { x: number; y: number }, label: string): Promise<PageElement> => {
+        const lit = await browsersThere().element("t-sign-up", { at, document });
+        expect(lit).toMatchObject({ ok: true, label });
+        if (!lit.ok || !lit.ref) throw new Error(`nothing lit at ${at.x},${at.y}`);
+        const picked = await browsersThere().element("t-sign-up", { pick: lit.ref, document });
+        if (!picked.ok || !picked.element) throw new Error(`${label} was not picked`);
+        return picked.element;
+      };
+      const send = await pick({ x: 100, y: 120 }, "button#send");
+      const name = await pick({ x: 200, y: 52 }, "input#name");
+      const noteOf = (element: PageElement, comment: string): CardNote => ({
+        kind: PAGE_NOTE_KIND,
+        key: PAGE_NOTE_KEY,
+        start: 0,
+        line: 1,
+        excerpt: places.title,
+        comment,
+        place: { width: places.width, height: places.height, box: element.box },
+        page: {
+          url: places.url,
+          title: places.title,
+          ...(element.role ? { under: { role: element.role, name: element.name } } : {}),
+          element,
+        },
+      });
+      const words = "Two parts of the sign-up page there.";
+      expect(
+        await home.supervisor.steer.steerFromCrewmateTab("t-sign-up", words, {
+          notes: [noteOf(send, "Send should say what it sends"), noteOf(name, "Name needs a hint")],
+        }),
+      ).toEqual({ ok: true });
+      // A line typed while the crewmate's command runs joins its turn there, and its client sends
+      // it beside that command's answer as a message of the system's, not the user's.
+      const told = () =>
+        model
+          .requestBodies()
+          .filter((body) => body.trimStart().startsWith("{"))
+          .flatMap(
+            (body) => (JSON.parse(body) as { messages?: { content?: unknown }[] }).messages ?? [],
+          )
+          .map((message) => messageText(message.content))
+          .find((text) => text.includes(words));
+      await expect.poll(told, { timeout: 60_000 }).toBeTruthy();
+      const said = told() ?? "";
+      expect(said).toContain(`${POINTED_AT}:`);
+      expect(said).toContain('element <button>, selector "button#send"');
+      expect(said).toContain('on button "Send"');
+      expect(said).toContain('element <input>, selector "input#name"');
+      expect(said).not.toContain(TYPED_NAME);
+    });
+  } finally {
+    there?.dispose();
+    await new Promise<void>((done) => server.close(() => done()));
   }
 });

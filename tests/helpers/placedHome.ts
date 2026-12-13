@@ -245,6 +245,11 @@ export function startPlacedHome(options: {
   /** Where a computer's task browsers report here; absent, nothing hears them. */
   browsers?: () => PlacedBrowserSink | undefined;
   /**
+   * Each task's browser as the crew reads it (`CrewSupervisorOptions.browsers`): given, a task
+   * placed on a computer that keeps browsers gets its own there; absent, no crewmate has one.
+   */
+  crewBrowsers?: import("../../src/core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["browsers"];
+  /**
    * The home's personal instructions and skills, read from `home` as this
    * user's home folder and kept on each computer as `createServices` keeps
    * them (docs/personal-resources.md), with the switch on, and `plugins` as
@@ -543,6 +548,7 @@ export function startPlacedHome(options: {
         options.here?.backend === "claude" ? options.here : { ...nothingHere, backend: "claude" },
     },
     machines: placed,
+    ...(options.crewBrowsers ? { browsers: options.crewBrowsers } : {}),
     recallUpdateCard: (deviceId) => updateCards.push(deviceId),
     ...(knowledge ? { knowledge } : {}),
     ...(options.reachOf ? { reachOf: options.reachOf } : {}),

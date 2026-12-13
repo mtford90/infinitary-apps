@@ -16,7 +16,8 @@
       "!.claude",
       "!.lavish",
       "!src/core/runbooks/parts/map.js",
-      "!src/core/runbooks/parts/map.*.js"
+      "!src/core/runbooks/parts/map.*.js",
+      "!tests/fixtures/point-at-held/page.html"
     ]
   },
   "formatter": {
@@ -621,6 +622,7 @@
         "!src/main/host/darwinFreshAuthentication.test.ts",
         "!src/main/host/linuxSecretCustody.test.ts",
         "!src/main/host/chrome/chromeEngine.integration.test.ts",
+        "!src/main/host/chrome/placedPick.integration.test.ts",
         "!src/main/host/linuxSecretCustody.thread.test.ts",
         "!src/main/host/linuxFreshAuthentication.test.ts",
         "!src/main/host/claudeKeychainAccess.integration.test.ts",

@@ -977,8 +977,13 @@
     <string name="cardNoteMarkedPicture">Marked picture</string>
     <string name="cardNoteNotSent">Not sent</string>
     <string name="cardNotePageHint">The page is held still · press a spot, drag a box or draw · arrows step through the page, Enter writes the note</string>
+    <string name="cardNotePageNoPicture">No picture goes with this picked part: its picture could not be drawn.</string>
     <string name="cardNotePagePicture">The picture that will be sent</string>
     <string name="cardNotePageShows">Sending shows this picture of the page to the crewmate.</string>
+    <string name="cardNotePageWithheld">No picture goes with this picked part: the typed fields on it could not be found to hide.</string>
+    <string name="cardNotePartHint">The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note</string>
+    <string name="cardNotePickPicture">This picture goes with the queued note</string>
+    <string name="cardNotePickedPart">Picked part of the page</string>
     <string name="cardNotePicturesFull">A message carries up to %1$s pictures. Send your notes or remove one first.</string>
     <string name="cardNotePlaceholder">Add a comment, or queue as-is</string>
     <string name="cardNotePointAt">Point at</string>
@@ -994,8 +999,10 @@
         <item quantity="other">Send %1$s notes</item>
     </plurals>
     <string name="cardNoteStale">This part is no longer in the card</string>
+    <string name="cardNoteTellFirstMate">Tell your first mate</string>
     <string name="cardNoteToolBox">Box or spot</string>
     <string name="cardNoteToolLine">Freehand line</string>
+    <string name="cardNoteToolPart">Part of the page</string>
     <string name="cardNoteUnavailable">This part cannot be shown in this view</string>
     <string name="cardOverlayHide">Hide the cards</string>
     <string name="cardOverlayNothing">No cards waiting</string>

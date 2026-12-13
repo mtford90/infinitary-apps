@@ -842,8 +842,13 @@ cardNoteMarkLabel	excerpt,kind,mark
 cardNoteMarkedPicture		
 cardNoteNotSent		
 cardNotePageHint		
+cardNotePageNoPicture		
 cardNotePagePicture		
 cardNotePageShows		
+cardNotePageWithheld		
+cardNotePartHint		
+cardNotePickPicture		
+cardNotePickedPart		
 cardNotePicturesFull	max	
 cardNotePlaceholder		
 cardNotePointAt		
@@ -853,8 +858,10 @@ cardNoteQueued	count	count
 cardNoteRemove		
 cardNoteSend	count	count
 cardNoteStale		
+cardNoteTellFirstMate		
 cardNoteToolBox		
 cardNoteToolLine		
+cardNoteToolPart		
 cardNoteUnavailable		
 cardOverlayHide		
 cardOverlayNothing		

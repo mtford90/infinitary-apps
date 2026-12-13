@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "point-at-part-of-the-page",
+      "kind": "feature",
+      "area": "crewmates",
+      "title": "Pick parts of a page in a crewmate's browser and send what they are",
+      "body": "Point at in a crewmate's browser now offers Part of the page. The part under the pointer lights up with its name: press it, or step with the arrow keys and press Enter, and pick as many parts as you like. Each pick sends what the part is: where it sits, its words, role, size and look, and on a development build the component that drew it. Fields and keys are covered in the picture sent with your notes, and Part of the page is offered only where they can all be found. Nothing you typed into the page is sent. A pick can also be copied or handed to your first mate's message box.",
+      "picture": {
+        "dark": "point-at-part-of-the-page-dark.webp",
+        "light": "point-at-part-of-the-page-light.webp",
+        "alt": "A crewmate's browser with Point at on Part of the page: the Team plan is picked as mark 1, and its note, Make the middle plan stand out, offers Copy and Tell your first mate beside Cancel and Queue."
+      },
+      "docsSite": ["the-crews-browser"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

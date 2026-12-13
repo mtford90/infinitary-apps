@@ -27,6 +27,9 @@
 .inf-annotation-actions > span {
   margin-inline-end: auto;
 }
+.inf-annotation-actions[data-note-pick-elsewhere] {
+  justify-content: flex-start;
+}
 .inf-note-anchor {
   display: flex;
   flex-direction: column;
@@ -134,6 +137,12 @@
 }
 .inf-annotation-picture figcaption {
   color: var(--fg-3);
+  font-size: var(--text-xs);
+}
+/* A picked part whose picture goes nowhere says so where the picture would be. */
+.inf-annotation-withheld {
+  margin: 0;
+  color: var(--fg-2);
   font-size: var(--text-xs);
 }
 /* What sending shows the crewmate is its own sentence, on its own line. */

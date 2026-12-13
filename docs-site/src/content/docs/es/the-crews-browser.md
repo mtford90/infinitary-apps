@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "fde27eb345b0c4e1"
+    "e68207c02e049af8"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -130,6 +130,17 @@ Para hablarle al tripulante de un lugar de la página, señálalo.
 3. Escribe un comentario, o déjalo vacío, y presiona **Poner en cola**.
    La nota muestra la imagen exacta que se enviará.
 
+Para señalar una parte de la página, como un botón, un título o una fila, elige **Parte de la página**.
+Aparece cuando la página se queda quieta y se pueden encontrar todos sus campos; en cualquier otra página, señala con un recuadro o una línea.
+La parte bajo el puntero se ilumina con su nombre, y al presionarla la eliges.
+Con el teclado, las flechas arriba y abajo salen a la parte que la rodea y entran a la primera parte de dentro, las flechas izquierda y derecha pasan a las partes de al lado, y Enter elige la parte iluminada.
+**Señalar** sigue activo tras cada elección, así que puedes elegir varias partes.
+Cuando cada marca de una imagen es una parte elegida, la imagen que se envía se recorta de cerca alrededor de ellas; si también tiene un recuadro o una línea, se envía la imagen entera.
+Además de la imagen, el tripulante recibe qué es la parte: su lugar en la página, sus palabras, su rol y su nombre, su tamaño y su aspecto y, en una página hecha con React en modo de desarrollo, el componente que la dibujó.
+Nunca recibe lo que escribiste: un campo en el que escribiste se elige como campo, sin sus palabras.
+En su imagen cada campo queda tapado, y también un marco que contiene un campo o que no se puede leer; donde no se pueden encontrar todos los campos, esa imagen no se envía con ninguna de sus marcas, y la nota lo dice, como cuando no se puede dibujar una imagen.
+La nota de una parte elegida también ofrece **Copiar**, que copia lo que dice la nota, y **Díselo a tu primer oficial**, que pone la nota en el cuadro de mensaje de tu primer oficial, con una imagen solo de esa parte donde se pueda dibujar, así que la ves antes de enviarla.
+
 Escape sale de **Señalar** sin dejar una nota.
 
 La nota espera encima del cuadro que muestra **Para**, y sale con lo que envíes ahí.
@@ -137,6 +148,7 @@ En **Esta tarjeta** sale con tu respuesta a la tarjeta al lado de la página; en
 Nada le llega al tripulante antes de que envíes.
 Entonces el tripulante recibe la imagen con tus marcas, la dirección y el título de la página, y el nombre de lo que marcaste.
 En **Primer oficial**, tu primer oficial recibe la dirección y el título de la página y el nombre de lo que marcaste, nunca la imagen.
+Ahí la nota de una parte elegida ofrece **Copiar** sin **Díselo a tu primer oficial**, porque la nota ya va a tu primer oficial, con lo que es la parte y sin imagen.
 
 **Señalar** funciona mientras miras y mientras tienes el control.
 Mientras tienes el control, la nota dice «Al enviar, el tripulante ve esta imagen de la página.»

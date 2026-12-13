@@ -3,6 +3,7 @@ import { inLanguage } from "./i18n/current.ts";
 import { formatNumber } from "./i18n/format.ts";
 import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { type PageElement, pageElementSchema } from "./pageElement.ts";
 
 /**
  * A drawn line holds at most this many points: a longer one is thinned to it as it is drawn
@@ -52,6 +53,17 @@ export const notePageSchema = z.object({
   url: z.string().max(2_048),
   title: z.string().max(240),
   under: z.object({ role: z.string().max(64), name: z.string().max(240) }).optional(),
+  /**
+   * The element the captain picked with Point at's Part of the page (docs/task-browser.md,
+   * "Picking an element"; `browser-element-pick.md`), as the core checked it.
+   */
+  element: pageElementSchema.optional(),
+  /**
+   * A picked part's note's own id, made at random when it is first picked: the note's draft
+   * in another window carries it without `element` or `under`, which stay in the window that
+   * read them until the captain sends, and it is how that window finds them again.
+   */
+  pick: z.string().min(1).max(64).optional(),
 });
 export type NotePage = z.infer<typeof notePageSchema>;
 
@@ -115,6 +127,17 @@ export function placeKey(place: NotePlace | undefined): string {
   ]);
 }
 
+/**
+ * A queued mark's own identity: its place, and for a picked part of a page the part too, since a
+ * part and the one round it can share one box (docs/task-browser.md, "Picking an element"). The
+ * same part picked again is the same mark.
+ */
+export function markKey(note: Pick<CardNote, "place" | "page">): string {
+  const place = placeKey(note.place);
+  // A picked part's note is its pick, in every window, with or without its read.
+  return note.page?.pick ? JSON.stringify([place, note.page.pick]) : place;
+}
+
 export function placeBounds(place: NotePlace): PlaceBox {
   const points = [
     ...(place.box
@@ -169,6 +192,31 @@ function pageWords(page: NotePage): { address: string; under: string } {
 }
 
 /**
+ * What a picked element adds under its note, each part on a line of its own: the page's own
+ * words, quoted, and nothing typed into it. Served to a model, so English.
+ */
+export function elementLines(element: PageElement): string[] {
+  const { box } = element;
+  const quoted = (value: string) => JSON.stringify(value);
+  const styles = Object.entries(element.styles)
+    .map(([name, value]) => `${name}: ${value}`)
+    .join("; ");
+  // i18n-exempt: served to a model
+  return [
+    `  element <${element.tag}>${element.selector ? `, selector ${quoted(element.selector)}` : ""}, at ${box.x},${box.y} ${box.width}×${box.height} in the page's own pixels`,
+    ...(element.path ? [`  path ${quoted(element.path)}`] : []),
+    ...(element.text ? [`  text ${quoted(element.text)}`] : []),
+    ...(element.react || element.source
+      ? [
+          `  React${element.react ? ` ${element.react}` : ""}${element.source ? `, source ${quoted(element.source)}` : ""}`,
+        ]
+      : []),
+    ...(styles ? [`  styles ${styles}`] : []),
+    ...(element.html ? [`  HTML ${quoted(element.html)}`] : []),
+  ];
+}
+
+/**
  * The lines a reader hears for the notes. `pictures: false` is for a reader no marked
  * picture goes to, the first mate beside a task's page (docs/task-browser.md, "To"): a
  * place's mark and box name nothing without the picture, so the lines leave them out and
@@ -194,7 +242,8 @@ export function pointedAtLines(
       const comment = note.comment
         ? `, the captain wrote: ${JSON.stringify(note.comment)}`
         : `: ${EMPTY_NOTE}`;
-      return `- ${note.kind} ${JSON.stringify(note.excerpt)}${page?.address ?? ""}${span}${place}${where}${comment}`;
+      const line = `- ${note.kind} ${JSON.stringify(note.excerpt)}${page?.address ?? ""}${span}${place}${where}${comment}`;
+      return [line, ...(note.page?.element ? elementLines(note.page.element) : [])].join("\n");
     }),
     ...(pictures && marks.some((mark) => mark !== undefined) ? [MARKED_PICTURES_LINE] : []),
   ];
@@ -244,7 +293,8 @@ export function noteText(note: CardNote, mark?: number): string {
   const label = inLanguage(SOURCE_LANGUAGE, () => noteLabel(note));
   const place = note.place ? ` (${placeWords(note.place, mark)})` : "";
   const page = note.page ? pageWords(note.page) : undefined;
-  return `${label}${page?.address ?? ""}${place}${page?.under ?? ""}\n${note.comment || EMPTY_NOTE}`;
+  const element = note.page?.element ? `\n${elementLines(note.page.element).join("\n")}` : "";
+  return `${label}${page?.address ?? ""}${place}${page?.under ?? ""}${element}\n${note.comment || EMPTY_NOTE}`;
 }
 export function noteTexts(notes: readonly CardNote[]): string[] {
   const marks = markNumbers(notes);

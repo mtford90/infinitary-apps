@@ -1021,8 +1021,13 @@
     <string name="cardNoteMarkedPicture">Imagen marcada</string>
     <string name="cardNoteNotSent">Sin enviar</string>
     <string name="cardNotePageHint">La página está detenida · pulsa un punto, arrastra un recuadro o dibuja · las flechas recorren la página, Enter escribe la nota</string>
+    <string name="cardNotePageNoPicture">Con esta parte elegida no se envía ninguna imagen: no se pudo dibujar su imagen.</string>
     <string name="cardNotePagePicture">La imagen que se enviará</string>
     <string name="cardNotePageShows">Al enviar, el tripulante ve esta imagen de la página.</string>
+    <string name="cardNotePageWithheld">Con esta parte elegida no se envía ninguna imagen: no se pudieron encontrar sus campos de texto para ocultarlos.</string>
+    <string name="cardNotePartHint">La página está detenida · pulsa una parte de la página para elegirla · las flechas van hacia fuera, hacia dentro y al lado, Enter escribe la nota</string>
+    <string name="cardNotePickPicture">Esta imagen va con la nota en cola</string>
+    <string name="cardNotePickedPart">Parte de la página elegida</string>
     <string name="cardNotePicturesFull">Un mensaje lleva hasta %1$s imágenes. Envía tus notas o quita una primero.</string>
     <string name="cardNotePlaceholder">Agrega un comentario o pon en cola tal cual</string>
     <string name="cardNotePointAt">Señalar</string>
@@ -1040,8 +1045,10 @@
         <item quantity="other">Enviar %1$s notas</item>
     </plurals>
     <string name="cardNoteStale">Esta parte ya no está en la tarjeta</string>
+    <string name="cardNoteTellFirstMate">Díselo a tu primer oficial</string>
     <string name="cardNoteToolBox">Recuadro o punto</string>
     <string name="cardNoteToolLine">Línea a mano alzada</string>
+    <string name="cardNoteToolPart">Parte de la página</string>
     <string name="cardNoteUnavailable">Esta parte no se puede mostrar en esta vista</string>
     <string name="cardOverlayHide">Ocultar las tarjetas</string>
     <string name="cardOverlayNothing">No hay tarjetas esperando</string>

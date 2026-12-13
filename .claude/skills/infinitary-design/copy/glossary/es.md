@@ -123,6 +123,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | Overruled (the Wrapped number) | Corregidas | |
 | panel | panel | |
 | part (of a task) | parte | Feminine: "todas las partes". |
+| part of the page (Point at's pick) | parte de la página | What Point at lights and picks on a page; feminine, as a task's part, never the web word "elemento". |
 | passcode (iOS) | código | As in Apple's "Face ID y código". |
 | phone | teléfono | |
 | plan | plan | |

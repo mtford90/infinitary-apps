@@ -799,8 +799,13 @@
 "cardNoteMarkedPicture" = "Imagen marcada";
 "cardNoteNotSent" = "Sin enviar";
 "cardNotePageHint" = "La página está detenida · pulsa un punto, arrastra un recuadro o dibuja · las flechas recorren la página, Enter escribe la nota";
+"cardNotePageNoPicture" = "Con esta parte elegida no se envía ninguna imagen: no se pudo dibujar su imagen.";
 "cardNotePagePicture" = "La imagen que se enviará";
 "cardNotePageShows" = "Al enviar, el tripulante ve esta imagen de la página.";
+"cardNotePageWithheld" = "Con esta parte elegida no se envía ninguna imagen: no se pudieron encontrar sus campos de texto para ocultarlos.";
+"cardNotePartHint" = "La página está detenida · pulsa una parte de la página para elegirla · las flechas van hacia fuera, hacia dentro y al lado, Enter escribe la nota";
+"cardNotePickPicture" = "Esta imagen va con la nota en cola";
+"cardNotePickedPart" = "Parte de la página elegida";
 "cardNotePicturesFull" = "Un mensaje lleva hasta %1$@ imágenes. Envía tus notas o quita una primero.";
 "cardNotePlaceholder" = "Agrega un comentario o pon en cola tal cual";
 "cardNotePointAt" = "Señalar";
@@ -808,8 +813,10 @@
 "cardNoteQueue" = "Poner en cola";
 "cardNoteRemove" = "Quitar";
 "cardNoteStale" = "Esta parte ya no está en la tarjeta";
+"cardNoteTellFirstMate" = "Díselo a tu primer oficial";
 "cardNoteToolBox" = "Recuadro o punto";
 "cardNoteToolLine" = "Línea a mano alzada";
+"cardNoteToolPart" = "Parte de la página";
 "cardNoteUnavailable" = "Esta parte no se puede mostrar en esta vista";
 "cardOverlayHide" = "Ocultar las tarjetas";
 "cardOverlayNothing" = "No hay tarjetas esperando";

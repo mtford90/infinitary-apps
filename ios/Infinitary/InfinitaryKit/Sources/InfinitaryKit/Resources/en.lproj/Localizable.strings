@@ -799,8 +799,13 @@
 "cardNoteMarkedPicture" = "Marked picture";
 "cardNoteNotSent" = "Not sent";
 "cardNotePageHint" = "The page is held still · press a spot, drag a box or draw · arrows step through the page, Enter writes the note";
+"cardNotePageNoPicture" = "No picture goes with this picked part: its picture could not be drawn.";
 "cardNotePagePicture" = "The picture that will be sent";
 "cardNotePageShows" = "Sending shows this picture of the page to the crewmate.";
+"cardNotePageWithheld" = "No picture goes with this picked part: the typed fields on it could not be found to hide.";
+"cardNotePartHint" = "The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note";
+"cardNotePickPicture" = "This picture goes with the queued note";
+"cardNotePickedPart" = "Picked part of the page";
 "cardNotePicturesFull" = "A message carries up to %1$@ pictures. Send your notes or remove one first.";
 "cardNotePlaceholder" = "Add a comment, or queue as-is";
 "cardNotePointAt" = "Point at";
@@ -808,8 +813,10 @@
 "cardNoteQueue" = "Queue";
 "cardNoteRemove" = "Remove";
 "cardNoteStale" = "This part is no longer in the card";
+"cardNoteTellFirstMate" = "Tell your first mate";
 "cardNoteToolBox" = "Box or spot";
 "cardNoteToolLine" = "Freehand line";
+"cardNoteToolPart" = "Part of the page";
 "cardNoteUnavailable" = "This part cannot be shown in this view";
 "cardOverlayHide" = "Hide the cards";
 "cardOverlayNothing" = "No cards waiting";
