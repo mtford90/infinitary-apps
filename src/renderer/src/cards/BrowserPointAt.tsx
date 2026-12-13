@@ -43,7 +43,13 @@ import {
 } from "../design/cards/PictureMarks";
 import { NO_NOTES } from "./AnnotationControls";
 import { sameNote, settleAnnotation } from "./annotationBridge";
-import { markedGroups, markedSource, pictureOf, rememberMarked } from "./markedPictures";
+import {
+  markedGroups,
+  markedHold,
+  pictureOf,
+  rememberHold,
+  rememberMarked,
+} from "./markedPictures";
 
 /**
  * Point at on the Browser tab (docs/task-browser.md, "Pointing at a page"; the
@@ -609,7 +615,7 @@ export function PagePointAtLayer({
   const marks: DrawnMark[] = notes.flatMap((note, index) =>
     note.page &&
     note.place &&
-    markedSource(owner, note)?.shot === held.shot &&
+    markedHold(owner, note)?.shot === held.shot &&
     !(writing && sameNote(note, writing))
       ? [{ number: numbers[index] as number, place: note.place }]
       : [],
@@ -694,12 +700,12 @@ export function PagePointAtLayer({
     const place = placeKey(drawn);
     const queued = useShellStore.getState().replyNotes[owner]?.find((note) => {
       if (!element) return note.page !== undefined && markKey(note) === place;
-      const source = markedSource(owner, note);
+      const hold = markedHold(owner, note);
       return (
         note.page?.pick !== undefined &&
         part !== undefined &&
-        source?.part === part &&
-        source.shot === held.shot &&
+        hold?.part === part &&
+        hold.shot === held.shot &&
         placeKey(note.place) === place
       );
     });
@@ -724,6 +730,7 @@ export function PagePointAtLayer({
     const open = useShellStore.getState().annotationPick;
     const same = open?.cardId === owner && sameNote(open.note, note);
     if (open && !same && !settleAnnotation()) return;
+    rememberHold(owner, note, { shot: held.shot, ...(element && part ? { part } : {}) });
     if (pictures)
       rememberMarked(owner, note, {
         src: held.src,
@@ -734,7 +741,6 @@ export function PagePointAtLayer({
         task: point.taskId,
         ...(whole.shot === held.shot && whole.covers ? { covers: whole.covers } : {}),
         shot: held.shot,
-        ...(element && part ? { part } : {}),
       });
     setStepped(null);
     setKeyBox(null);

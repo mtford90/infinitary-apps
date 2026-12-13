@@ -37,8 +37,6 @@ export type MarkedSource = {
    * picture, so a page held twice as it was is two pictures, each with its own covers.
    */
   shot?: string;
-  /** For a picked part, the node the host resolved on that picture (`shot`). */
-  part?: string;
 };
 
 /** Which picture a mark was made on: the picture a hold painted, or the picture itself. */
@@ -73,12 +71,31 @@ export function markedSource(owner: string, note: CardNote): MarkedSource | unde
   return note.place ? sources.get(idOf(owner, note)) : undefined;
 }
 
+/**
+ * Which hold of a page a mark was made on, and for a pick the node it resolved there. Kept apart
+ * from the picture for every lane, the First mate's too, which keeps no picture of the page: the
+ * same pick on the same hold reopens its queued note, and each queued mark is drawn on its hold.
+ */
+export type MarkedHold = { shot: string; part?: string };
+
+const holds = new Map<string, MarkedHold>();
+
+export function rememberHold(owner: string, note: CardNote, hold: MarkedHold): void {
+  holds.set(idOf(owner, note), hold);
+}
+
+export function markedHold(owner: string, note: CardNote): MarkedHold | undefined {
+  return note.place ? holds.get(idOf(owner, note)) : undefined;
+}
+
 /** Forget the pictures of notes no longer queued under `owner`; `kept` are the ones still there. */
 export function forgetMarked(owner: string, kept: readonly CardNote[]): void {
   const live = new Set(kept.map((note) => idOf(owner, note)));
   const prefix = `${JSON.stringify(owner)},`;
-  for (const id of sources.keys()) {
-    if (id.startsWith(`[${prefix}`) && !live.has(id)) sources.delete(id);
+  for (const kept of [sources, holds]) {
+    for (const id of kept.keys()) {
+      if (id.startsWith(`[${prefix}`) && !live.has(id)) kept.delete(id);
+    }
   }
 }
 
