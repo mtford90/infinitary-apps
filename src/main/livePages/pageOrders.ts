@@ -13,7 +13,10 @@ type HeldPage = {
   parent?: string;
   connection: AbortSignal;
   offered: boolean;
+  ready: boolean;
   accepted: Promise<boolean>;
+  prepared: Promise<boolean>;
+  finishPreparation: (ready: boolean) => void;
   forget: () => void;
 };
 
@@ -25,6 +28,7 @@ export function pageOrders(pages: LivePages, electronAgent: string, eligible: ()
   const unhold = (page: HeldPage): boolean => {
     if (held.get(page.generation) !== page) return false;
     held.delete(page.generation);
+    page.finishPreparation(false);
     page.connection.removeEventListener("abort", page.forget);
     for (const child of held.values()) if (child.parent === page.generation) child.forget();
     return true;
@@ -35,12 +39,21 @@ export function pageOrders(pages: LivePages, electronAgent: string, eligible: ()
     connection: AbortSignal,
     parent?: string,
   ): HeldPage => {
+    let finishPreparation: (ready: boolean) => void = () => undefined;
+    const prepared = parent
+      ? new Promise<boolean>((resolve) => {
+          finishPreparation = resolve;
+        })
+      : Promise.resolve(true);
     const page: HeldPage = {
       browser,
       generation,
       connection,
       offered: false,
+      ready: !parent,
       accepted: Promise.resolve(true),
+      prepared,
+      finishPreparation,
       ...(parent ? { parent } : {}),
       forget: () => {
         if (unhold(page)) void pages.close(generation);
@@ -76,6 +89,16 @@ export function pageOrders(pages: LivePages, electronAgent: string, eligible: ()
           () => undefined,
         );
       };
+      if (order.effect.kind === "prepared") {
+        if (!previous.offered || !previous.parent) {
+          result({ ok: false, code: "page-not-offered" });
+          return;
+        }
+        previous.ready = true;
+        previous.finishPreparation(true);
+        result({ ok: true });
+        return;
+      }
       void pages
         .effect(generation, order.effect)
         .then(result, () => result({ ok: false, code: "effect-failed" }));
@@ -135,8 +158,10 @@ export function pageOrders(pages: LivePages, electronAgent: string, eligible: ()
         opener !== generation ||
         !current(parent) ||
         [...held.values()].some((page) => page.parent === opener)
-      )
+      ) {
+        sideEffect(opener, { kind: "popup-refused", url });
         return;
+      }
       const child = hold(browser, randomUUID(), connection, generation);
       // Chromium must keep its original opener and POST. We reserve its slot synchronously, but
       // no request in the guest can be released before TaskBrowsers accepts the reservation.
@@ -178,6 +203,7 @@ export function pageOrders(pages: LivePages, electronAgent: string, eligible: ()
                 page.browser !== browser ||
                 !current(page) ||
                 !(await page.accepted) ||
+                !(await page.prepared) ||
                 !current(page) ||
                 signal.aborted
               )
@@ -192,9 +218,10 @@ export function pageOrders(pages: LivePages, electronAgent: string, eligible: ()
             },
           },
           onRefused: sideEffect,
+          onPopupRefused: (page, url) => sideEffect(page, { kind: "popup-refused", url }),
           owns: (contents) => {
             const page = held.get(pages.pageOf(contents) ?? "");
-            return page?.browser === browser && current(page) && page.offered;
+            return page?.browser === browser && current(page) && page.offered && page.ready;
           },
           onDownload: (contents, offer) => {
             const page = pages.pageOf(contents);

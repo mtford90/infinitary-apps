@@ -36,6 +36,7 @@ export type LivePageSpec = {
   /** The background policy is installed before a native guest can make its first request. */
   background?: NonNullable<Parameters<typeof openLivePageSession>[2]> & {
     onRefused: (page: string, refusal: HostBrowserRefusal) => void;
+    onPopupRefused?: (page: string, url: string) => void;
     notice?: (page: string, notice: LivePageNotice) => void;
     /** A provisional slot consumed synchronously by Chromium; its requests wait for admission. */
     reservePopup: (
@@ -109,6 +110,7 @@ type Page = {
   fenced: boolean;
   shield: WebContentsView | null;
   ending: Promise<void> | null;
+  writes: Set<Promise<void>>;
   /** Undoes every listener the page set on its own contents. */
   unfollow: () => void;
   ended?: (why: LivePageEnd) => void;
@@ -260,6 +262,7 @@ export class LivePages {
         fenced: true,
         shield: null,
         ending: null,
+        writes: new Set(),
         unfollow: () => undefined,
         ...(spec.background?.notice
           ? {
@@ -272,8 +275,12 @@ export class LivePages {
           : {}),
       };
       page.contents.setWindowOpenHandler(({ url }) => {
-        if (page.ending || this.disposing || !/^(?:https?:|about:blank$)/i.test(url))
+        if (page.ending || this.disposing) return { action: "deny" };
+        // Local documents never reach the request gate that waits for protocol preparation.
+        if (!/^https?:/i.test(url)) {
+          spec.background?.onPopupRefused?.(page.id, url);
           return { action: "deny" };
+        }
         const popup = spec.background?.reservePopup(page.id, url, page.viewport);
         if (!popup || this.pages.has(popup.page)) return { action: "deny" };
         return {
@@ -389,7 +396,10 @@ export class LivePages {
     }
   }
 
-  async effect(id: string, effect: LivePageEffect): Promise<LivePageEffectValue> {
+  async effect(
+    id: string,
+    effect: Exclude<LivePageEffect, { kind: "prepared" }>,
+  ): Promise<LivePageEffectValue> {
     const page = this.pages.get(id);
     if (!page || page.ending || page.contents.isDestroyed())
       return { ok: false, code: "page-ended" };
@@ -416,19 +426,25 @@ export class LivePages {
         const origin = URL.parse(effect.origin);
         if (!origin || origin.origin !== effect.origin || !/^https?:$/.test(origin.protocol))
           return { ok: false, code: "refused-origin" };
-        await page.contents.session.clearStorageData({
-          origin: effect.origin,
-          storages: ["localstorage"],
-        });
+        await this.write(page, (session) =>
+          session.clearStorageData({
+            origin: effect.origin,
+            storages: ["localstorage"],
+          }),
+        );
         return { ok: true };
       }
       case "cookies-all":
         return { ok: true, cookies: await cookieJar(page.contents.session).all() };
       case "cookies-set":
-        await cookieJar(page.contents.session).set(effect.cookies);
+        await this.write(page, (session, current) =>
+          cookieJar(session, current).set(effect.cookies),
+        );
         return { ok: true };
       case "cookies-remove":
-        await cookieJar(page.contents.session).remove(effect.cookies);
+        await this.write(page, (session, current) =>
+          cookieJar(session, current).remove(effect.cookies),
+        );
         return { ok: true };
       case "permission":
         return this.browsers
@@ -439,6 +455,20 @@ export class LivePages {
       case "revoke-permissions":
         this.browsers.get(page.browser)?.session.revokePermissions();
         return { ok: true };
+    }
+  }
+
+  private async write(
+    page: Page,
+    run: (session: Session, current: () => boolean) => Promise<void>,
+  ): Promise<void> {
+    const current = () => !page.ending && !page.contents.isDestroyed();
+    const writing = run(page.contents.session, current);
+    page.writes.add(writing);
+    try {
+      await writing;
+    } finally {
+      page.writes.delete(writing);
     }
   }
 
@@ -637,6 +667,8 @@ export class LivePages {
         await step("owner", () => {
           if (!page.owner.isDestroyed()) page.owner.destroy();
         });
+        // An issued mutation can still settle after its page closes. Never clear ahead of it.
+        await Promise.allSettled(page.writes);
         this.browsers.get(page.browser)?.pages.delete(page.id);
         await step("session", () => this.release(page.browser));
         if (problems.length > 0)

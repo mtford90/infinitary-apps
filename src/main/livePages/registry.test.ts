@@ -1,7 +1,10 @@
 import { connect } from "node:net";
-import type { BrowserWindow } from "electron";
+import type { LivePageProgramReply } from "@shared/livePageProgram";
+import type { BrowserWindow, WebContents } from "electron";
 import { afterEach, expect, it, vi } from "vitest";
+import { deferred } from "../../../tests/helpers/deferred";
 import { sessionStandIn } from "../../../tests/helpers/electronSessionStandIn";
+import { pageOrders } from "./pageOrders";
 import type { PageRelay } from "./pageRelay";
 import { type LivePageSpec, LivePages } from "./registry";
 
@@ -186,6 +189,60 @@ function livePages(standIn: Parameters<typeof sessionStandIn>[1] = {}) {
   registries.push(pages);
   return { pages, heard, sessions };
 }
+
+it.each(["cookies-set", "cookies-remove"] as const)(
+  "stops a %s batch at the last issued cookie before clearing a closed browser",
+  async (kind) => {
+    const issued = deferred<void>();
+    const finished = deferred<void>();
+    const cleared: string[] = [];
+    const { pages } = livePages({ onStep: (step) => cleared.push(step) });
+    await pages.open(spec("statement"));
+    const contents = made.views[0]?.webContents;
+    if (!contents) throw new Error("No page owns the statement session");
+    const names: string[] = [];
+    const change = async (name: string) => {
+      names.push(name);
+      issued.resolve();
+      await finished.promise;
+    };
+    Object.assign(contents, {
+      session: {
+        cookies: {
+          set: ({ name }: { name: string }) => change(name),
+          remove: (_url: string, name: string) => change(name),
+        },
+      },
+    });
+    const cookie = {
+      value: "April",
+      domain: "example.com",
+      hostOnly: true,
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "lax",
+    } as const;
+    const mutation = pages.effect("statement", {
+      kind,
+      cookies: [
+        { ...cookie, name: "statement-month" },
+        { ...cookie, name: "statement-preview" },
+      ],
+    });
+    await issued.promise;
+    const closed = pages.close("statement");
+    try {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(cleared).toEqual([]);
+    } finally {
+      finished.resolve();
+      await Promise.all([mutation, closed]);
+    }
+    expect(names).toEqual(["statement-month"]);
+    expect(cleared).toContain("clearStorageData");
+  },
+);
 
 const window = () =>
   new electron.FakeWindow() as unknown as BrowserWindow & InstanceType<typeof electron.FakeWindow>;
@@ -422,6 +479,71 @@ it("adopts Chromium's reserved guest without starting a replacement navigation",
   await pages.close("form-answer");
   expect(native.isDestroyed()).toBe(true);
   expect(pages.ids()).toEqual(["opener"]);
+});
+
+it("holds the native popup's first document until the background prepares the original guest", async () => {
+  const { pages, sessions } = livePages();
+  const order = pageOrders(pages, "Mozilla/5.0 Chrome/148.0.0.0 Electron/43.8.13", () => true);
+  const connection = new AbortController();
+  const parent = { browser: "statement-browser", generation: "statement-page" };
+  const first = deferred<void>();
+  const guestOffered = deferred<string>();
+  const requests: string[] = [];
+  const reply = async (message: LivePageProgramReply) => {
+    if (message.kind === "opened") {
+      if (message.generation === parent.generation) first.resolve();
+      else guestOffered.resolve(message.generation);
+    }
+    if (message.kind === "request") requests.push(message.request.url);
+    return true;
+  };
+  order(
+    {
+      ...parent,
+      kind: "open",
+      viewport: bounds,
+      proxy: { host: "127.0.0.1", port: 49152, username: "fixture", password: "fixture" },
+    },
+    connection.signal,
+    reply,
+  );
+  try {
+    await first.promise;
+    const address = "https://example.com/statement";
+    const sender = made.views[0]?.webContents.opens?.({ url: address }) as {
+      createWindow: (options: {
+        webContents: InstanceType<typeof electron.FakeContents>;
+      }) => unknown;
+    };
+    const native = new electron.FakeContents();
+    sender.createWindow({ webContents: native });
+    const session = [...sessions.values()][0];
+    if (!session) throw new Error("No statement session");
+    const firstRequest = session.request({
+      url: address,
+      method: "POST",
+      resourceType: "mainFrame",
+      webContents: native as unknown as WebContents,
+    });
+    const generation = await guestOffered.promise;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(requests).toEqual([]);
+    order(
+      {
+        ...parent,
+        generation,
+        kind: "effect",
+        call: "prepared-guest",
+        effect: { kind: "prepared" },
+      },
+      connection.signal,
+      reply,
+    );
+    await expect(firstRequest).resolves.toBe(false);
+    expect(requests).toEqual([address]);
+  } finally {
+    connection.abort();
+  }
 });
 
 it("closes a page while its relay starts only once that relay closed, so its id comes free with nothing listening", async () => {

@@ -131836,6 +131836,23 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "popup-refused"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "url"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "certificate"
                           },
                           "url": {

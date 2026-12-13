@@ -72,13 +72,18 @@ export class OwnWindow {
   /** The window says it is open, on the connection that asked; it is forgotten when that connection drops. */
   here(window: BrowserViewer): void {
     if (this.window === window) return;
-    if (
-      window.orderLivePage &&
-      listsChange(window.changes, WINDOW_TASK_PAGE_PROGRAM) &&
-      this.pages?.window !== window
-    ) {
-      this.pages?.lifetime.abort();
-      this.pagePolicies.clear();
+    const previous = this.pages;
+    this.pages = null;
+    if (previous) {
+      for (const [generation, policy] of this.pagePolicies) {
+        // The replaced connection may still be alive. Retire the native owners there too.
+        if (!policy.parent)
+          previous.window.orderLivePage?.({ kind: "close", browser: policy.browser, generation });
+      }
+      previous.lifetime.abort();
+    }
+    this.pagePolicies.clear();
+    if (window.orderLivePage && listsChange(window.changes, WINDOW_TASK_PAGE_PROGRAM)) {
       const lease = { window, lifetime: new AbortController() };
       this.pages = lease;
       window.onGone(() => {

@@ -1,9 +1,8 @@
-import type { HostLoadOutcome, HostPageEvents } from "@core/host";
+import type { HostLoadOutcome, HostPageEvents, HostWindowPageProgram } from "@core/host";
 import { expect, it, vi } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
 import { relayKey, startPageRelay } from "../livePages/pageRelay";
-import { AskGrants } from "./pageProtocol";
-import { connectWindowHostedPage, type WindowPageLease } from "./windowHostedPage";
+import { openWindowHostedPage } from "./windowHostedPage";
 
 it("keeps one INFI-68 window page generation and never accepts a navigation answer after its relay closes", async () => {
   const commands: string[] = [];
@@ -22,9 +21,9 @@ it("keeps one INFI-68 window page generation and never accepts a navigation answ
   const load = deferred<HostLoadOutcome>();
   const gone = deferred<void>();
   const notices: string[] = [];
-  let hear:
-    | ((generation: string, notice: import("@shared/livePageProgram").LivePageNotice) => void)
-    | undefined;
+  let hear: Parameters<HostWindowPageProgram["open"]>[2] | undefined;
+  let generation: string | undefined;
+  const lifetime = new AbortController();
   let closed: string | undefined;
   const no = () => undefined;
   const events: HostPageEvents = {
@@ -41,63 +40,49 @@ it("keeps one INFI-68 window page generation and never accepts a navigation answ
     onClosed: no,
     onAsk: async () => false,
   };
-  const lease: WindowPageLease = {
-    generation: "trip-search:3",
-    endpoint: relay.endpoint,
-    initial: { url: "about:blank", title: "" },
-    alive: (generation) => !closed && generation === "trip-search:3",
-    listen: (callback) => {
-      hear = callback;
-      return () => {
-        hear = undefined;
-      };
+  const peer: HostWindowPageProgram = {
+    signal: lifetime.signal,
+    open: async (order, _decide, notice) => {
+      generation = order.generation;
+      hear = notice;
+      return relay.endpoint;
     },
-    load: vi.fn(() => load.promise),
-    history: async () => ({ ok: false, code: "no-history" }),
-    reload: async () => ({ ok: true }),
-    settle: async () => undefined,
-    resize: async () => undefined,
-    clearLocalStorage: async () => undefined,
-    cookies: () => ({
-      all: async () => [],
-      set: async () => undefined,
-      remove: async () => undefined,
+    effect: vi.fn(async (_browser, _generation, effect) => {
+      if (effect.kind !== "load") throw new Error(`Unexpected effect ${effect.kind}`);
+      return load.promise;
     }),
-    close: (generation) => {
-      closed = generation;
+    close: (_browser, from) => {
+      closed = from;
     },
   };
   try {
-    const page = await connectWindowHostedPage(
-      lease,
-      { width: 1000, height: 700 },
-      events,
-      { allow: () => true, onRefused: no },
-      { readText: () => "", keep: no, clear: no, empty: () => true },
-      new AskGrants(),
+    const page = await openWindowHostedPage(
+      {
+        ...events,
+        viewport: { width: 1000, height: 700 },
+        proxy: { host: "127.0.0.1", port: 49152, username: "fixture", password: "fixture" },
+        allow: () => true,
+        onRefused: no,
+        onDownload: no,
+      },
+      peer,
     );
+    if (!page || !generation || !hear) throw new Error("The compatible window did not open a page");
     expect(commands).toContain("Page.setInterceptFileChooserDialog");
     expect(commands).toContain("Runtime.addBinding");
-    hear?.("trip-search:2", {
-      kind: "navigated",
-      url: "https://example.com/old",
-      title: "Old",
-      newDocument: true,
-    });
     expect(page.url()).toBe("about:blank");
     expect(notices).toEqual([]);
-    hear?.("trip-search:3", { kind: "navigated", url, title: "Trip search", newDocument: true });
+    hear({ kind: "navigated", url, title: "Trip search", newDocument: true });
     expect(page.url()).toBe(url);
     expect(notices).toEqual([url]);
     const result = expect(page.load(url)).rejects.toThrow("Window-hosted page ended");
-    expect(lease.load).toHaveBeenCalledWith("trip-search:3", url);
+    expect(peer.effect).toHaveBeenCalledWith(expect.any(String), generation, { kind: "load", url });
     await relay.close();
     await gone.promise;
-    await result;
     load.resolve({ ok: true });
+    await result;
     expect(page.url()).toBe("");
-    expect(closed).toBe("trip-search:3");
-    expect(hear).toBeUndefined();
+    expect(closed).toBe(generation);
   } finally {
     await relay.close();
   }

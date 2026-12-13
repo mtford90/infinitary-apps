@@ -152,12 +152,22 @@ describe("this computer's window, as a first mate a command started asks it", ()
     const waiting = peer.open(next, () => false);
     const unsettled = peer.effect(open.browser, open.generation, { kind: "reload" });
     const lastOrder = orders.at(-1);
-    own.here(program(["window-task-page-program"]).viewer);
+    own.here(program([]).viewer);
+    expect(own.livePageProgram()).toBeNull();
+    expect(own.livePageReply(home.viewer, request)).not.toBe(true);
     await expect(waiting).rejects.toThrow("did not offer a page");
     await expect(unsettled).rejects.toThrow("did not answer");
     expect(peer.signal.aborted).toBe(true);
     peer.close(open.browser, open.generation);
-    expect(orders).toEqual([open, command, { ...guestBinding, kind: "close" }, next, lastOrder]);
+    expect(orders).toEqual([
+      open,
+      command,
+      { ...guestBinding, kind: "close" },
+      next,
+      lastOrder,
+      { ...binding, kind: "close" },
+      { browser: next.browser, generation: next.generation, kind: "close" },
+    ]);
   });
 
   // Outside issue #654: beside a command the first mate's program draws no

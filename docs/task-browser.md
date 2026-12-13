@@ -1058,11 +1058,14 @@ The compositor-only journey reaches the window registry separately through `INFI
 
 - **Its session.**
   Each browser's pages share one session of their own, in memory only, in a partition unique to that browser (`fm-live-page-`), and nothing else does (`openLivePageSession`, `src/main/livePages/session.ts`).
-  It refuses device permission, screen capture and downloads. The background adapter may grant the same site permissions as a task page, for the same origin and only while the task browser holds the grant; a cancelled download goes to the task's notices without creating a file.
+  It refuses device permission, screen capture and downloads.
+  The background adapter may grant the same site permissions as a task page, for the same origin and only while the task browser holds the grant; a cancelled download goes to the task's notices without creating a file.
   It asks the browser's policy before every request and refuses an unexpected non-web navigation or redirect synchronously (`guardNavigations`, `src/main/host/pagePolicy.ts`); a policy that throws refuses.
   When the browser's last page ends, the session refuses everything from then on and lets go of the browser's policy, since Electron keeps the session until the program ends; it then closes its connections and clears its site data, its service workers among it, its cache and its sign-ins, and waits up to five seconds for each service worker it ran to stop, since Chromium stops one a moment after its registration goes and keeps it running while a debugger is attached; what it could not clear, and any worker still running, is logged before the page is reported gone.
   A page has the same preferences as a task page (`PAGE_PREFERENCES`, `src/main/host/pagePolicy.ts`): sandboxed, context isolation and web security on, no preload, no Node.
-  A page refuses a popup without a provisional slot. The registry adopts Chromium's original guest rather than opening the destination again, and its requests wait until the background admits the popup.
+  A page refuses a popup without a provisional slot or a web address.
+  The registry adopts Chromium's original guest rather than opening the destination again.
+  Its first request waits until the background admits the popup and prepares its protocol guards.
   No page of a task becomes a window of the program's own outside the registry.
 - **Its owner.**
   A page is a view kept by a hidden window of its own while it is not shown, at the page's size, so it goes on drawing and running unseen; `appWindows()` leaves these owners out (`isLivePageOwner`, `src/main/livePages/owners.ts`).

@@ -254,7 +254,7 @@ export type HostPageEvents = {
    * to let it open as another page of this browser, in the same site data,
    * or nothing to refuse it.
    */
-  onPopup: (url: string) => HostPopup | undefined;
+  onPopup: (url: string, nativeRefused?: boolean) => HostPopup | undefined;
   /** The page logged an error or threw one. */
   onPageError: (text: string) => void;
   onConsole: (level: HostConsoleLevel, text: string) => void;
@@ -684,7 +684,7 @@ export type HostTaskBrowser = {
   openWindowTrial?: (
     input: HostBrowserOpen,
     program: HostWindowPageProgram,
-  ) => Promise<HostBrowserPage>;
+  ) => Promise<HostBrowserPage | undefined>;
   /**
    * The captain's own pick of files for a page they hold, in the app's own
    * picker over the app's window: the files' paths, or none when they

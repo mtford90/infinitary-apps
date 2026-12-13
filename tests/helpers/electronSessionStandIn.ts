@@ -1,4 +1,4 @@
-import type { Session } from "electron";
+import type { Session, WebContents } from "electron";
 
 /** The steps that end a live page's session, by Electron's own names. */
 export type SessionClearStep =
@@ -11,6 +11,8 @@ type RequestDetails = {
   url: string;
   resourceType: string;
   initiatorOrigin?: string;
+  method?: string;
+  webContents?: WebContents;
 };
 
 type WorkerStatusListener = (details: { versionId: number; runningStatus: string }) => void;
@@ -99,6 +101,13 @@ export function sessionStandIn(
     },
     /** How many listen for a service worker's change of state. */
     statusListeners: () => statusListeners.size,
+    /** The response Chromium waits for on a request owned by a live page. */
+    request(details: RequestDetails): Promise<boolean> {
+      return new Promise((resolve) => {
+        if (!beforeRequest) throw new Error("no onBeforeRequest hook was set");
+        beforeRequest(details, (response) => resolve(response.cancel === true));
+      });
+    },
     /** Whether the session's hook cancelled the request. */
     refuses(details: RequestDetails): boolean {
       if (!beforeRequest) throw new Error("no onBeforeRequest hook was set");

@@ -9,7 +9,7 @@ import { cookieUrl } from "./pageProtocol";
  * name's alone. A cookie the browser will not take is skipped; a write that
  * takes none fails.
  */
-export function cookieJar(ses: Session): HostBrowserCookies {
+export function cookieJar(ses: Session, current = () => true): HostBrowserCookies {
   return {
     all: async () =>
       (await ses.cookies.get({})).map((cookie) => ({
@@ -28,6 +28,7 @@ export function cookieJar(ses: Session): HostBrowserCookies {
     set: async (cookies) => {
       let taken = 0;
       for (const cookie of cookies) {
+        if (!current()) return;
         try {
           await ses.cookies.set({
             url: cookieUrl(cookie),
@@ -51,6 +52,7 @@ export function cookieJar(ses: Session): HostBrowserCookies {
     },
     remove: async (cookies) => {
       for (const cookie of cookies) {
+        if (!current()) return;
         await ses.cookies.remove(cookieUrl(cookie), cookie.name).catch(() => undefined);
       }
     },

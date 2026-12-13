@@ -168,6 +168,7 @@ export function noteCancelledDownload(offer: HostDownloadOffer, notices: PageNot
   notices.keepDownload(
     // i18n-exempt: served only to the crewmate's model
     `${quoted(clip(offer.name))} from ${downloadSiteOf(offer.url)} did not finish downloading (cancelled); nothing was kept.`,
+    true,
   );
 }
 

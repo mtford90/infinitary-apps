@@ -4,6 +4,7 @@ import type { Scenario } from "../mockProvider";
 import { calledTool, providerMessages } from "../providerRequest";
 
 export const WINDOW_ADAPTER_MARKER = "check the window-hosted statement at ";
+export const WINDOW_ADAPTER_ORDINARY = " without the adapter";
 export const WINDOW_ADAPTER_REPORT = "The statement browser answered:";
 export const WINDOW_ADAPTER_PICTURE = "statement-receipt";
 
@@ -27,6 +28,7 @@ export const windowTaskAdapter: Scenario =
         case 0:
           return [browser("open", url)];
         case 1: {
+          if (current.includes(WINDOW_ADAPTER_ORDINARY)) return report();
           const ref = knownRefOf(seen, "link", "Download statement");
           return ref ? [browser("click", `@${ref}`)] : report();
         }
@@ -41,7 +43,11 @@ export const windowTaskAdapter: Scenario =
           return [browser("reload")];
         case 5:
           return [browser("screenshot", WINDOW_ADAPTER_PICTURE)];
-        case 6:
+        case 6: {
+          const ref = knownRefOf(seen, "button", "Choose statement file");
+          return ref ? [browser("click", `@${ref}`)] : report();
+        }
+        case 7:
           return report();
         default:
           return undefined;

@@ -105,8 +105,10 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
                       options.trialWindowTaskPages && !input.kept && ownWindow.livePageProgram();
                     if (peer && givenBrowser.openWindowTrial) {
                       const page = await givenBrowser.openWindowTrial(input, peer);
-                      page.engine = { kind: "built-in" };
-                      return page;
+                      if (page) {
+                        page.engine = { kind: "built-in" };
+                        return page;
+                      }
                     }
                     return givenBrowser.open(input);
                   },

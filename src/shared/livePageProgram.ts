@@ -33,6 +33,7 @@ const askPermission = z.enum([
 export type LivePagePermission = z.infer<typeof askPermission>;
 
 const effect = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("prepared") }),
   z.strictObject({ kind: z.literal("load"), url: z.string().min(1) }),
   z.strictObject({ kind: z.literal("history"), direction: z.enum(["back", "forward"]) }),
   z.strictObject({ kind: z.literal("reload") }),
@@ -80,7 +81,7 @@ export const livePageProgramOrder = z.discriminatedUnion("kind", [
 ]);
 export type LivePageProgramOrder = z.infer<typeof livePageProgramOrder>;
 
-export const livePageRequest = z.strictObject({
+const livePageRequest = z.strictObject({
   url: z.string().min(1),
   topLevel: z.boolean(),
   page: z.string().optional(),
@@ -103,6 +104,7 @@ const notice = z.discriminatedUnion("kind", [
 export type LivePageNotice = z.infer<typeof notice>;
 
 const sideEffect = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("popup-refused"), url: z.string() }),
   z.strictObject({ kind: z.literal("certificate"), url: z.string(), code: z.string() }),
   z.strictObject({ kind: z.literal("sign-in-box"), url: z.string() }),
   z.strictObject({ kind: z.literal("client-certificate"), url: z.string() }),

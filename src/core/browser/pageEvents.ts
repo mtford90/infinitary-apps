@@ -120,7 +120,7 @@ export class PageEvents {
             ? `print: this browser never prints; photograph the page with ${browserCommand("screenshot")} instead`
             : "color picker: this browser never shows one",
         ),
-      onPopup: (url) => this.popup(taskId, browser, url),
+      onPopup: (url, nativeRefused) => this.popup(taskId, browser, url, nativeRefused),
       onPageError: (text) => {
         // A refused request or connection logs its own error; the summary already says it.
         // A signed-out site's own navigation payload 404 is noise, not the page's.
@@ -160,7 +160,12 @@ export class PageEvents {
    * page while there is room and it goes somewhere a page may, and the
    * crewmate's commands move to it; otherwise it is refused and said so.
    */
-  private popup(taskId: string, browser: Browser, url: string): HostPopup | undefined {
+  private popup(
+    taskId: string,
+    browser: Browser,
+    url: string,
+    nativeRefused = false,
+  ): HostPopup | undefined {
     if (this.core.browsers.get(taskId) !== browser) return undefined;
     if (browser.pages.length >= TASK_BROWSER_PAGES_MAX) {
       browser.notices.keep("popups", url ? shown(browser, url) : "a blank page");
@@ -177,6 +182,11 @@ export class PageEvents {
         browser.notices.keep("popups", shown(browser, url));
         return undefined;
       }
+    }
+    if (nativeRefused) {
+      const target = url && url !== "about:blank" ? shown(browser, url) : "a blank page";
+      browser.notices.keep("pageNotes", `The browser refused to open ${target} in another page.`);
+      return undefined;
     }
     const entry: PageEntry = {
       diagnostics: new PageDiagnostics(),

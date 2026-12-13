@@ -15,7 +15,7 @@ import { connectPageRelay } from "./pageRelayClient";
 import { protocolDriver } from "./protocolDriver";
 
 /** One lease of a page, from the paired window program. A replacement never reuses the lease. */
-export type WindowPageLease = {
+type WindowPageLease = {
   generation: string;
   endpoint: string;
   initial: { url: string; title: string };
@@ -27,7 +27,7 @@ export type WindowPageLease = {
   settle(generation: string): Promise<void>;
   resize(generation: string, viewport: HostBrowserViewport): Promise<void>;
   clearLocalStorage(generation: string, origin: string): Promise<void>;
-  revokePermissions?(generation: string): Promise<void>;
+  revokePermissions(generation: string): Promise<void>;
   cookies(generation: string): HostBrowserCookies;
   close(generation: string): void;
 };
@@ -36,7 +36,7 @@ export type WindowPageLease = {
  * Drives only a lease delivered by the window-program negotiation. TaskBrowsers still owns
  * every caller, page reference and watch; the relay carries the existing page commands only.
  */
-export async function connectWindowHostedPage(
+async function connectWindowHostedPage(
   lease: WindowPageLease,
   viewport: HostBrowserViewport,
   events: HostPageEvents,
@@ -168,8 +168,7 @@ export async function connectWindowHostedPage(
       watch: page.watch,
       revokeAsks: async () => {
         await grants.revoke();
-        if (lease.revokePermissions)
-          await effect(() => lease.revokePermissions?.(generation) ?? Promise.resolve());
+        await effect(() => lease.revokePermissions(generation));
       },
       allowCopies: () => {
         if (alive()) grants.holdWrites();
@@ -257,9 +256,8 @@ function peerPage(peer: HostWindowPageProgram, browser: string, generation: stri
 export async function openWindowHostedPage(
   input: HostBrowserOpen,
   peer: HostWindowPageProgram,
-): Promise<HostBrowserPage> {
-  if (input.kept || input.proxy.host !== "127.0.0.1")
-    throw new Error("Not a local transient task browser");
+): Promise<HostBrowserPage | undefined> {
+  if (input.kept || input.proxy.host !== "127.0.0.1") return undefined;
   const browser = randomUUID();
   const generation = randomUUID();
   const root = peerPage(peer, browser, generation);
@@ -290,10 +288,11 @@ export async function openWindowHostedPage(
         return {
           notice: child.tell,
           offered: (endpoint) => {
-            void drive(child, endpoint, popup.viewport, popup.events).then(
-              popup.opened,
-              child.close,
-            );
+            void (async () => {
+              const page = await drive(child, endpoint, popup.viewport, popup.events);
+              await child.checked({ kind: "prepared" });
+              popup.opened(page);
+            })().catch(child.close);
           },
         };
       },
@@ -301,12 +300,14 @@ export async function openWindowHostedPage(
         if (effect.kind === "download-cancelled") {
           const { url, name, bytes } = effect;
           input.onDownloadCancelled?.({ url, name, bytes });
-        } else input.onRefused(effect);
+        } else if (effect.kind === "popup-refused") input.onPopup(effect.url, true);
+        else input.onRefused(effect);
       },
     );
     return await drive(root, endpoint, input.viewport, input);
-  } catch (error) {
+  } catch {
+    // No task address has been loaded. The caller can still choose its hidden host.
     root.close();
-    throw error;
+    return undefined;
   }
 }
