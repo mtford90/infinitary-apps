@@ -963,6 +963,7 @@ Open again, after a stop within one run, starts a fresh browser, signed in only 
 The iPhone and iPad open a task's browser in a Browser view of their own, with the page beside its card's thread and the same To switch (`docs/ios.md`, "A task's page on the phone").
 The phone watches, sizes, takes and returns the page and sends the captain's input over its own connection, as a view does (`phone-browser-view`, `src/shared/contract-changes/`), and its marks reach the crewmate as page notes with their marked pictures and the first mate as their lines alone.
 An https page, or an http page whose exact origin is on the phone's own Trusted web addresses, opens as the phone's own copy instead of pictures; that copy is the phone's, with its own website data in memory, and nothing the computer's browser holds goes with it.
+A browser the captain opened on the computer is never among them: the phone reads no fact of it and its watch is refused ("A browser you open").
 
 ## On another computer
 
@@ -1137,7 +1138,7 @@ That window answers that it is busy while a dialog, command search or a key bein
 The first mate hears in words whether a browser opened and why not, and never what a page did, even whether its address loaded.
 
 Nothing of the page reaches anyone but the captain in that window.
-The task's browser fact, which its record, the first mate, a crewmate, a panel and a paired view read, is empty for it (`TaskBrowsers.fact`); the window alone reads it on `inf:browser:launched` (`launchedFact`), and a paired view's watch, input, stop and control requests for it are refused from the moment its launch starts until after it ends (`isLaunched`).
+The task's browser fact, which its record, the first mate, a crewmate, a panel, a paired view and a phone read, is empty for it (`TaskBrowsers.fact`); the window alone reads it on `inf:browser:launched` (`launchedFact`), and a paired view's or phone's watch, input, stop and control requests for it are refused from the moment its launch starts until after it ends (`isLaunched`).
 A crewmate's every command and help request is refused in words, Point at is not offered and its outline read answers nothing (`places`), and the browser writes no note, timeline line, kept page or evidence, and wakes nobody.
 A download goes only where the captain chooses in the app's save sheet, which opens at Downloads (`chooseSave`): meanwhile it lands in a folder of its own under the system's temporary folder, never a task's, and that folder is deleted once the download ends, whether it was saved or not (`saveOwnDownload`, `src/core/browser/evidenceFiles.ts`), at once for one that failed or was cut short, which no answer from the sheet can save, and for one that finished once the sheet answers.
 The file reaches the chosen place whole or not at all: it is copied beside it under a hidden name and then takes its name, so a file already there stays as it was until the new one is complete, and a download or copy that failed says so in a warning that names no page.
