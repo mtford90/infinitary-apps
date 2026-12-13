@@ -3145,6 +3145,7 @@
     <string name="panelChangeAutomationEdit">Написать или изменить автоматизацию</string>
     <string name="panelChangeAutomationPauseAll">Поставить на паузу все автоматизации</string>
     <string name="panelChangeAutomationState">Поставить на паузу или возобновить автоматизацию</string>
+    <string name="panelChangeAwayMode">Режим отсутствия</string>
     <string name="panelChangeCardSize">Размер карточек</string>
     <string name="panelChangeCopyStop">Перестать хранить копию на другом компьютере</string>
     <string name="panelChangeCostLimit">Когда задача спрашивает, прежде чем потратить больше</string>

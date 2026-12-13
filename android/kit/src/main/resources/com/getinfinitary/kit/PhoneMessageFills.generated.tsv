@@ -2632,6 +2632,7 @@ panelChangeAmbientOwnStyle
 panelChangeAutomationEdit		
 panelChangeAutomationPauseAll		
 panelChangeAutomationState		
+panelChangeAwayMode		
 panelChangeCardSize		
 panelChangeCopyStop		
 panelChangeCostLimit		

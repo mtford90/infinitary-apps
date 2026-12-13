@@ -14,6 +14,7 @@
   "panelChangeAutomationEdit": "编写或修改自动化",
   "panelChangeAutomationPauseAll": "暂停所有自动化",
   "panelChangeAutomationState": "暂停或恢复自动化",
+  "panelChangeAwayMode": "离开模式",
   "panelChangeCardSize": "卡片大小",
   "panelChangeCopyStop": "停止在另一台电脑上保留副本",
   "panelChangeCostLimit": "任务何时在多花之前询问",

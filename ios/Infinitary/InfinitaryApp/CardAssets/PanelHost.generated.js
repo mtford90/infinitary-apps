@@ -77721,6 +77721,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Pause or resume an automation`;
   }
+  function panelChangeAwayMode() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع الغياب`;
+      case "de":
+        return `Abwesenheitsmodus`;
+      case "es":
+        return `Modo ausente`;
+      case "fr":
+        return `Mode absence`;
+      case "ja":
+        return `離席モード`;
+      case "ko":
+        return `자리 비움 모드`;
+      case "pt-BR":
+        return `Modo ausente`;
+      case "ru":
+        return `Режим отсутствия`;
+      case "vi":
+        return `Chế độ vắng mặt`;
+      case "zh-Hans":
+        return `离开模式`;
+      case "zh-Hant":
+        return `離開模式`;
+      case "en-XA":
+        return `[Åŵáý ɱöðé ~~~]`;
+      case "ar-XB":
+        return `‮Away mode‬`;
+    }
+    return `Away mode`;
+  }
   function panelChangeCardSize() {
     switch (currentLanguage()) {
       case "ar":
@@ -198122,6 +198153,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelChangeAutomationEdit,
     panelChangeAutomationPauseAll,
     panelChangeAutomationState,
+    panelChangeAwayMode,
     panelChangeCardSize,
     panelChangeCopyStop,
     panelChangeCostLimit,
@@ -203739,6 +203771,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelChangeAutomationEdit": [],
     "panelChangeAutomationPauseAll": [],
     "panelChangeAutomationState": [],
+    "panelChangeAwayMode": [],
     "panelChangeCardSize": [],
     "panelChangeCopyStop": [],
     "panelChangeCostLimit": [],
