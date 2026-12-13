@@ -6520,6 +6520,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cost-limit": true,
     "summary-point": true,
     notifications: true,
+    "away-mode": true,
     runbook: true,
     "runbook-copy": true,
     "personal-resources": true,
@@ -60150,6 +60151,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮asks first‬`;
     }
     return `asks first`;
+  }
+  function feedAwayModeEnded() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع الغياب متوقف · لقد عدت`;
+      case "de":
+        return `Abwesenheitsmodus aus · Du bist zurück`;
+      case "es":
+        return `Modo ausente desactivado · Regresaste`;
+      case "fr":
+        return `Mode absence désactivé · Vous êtes de retour`;
+      case "ja":
+        return `離席モードをオフにしました · おかえりなさい`;
+      case "ko":
+        return `자리 비움 모드 꺼짐 · 돌아오셨어요`;
+      case "pt-BR":
+        return `Modo ausente desligado · Você voltou`;
+      case "ru":
+        return `Режим отсутствия выключен · Вы вернулись`;
+      case "vi":
+        return `Đã tắt chế độ vắng mặt · Bạn đã quay lại`;
+      case "zh-Hans":
+        return `离开模式已关闭 · 你回来了`;
+      case "zh-Hant":
+        return `離開模式已關閉 · 你回來了`;
+      case "en-XA":
+        return `[Åŵáý ɱöðé öƒƒ · Ýöû'ŕé ƀáçķ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Away mode off · You're back‬`;
+    }
+    return `Away mode off · You're back`;
   }
   function feedBatchBlocked(input2) {
     const label = input2.label;
@@ -131117,6 +131149,69 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Could not reach ${host} - try again.`;
   }
+  function settingsGeneralAwayMode() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع الغياب`;
+      case "de":
+        return `Abwesenheitsmodus`;
+      case "es":
+        return `Modo ausente`;
+      case "fr":
+        return `Mode absence`;
+      case "ja":
+        return `離席モード`;
+      case "ko":
+        return `자리 비움 모드`;
+      case "pt-BR":
+        return `Modo ausente`;
+      case "ru":
+        return `Режим отсутствия`;
+      case "vi":
+        return `Chế độ vắng mặt`;
+      case "zh-Hans":
+        return `离开模式`;
+      case "zh-Hant":
+        return `離開模式`;
+      case "en-XA":
+        return `[Åŵáý ɱöðé ~~~]`;
+      case "ar-XB":
+        return `‮Away mode‬`;
+    }
+    return `Away mode`;
+  }
+  function settingsGeneralAwayModeDescription(input2) {
+    const runs = input2.runs;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أثناء ابتعادك يشغّل هذا الحاسوب حتى ${runs} عمليات بناء أو مجموعات اختبار في الوقت نفسه، حتى لو كانت معالجاته مشغولة. يتوقف عند رجوعك.`;
+      case "de":
+        return `Solange du weg bist, führt dieser Computer bis zu ${runs} Builds oder Testläufe gleichzeitig aus, auch wenn seine Prozessoren ausgelastet sind. Er schaltet sich ab, sobald du zurück bist.`;
+      case "es":
+        return `Mientras no estés, esta computadora ejecuta hasta ${runs} compilaciones o conjuntos de pruebas a la vez, aunque sus procesadores estén ocupados. Se apaga cuando regresas.`;
+      case "fr":
+        return `En votre absence, cet ordinateur exécute jusqu’à ${runs} compilations ou suites de tests à la fois, même quand ses processeurs sont occupés. Il se désactive à votre retour.`;
+      case "ja":
+        return `離席中は、プロセッサーが混んでいても、このコンピューターでビルドやテストを最大 ${runs} 件同時に実行します。戻るとオフになります。`;
+      case "ko":
+        return `자리를 비운 동안 이 컴퓨터는 프로세서가 바빠도 빌드나 테스트를 최대 ${runs}개까지 동시에 실행해요. 돌아오면 꺼져요.`;
+      case "pt-BR":
+        return `Enquanto você estiver fora, este computador executa até ${runs} builds ou conjuntos de testes ao mesmo tempo, mesmo com os processadores ocupados. Ele desliga quando você volta.`;
+      case "ru":
+        return `Пока вас нет рядом, этот компьютер выполняет до ${runs} сборок или наборов тестов одновременно, даже если его процессоры заняты. Режим выключится, когда вы вернётесь.`;
+      case "vi":
+        return `Khi bạn vắng mặt, máy tính này chạy tối đa ${runs} bản dựng hoặc bộ kiểm thử cùng lúc, kể cả khi bộ xử lý đang bận. Chế độ tự tắt khi bạn quay lại.`;
+      case "zh-Hans":
+        return `你离开时，这台电脑会同时运行最多 ${runs} 个构建或测试套件，即使处理器正忙。你回来后自动关闭。`;
+      case "zh-Hant":
+        return `你離開時，這台電腦會同時執行最多 ${runs} 個建置或測試套件，即使處理器正忙。你回來後自動關閉。`;
+      case "en-XA":
+        return `[Ŵĥîļé ýöû'ŕé áŵáý, ţĥîš çöɱþûţéŕ ŕûñš ûþ ţö ${runs} ƀûîļðš öŕ ţéšţ šûîţéš áţ öñçé, éṽéñ ŵĥéñ îţš þŕöçéššöŕš áŕé ƀûšý. Îţ ţûŕñš öƒƒ ŵĥéñ ýöû'ŕé ƀáçķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮While you're away, this computer runs up to ‬${runs}‮ builds or test suites at once, even when its processors are busy. It turns off when you're back.‬`;
+    }
+    return `While you're away, this computer runs up to ${runs} builds or test suites at once, even when its processors are busy. It turns off when you're back.`;
+  }
   function settingsGeneralCustomApi() {
     switch (currentLanguage()) {
       case "ar":
@@ -197498,6 +197593,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedAnswered,
     feedAnsweredWith,
     feedAsksFirst,
+    feedAwayModeEnded,
     feedBatchBlocked,
     feedBatchBlockedHost,
     feedBatchChecksNotCancelled,
@@ -199587,6 +199683,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsForgeThisMacRole,
     settingsForgeTryAgain,
     settingsForgeUnreachable,
+    settingsGeneralAwayMode,
+    settingsGeneralAwayModeDescription,
     settingsGeneralCustomApi,
     settingsGeneralDictation,
     settingsGeneralDictationDescription,
@@ -203112,6 +203210,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedAnswered": [],
     "feedAnsweredWith": ["answer"],
     "feedAsksFirst": [],
+    "feedAwayModeEnded": [],
     "feedBatchBlocked": ["label", "place", "project"],
     "feedBatchBlockedHost": ["label", "project"],
     "feedBatchChecksNotCancelled": ["detail", "label", "project"],
@@ -205201,6 +205300,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsForgeThisMacRole": [],
     "settingsForgeTryAgain": [],
     "settingsForgeUnreachable": ["host"],
+    "settingsGeneralAwayMode": [],
+    "settingsGeneralAwayModeDescription": ["runs"],
     "settingsGeneralCustomApi": [],
     "settingsGeneralDictation": [],
     "settingsGeneralDictationDescription": ["place"],

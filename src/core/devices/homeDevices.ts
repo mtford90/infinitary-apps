@@ -223,7 +223,7 @@ export async function startHomeDevices(options: {
   const awayMode = new AwayMode({
     changed: () => loadLine.reconsider(),
     ended: () =>
-      broadcastEvent({ type: "firstmate_note", ...saidLine(said("feedAwayModeEnded", {})) }),
+      broadcastEvent({ type: "firstmate_note", ...saidLine(said("feedAwayModeEnded")) }),
   });
   const loadLine = new LoadLine({
     stateFile: join(paths.userData, "load", "holds.json"),
