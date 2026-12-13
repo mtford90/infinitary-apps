@@ -1,5 +1,5 @@
 import { HELD_STYLES } from "@core/browser/heldPage";
-import type { PageSnapshot } from "@core/browser/reading";
+import { type PageSnapshot, snapshotInPagePixels, snapshotRatio } from "@core/browser/reading";
 import type { HostPageName } from "@core/host";
 import { ELEMENT_SECRET_PATTERNS } from "@shared/pageElement";
 import type { SessionSend } from "./taskBrowserFrames";
@@ -356,10 +356,11 @@ export function pageElements(
   const snapshot = async (): Promise<PageSnapshot | null> => {
     if (!alive()) return null;
     try {
-      return await sendTo<PageSnapshot>("DOMSnapshot.captureSnapshot", {
+      const taken = await sendTo<PageSnapshot>("DOMSnapshot.captureSnapshot", {
         computedStyles: [...HELD_STYLES],
         includeDOMRects: false,
       });
+      return snapshotInPagePixels(taken, snapshotRatio(await sendTo("Page.getLayoutMetrics")));
     } catch {
       return null;
     }

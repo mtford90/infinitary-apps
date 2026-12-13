@@ -8,6 +8,8 @@ import {
   marksFromSnapshot,
   type PageSnapshot,
   screenFromSnapshot,
+  snapshotInPagePixels,
+  snapshotRatio,
 } from "@core/browser/reading";
 import {
   HOST_ASK_KINDS,
@@ -1046,10 +1048,14 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       // frame's read as where their frame is.
       return frames.nodes(async (nodes, sessionId) => {
         try {
-          const snapshot = await sendTo<PageSnapshot>(
-            "DOMSnapshot.captureSnapshot",
-            { computedStyles: [], includeDOMRects: false },
-            sessionId,
+          const snapshot = snapshotInPagePixels(
+            await sendTo<PageSnapshot>(
+              "DOMSnapshot.captureSnapshot",
+              { computedStyles: [], includeDOMRects: false },
+              sessionId,
+            ),
+            // The screen density is the window's, so the page's own metrics give it for its frames too.
+            snapshotRatio(await sendTo("Page.getLayoutMetrics")),
           );
           const marked = applyMarks(nodes, marksFromSnapshot(snapshot));
           return sessionId ? marked : applyScreen(marked, screenFromSnapshot(snapshot, state.size));

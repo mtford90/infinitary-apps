@@ -72,6 +72,51 @@ export type PageSnapshot = {
 
 export type PageSize = { width: number; height: number };
 
+/**
+ * A snapshot with its boxes and scroll in the page's own pixels. A windowed Chrome on a
+ * high-density screen lays a page out at the screen's density even under a one-to-one device
+ * metrics override, and its snapshot then gives layout boxes and scroll offsets in those device
+ * pixels, while the page, its hit tests and its pictures keep its own (seen with Chrome 158 on a
+ * Retina display: an element at 67,20 read as 134,40). `ratio` is the layout viewport's width
+ * over the CSS layout viewport's (`Page.getLayoutMetrics`); at 1 the snapshot is returned as is.
+ */
+export function snapshotInPagePixels(snapshot: PageSnapshot, ratio: number): PageSnapshot {
+  if (!(ratio > 0) || ratio === 1) return snapshot;
+  return {
+    ...snapshot,
+    documents: snapshot.documents?.map((document) => ({
+      ...document,
+      ...(document.layout
+        ? {
+            layout: {
+              ...document.layout,
+              ...(document.layout.bounds
+                ? { bounds: document.layout.bounds.map((box) => box.map((value) => value / ratio)) }
+                : {}),
+            },
+          }
+        : {}),
+      ...(document.scrollOffsetX !== undefined
+        ? { scrollOffsetX: document.scrollOffsetX / ratio }
+        : {}),
+      ...(document.scrollOffsetY !== undefined
+        ? { scrollOffsetY: document.scrollOffsetY / ratio }
+        : {}),
+    })),
+  };
+}
+
+/** How many device pixels the snapshot counts per page pixel, from the page's layout metrics. */
+export function snapshotRatio(
+  metrics:
+    | { layoutViewport?: { clientWidth?: number }; cssLayoutViewport?: { clientWidth?: number } }
+    | undefined,
+): number {
+  const device = metrics?.layoutViewport?.clientWidth;
+  const own = metrics?.cssLayoutViewport?.clientWidth;
+  return device && own ? device / own : 1;
+}
+
 export type PageScreen = {
   laidOut: Set<number>;
   onScreen: Set<number>;

@@ -8,6 +8,8 @@ import {
   isPageNoise,
   marksFromSnapshot,
   screenFromSnapshot,
+  snapshotInPagePixels,
+  snapshotRatio,
 } from "./reading";
 
 const strings = [
@@ -191,6 +193,51 @@ describe("which elements the window shows", () => {
 // Intent: a picked part's picture shows no key and no typed value (docs/task-browser.md,
 // "Pointing at a part of the page"), read off the page's own elements as the host's snapshot
 // lays them out.
+/**
+ * Intent: the approved element-grab plan - typed fields are covered in what a pick sends, on a
+ * work computer's browser too. Readings from Google Chrome 158 in a window on a Retina display,
+ * under a 1280 by 800 one-to-one device metrics override: an input at 67,20, 100 by 21.5 in the
+ * page's own pixels, scrolled 30 pixels down.
+ */
+describe("a snapshot taken at a high-density screen's density", () => {
+  const metrics = {
+    layoutViewport: { pageX: 0, pageY: 0, clientWidth: 2560, clientHeight: 1600 },
+    cssLayoutViewport: { pageX: 0, pageY: 0, clientWidth: 1280, clientHeight: 800 },
+  };
+  const taken = {
+    documents: [
+      {
+        nodes: { backendNodeId: [1, 2, 3, 4] },
+        layout: {
+          nodeIndex: [0, 1, 2, 3],
+          bounds: [
+            [0, 0, 2560, 1600],
+            [0, 0, 2560, 1600],
+            [0, 0, 2560, 1600],
+            [134, 100, 200, 43],
+          ],
+        },
+        scrollOffsetY: 60,
+      },
+    ],
+  };
+
+  it("places each box in the page's own pixels, where the page and its picture have it", () => {
+    const ratio = snapshotRatio(metrics);
+    expect(ratio).toBe(2);
+    const screen = screenFromSnapshot(snapshotInPagePixels(taken, ratio), {
+      width: 1280,
+      height: 800,
+    });
+    expect(screen.boxes?.get(4)).toEqual({ x: 67, y: 20, width: 100, height: 21.5 });
+  });
+
+  it("leaves a snapshot from a one-to-one screen as it is", () => {
+    const same = { ...metrics, layoutViewport: metrics.cssLayoutViewport };
+    expect(snapshotInPagePixels(taken, snapshotRatio(same))).toBe(taken);
+  });
+});
+
 describe("where a held page's picture is covered", () => {
   const viewport = { width: 1280, height: 800 };
   // Assembled so no scanner reads this file as holding a key.
