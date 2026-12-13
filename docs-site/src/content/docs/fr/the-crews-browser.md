@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "88bd5e4c297b7c98"
+    "e68207c02e049af8"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -148,6 +148,7 @@ Sur **Cette carte**, elle part avec votre réponse à la carte à côté de la p
 Rien n’atteint l’équipier avant que vous n’envoyiez.
 L’équipier reçoit alors l’image avec vos repères, l’adresse et le titre de la page, et le nom de ce que vous avez marqué.
 Sur **Second**, votre second reçoit l’adresse et le titre de la page et le nom de ce que vous avez marqué, jamais l’image.
+Là, la note d’une partie choisie propose **Copier** sans **Dites-le à votre second**, car la note part déjà vers votre second, avec ce qu’est la partie et sans image.
 
 **Désigner** fonctionne pendant que vous regardez et pendant que vous avez le contrôle.
 Pendant que vous avez le contrôle, la note indique « L’envoi montre cette image de la page à l’équipier. »

@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "88bd5e4c297b7c98"
+    "e68207c02e049af8"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -148,6 +148,7 @@ En **Esta tarjeta** sale con tu respuesta a la tarjeta al lado de la página; en
 Nada le llega al tripulante antes de que envíes.
 Entonces el tripulante recibe la imagen con tus marcas, la dirección y el título de la página, y el nombre de lo que marcaste.
 En **Primer oficial**, tu primer oficial recibe la dirección y el título de la página y el nombre de lo que marcaste, nunca la imagen.
+Ahí la nota de una parte elegida ofrece **Copiar** sin **Díselo a tu primer oficial**, porque la nota ya va a tu primer oficial, con lo que es la parte y sin imagen.
 
 **Señalar** funciona mientras miras y mientras tienes el control.
 Mientras tienes el control, la nota dice «Al enviar, el tripulante ve esta imagen de la página.»

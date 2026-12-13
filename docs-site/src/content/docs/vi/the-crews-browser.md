@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "88bd5e4c297b7c98"
+    "e68207c02e049af8"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -148,6 +148,7 @@ Với **Thẻ này**, ghi chú được gửi kèm phản hồi của bạn cho 
 Không có gì đến được thủy thủ trước khi bạn gửi.
 Sau đó thủy thủ nhận được ảnh kèm các dấu đánh dấu của bạn, địa chỉ và tiêu đề của trang, và tên của thứ bạn đã đánh dấu.
 Với **Thuyền phó**, thuyền phó của bạn nhận địa chỉ và tiêu đề của trang và tên của thứ bạn đã đánh dấu, không bao giờ nhận ảnh.
+Ở đó, ghi chú của một phần đã chọn có **Sao chép** nhưng không có **Báo cho thuyền phó**, vì ghi chú vốn đã gửi tới thuyền phó, kèm phần đó là gì và không kèm ảnh.
 
 **Chỉ vào** hoạt động khi bạn đang theo dõi và khi bạn đang điều khiển.
 Khi bạn đang điều khiển, ghi chú ghi “Khi gửi, ảnh chụp trang này sẽ được gửi cho thủy thủ.”

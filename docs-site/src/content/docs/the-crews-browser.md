@@ -123,6 +123,7 @@ On **This card** it goes with your reply to the card beside the page; on **Crewm
 Nothing reaches the crewmate before you send.
 The crewmate then gets the picture with your marks, the page's address and title, and the name of what you marked.
 On **First mate**, your first mate gets the page's address and title and the name of what you marked, never the picture.
+There a picked part's note offers **Copy** without **Tell your first mate**, since the note already goes to your first mate, with what the part is and no picture.
 
 **Point at** works while you watch and while you have control.
 While you have control, the note says "Sending shows this picture of the page to the crewmate."

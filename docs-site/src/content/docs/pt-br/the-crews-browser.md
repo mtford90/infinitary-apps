@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "88bd5e4c297b7c98"
+    "e68207c02e049af8"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -148,6 +148,7 @@ Em **Este cartão**, ela vai com a sua resposta ao cartão ao lado da página; e
 Nada chega ao tripulante antes de você enviar.
 Então o tripulante recebe a imagem com as suas marcas, o endereço e o título da página, e o nome do que você marcou.
 Em **Imediato**, o seu imediato recebe o endereço e o título da página e o nome do que você marcou, nunca a imagem.
+Ali a nota de uma parte escolhida oferece **Copiar** sem **Conte ao seu imediato**, porque a nota já vai para o seu imediato, com o que a parte é e sem imagem.
 
 **Apontar para** funciona enquanto você acompanha e enquanto você tem o controle.
 Enquanto você tem o controle, a nota diz “Ao enviar, o tripulante vê esta imagem da página.”

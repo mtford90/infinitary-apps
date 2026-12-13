@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "88bd5e4c297b7c98"
+    "e68207c02e049af8"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -148,6 +148,7 @@ Bei **Diese Karte** geht sie mit deiner Antwort an die Karte neben der Seite; be
 Nichts erreicht das Crewmitglied, bevor du sendest.
 Dann bekommt das Crewmitglied das Bild mit deinen Markierungen, die Adresse und den Titel der Seite und den Namen dessen, was du markiert hast.
 Bei **Erster Offizier** bekommt dein erster Offizier die Adresse und den Titel der Seite und den Namen dessen, was du markiert hast, nie das Bild.
+Dort bietet die Notiz eines gewählten Teils **Kopieren** ohne **Sag es deinem ersten Offizier**, denn die Notiz geht ohnehin an deinen ersten Offizier, mit dem, was der Teil ist, und ohne Bild.
 
 **Zeigen auf** funktioniert, während du zusiehst und während du die Steuerung hast.
 Während du die Steuerung hast, sagt die Notiz: „Beim Senden sieht das Crewmitglied dieses Bild der Seite.“
