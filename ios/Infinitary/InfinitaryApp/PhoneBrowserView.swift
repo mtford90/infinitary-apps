@@ -703,12 +703,14 @@ struct PhoneBrowserTyping: UIViewRepresentable {
 }
 
 /// INFI-93's part 2: the task record's Browser line, as the Mac's record draws it: the page's site, who is driving,
-/// and Open, which shows the Browser view with no card beside it.
+/// and Open, which shows the Browser view with no card beside it. The record presents that view from its own root:
+/// this line sits in the record's lazy stack, which rebuilds its rows while the view's keyboard comes up, and a view
+/// presented from a rebuilt row starts over, dropping the picture held for Point at and the mark being written.
 struct PhoneRecordBrowserLine: View {
     let session: ReadOnlySession
     let task: PhoneTask
+    let open: () -> Void
     @State private var line: (site: String?, words: String)?
-    @State private var viewing = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: PhoneTheme.space2) {
@@ -716,7 +718,7 @@ struct PhoneRecordBrowserLine: View {
                 Text("\(Text(line.site ?? "").font(PhoneFont.mono).foregroundStyle(PhoneTheme.text))\(line.site == nil ? "" : " · ")\(line.words)")
                     .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             } else { Spacer(minLength: 0) }
-            Button(PhoneMessages.phoneRecordBrowserOpen()) { viewing = true }
+            Button(PhoneMessages.phoneRecordBrowserOpen(), action: open)
                 .font(PhoneFont.callout).foregroundStyle(PhoneTheme.accent).frame(minHeight: 44)
                 .accessibilityIdentifier("task-record-browser-open")
         }
@@ -724,6 +726,5 @@ struct PhoneRecordBrowserLine: View {
             guard let detail: PhoneJSON = try? await session.request(.detail, args: [task.id]), detail["browser"] != .null else { return }
             line = PhoneBrowserStrip.line(detail)
         }
-        .fullScreenCover(isPresented: $viewing) { PhoneBrowserView(session: session, taskId: task.id, card: nil) }
     }
 }

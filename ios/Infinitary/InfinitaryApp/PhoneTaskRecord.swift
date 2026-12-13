@@ -48,6 +48,8 @@ struct PhoneTaskRecord: View {
     @State private var following = true
     @State private var activityEarlier = false
     @State private var planEarlier = false
+    /// The Browser view the Browser line opens (`PhoneRecordBrowserLine`), presented from here, outside the lazy stack.
+    @State private var browserOpen = false
     /// INF-2553: the record as the home last read it, with the captain's pending start, finish, interrupt or steer
     /// drawn over it.
     private var task: PhoneTask { session.shown(detail ?? initial) }
@@ -94,6 +96,7 @@ struct PhoneTaskRecord: View {
             // INF-589 item 12: a soft tap once the computer accepts a change from the record.
             .sensoryFeedback(.phone, trigger: sent)
             .onAppear { messageContext.taskID = initial.id }
+            .fullScreenCover(isPresented: $browserOpen) { PhoneBrowserView(session: session, taskId: initial.id, card: nil) }
             .task(id: "\(session.contact)|\(shown)") {
                 guard session.contact == "in-reach" else { return }
                 // Only the open record polls; the board follows pushes. Transcript writes may follow their event.
@@ -207,7 +210,9 @@ struct PhoneTaskRecord: View {
                 if let plan = facts.plan, !plan.items.isEmpty { progress(plan, now: now) }
                 // INFI-93's part 2: the Mac's Browser line, whose Open shows the task's page here.
                 if session.homeShowsBrowsers, task.browser != nil {
-                    row(PhoneMessages.phoneCardBrowser(), id: "task-record-browser") { PhoneRecordBrowserLine(session: session, task: task) }
+                    row(PhoneMessages.phoneCardBrowser(), id: "task-record-browser") {
+                        PhoneRecordBrowserLine(session: session, task: task) { browserOpen = true }
+                    }
                 }
             }
             strip(facts, now: now)
