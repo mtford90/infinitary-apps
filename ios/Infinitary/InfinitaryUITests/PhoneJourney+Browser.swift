@@ -345,8 +345,11 @@ extension PhoneJourney {
 
     /// Both themes of the view, for the change's hero picture. The page's pictures stay as the computer drew them in
     /// either theme, so the whole-screen brightness `appearances` confirms cannot hold over a light page; `shown`, a
-    /// part of the card's column, drawing differently is the sign each theme reached the view.
+    /// part of the card's column, drawing differently is the sign each theme reached the view. An iPad turns on its side
+    /// for them, since a hero picture is landscape and the page, its mark and the column's field then fit one crop.
     private func heroThemes(_ name: String, showing shown: XCUIElement) async throws {
+        let turns = UIDevice.current.userInterfaceIdiom == .pad
+        if turns { turnPhone(to: .landscapeLeft, in: app, moving: shown.firstMatch) }
         let light = waitForRedraw(shown.firstMatch, from: nil)
         picture(name)
         _ = try await home("display-dark", budget: displayBudget)
@@ -357,6 +360,7 @@ extension PhoneJourney {
         _ = try await home("display-light", budget: displayBudget)
         app.activate()
         XCTAssertNotNil(waitForRedraw(shown.firstMatch, from: dark), "The column never drew light again")
+        if turns { turnPhone(to: .portrait, in: app, moving: shown.firstMatch) }
     }
 
     private func openBrowserFromCard() throws {
