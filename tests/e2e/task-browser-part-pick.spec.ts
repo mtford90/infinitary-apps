@@ -119,6 +119,8 @@ const SEATS_WORDS = "One part of the page of seats.";
 /** A button's color no other part of the page shows. */
 const LATE_COLOR = [214, 40, 160];
 
+const DEVELOPMENT = JSON.stringify("development");
+
 /** The Vite dev server for the fixture, which answers `/ready` with the words once the journey lets the crewmate go on. */
 async function servedReactPage(
   ready: () => boolean,
@@ -127,6 +129,12 @@ async function servedReactPage(
     root: FIXTURE,
     configFile: false,
     cacheDir: scratchDir("infinitary-point-at-react-"),
+    // Vite builds React for whatever NODE_ENV the test process holds when the page first loads,
+    // and an earlier journey in the same worker can leave it "production", whose React keeps no
+    // `_debugStack`, so no pick would name its source file. The page is React's development build.
+    mode: "development",
+    define: { "process.env.NODE_ENV": DEVELOPMENT },
+    optimizeDeps: { esbuildOptions: { define: { "process.env.NODE_ENV": DEVELOPMENT } } },
     logLevel: "silent",
     clearScreen: false,
     plugins: [
