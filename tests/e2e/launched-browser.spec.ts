@@ -173,6 +173,8 @@ async function closeBrowser(app: LaunchedApp, view: Locator, taskId: string): Pr
 }
 
 test("a browser you open is yours alone, and ends with nothing of its page kept", async () => {
+  // One journey of a dozen browser opens and closes: an Intel Mac runs it past the default minute.
+  test.setTimeout(3 * 60_000);
   /** A download the bank never finishes, held open until the journey's end. */
   const unfinished: { end: () => void }[] = [];
   const site = createServer((request, response) => {
