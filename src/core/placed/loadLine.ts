@@ -80,6 +80,14 @@ const MIB = 1024 ** 2;
  */
 export const PASSING_WINDOW_MS = 5 * 60_000;
 /**
+ * The span over which a running run's own processor use is measured, and the use below
+ * which it counts as idle against the at-once count (docs/heavy-runs.md, "Away mode"): a
+ * long-lived server the line holds, such as a development server, uses its processors
+ * rarely, so counting it would leave a busy computer no runs to start beside it.
+ */
+export const BUSY_WINDOW_MS = 60_000;
+export const BUSY_PROCESSORS = 0.5;
+/**
  * How long a waiting run whose wrapper or caller ended keeps its place, so the
  * same task asking again with the same declaration rejoins where it was, such
  * as after its shell's time limit stopped the wait. In memory only.
@@ -291,6 +299,14 @@ export class LoadLine {
   private cpuSequence = -Infinity;
   private readonly retiredEpochs = new Set<string>();
   private measuredMemory = new Map<string, number>();
+  /**
+   * Each running run's processor milliseconds per table, newest last, within BUSY_WINDOW_MS,
+   * and when its unbroken measurement began. In memory only: a restart measures afresh.
+   */
+  private readonly processorUse = new Map<
+    string,
+    { since: number; use: { at: number; ms: number }[] }
+  >();
   /** Whether the newest sampled reading came with a process table to measure groups by. */
   private memoryMeasured = false;
   /**
@@ -400,10 +416,10 @@ export class LoadLine {
        */
       moving?: (taskId: string) => boolean;
       /**
-       * How many runs may be running before processor room counts, read on every pass
+       * How many busy runs may be running before processor room counts, read on every pass
        * (docs/heavy-runs.md, "Away mode"). One, the lone-run rule alone, when absent: past
-       * the first, a run below this count starts when its memory fits the measured room,
-       * however busy the processors are.
+       * the first, a run below this count of busy runs starts when its memory fits the
+       * measured room, however busy the processors are.
        */
       startsAtOnce?: () => number;
       changed?: () => void;
@@ -541,8 +557,11 @@ export class LoadLine {
       this.cpuSequence = observation.sequence;
     }
     this.latest = { observation, at: cpuWindow ? Math.min(started, cpuWindow.end) : started };
+    const previous = this.table;
     // An unreadable table leaves no older one to verify callers by.
     this.table = processes ? { rows: processes, at: this.latest.at } : undefined;
+    // A missing table breaks every run's measured window, so each one is measured afresh.
+    if (!processes || !previous) this.processorUse.clear();
     try {
       if (processes) {
         const byPid = new Map(processes.map((row) => [row.pid, row]));
@@ -591,6 +610,7 @@ export class LoadLine {
           if (id)
             this.measuredMemory.set(id, (this.measuredMemory.get(id) ?? 0) + row.residentBytes);
         }
+        if (previous) this.measureProcessors(previous, processes, owners);
         for (const held of this.held) {
           const bytes = this.measuredMemory.get(held.id);
           if (held.state !== "running" || this.uncollected.has(held.id) || bytes === undefined)
@@ -1211,6 +1231,60 @@ export class LoadLine {
       : undefined;
   }
 
+  /**
+   * Adds each held run's processor time since the previous table. A process the previous
+   * table did not list started since, so all its time is new; a process that ended since
+   * takes its last interval with it, so a group's use is never overstated.
+   */
+  private measureProcessors(
+    previous: { rows: ProcessReading[]; at: number },
+    rows: ProcessReading[],
+    owners: Map<number, string>,
+  ): void {
+    const at = this.latest?.at ?? this.now();
+    if (at <= previous.at) return;
+    const before = new Map(previous.rows.map((row) => [`${row.pid}:${row.started}`, row.cpuMs]));
+    const used = new Map<string, number>();
+    const unknown = new Set<string>();
+    for (const row of rows) {
+      const id = owners.get(row.pid);
+      if (!id) continue;
+      const earlier = before.get(`${row.pid}:${row.started}`);
+      if (row.cpuMs === undefined || !Number.isFinite(row.cpuMs)) unknown.add(id);
+      else used.set(id, (used.get(id) ?? 0) + Math.max(0, row.cpuMs - (earlier ?? 0)));
+    }
+    for (const held of this.held) {
+      if (held.state !== "running") continue;
+      // A platform whose table gives no processor time leaves the run counted as busy.
+      if (unknown.has(held.id) || !used.has(held.id)) {
+        this.processorUse.delete(held.id);
+        continue;
+      }
+      const measured = this.processorUse.get(held.id) ?? { since: previous.at, use: [] };
+      const use = measured.use.filter((entry) => entry.at > at - BUSY_WINDOW_MS);
+      use.push({ at, ms: used.get(held.id) ?? 0 });
+      this.processorUse.set(held.id, { since: measured.since, use });
+    }
+    for (const id of this.processorUse.keys())
+      if (!this.held.some((held) => held.id === id)) this.processorUse.delete(id);
+  }
+
+  /**
+   * Whether a running run counts against the at-once count: busy unless a whole
+   * BUSY_WINDOW_MS of its own measured use averages under BUSY_PROCESSORS.
+   */
+  private busy(held: Held): boolean {
+    const measured = this.processorUse.get(held.id);
+    const at = this.latest?.at;
+    // Until a whole window has been measured, it counts as busy.
+    if (!measured || at === undefined || at - measured.since < BUSY_WINDOW_MS) return true;
+    let ms = 0;
+    for (const entry of measured.use) {
+      if (entry.at > at - BUSY_WINDOW_MS) ms += entry.ms;
+    }
+    return ms / BUSY_WINDOW_MS >= BUSY_PROCESSORS;
+  }
+
   /** The most memory one run can ever get here: installed less the margin, from a fresh reading. */
   private most(): number | undefined {
     return this.empty()?.memoryBytes;
@@ -1290,6 +1364,8 @@ export class LoadLine {
     const remaining = this.capacity();
     const outside = this.outsideUsed();
     let running = 0;
+    // Running runs the at-once count weighs: an idle one leaves its place to another.
+    let busy = 0;
     if (remaining) {
       const unused = new Map<string, number>();
       for (const held of this.held) {
@@ -1298,6 +1374,7 @@ export class LoadLine {
         // the reading, so nothing more is reserved and it no longer counts as admitted.
         if (this.exited.has(held.id)) continue;
         running++;
+        if (this.busy(held)) busy++;
         // Aggregate idle already excludes all real use. Only starts not yet
         // covered by a complete post-verification interval retain a CPU charge.
         if (!this.covered.has(held.id)) remaining.cpu -= held.demand.cpu;
@@ -1351,11 +1428,11 @@ export class LoadLine {
         running > 0 &&
         held.demand.cpu <= remaining.cpu &&
         held.demand.memoryBytes <= remaining.memoryBytes;
-      // Below the at-once count only memory is measured: processors may be shared.
+      // Below the at-once count of busy runs only memory is measured: processors may be shared.
       const atOnce =
         remaining !== null &&
         running > 0 &&
-        running < startsAtOnce &&
+        busy < startsAtOnce &&
         held.demand.memoryBytes <= remaining.memoryBytes;
       // Behind a blocked front only measured room counts: the lone-run rule is the front's.
       // Only a run of the front's own priority passes it; a less urgent one never does.
@@ -1423,6 +1500,7 @@ export class LoadLine {
         remaining.memoryBytes -= held.demand.memoryBytes;
       }
       running++;
+      busy++;
       started.set(held.id, this.wallNow());
     }
     this.commit(

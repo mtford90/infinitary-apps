@@ -683,11 +683,11 @@ ${pid}  ${pid - 1}  ${pid} 0:00.03  3100 Tue Nov  3 21:25:10 2026
   // while they are away: below the line's at-once count a run starts by memory alone.
   describe("with an at-once count", () => {
     const saturated = { ...reading, cpu: { ...reading.cpu, idleFraction: 0 } };
-    function counted(rows: () => ProcessReading[], count: () => number) {
+    function counted(rows: () => ProcessReading[], count: () => number, now = () => 0) {
       const folder = scratchDir("at-once-line-");
       const created = new LoadLine({
         stateFile: join(folder, "holds.json"),
-        now: () => 0,
+        now,
         wallClock: () => wall,
         processes: async () => rows(),
         groupExists: () => true,
@@ -740,6 +740,45 @@ ${pid}  ${pid - 1}  ${pid} 0:00.03  3100 Tue Nov  3 21:25:10 2026
         ["C", "running"],
         ["D", "waiting"],
       ]);
+    });
+
+    // A run's group as ps lists it, its own processor time standing at `time`.
+    const using = (pid: number, time: string) =>
+      table(`  ${pid - 1}  4210  4210 0:00.02  2800 Tue Nov  3 21:25:10 2026
+${pid}  ${pid - 1}  ${pid} ${time}  3100 Tue Nov  3 21:25:10 2026
+`);
+    // Three runs started below the count, then a whole minute of their own processor time.
+    async function aMinuteOn(times: [string, string]) {
+      let clock = 0;
+      let rows = [...using(4302, times[0]), ...using(4403, times[0]), ...using(4503, times[0])];
+      rows = [...rows, ...leader(4603)];
+      const f = counted(
+        () => rows,
+        () => 3,
+        () => clock,
+      );
+      f.line.observe(saturated, rows);
+      const ask = { cpu: 4, memoryBytes: 2 * gib };
+      for (const [task, pid] of [["A", 4302], ["B", 4403], ["C", 4503], ["D", 4603]] as const)
+        await f.line.forTask(task).claim({ pid, demand: ask });
+      expect(states(f)).toContainEqual(["D", "waiting"]);
+      clock = 30_000;
+      f.line.observe({ ...saturated, sequence: 2 }, rows);
+      clock = 61_000;
+      rows = [...using(4302, times[1]), ...using(4403, times[1]), ...using(4503, times[1])];
+      rows = [...rows, ...leader(4603)];
+      f.line.observe({ ...saturated, sequence: 3 }, rows);
+      return states(f);
+    }
+
+    it("leaves a run idle for a whole minute out of the count", async () => {
+      // A development server the line holds: 0.1 processor seconds in a minute.
+      expect(await aMinuteOn(["0:00.03", "0:00.13"])).toContainEqual(["D", "running"]);
+    });
+
+    it("counts a run busy for the minute", async () => {
+      // A test suite on one whole processor: 61 processor seconds in 61 seconds.
+      expect(await aMinuteOn(["0:00.03", "1:01.03"])).toContainEqual(["D", "waiting"]);
     });
 
     it("keeps a run whose memory does not fit the measured room waiting below the count", async () => {
