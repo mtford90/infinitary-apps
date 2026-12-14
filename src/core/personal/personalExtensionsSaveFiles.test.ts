@@ -96,6 +96,40 @@ describe("PersonalExtensions.saveFiles", () => {
     }
   });
 
+  // The approved plan saves a bot's memory in one commit at the paths it
+  // names, and git stages no path beyond a link, even one inside the folder.
+  it("refuses a file whose folder links elsewhere inside the memory folder, leaving the linked file and the commit as they were", async () => {
+    const h = await harness();
+    const service = await PersonalExtensions.start({ ...h, watch: false });
+    h.write("bots/insights/reports/w50.md", "week 50 as kept\n");
+    git(h.workspaceDir, "add", "-A");
+    git(h.workspaceDir, "commit", "-qm", "seed");
+    const head = git(h.workspaceDir, "rev-parse", "HEAD");
+    symlinkSync(
+      join(h.workspaceDir, "bots/insights/reports"),
+      join(h.workspaceDir, "bots/insights/latest"),
+    );
+    try {
+      await expect(
+        service.saveFiles(
+          [
+            { path: "bots/insights/a-first.md", bytes: Buffer.from("first\n") },
+            { path: "bots/insights/latest/w50.md", bytes: Buffer.from("week 50 rewritten\n") },
+          ],
+          "Through a link",
+          "bots/insights",
+        ),
+      ).rejects.toThrow("bots/insights/latest is a link; nothing was saved.");
+      expect(readFileSync(join(h.workspaceDir, "bots/insights/reports/w50.md"), "utf8")).toBe(
+        "week 50 as kept\n",
+      );
+      expect(existsSync(join(h.workspaceDir, "bots/insights/a-first.md"))).toBe(false);
+      expect(git(h.workspaceDir, "rev-parse", "HEAD")).toBe(head);
+    } finally {
+      service.dispose();
+    }
+  });
+
   // The approved plan keeps a bot's memory at the paths it names: a save
   // whose files would land on one another, or on a file where another needs
   // a folder, keeps none of them rather than half of them.

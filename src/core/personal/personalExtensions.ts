@@ -456,9 +456,9 @@ export class PersonalExtensions {
    * by its workspace-relative path inside `under`, a folder of the
    * workspace, committed alone in one commit under the app's identity,
    * behind any git write still going (`serialWrite`). A file whose real
-   * place, through a link, leaves `under`, or two whose places clash - one
-   * file, or a file where another needs a folder - refuses the whole save
-   * before anything is written.
+   * place, through a link, leaves `under`, whose path passes through a
+   * link, or two whose places clash - one file, or a file where another
+   * needs a folder - refuses the whole save before anything is written.
    */
   async saveFiles(
     files: readonly { path: string; bytes: Uint8Array }[],
@@ -496,11 +496,16 @@ export class PersonalExtensions {
           let parent = dirname(to);
           parent !== root && within(parent, root);
           parent = dirname(parent)
-        )
-          if ((await stat(parent).catch(() => undefined))?.isDirectory() === false)
+        ) {
+          // Git stages no path beyond a link, even one that stays inside the folder.
+          const step = await lstat(parent).catch(() => undefined);
+          if (step?.isSymbolicLink())
+            throw new Error(`${relative(root, parent)} is a link; nothing was saved.`);
+          if (step && !step.isDirectory())
             throw new Error(
               `${relative(root, parent)} is a file, not a folder; nothing was saved.`,
             );
+        }
       }
       for (const [at, file] of files.entries()) {
         const to = join(root, paths[at] ?? "");

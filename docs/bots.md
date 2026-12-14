@@ -69,7 +69,7 @@ A report that hands `memory.json` among its files has each file that list names 
 The list carries each path as the bot wrote it, since a handed file's kept name is reduced to a safe name; each entry's file is matched to a handed file by that kept name.
 The report is refused whole, with words the bot acts on, for a path that is empty, has a `.` or `..` part or is named twice, a listed file not handed, two handed files of one name, or a file that is not UTF-8 text; files the list does not name are left to their reader.
 A run saves into the folder it was filed with, so a run under way keeps it when the bot's folder changes.
-The save follows links on disk before it writes: the folder must resolve inside the workspace, each file's folder inside the memory folder, and a file that is itself a link is refused.
+The save follows links on disk before it writes: the folder must resolve inside the workspace, each file's folder inside the memory folder, and a file that is itself a link, or whose path passes through a link even to somewhere inside the folder, is refused, since git stages no path beyond a link.
 It also refuses the whole save before writing when two of its paths name one file, compared without case or Unicode form as a Mac's disk may, when one path needs another as a folder, or when a path lands on a folder or under a file already there.
 The bot's page shows a memory folder that resolves outside the workspace as missing, reads a shown file only up to `BOT_MEMORY_SHOWN_BYTES`, and reads the chat's newest lines from the end of `chat.jsonl`.
 
