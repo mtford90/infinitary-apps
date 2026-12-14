@@ -3,7 +3,6 @@ import type { FmEvent } from "@shared/events";
 import type { EffectivePolicy } from "@shared/managedPolicy";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
-import { stillMoving } from "../orchestrator/reportSort";
 import type { Scheduler } from "../orchestrator/scheduler";
 import type { PersonalExtensions } from "../personal/personalExtensions";
 import type { Runbooks } from "../runbooks/runbooks";
@@ -98,15 +97,7 @@ export function startHomeBots({
         personal: !policyOf(computer === RUNS_ON_THIS_MAC ? null : computer)
           .disablePersonalResources,
       }),
-    settled: (taskId) => {
-      const record = tasks.get(taskId);
-      return (
-        record?.status === "active" &&
-        record.activity !== "starting" &&
-        record.activity !== "running" &&
-        !stillMoving(supervisor.waits.witnesses(taskId, now()))
-      );
-    },
+    witnesses: (taskId) => supervisor.waits.witnesses(taskId, now()),
     openCards: (taskId) => supervisor.cards.openCardsFor(taskId),
     rules: () => scheduler.rules(),
     memory: {

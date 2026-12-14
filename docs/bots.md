@@ -31,7 +31,7 @@ Words sent before the chat's task has started wait in the bot's record and go ou
 One delivery runs per bot at a time, and each message leaves the record only once the conversation took it, so none is told twice.
 A chat closed for any reason is replaced by a new one on the next message, and words still waiting go to the new one.
 A change to a bot's settings replaces its open chat, so the next words start one briefed with the settings as they are now.
-The replaced chat stays the bot's, its reports still posting to the chat, until it is at rest with nothing it already took left to read; then it closes (`Bots.retire`), so words it accepted are answered, never dropped.
+The replaced chat stays the bot's, its reports still posting to the chat, until it is at rest - no turn running, nothing it already took left to read, no card awaiting a choice and no wait on anyone - then it closes (`Bots.retire`), so words it accepted are answered and a question it asked keeps its card, never dropped.
 A chat's or a run's title is cut to a task title's room (`shortTaskTitle`); the bot's page and its brief keep the full names.
 
 Every report of a bot's task becomes a chat line from the bot (`Bots.heard`), whatever its sort.
@@ -43,8 +43,9 @@ When one runs, the Scheduler hands the run to the bot (`docs/automation.md`, "A 
 Its goal carries the run as the first mate's scheduled wake words it (`NOTICE_WORDS.scheduled`): the rule's name, project, prompt, the events that set it off and their Only if, so handing a rule to a bot does not change what it asks.
 A bot's runs go one at a time: every firing files a run of its own, which waits for the last one still open (`blockedBy`).
 The run adds a line from the rule to the chat, and its report adds the bot's.
-A run closes as answered once its report sorts as the bot row and leaves nothing for anyone: no check-back, no work still running, nobody waiting on it, no recovery under way and no card up (`ReportSortFacts`).
+A run closes as answered once its report sorts as the bot row and leaves nothing for anyone: no check-back, no work still running, nobody waiting on it, no recovery under way, no card up and no wait on other work, even work the captain stopped (`ReportSortFacts`).
 A report the sort holds on another row - one that asks the first mate, waits on work nobody started, owes a card or has a put-off card - keeps its run open, so the next run waits behind it.
+A run waiting only on work the captain stopped stays open the same way, on the bot row, so it asks no one to start that work.
 One that asks the first mate or the captain for something, or still has work running, stays open; the run stays the bot's until its close has gone through.
 
 ## What a bot is told
@@ -69,6 +70,7 @@ The list carries each path as the bot wrote it, since a handed file's kept name 
 The report is refused whole, with words the bot acts on, for a path that is empty, has a `.` or `..` part or is named twice, a listed file not handed, two handed files of one name, or a file that is not UTF-8 text; files the list does not name are left to their reader.
 A run saves into the folder it was filed with, so a run under way keeps it when the bot's folder changes.
 The save follows links on disk before it writes: the folder must resolve inside the workspace, each file's folder inside the memory folder, and a file that is itself a link is refused.
+It also refuses the whole save before writing when two of its paths name one file, compared without case or Unicode form as a Mac's disk may, when one path needs another as a folder, or when a path lands on a folder or under a file already there.
 The bot's page shows a memory folder that resolves outside the workspace as missing, reads a shown file only up to `BOT_MEMORY_SHOWN_BYTES`, and reads the chat's newest lines from the end of `chat.jsonl`.
 
 ## Whose turn

@@ -496,6 +496,39 @@ describe("a bot's runs from a rule", () => {
     expect(w.tasks.get(second?.id ?? "")?.status).toBe("open");
   });
 
+  it("keeps a run open that waits only on work the captain stopped, asking no one to start it, and files the next firing behind it", async () => {
+    const w = world();
+    const rule = w.scheduler.create({ kind: "every", minutes: 30 }, "Check.", true, "Check");
+    w.bots.edit({ ...INSIGHTS, rules: [rule.id] });
+    const due = rule.nextFire ?? 0;
+    w.scheduler.tick(due + 1_000);
+    await vi.waitFor(() => expect(botTasks(w)[0]?.status).toBe("active"));
+    const [first] = botTasks(w);
+    const fix = seedTask(w.tasks, {
+      id: "quiz-fix",
+      title: "Fix the fractions quiz",
+      status: "queued",
+      startPolicy: "on-request",
+    });
+    expect(w.tasks.starts.declareCaptainStop(fix.id, "firstmate").ok).toBe(true);
+    const opsBefore = w.ops.length;
+    w.specs[0]?.onReport?.("The sweep needs the quiz fix first.", undefined, {
+      waitsOn: [fix.id],
+    });
+    await endTurn(w.crewmate, first?.id ?? "");
+    await tick();
+    expect(w.sorts.at(-1)).toMatchObject({ taskId: first?.id, rule: "bot" });
+    expect(w.ops.length).toBe(opsBefore);
+    expect(w.tasks.starts.stoppedByCaptain(w.tasks.get(fix.id) ?? fix)).toBe(true);
+    expect(w.tasks.get(first?.id ?? "")?.status).toBe("active");
+    expect(w.bots.owns(first?.id ?? "")).toBe(true);
+
+    w.scheduler.tick(due + 30 * 60 * 1000 + 1_000);
+    const second = botTasks(w).find((task) => task.id !== first?.id);
+    expect(w.tasks.graph.blockers(second?.id ?? "").map((task) => task.id)).toContain(first?.id);
+    expect(w.tasks.get(second?.id ?? "")?.status).toBe("open");
+  });
+
   it("refuses to open a run whose runbook was turned off after it was filed, naming the runbook", async () => {
     let states: Record<string, boolean> = {};
     const books = new Runbooks(
@@ -576,6 +609,50 @@ describe("a bot's settings", () => {
     const next = botTasks(w).find((task) => task.id !== chat?.id);
     expect(next?.shape?.runs_on_ask).toBe("mill-device");
     expect(w.tasks.get(next?.id ?? "")?.prompt ?? "").toContain("bots/insights-2");
+  });
+
+  it("keep a replaced chat and its card while the card awaits a choice, closing it once the card is answered", async () => {
+    const w = world({}, "/captain/personal");
+    w.bots.edit(INSIGHTS);
+    await w.bots.message({
+      bot: "insights",
+      text: "Should the weekly review cover Welsh lessons?",
+    });
+    await tick();
+    const [chat] = botTasks(w);
+    const cardId = w.supervisor.cards.emitCrewmateCard(
+      chat?.id ?? "",
+      {
+        id: "welsh-lessons",
+        title: "Cover Welsh lessons in the weekly review?",
+        body: "<p>Welsh lessons had 12 sessions last week.</p>",
+        actions: [
+          { id: "cover", label: "Cover them", default: true },
+          { id: "skip", label: "Leave them out", declines: true },
+        ],
+      },
+      chat?.title ?? "",
+      "Scripted model",
+      undefined,
+      false,
+    );
+    w.specs[0]?.onReport?.("I asked on a card whether to cover Welsh lessons.");
+    await endTurn(w.crewmate, chat?.id ?? "");
+    await tick();
+
+    w.bots.edit({ id: "insights", computer: "mill-device" });
+    await w.bots.retire();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(w.tasks.get(chat?.id ?? "")?.status).toBe("active");
+    expect(w.bots.owns(chat?.id ?? "")).toBe(true);
+    expect(w.supervisor.cards.openCardsFor(chat?.id ?? "").map((card) => card.id)).toEqual([
+      cardId,
+    ]);
+
+    w.supervisor.cards.close(cardId, { kind: "crewmate", taskId: chat?.id ?? "" });
+    await w.bots.retire();
+    expect(w.tasks.get(chat?.id ?? "")?.status).toBe("done");
+    expect(w.bots.owns(chat?.id ?? "")).toBe(false);
   });
 
   it("keeps a run already filed on the memory folder it was briefed with, at the paths its report names", async () => {

@@ -95,4 +95,58 @@ describe("PersonalExtensions.saveFiles", () => {
       service.dispose();
     }
   });
+
+  // The approved plan keeps a bot's memory at the paths it names: a save
+  // whose files would land on one another, or on a file where another needs
+  // a folder, keeps none of them rather than half of them.
+  it("refuses a save whose files clash with one another or with the folder, writing none of them", async () => {
+    const h = await harness();
+    const service = await PersonalExtensions.start({ ...h, watch: false });
+    h.write("bots/insights/weekly", "a file, not a folder\n");
+    git(h.workspaceDir, "add", "-A");
+    git(h.workspaceDir, "commit", "-qm", "seed");
+    const head = git(h.workspaceDir, "rev-parse", "HEAD");
+    mkdirSync(join(h.workspaceDir, "bots/insights/reports"), { recursive: true });
+    const week = Buffer.from("week 50\n");
+    try {
+      for (const paths of [
+        ["bots/insights/a-first.md", "bots/insights/today", "bots/insights/today/w50.md"],
+        ["bots/insights/a-first.md", "bots/insights/Findings.md", "bots/insights/findings.md"],
+        ["bots/insights/a-first.md", "bots/insights/caf\u00e9.md", "bots/insights/cafe\u0301.md"],
+        ["bots/insights/a-first.md", "bots/insights/weekly/w50.md"],
+        ["bots/insights/a-first.md", "bots/insights/reports"],
+      ])
+        await expect(
+          service.saveFiles(
+            paths.map((path) => ({ path, bytes: week })),
+            "Clash",
+            "bots/insights",
+          ),
+        ).rejects.toThrow("nothing was saved.");
+      expect(existsSync(join(h.workspaceDir, "bots/insights/a-first.md"))).toBe(false);
+      expect(existsSync(join(h.workspaceDir, "bots/insights/today"))).toBe(false);
+      expect(readFileSync(join(h.workspaceDir, "bots/insights/weekly"), "utf8")).toBe(
+        "a file, not a folder\n",
+      );
+      expect(git(h.workspaceDir, "rev-parse", "HEAD")).toBe(head);
+      await service.saveFiles(
+        [
+          { path: "bots/insights/Week 50.md", bytes: week },
+          { path: "bots/insights/week 51.md", bytes: week },
+          { path: "bots/insights/today/w50.md", bytes: week },
+        ],
+        "Kept",
+        "bots/insights",
+      );
+      expect(
+        git(h.workspaceDir, "show", "--name-only", "--format=", "HEAD").split("\n").sort(),
+      ).toEqual([
+        "bots/insights/Week 50.md",
+        "bots/insights/today/w50.md",
+        "bots/insights/week 51.md",
+      ]);
+    } finally {
+      service.dispose();
+    }
+  });
 });

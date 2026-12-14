@@ -456,8 +456,9 @@ export class PersonalExtensions {
    * by its workspace-relative path inside `under`, a folder of the
    * workspace, committed alone in one commit under the app's identity,
    * behind any git write still going (`serialWrite`). A file whose real
-   * place, through a link, leaves `under` refuses the whole save before
-   * anything is written.
+   * place, through a link, leaves `under`, or two whose places clash - one
+   * file, or a file where another needs a folder - refuses the whole save
+   * before anything is written.
    */
   async saveFiles(
     files: readonly { path: string; bytes: Uint8Array }[],
@@ -472,6 +473,14 @@ export class PersonalExtensions {
         throw new Error(`${file.path} is outside ${under}; nothing was saved.`);
       return relative(root, to).split(sep).join("/");
     });
+    // Compared without case or Unicode form, as a Mac's disk may resolve them.
+    const keys = paths.map((path) => path.normalize("NFC").toLowerCase());
+    for (const [at, key] of keys.entries())
+      for (const other of keys.slice(at + 1))
+        if (other === key || other.startsWith(`${key}/`) || key.startsWith(`${other}/`))
+          throw new Error(
+            `${paths[at]} clashes with another file of this save; nothing was saved.`,
+          );
     return this.serialWrite(async () => {
       const realFolder = await realExisting(folder);
       if (!within(realFolder, await realpath(root)))
@@ -480,8 +489,18 @@ export class PersonalExtensions {
         const to = join(root, path);
         if (!within(await realExisting(dirname(to)), realFolder))
           throw new Error(`${path} leads outside ${under}; nothing was saved.`);
-        if ((await lstat(to).catch(() => undefined))?.isSymbolicLink())
-          throw new Error(`${path} is a link; nothing was saved.`);
+        const there = await lstat(to).catch(() => undefined);
+        if (there?.isSymbolicLink()) throw new Error(`${path} is a link; nothing was saved.`);
+        if (there?.isDirectory()) throw new Error(`${path} is a folder; nothing was saved.`);
+        for (
+          let parent = dirname(to);
+          parent !== root && within(parent, root);
+          parent = dirname(parent)
+        )
+          if ((await stat(parent).catch(() => undefined))?.isDirectory() === false)
+            throw new Error(
+              `${relative(root, parent)} is a file, not a folder; nothing was saved.`,
+            );
       }
       for (const [at, file] of files.entries()) {
         const to = join(root, paths[at] ?? "");

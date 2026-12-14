@@ -20,7 +20,12 @@ import type { HandoverFile } from "@shared/work";
 import { z } from "zod";
 import { parseSpawnIntent } from "../orchestrator/intentBrief";
 import { NOTICE_WORDS } from "../orchestrator/noticeWakes";
-import { type ReportSortFacts, type ReportSortRule, stillMoving } from "../orchestrator/reportSort";
+import {
+  type ReportSortFacts,
+  type ReportSortRule,
+  stillMoving,
+  type Witnesses,
+} from "../orchestrator/reportSort";
 import type { TypedWake } from "../orchestrator/wakes";
 import type { TaskRecord } from "../storage/taskRecords";
 import { handoverFileName } from "../tasks/handoverFiles";
@@ -75,11 +80,8 @@ type BotsOptions = {
    * empty when it serves none there, so the bot cannot follow its rules.
    */
   runbookSkills: (runbook: string, computer: string) => readonly string[];
-  /**
-   * Whether a started task is at rest: no turn running and nothing it
-   * already took still to be read, so closing it loses no words.
-   */
-  settled: (taskId: string) => boolean;
+  /** A task's typed facts now, as the idle ladder reads them (`IdleLadder.witnesses`). */
+  witnesses: (taskId: string) => Witnesses;
   /** The cards on the captain's screen about a task. */
   openCards: (taskId: string) => readonly { id: string; title: string }[];
   /** The Automation rules, by id, name and state. */
@@ -283,7 +285,15 @@ export class Bots {
         if (this.retiringNow.has(old.task)) continue;
         const record = this.options.tasks.get(old.task);
         const closed = !record || TaskService.isClosed(record);
-        if (!closed && !this.options.settled(old.task)) continue;
+        const idle =
+          record?.status === "active" &&
+          record.activity !== "starting" &&
+          record.activity !== "running";
+        const quiet =
+          idle &&
+          atRest(this.options.witnesses(old.task)) &&
+          this.options.openCards(old.task).length === 0;
+        if (!closed && !quiet) continue;
         this.retiringNow.add(old.task);
         try {
           if (!closed) await this.options.close(old.task, "replaced");
@@ -414,11 +424,10 @@ export class Bots {
     // Only the sort's own bot row: any other row is a fact someone still acts on.
     const answered =
       sorted.rule === "bot" &&
-      !stillMoving(facts) &&
+      atRest(facts) &&
       !facts.checkBack &&
       !facts.waitedOn &&
       !facts.recovery &&
-      !facts.decisionCardOpen &&
       this.options.openCards(taskId).length === 0;
     if (!run || !answered) return;
     // Out of the sort's turn, which this close would end.
@@ -646,6 +655,26 @@ function botOf(kept: KeptBot): Bot {
     computer: kept.computer,
     ...(kept.model ? { model: kept.model } : {}),
   };
+}
+
+/**
+ * Nothing of a bot's task still moves or waits on anyone - no work running,
+ * no card, thread or ask unanswered, no put-off card and no wait on other
+ * work, stopped or not - so closing it drops no words, card or wait.
+ */
+function atRest(facts: Witnesses): boolean {
+  return (
+    !stillMoving(facts) &&
+    !facts.threadAwaitingAuthor &&
+    !facts.decisionCardOpen &&
+    !facts.answerReady &&
+    !facts.finishedCardUp &&
+    !facts.askedFirstmate &&
+    !facts.captainGateOwed &&
+    !facts.putOff &&
+    !facts.waitsOnUnstarted &&
+    !facts.waitsOnStopped
+  );
 }
 
 /** Waiting while a card is up; working while a turn runs or a run waits to start; idle otherwise. */
