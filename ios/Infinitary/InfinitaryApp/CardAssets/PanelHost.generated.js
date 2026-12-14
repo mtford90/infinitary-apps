@@ -79358,6 +79358,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Away mode`;
   }
+  function panelChangeBotMessage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إرسال رسالة إلى روبوت`;
+      case "de":
+        return `Einem Bot eine Nachricht senden`;
+      case "es":
+        return `Enviar un mensaje a un bot`;
+      case "fr":
+        return `Envoyer un message à un bot`;
+      case "ja":
+        return `ボットにメッセージを送る`;
+      case "ko":
+        return `봇에게 메시지 보내기`;
+      case "pt-BR":
+        return `Enviar uma mensagem a um bot`;
+      case "ru":
+        return `Отправить сообщение боту`;
+      case "vi":
+        return `Gửi tin nhắn cho bot`;
+      case "zh-Hans":
+        return `给机器人发消息`;
+      case "zh-Hant":
+        return `傳訊息給機器人`;
+      case "en-XA":
+        return `[Šéñð á ƀöţ á ɱéššáĝé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Send a bot a message‬`;
+    }
+    return `Send a bot a message`;
+  }
   function panelChangeCardSize() {
     switch (currentLanguage()) {
       case "ar":
@@ -202045,6 +202076,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelChangeAutomationPauseAll,
     panelChangeAutomationState,
     panelChangeAwayMode,
+    panelChangeBotMessage,
     panelChangeCardSize,
     panelChangeCopyStop,
     panelChangeCostLimit,
@@ -207773,6 +207805,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelChangeAutomationPauseAll": [],
     "panelChangeAutomationState": [],
     "panelChangeAwayMode": [],
+    "panelChangeBotMessage": [],
     "panelChangeCardSize": [],
     "panelChangeCopyStop": [],
     "panelChangeCostLimit": [],
