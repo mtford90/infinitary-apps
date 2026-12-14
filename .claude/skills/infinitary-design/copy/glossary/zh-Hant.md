@@ -34,6 +34,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | borderless (a game's display mode) | 無邊框 | As games name it in their display settings. |
 | branch | 分支 | Standard. |
 | bring up to date | 更新到最新 | Avoids 重定基底 (rebase) and does not lean on 衝突 alone; 衝突 appears only where English says "conflicts". |
+| browser of your own (one you open with Open browser) | 你專屬的瀏覽器 | Pairs with 任務專屬的瀏覽器 and stays apart from 你自己的瀏覽器, the person's everyday browser. |
 | budget (an account's spending budget) | 預算 / 支出預算 | An amount in US dollars per day, week or month; kept apart from 額度 (a plan's allowance). |
 | builder (the crewmate whose change a review reads) | 建置者 | The crewmate whose change a review reads; 建置者的供應商. |
 | built in place | 就地建置 | Taiwan writes 建置 for build, not 構建. |

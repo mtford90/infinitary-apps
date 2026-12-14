@@ -45,6 +45,8 @@
   "feedBatchTrialFailed": "{project}: {label} sigue retenido porque fallaron estas comprobaciones con su corrección declarada: {checks}. El tripulante de la corrección la repara en una nueva versión.",
   "feedBatchTrialFailedUnnamed": "{project}: {label} sigue retenido porque fallaron sus comprobaciones con su corrección declarada. El tripulante de la corrección la repara en una nueva versión.",
   "feedBranchPushed": "Insertó la rama",
+  "feedBrowserOpened": "{who}abrió un navegador solo para ti",
+  "feedBrowserOpenedThere": "{who}abrió un navegador solo para ti en {computer}",
   "feedBuildRowKept": "«{title}» anotada como {task} para después.",
   "feedBuildRowNotFiled": "«{title}» no se anotó.",
   "feedBuildRowStarted": "«{title}» anotada como {task} y empezada.",

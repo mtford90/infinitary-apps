@@ -443,6 +443,11 @@ const REFUSALS: Readonly<
   "cards.show-files": (s) => tabRefusal(s, "cards.show-files"),
   "cards.show-activity": (s) => tabRefusal(s, "cards.show-activity"),
   "cards.show-crewmate": (s) => tabRefusal(s, "cards.show-crewmate"),
+  // A browser the captain opens runs on this computer for its own window
+  // alone (docs/task-browser.md, "A browser you open"); a recording keeps
+  // focus where its words will go.
+  "browser.open": (s) =>
+    s.recording ? m.refuseARecordingIsRunning() : refusedOnAView(() => m.commandBrowserOpen())(s),
   // Taking or returning control is a change on the first mate's computer:
   // off for the same reason as every other button there.
   "browser.control": (s, facts) =>

@@ -6565,6 +6565,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secrets-page": ["credential", "Secrets stay in Settings → Secrets"],
     "show-task": ["crew-only", "A panel opens a task's record through its own pointing"],
     "show-settings": ["crew-only", "A panel opens Settings through its own pointing"],
+    "open-browser": [
+      "window",
+      "A private browser opens in this computer's own window, on the captain's Open browser or the first mate's ask"
+    ],
     "update-channel": true,
     "update-check": true,
     "models-check": true,
@@ -24148,6 +24152,537 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary on the computer this browser runs on needs an update before it can open a site over http.`;
   }
+  function cardBrowserLaunchAskGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انتهى طلب نائب القبطان لفتح متصفح قبل أن تجيب عليه هذه النافذة. اختر فتح المتصفح من بحث الأوامر بدلًا من ذلك.`;
+      case "de":
+        return `Die Bitte des ersten Offiziers, einen Browser zu öffnen, ist abgelaufen, bevor dieses Fenster sie beantwortet hat. Wähle stattdessen Browser öffnen in der Befehlssuche.`;
+      case "es":
+        return `La petición del primer oficial de abrir un navegador terminó antes de que esta ventana la respondiera. Elige Abrir navegador en la búsqueda de comandos.`;
+      case "fr":
+        return `La demande du second d’ouvrir un navigateur a pris fin avant que cette fenêtre y réponde. Choisissez plutôt Ouvrir le navigateur dans la recherche de commandes.`;
+      case "ja":
+        return `ブラウザを開く一等航海士の依頼は、このウインドウが応える前に終わりました。代わりにコマンド検索で「ブラウザを開く」を選んでください。`;
+      case "ko":
+        return `브라우저를 열어 달라는 일등항해사의 요청이 이 창이 답하기 전에 끝났어요. 대신 명령 검색에서 브라우저 열기를 고르세요.`;
+      case "pt-BR":
+        return `O pedido do imediato para abrir um navegador terminou antes que esta janela respondesse. Escolha Abrir navegador na busca de comandos.`;
+      case "ru":
+        return `Просьба старпома открыть браузер истекла раньше, чем это окно ответило. Выберите «Открыть браузер» в поиске команд.`;
+      case "vi":
+        return `Yêu cầu mở trình duyệt của thuyền phó đã hết hạn trước khi cửa sổ này trả lời. Hãy chọn Mở trình duyệt trong tìm kiếm lệnh.`;
+      case "zh-Hans":
+        return `大副打开浏览器的请求在此窗口回应前已结束。请改为在命令搜索中选择“打开浏览器”。`;
+      case "zh-Hant":
+        return `大副開啟瀏覽器的請求在這個視窗回應前已結束。請改在指令搜尋中選擇「開啟瀏覽器」。`;
+      case "en-XA":
+        return `[Ţĥé ƒîŕšţ ɱáţé'š ášķ ţö öþéñ á ƀŕöŵšéŕ éñðéð ƀéƒöŕé ţĥîš ŵîñðöŵ áñšŵéŕéð îţ. Çĥööšé Öþéñ ƀŕöŵšéŕ îñ çöɱɱáñð šéáŕçĥ îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The first mate's ask to open a browser ended before this window answered it. Choose Open browser in command search instead.‬`;
+    }
+    return `The first mate's ask to open a browser ended before this window answered it. Choose Open browser in command search instead.`;
+  }
+  function cardBrowserLaunchClose() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إغلاق المتصفح`;
+      case "de":
+        return `Browser schließen`;
+      case "es":
+        return `Cerrar el navegador`;
+      case "fr":
+        return `Fermer le navigateur`;
+      case "ja":
+        return `ブラウザを閉じる`;
+      case "ko":
+        return `브라우저 닫기`;
+      case "pt-BR":
+        return `Fechar o navegador`;
+      case "ru":
+        return `Закрыть браузер`;
+      case "vi":
+        return `Đóng trình duyệt`;
+      case "zh-Hans":
+        return `关闭浏览器`;
+      case "zh-Hant":
+        return `關閉瀏覽器`;
+      case "en-XA":
+        return `[Çļöšé ƀŕöŵšéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮Close browser‬`;
+    }
+    return `Close browser`;
+  }
+  function cardBrowserLaunchCloseHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تزول تسجيلات الدخول المؤقتة والسجل`;
+      case "de":
+        return `Vorübergehende Anmeldungen und der Verlauf verschwinden`;
+      case "es":
+        return `Los inicios de sesión temporales y el historial se borran`;
+      case "fr":
+        return `Les connexions temporaires et l’historique disparaissent`;
+      case "ja":
+        return `一時的なサインインと履歴は消えます`;
+      case "ko":
+        return `임시 로그인과 기록은 사라져요`;
+      case "pt-BR":
+        return `Os logins temporários e o histórico somem`;
+      case "ru":
+        return `Временные входы и история удаляются`;
+      case "vi":
+        return `Các đăng nhập tạm thời và lịch sử sẽ bị xóa`;
+      case "zh-Hans":
+        return `临时登录和历史记录都会清除`;
+      case "zh-Hant":
+        return `暫時的登入和瀏覽紀錄都會清除`;
+      case "en-XA":
+        return `[Ţéɱþöŕáŕý šîĝñ-îñš áñð ĥîšţöŕý ĝö ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Temporary sign-ins and history go‬`;
+    }
+    return `Temporary sign-ins and history go`;
+  }
+  function cardBrowserLaunchFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Infinitary فتح متصفح الآن. حاول مرة أخرى.`;
+      case "de":
+        return `Infinitary konnte gerade keinen Browser öffnen. Bitte versuche es noch einmal.`;
+      case "es":
+        return `Infinitary no pudo abrir un navegador en este momento. Inténtalo de nuevo.`;
+      case "fr":
+        return `Infinitary n’a pas pu ouvrir de navigateur pour l’instant. Veuillez réessayer.`;
+      case "ja":
+        return `Infinitary は今、ブラウザを開けませんでした。もう一度お試しください。`;
+      case "ko":
+        return `Infinitary가 지금 브라우저를 열 수 없었어요. 다시 시도해 주세요.`;
+      case "pt-BR":
+        return `O Infinitary não conseguiu abrir um navegador agora. Tente novamente.`;
+      case "ru":
+        return `Infinitary сейчас не может открыть браузер. Попробуйте снова.`;
+      case "vi":
+        return `Infinitary không thể mở trình duyệt ngay lúc này. Vui lòng thử lại.`;
+      case "zh-Hans":
+        return `Infinitary 暂时无法打开浏览器。请再试一次。`;
+      case "zh-Hant":
+        return `Infinitary 現在無法開啟瀏覽器。請再試一次。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çöûļð ñöţ öþéñ á ƀŕöŵšéŕ ŕîĝĥţ ñöŵ. Þļéášé ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary could not open a browser right now. Please try again.‬`;
+    }
+    return `Infinitary could not open a browser right now. Please try again.`;
+  }
+  function cardBrowserLaunchFull() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يشغّل هذا الحاسوب بالفعل أكبر عدد ممكن من متصفحات المهام. أوقف واحدًا، ثم افتح متصفحًا من جديد.`;
+      case "de":
+        return `Dieser Computer führt schon so viele Aufgaben-Browser aus, wie er kann. Stoppe einen und öffne dann erneut einen Browser.`;
+      case "es":
+        return `Esta computadora ya ejecuta todos los navegadores de tareas que puede. Detén uno y vuelve a abrir un navegador.`;
+      case "fr":
+        return `Cet ordinateur exécute déjà autant de navigateurs de tâches qu’il le peut. Arrêtez-en un, puis ouvrez à nouveau un navigateur.`;
+      case "ja":
+        return `このコンピューターはすでに動かせるだけのタスクブラウザを動かしています。どれかを停止してから、もう一度ブラウザを開いてください。`;
+      case "ko":
+        return `이 컴퓨터는 이미 돌릴 수 있는 만큼 작업 브라우저를 돌리고 있어요. 하나를 중지한 뒤 다시 브라우저를 여세요.`;
+      case "pt-BR":
+        return `Este computador já executa todos os navegadores de tarefas que consegue. Pare um e abra um navegador de novo.`;
+      case "ru":
+        return `На этом компьютере уже работает столько браузеров задач, сколько он может. Остановите один и снова откройте браузер.`;
+      case "vi":
+        return `Máy tính này đã chạy nhiều trình duyệt tác vụ nhất có thể. Hãy dừng một trình duyệt rồi mở lại.`;
+      case "zh-Hans":
+        return `这台电脑运行的任务浏览器已达上限。先停止一个，再打开浏览器。`;
+      case "zh-Hant":
+        return `這台電腦執行的任務瀏覽器已達上限。先停止一個，再開啟瀏覽器。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ áļŕéáðý ŕûñš áš ɱáñý ţášķ ƀŕöŵšéŕš áš îţ çáñ. Šţöþ öñé, ţĥéñ öþéñ á ƀŕöŵšéŕ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer already runs as many task browsers as it can. Stop one, then open a browser again.‬`;
+    }
+    return `This computer already runs as many task browsers as it can. Stop one, then open a browser again.`;
+  }
+  function cardBrowserLaunchGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُغلق هذا المتصفح.`;
+      case "de":
+        return `Dieser Browser wurde geschlossen.`;
+      case "es":
+        return `Este navegador se cerró.`;
+      case "fr":
+        return `Ce navigateur a été fermé.`;
+      case "ja":
+        return `このブラウザは閉じられました。`;
+      case "ko":
+        return `이 브라우저는 닫혔어요.`;
+      case "pt-BR":
+        return `Este navegador foi fechado.`;
+      case "ru":
+        return `Этот браузер закрыт.`;
+      case "vi":
+        return `Trình duyệt này đã đóng.`;
+      case "zh-Hans":
+        return `此浏览器已关闭。`;
+      case "zh-Hant":
+        return `這個瀏覽器已關閉。`;
+      case "en-XA":
+        return `[Ţĥîš ƀŕöŵšéŕ ĥáš çļöšéð. ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This browser has closed.‬`;
+    }
+    return `This browser has closed.`;
+  }
+  function cardBrowserLaunchKeep(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `احتفظ بتسجيل دخولي إلى ${site}`;
+      case "de":
+        return `Meine Anmeldung bei ${site} behalten`;
+      case "es":
+        return `Conservar mi inicio de sesión en ${site}`;
+      case "fr":
+        return `Garder ma connexion à ${site}`;
+      case "ja":
+        return `${site} のサインインを残す`;
+      case "ko":
+        return `${site} 로그인 유지`;
+      case "pt-BR":
+        return `Manter meu login em ${site}`;
+      case "ru":
+        return `Сохранить мой вход на ${site}`;
+      case "vi":
+        return `Giữ đăng nhập của tôi tại ${site}`;
+      case "zh-Hans":
+        return `保留我在 ${site} 的登录`;
+      case "zh-Hant":
+        return `保留我在 ${site} 的登入`;
+      case "en-XA":
+        return `[Ķééþ ɱý šîĝñ-îñ áţ ${site} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Keep my sign-in at ‬${site}`;
+    }
+    return `Keep my sign-in at ${site}`;
+  }
+  function cardBrowserLaunchKeepHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبقى ذلك الموقع وحده على هذا الحاسوب`;
+      case "de":
+        return `Nur diese Website bleibt auf diesem Computer`;
+      case "es":
+        return `Solo ese sitio se queda en esta computadora`;
+      case "fr":
+        return `Seul ce site reste sur cet ordinateur`;
+      case "ja":
+        return `このコンピューターに残るのはそのサイトだけです`;
+      case "ko":
+        return `그 사이트만 이 컴퓨터에 남아요`;
+      case "pt-BR":
+        return `Só esse site fica neste computador`;
+      case "ru":
+        return `На этом компьютере останется только этот сайт`;
+      case "vi":
+        return `Chỉ trang đó được giữ trên máy tính này`;
+      case "zh-Hans":
+        return `只有该网站保留在这台电脑上`;
+      case "zh-Hant":
+        return `只有該網站會留在這台電腦上`;
+      case "en-XA":
+        return `[Öñļý ţĥáţ šîţé šţáýš öñ ţĥîš çöɱþûţéŕ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only that site stays on this computer‬`;
+    }
+    return `Only that site stays on this computer`;
+  }
+  function cardBrowserLaunchKeeping(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبقى تسجيل دخولك إلى ${site} على هذا الحاسوب عندما تغلق المتصفح.`;
+      case "de":
+        return `Deine Anmeldung bei ${site} bleibt auf diesem Computer, wenn du den Browser schließt.`;
+      case "es":
+        return `Tu inicio de sesión en ${site} se queda en esta computadora cuando cierres el navegador.`;
+      case "fr":
+        return `Votre connexion à ${site} reste sur cet ordinateur quand vous fermez le navigateur.`;
+      case "ja":
+        return `ブラウザを閉じても、${site} のサインインはこのコンピューターに残ります。`;
+      case "ko":
+        return `브라우저를 닫아도 ${site} 로그인은 이 컴퓨터에 남아요.`;
+      case "pt-BR":
+        return `Seu login em ${site} fica neste computador quando você fechar o navegador.`;
+      case "ru":
+        return `Ваш вход на ${site} останется на этом компьютере, когда вы закроете браузер.`;
+      case "vi":
+        return `Đăng nhập của bạn tại ${site} được giữ trên máy tính này khi bạn đóng trình duyệt.`;
+      case "zh-Hans":
+        return `关闭浏览器后，你在 ${site} 的登录仍保留在这台电脑上。`;
+      case "zh-Hant":
+        return `關閉瀏覽器後，你在 ${site} 的登入仍會留在這台電腦上。`;
+      case "en-XA":
+        return `[Ýöûŕ šîĝñ-îñ áţ ${site} šţáýš öñ ţĥîš çöɱþûţéŕ ŵĥéñ ýöû çļöšé ţĥé ƀŕöŵšéŕ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your sign-in at ‬${site}‮ stays on this computer when you close the browser.‬`;
+    }
+    return `Your sign-in at ${site} stays on this computer when you close the browser.`;
+  }
+  function cardBrowserLaunchMoved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّرت الصفحة قبل أن يصل اختيارك. اختر من جديد للصفحة المفتوحة الآن.`;
+      case "de":
+        return `Die Seite hat sich geändert, bevor deine Auswahl ankam. Wähle erneut für die Seite, die jetzt offen ist.`;
+      case "es":
+        return `La página cambió antes de que llegara tu elección. Vuelve a elegir para la página que está abierta ahora.`;
+      case "fr":
+        return `La page a changé avant que votre choix n’arrive. Choisissez à nouveau pour la page ouverte maintenant.`;
+      case "ja":
+        return `選択が届く前にページが移動しました。今開いているページについて、もう一度選んでください。`;
+      case "ko":
+        return `선택이 전달되기 전에 페이지가 바뀌었어요. 지금 열린 페이지에 대해 다시 골라 주세요.`;
+      case "pt-BR":
+        return `A página mudou antes de sua escolha chegar. Escolha de novo para a página aberta agora.`;
+      case "ru":
+        return `Страница сменилась до того, как дошёл ваш выбор. Выберите снова для открытой сейчас страницы.`;
+      case "vi":
+        return `Trang đã chuyển trước khi lựa chọn của bạn đến. Hãy chọn lại cho trang đang mở bây giờ.`;
+      case "zh-Hans":
+        return `在你的选择送达前，页面已经变了。请为现在打开的页面重新选择。`;
+      case "zh-Hant":
+        return `在你的選擇送達前，頁面已經變了。請為現在開啟的頁面重新選擇。`;
+      case "en-XA":
+        return `[Ţĥé þáĝé ɱöṽéð ƀéƒöŕé ýöûŕ çĥöîçé ŕéáçĥéð îţ. Çĥööšé áĝáîñ ƒöŕ ţĥé þáĝé îţ îš öñ ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The page moved before your choice reached it. Choose again for the page it is on now.‬`;
+    }
+    return `The page moved before your choice reached it. Choose again for the page it is on now.`;
+  }
+  function cardBrowserLaunchNoProfile() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر فتح تسجيلات الدخول المحفوظة على هذا الحاسوب الآن. حاول مرة أخرى.`;
+      case "de":
+        return `Die gespeicherten Anmeldungen dieses Computers konnten gerade nicht geöffnet werden. Bitte versuche es noch einmal.`;
+      case "es":
+        return `No se pudieron abrir ahora los inicios de sesión guardados de esta computadora. Inténtalo de nuevo.`;
+      case "fr":
+        return `Les connexions enregistrées de cet ordinateur n’ont pas pu être ouvertes pour l’instant. Veuillez réessayer.`;
+      case "ja":
+        return `このコンピューターの保存済みサインインを今は開けませんでした。もう一度お試しください。`;
+      case "ko":
+        return `이 컴퓨터에 저장된 로그인을 지금 열 수 없었어요. 다시 시도해 주세요.`;
+      case "pt-BR":
+        return `Não foi possível abrir agora os logins salvos deste computador. Tente novamente.`;
+      case "ru":
+        return `Сохранённые входы этого компьютера сейчас не открываются. Попробуйте снова.`;
+      case "vi":
+        return `Không thể mở các đăng nhập đã lưu của máy tính này ngay lúc này. Vui lòng thử lại.`;
+      case "zh-Hans":
+        return `暂时无法打开这台电脑保存的登录。请再试一次。`;
+      case "zh-Hant":
+        return `現在無法開啟這台電腦儲存的登入。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ'š šáṽéð šîĝñ-îñš çöûļð ñöţ ƀé öþéñéð ŕîĝĥţ ñöŵ. Þļéášé ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer's saved sign-ins could not be opened right now. Please try again.‬`;
+    }
+    return `This computer's saved sign-ins could not be opened right now. Please try again.`;
+  }
+  function cardBrowserLaunchNoSignIn(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتفظ هذا الحاسوب بتسجيل دخول إلى ${site}.`;
+      case "de":
+        return `Dieser Computer hat keine Anmeldung bei ${site} gespeichert.`;
+      case "es":
+        return `Esta computadora no guarda ningún inicio de sesión en ${site}.`;
+      case "fr":
+        return `Cet ordinateur ne garde aucune connexion à ${site}.`;
+      case "ja":
+        return `このコンピューターには ${site} のサインインが残っていません。`;
+      case "ko":
+        return `이 컴퓨터에는 ${site} 로그인이 남아 있지 않아요.`;
+      case "pt-BR":
+        return `Este computador não guarda nenhum login em ${site}.`;
+      case "ru":
+        return `На этом компьютере нет сохранённого входа на ${site}.`;
+      case "vi":
+        return `Máy tính này không giữ đăng nhập nào tại ${site}.`;
+      case "zh-Hans":
+        return `这台电脑没有保留 ${site} 的登录。`;
+      case "zh-Hant":
+        return `這台電腦沒有保留 ${site} 的登入。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ ķééþš ñö šîĝñ-îñ áţ ${site}. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer keeps no sign-in at ‬${site}‮.‬`;
+    }
+    return `This computer keeps no sign-in at ${site}.`;
+  }
+  function cardBrowserLaunchNoSite() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتح موقعًا أولًا، ثم اختر تسجيل دخول له.`;
+      case "de":
+        return `Öffne zuerst eine Website und wähle dann eine Anmeldung dafür.`;
+      case "es":
+        return `Abre primero un sitio web y luego elige un inicio de sesión para él.`;
+      case "fr":
+        return `Ouvrez d’abord un site web, puis choisissez une connexion pour lui.`;
+      case "ja":
+        return `先にウェブサイトを開いてから、そのサインインを選んでください。`;
+      case "ko":
+        return `먼저 웹사이트를 연 다음 그 사이트의 로그인을 고르세요.`;
+      case "pt-BR":
+        return `Abra um site primeiro e depois escolha um login para ele.`;
+      case "ru":
+        return `Сначала откройте сайт, затем выберите для него вход.`;
+      case "vi":
+        return `Hãy mở một trang web trước, rồi chọn đăng nhập cho trang đó.`;
+      case "zh-Hans":
+        return `请先打开一个网站，再为它选择登录。`;
+      case "zh-Hant":
+        return `請先開啟一個網站，再為它選擇登入。`;
+      case "en-XA":
+        return `[Öþéñ á ŵéƀšîţé ƒîŕšţ, ţĥéñ çĥööšé á šîĝñ-îñ ƒöŕ îţ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Open a website first, then choose a sign-in for it.‬`;
+    }
+    return `Open a website first, then choose a sign-in for it.`;
+  }
+  function cardBrowserLaunchOnlyHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستخدم هذا المتصفح إلا النافذة على الحاسوب الذي فتحه.`;
+      case "de":
+        return `Nur das Fenster auf dem Computer, der diesen Browser geöffnet hat, kann ihn nutzen.`;
+      case "es":
+        return `Solo la ventana de la computadora que abrió este navegador puede usarlo.`;
+      case "fr":
+        return `Seule la fenêtre de l’ordinateur qui a ouvert ce navigateur peut l’utiliser.`;
+      case "ja":
+        return `このブラウザを使えるのは、それを開いたコンピューターのウインドウだけです。`;
+      case "ko":
+        return `이 브라우저는 이를 연 컴퓨터의 창에서만 쓸 수 있어요.`;
+      case "pt-BR":
+        return `Só a janela do computador que abriu este navegador pode usá-lo.`;
+      case "ru":
+        return `Этим браузером может пользоваться только окно на компьютере, который его открыл.`;
+      case "vi":
+        return `Chỉ cửa sổ trên máy tính đã mở trình duyệt này mới dùng được nó.`;
+      case "zh-Hans":
+        return `只有打开此浏览器的那台电脑上的窗口可以使用它。`;
+      case "zh-Hant":
+        return `只有開啟這個瀏覽器的那台電腦上的視窗可以使用它。`;
+      case "en-XA":
+        return `[Öñļý ţĥé ŵîñðöŵ öñ ţĥé çöɱþûţéŕ ţĥáţ öþéñéð ţĥîš ƀŕöŵšéŕ çáñ ûšé îţ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only the window on the computer that opened this browser can use it.‬`;
+    }
+    return `Only the window on the computer that opened this browser can use it.`;
+  }
+  function cardBrowserLaunchPrivate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يرى هذه الصفحة أحد سواك`;
+      case "de":
+        return `Nur du siehst diese Seite`;
+      case "es":
+        return `Solo tú ves esta página`;
+      case "fr":
+        return `Vous seul voyez cette page`;
+      case "ja":
+        return `このページを見られるのはあなただけです`;
+      case "ko":
+        return `이 페이지는 나만 볼 수 있어요`;
+      case "pt-BR":
+        return `Só você vê esta página`;
+      case "ru":
+        return `Эту страницу видите только вы`;
+      case "vi":
+        return `Chỉ bạn thấy được trang này`;
+      case "zh-Hans":
+        return `只有你能看到此网页`;
+      case "zh-Hant":
+        return `只有你看得到這個網頁`;
+      case "en-XA":
+        return `[Öñļý ýöû çáñ šéé ţĥîš þáĝé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only you can see this page‬`;
+    }
+    return `Only you can see this page`;
+  }
+  function cardBrowserLaunchSaveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Infinitary حفظ هذا التنزيل. بقي أي ملف كان في ذلك المكان كما هو.`;
+      case "de":
+        return `Infinitary konnte diesen Download nicht speichern. Eine Datei, die schon an diesem Ort lag, ist unverändert geblieben.`;
+      case "es":
+        return `Infinitary no pudo guardar esta descarga. Si ya había un archivo en ese lugar, quedó como estaba.`;
+      case "fr":
+        return `Infinitary n’a pas pu enregistrer ce téléchargement. Un fichier déjà présent à cet endroit est resté tel quel.`;
+      case "ja":
+        return `Infinitary はこのダウンロードを保存できませんでした。その場所にすでにあったファイルはそのまま残っています。`;
+      case "ko":
+        return `Infinitary가 이 다운로드를 저장할 수 없었어요. 그 위치에 이미 있던 파일은 그대로 남아 있어요.`;
+      case "pt-BR":
+        return `O Infinitary não conseguiu salvar este download. Um arquivo que já estava nesse local ficou como estava.`;
+      case "ru":
+        return `Infinitary не удалось сохранить эту загрузку. Файл, который уже был в этом месте, остался без изменений.`;
+      case "vi":
+        return `Infinitary không thể lưu tệp tải xuống này. Tệp đã có sẵn ở vị trí đó vẫn được giữ nguyên.`;
+      case "zh-Hans":
+        return `Infinitary 无法保存此下载。该位置原有的文件保持不变。`;
+      case "zh-Hant":
+        return `Infinitary 無法儲存這個下載項目。該位置原有的檔案保持不變。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çöûļð ñöţ šáṽé ţĥîš ðöŵñļöáð. Å ƒîļé áļŕéáðý áţ ţĥáţ þļáçé ŵáš ļéƒţ áš îţ ŵáš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary could not save this download. A file already at that place was left as it was.‬`;
+    }
+    return `Infinitary could not save this download. A file already at that place was left as it was.`;
+  }
+  function cardBrowserLaunchUse(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدم تسجيل دخولي إلى ${site}`;
+      case "de":
+        return `Meine Anmeldung bei ${site} nutzen`;
+      case "es":
+        return `Usar mi inicio de sesión en ${site}`;
+      case "fr":
+        return `Utiliser ma connexion à ${site}`;
+      case "ja":
+        return `${site} のサインインを使う`;
+      case "ko":
+        return `${site} 로그인 사용`;
+      case "pt-BR":
+        return `Usar meu login em ${site}`;
+      case "ru":
+        return `Использовать мой вход на ${site}`;
+      case "vi":
+        return `Dùng đăng nhập của tôi tại ${site}`;
+      case "zh-Hans":
+        return `使用我在 ${site} 的登录`;
+      case "zh-Hant":
+        return `使用我在 ${site} 的登入`;
+      case "en-XA":
+        return `[Ûšé ɱý šîĝñ-îñ áţ ${site} ~~~~~~]`;
+      case "ar-XB":
+        return `‮Use my sign-in at ‬${site}`;
+    }
+    return `Use my sign-in at ${site}`;
+  }
   function cardBrowserManage() {
     switch (currentLanguage()) {
       case "ar":
@@ -38984,6 +39519,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮handback, take, return, browser‬`;
     }
     return `handback, take, return, browser`;
+  }
+  function commandBrowserOpen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتح المتصفح`;
+      case "de":
+        return `Browser öffnen`;
+      case "es":
+        return `Abrir navegador`;
+      case "fr":
+        return `Ouvrir le navigateur`;
+      case "ja":
+        return `ブラウザを開く`;
+      case "ko":
+        return `브라우저 열기`;
+      case "pt-BR":
+        return `Abrir navegador`;
+      case "ru":
+        return `Открыть браузер`;
+      case "vi":
+        return `Mở trình duyệt`;
+      case "zh-Hans":
+        return `打开浏览器`;
+      case "zh-Hant":
+        return `開啟瀏覽器`;
+      case "en-XA":
+        return `[Öþéñ ƀŕöŵšéŕ ~~~~]`;
+      case "ar-XB":
+        return `‮Open browser‬`;
+    }
+    return `Open browser`;
+  }
+  function commandBrowserOpenWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متصفح, ويب, موقع, صفحة, خاص, عنوان, url`;
+      case "de":
+        return `browser, web, website, seite, privat, adresse, url`;
+      case "es":
+        return `navegador, web, sitio, página, privado, dirección, url`;
+      case "fr":
+        return `navigateur, web, site, page, privé, adresse, url`;
+      case "ja":
+        return `ブラウザ, ウェブ, サイト, ページ, プライベート, アドレス, url`;
+      case "ko":
+        return `브라우저, 웹, 사이트, 페이지, 비공개, 주소, url`;
+      case "pt-BR":
+        return `navegador, web, site, página, privado, endereço, url`;
+      case "ru":
+        return `браузер, веб, сайт, страница, личный, адрес, url`;
+      case "vi":
+        return `trình duyệt, web, trang web, trang, riêng tư, địa chỉ, url`;
+      case "zh-Hans":
+        return `浏览器, 网页, 网站, 页面, 私密, 地址, 网址, url`;
+      case "zh-Hant":
+        return `瀏覽器, 網頁, 網站, 頁面, 私密, 網址, 位址, url`;
+      case "en-XA":
+        return `[ƀŕöŵšéŕ, ŵéƀ, ŵéƀšîţé, þáĝé, þŕîṽáţé, áððŕéšš, ûŕļ ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮browser, web, website, page, private, address, url‬`;
+    }
+    return `browser, web, website, page, private, address, url`;
   }
   function commandBrowserPage() {
     switch (currentLanguage()) {
@@ -61274,6 +61871,71 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Pushed the branch‬`;
     }
     return `Pushed the branch`;
+  }
+  function feedBrowserOpened(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${who}فتح متصفحًا خاصًا بك`;
+      case "de":
+        return `${who}hat einen Browser nur für dich geöffnet`;
+      case "es":
+        return `${who}abrió un navegador solo para ti`;
+      case "fr":
+        return `${who}a ouvert un navigateur pour vous seul`;
+      case "ja":
+        return `${who}あなた専用のブラウザを開いた`;
+      case "ko":
+        return `${who}선장님 전용 브라우저를 엶`;
+      case "pt-BR":
+        return `${who}abriu um navegador só seu`;
+      case "ru":
+        return `${who}открыл браузер только для вас`;
+      case "vi":
+        return `${who}đã mở trình duyệt chỉ dành cho bạn`;
+      case "zh-Hans":
+        return `${who}打开了你专用的浏览器`;
+      case "zh-Hant":
+        return `${who}打開了你專屬的瀏覽器`;
+      case "en-XA":
+        return `[${who}öþéñéð á ƀŕöŵšéŕ öƒ ýöûŕ öŵñ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${who}‮opened a browser of your own‬`;
+    }
+    return `${who}opened a browser of your own`;
+  }
+  function feedBrowserOpenedThere(input2) {
+    const computer = input2.computer;
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${who}فتح متصفحًا خاصًا بك على ${computer}`;
+      case "de":
+        return `${who}hat einen Browser nur für dich auf ${computer} geöffnet`;
+      case "es":
+        return `${who}abrió un navegador solo para ti en ${computer}`;
+      case "fr":
+        return `${who}a ouvert un navigateur pour vous seul sur ${computer}`;
+      case "ja":
+        return `${who}${computer} であなた専用のブラウザを開いた`;
+      case "ko":
+        return `${who}${computer}에서 선장님 전용 브라우저를 엶`;
+      case "pt-BR":
+        return `${who}abriu um navegador só seu em ${computer}`;
+      case "ru":
+        return `${who}открыл браузер только для вас на компьютере ${computer}`;
+      case "vi":
+        return `${who}đã mở trình duyệt chỉ dành cho bạn trên ${computer}`;
+      case "zh-Hans":
+        return `${who}在 ${computer} 上打开了你专用的浏览器`;
+      case "zh-Hant":
+        return `${who}在 ${computer} 上打開了你專屬的瀏覽器`;
+      case "en-XA":
+        return `[${who}öþéñéð á ƀŕöŵšéŕ öƒ ýöûŕ öŵñ öñ ${computer} ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${who}‮opened a browser of your own on ‬${computer}`;
+    }
+    return `${who}opened a browser of your own on ${computer}`;
   }
   function feedBuildRowKept(input2) {
     const task = input2.task;
@@ -88513,6 +89175,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮now‬`;
     }
     return `now`;
+  }
+  function recordBrowserLaunched() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتحت متصفحًا خاصًا بك. تبقى صفحاته خارج هذا السجل.`;
+      case "de":
+        return `Du hast einen eigenen Browser geöffnet. Seine Seiten bleiben aus dieser Akte heraus.`;
+      case "es":
+        return `Abriste un navegador propio. Sus páginas quedan fuera de este registro.`;
+      case "fr":
+        return `Vous avez ouvert votre propre navigateur. Ses pages restent hors de ce dossier.`;
+      case "ja":
+        return `あなた専用のブラウザを開きました。そのページはこの記録に残りません。`;
+      case "ko":
+        return `나만의 브라우저를 열었어요. 그 페이지는 이 기록에 남지 않아요.`;
+      case "pt-BR":
+        return `Você abriu um navegador só seu. As páginas dele ficam fora deste registro.`;
+      case "ru":
+        return `Вы открыли собственный браузер. Его страницы не попадают в эту запись.`;
+      case "vi":
+        return `Bạn đã mở một trình duyệt của riêng mình. Các trang của nó không nằm trong hồ sơ này.`;
+      case "zh-Hans":
+        return `你打开了自己的浏览器。它的网页不会出现在此记录中。`;
+      case "zh-Hant":
+        return `你開啟了自己的瀏覽器。它的網頁不會出現在這份紀錄中。`;
+      case "en-XA":
+        return `[Ýöû öþéñéð á ƀŕöŵšéŕ öƒ ýöûŕ öŵñ. Îţš þáĝéš šţáý öûţ öƒ ţĥîš ŕéçöŕð. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮You opened a browser of your own. Its pages stay out of this record.‬`;
+    }
+    return `You opened a browser of your own. Its pages stay out of this record.`;
   }
   function recordCardClosed() {
     switch (currentLanguage()) {
@@ -196567,6 +197260,23 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserForward,
     cardBrowserHandFailed,
     cardBrowserHttpUpdate,
+    cardBrowserLaunchAskGone,
+    cardBrowserLaunchClose,
+    cardBrowserLaunchCloseHint,
+    cardBrowserLaunchFailed,
+    cardBrowserLaunchFull,
+    cardBrowserLaunchGone,
+    cardBrowserLaunchKeep,
+    cardBrowserLaunchKeepHint,
+    cardBrowserLaunchKeeping,
+    cardBrowserLaunchMoved,
+    cardBrowserLaunchNoProfile,
+    cardBrowserLaunchNoSignIn,
+    cardBrowserLaunchNoSite,
+    cardBrowserLaunchOnlyHere,
+    cardBrowserLaunchPrivate,
+    cardBrowserLaunchSaveFailed,
+    cardBrowserLaunchUse,
     cardBrowserManage,
     cardBrowserMore,
     cardBrowserNone,
@@ -196969,6 +197679,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandBrowserCardWords,
     commandBrowserControl,
     commandBrowserControlWords,
+    commandBrowserOpen,
+    commandBrowserOpenWords,
     commandBrowserPage,
     commandBrowserPageWords,
     commandBrowserToCard,
@@ -197653,6 +198365,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedBatchTrialFailed,
     feedBatchTrialFailedUnnamed,
     feedBranchPushed,
+    feedBrowserOpened,
+    feedBrowserOpenedThere,
     feedBuildRowKept,
     feedBuildRowNotFiled,
     feedBuildRowStarted,
@@ -198453,6 +199167,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordAgeShortHours,
     recordAgeShortMinutes,
     recordAgeShortNow,
+    recordBrowserLaunched,
     recordCardClosed,
     recordCardDecision,
     recordCardNote,
@@ -202185,6 +202900,23 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserForward": [],
     "cardBrowserHandFailed": ["place"],
     "cardBrowserHttpUpdate": [],
+    "cardBrowserLaunchAskGone": [],
+    "cardBrowserLaunchClose": [],
+    "cardBrowserLaunchCloseHint": [],
+    "cardBrowserLaunchFailed": [],
+    "cardBrowserLaunchFull": [],
+    "cardBrowserLaunchGone": [],
+    "cardBrowserLaunchKeep": ["site"],
+    "cardBrowserLaunchKeepHint": [],
+    "cardBrowserLaunchKeeping": ["site"],
+    "cardBrowserLaunchMoved": [],
+    "cardBrowserLaunchNoProfile": [],
+    "cardBrowserLaunchNoSignIn": ["site"],
+    "cardBrowserLaunchNoSite": [],
+    "cardBrowserLaunchOnlyHere": [],
+    "cardBrowserLaunchPrivate": [],
+    "cardBrowserLaunchSaveFailed": [],
+    "cardBrowserLaunchUse": ["site"],
     "cardBrowserManage": [],
     "cardBrowserMore": [],
     "cardBrowserNone": ["place"],
@@ -202587,6 +203319,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandBrowserCardWords": [],
     "commandBrowserControl": [],
     "commandBrowserControlWords": [],
+    "commandBrowserOpen": [],
+    "commandBrowserOpenWords": [],
     "commandBrowserPage": [],
     "commandBrowserPageWords": [],
     "commandBrowserToCard": [],
@@ -203271,6 +204005,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedBatchTrialFailed": ["checks", "label", "project"],
     "feedBatchTrialFailedUnnamed": ["label", "project"],
     "feedBranchPushed": [],
+    "feedBrowserOpened": ["who"],
+    "feedBrowserOpenedThere": ["computer", "who"],
     "feedBuildRowKept": ["task", "title"],
     "feedBuildRowNotFiled": ["title"],
     "feedBuildRowStarted": ["task", "title"],
@@ -204071,6 +204807,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordAgeShortHours": ["hours"],
     "recordAgeShortMinutes": ["minutes"],
     "recordAgeShortNow": [],
+    "recordBrowserLaunched": [],
     "recordCardClosed": [],
     "recordCardDecision": [],
     "recordCardNote": [],
@@ -208115,6 +208852,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       keys: [],
       get searchWords() {
         return searchWords(commandCardsShowCrewmateWords());
+      }
+    },
+    // A browser of the captain's own on the stage (docs/task-browser.md, "A
+    // browser you open"): opened, or brought forward when it is open, with its
+    // address field ready. Chosen by name.
+    "browser.open": {
+      get label() {
+        return commandBrowserOpen();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserOpenWords());
       }
     },
     "browser.control": {
@@ -216156,6 +216909,66 @@ ${FRAME_KEYBOARD_SCRIPT}
   const panelDraftSchema = string().max(PANEL_DRAFT_MAX).refine((text) => text.trim().length > 0 && !/[\r\n]/.test(text));
   const PANEL_LINE_PEEK_ACTION = "point.peekLine";
   const PANEL_KEPT_FILE_ID = /^[0-9a-f]{32}$/;
+  const saidTimeSchema = strictObject({ time: number() });
+  const leafFillSchema = union([string(), number(), saidTimeSchema]);
+  const saidPartSchema = strictObject({
+    m: string(),
+    a: record(string(), leafFillSchema).optional()
+  });
+  const saidSchema = strictObject({
+    m: string(),
+    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
+  });
+  const SAID_LIST = "[list]";
+  function wordList(fills) {
+    const given = fills ?? {};
+    const items = [];
+    for (let at = 0; at < Object.keys(given).length; at++) {
+      const name = given[String(at)];
+      const item = typeof name === "string" ? wordSaid({ m: name }) : void 0;
+      if (item === void 0) return void 0;
+      items.push(item);
+    }
+    return items.length ? formatList(items) : void 0;
+  }
+  const SAID_WORDS = "[words]";
+  // @__NO_SIDE_EFFECTS__
+  function saidPart(m, ...args) {
+    const [a] = args;
+    return a && Object.keys(a).length ? { m, a } : { m };
+  }
+  function isMessage(name) {
+    return Object.hasOwn(MESSAGES, name);
+  }
+  function fillOf(value) {
+    if (typeof value === "string" || typeof value === "number") return value;
+    if ("time" in value) return formatTime(value.time, { hour: "numeric", minute: "2-digit" });
+    if (value.m === SAID_LIST) return wordList(value.a);
+    return wordSaid(value);
+  }
+  function wordSaid(fact) {
+    if (fact.m === SAID_WORDS) {
+      const words2 = fact.a?.[currentLanguage()] ?? fact.a?.[SOURCE_LANGUAGE];
+      return typeof words2 === "string" ? words2 : void 0;
+    }
+    if (!isMessage(fact.m)) return void 0;
+    const given = fact.a ?? {};
+    const input2 = {};
+    for (const blank of MESSAGE_FILLS[fact.m]) {
+      const value = given[blank];
+      if (value === void 0) return void 0;
+      const filled = fillOf(value);
+      if (filled === void 0) return void 0;
+      input2[blank] = filled;
+    }
+    const word = MESSAGES[fact.m];
+    return word(input2);
+  }
+  function wordedLine(line2) {
+    if (!line2.said) return line2.text;
+    return wordSaid(line2.said) ?? line2.text;
+  }
+  array(strictObject({ text: string(), said: saidSchema }));
   const SETTINGS_SECTION_NAMES = {
     general: "General",
     appearance: "Appearance",
@@ -216183,6 +216996,9 @@ ${FRAME_KEYBOARD_SCRIPT}
     },
     "show-settings": {
       line: `Open Settings in the captain's window on a section when they ask to see it: section is one of ${Object.keys(SETTINGS_SECTION_NAMES).join(", ")} (subscriptions is Intelligence; observe only on a build that has it). A window that does not offer that section opens nothing. item opens one thing there: a project's or repository's id in projects, a computer's id in devices, a page in secrets (decisions, phone, history, copy), an automation's id, or kept:<id> for a kept job, in automation, or reader:<account id> in subscriptions for that account's allowance reader sheet. It changes nothing; every control there stays the captain's.`
+    },
+    "open-browser": {
+      value: strictObject({ address: string().trim().min(1).max(2048).optional() })
     }
   });
   const CARD_DATA_HOST = "data";
@@ -216381,66 +217197,6 @@ ${FRAME_KEYBOARD_SCRIPT}
   ]);
   const USE_ON_MAX = 200;
   const useOnSchema = array(string().min(1).max(128)).min(1).max(USE_ON_MAX);
-  const saidTimeSchema = strictObject({ time: number() });
-  const leafFillSchema = union([string(), number(), saidTimeSchema]);
-  const saidPartSchema = strictObject({
-    m: string(),
-    a: record(string(), leafFillSchema).optional()
-  });
-  const saidSchema = strictObject({
-    m: string(),
-    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
-  });
-  const SAID_LIST = "[list]";
-  function wordList(fills) {
-    const given = fills ?? {};
-    const items = [];
-    for (let at = 0; at < Object.keys(given).length; at++) {
-      const name = given[String(at)];
-      const item = typeof name === "string" ? wordSaid({ m: name }) : void 0;
-      if (item === void 0) return void 0;
-      items.push(item);
-    }
-    return items.length ? formatList(items) : void 0;
-  }
-  const SAID_WORDS = "[words]";
-  // @__NO_SIDE_EFFECTS__
-  function saidPart(m, ...args) {
-    const [a] = args;
-    return a && Object.keys(a).length ? { m, a } : { m };
-  }
-  function isMessage(name) {
-    return Object.hasOwn(MESSAGES, name);
-  }
-  function fillOf(value) {
-    if (typeof value === "string" || typeof value === "number") return value;
-    if ("time" in value) return formatTime(value.time, { hour: "numeric", minute: "2-digit" });
-    if (value.m === SAID_LIST) return wordList(value.a);
-    return wordSaid(value);
-  }
-  function wordSaid(fact) {
-    if (fact.m === SAID_WORDS) {
-      const words2 = fact.a?.[currentLanguage()] ?? fact.a?.[SOURCE_LANGUAGE];
-      return typeof words2 === "string" ? words2 : void 0;
-    }
-    if (!isMessage(fact.m)) return void 0;
-    const given = fact.a ?? {};
-    const input2 = {};
-    for (const blank of MESSAGE_FILLS[fact.m]) {
-      const value = given[blank];
-      if (value === void 0) return void 0;
-      const filled = fillOf(value);
-      if (filled === void 0) return void 0;
-      input2[blank] = filled;
-    }
-    const word = MESSAGES[fact.m];
-    return word(input2);
-  }
-  function wordedLine(line2) {
-    if (!line2.said) return line2.text;
-    return wordSaid(line2.said) ?? line2.text;
-  }
-  array(strictObject({ text: string(), said: saidSchema }));
   const HERE = {
     this: "this computer"
   };
@@ -221574,6 +222330,14 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     object({ type: literal("task_record_shown"), taskId: string() }),
     /**
+     * The first mate asked for a browser the captain opens
+     * (`inf:browser:launch-ask`, docs/task-browser.md, "A browser you open"):
+     * this computer's own window answers the ask by its id with
+     * `inf:browser:launch`, or says why not; any other window ignores it. It
+     * carries no address, and nothing is stored.
+     */
+    object({ type: literal("browser_launch_asked"), ask: string() }),
+    /**
      * The first mate opened Settings in the captain's window on a section and
      * what it shows (`show-settings`, `inf:settings:show`), as a panel's
      * `point.openSettings` does. Nothing is stored.
@@ -223616,6 +224380,18 @@ ${FRAME_KEYBOARD_SCRIPT}
        */
       own: literal(true).optional(),
       /**
+       * On a browser the captain opened, the site whose sign-in its Close keeps
+       * on this computer, from their Keep my sign-in; absent until they choose it.
+       */
+      keeping: string().min(1).optional(),
+      /**
+       * On a browser the captain opened, that it can use or keep a sign-in this
+       * computer keeps (docs/task-browser.md, "A browser you open"), as one the
+       * built-in engine draws can; absent where an installed browser draws its
+       * page, which offers neither Use my sign-in nor Keep my sign-in.
+       */
+      carries: literal(true).optional(),
+      /**
        * The signed-in sites this browser may use (docs/task-browser.md,
        * "Signed-in sites"): one the captain let it use on its request card,
        * one whose rule lets tasks use it without asking, or one the captain
@@ -223767,6 +224543,30 @@ ${FRAME_KEYBOARD_SCRIPT}
   union([
     object({ ok: literal(true), warning: string().optional() }),
     object({ ok: literal(false), text: string() })
+  ]);
+  const BROWSER_LAUNCH_REFUSALS = ["busy", "away"];
+  const browserLaunchAddressSchema = string().trim().min(1).max(TASK_BROWSER_PASTE_MAX);
+  const browserLaunchSchema = strictObject({
+    title: string().trim().min(1).max(120),
+    ask: string().min(1).max(64).optional(),
+    refused: _enum(BROWSER_LAUNCH_REFUSALS).optional()
+  });
+  union([
+    strictObject({
+      ok: literal(true),
+      taskId: string().min(1).max(64),
+      address: browserLaunchAddressSchema.optional()
+    }),
+    strictObject({ ok: literal(false), text: string() })
+  ]);
+  const browserLaunchedSignInSchema = discriminatedUnion("choice", [
+    strictObject({
+      choice: literal("use"),
+      page: string().min(1).max(300),
+      site: string().min(1).max(300),
+      savedAt: number()
+    }),
+    strictObject({ choice: literal("keep"), page: string().min(1).max(300) })
   ]);
   union([
     object({
@@ -225265,6 +226065,35 @@ ${FRAME_KEYBOARD_SCRIPT}
         string().min(1).max(64),
         taskBrowserHandleSchema,
         taskBrowserReturnSchema.optional()
+      ])
+    },
+    // The captain's Open browser in this computer's own window, and that
+    // window's answer to the first mate's asked launch (docs/task-browser.md,
+    // "A browser you open"): a task of its own holds a browser the captain
+    // drives from its first page. A paired view never asks.
+    "inf:browser:launch": {
+      request: tuple([browserLaunchSchema])
+    },
+    // The first mate's asked launch: this computer's own window opens the
+    // browser, or says why not, before the answer comes back.
+    "inf:browser:launch-ask": {
+      request: tuple([strictObject({ address: browserLaunchAddressSchema.optional() })]),
+      response: strictObject({ text: string() })
+    },
+    // A browser the captain opened, read only by this computer's window: what
+    // `inf:tasks:detail` leaves out of every other reader.
+    "inf:browser:launched": {
+      request: tuple([string().min(1).max(64)]),
+      response: taskBrowserFactSchema.nullable()
+    },
+    // The captain's Use my sign-in or Keep my sign-in at the site a browser
+    // they opened is on, as their view showed it (docs/task-browser.md, "A
+    // browser you open").
+    "inf:browser:launched-sign-in": {
+      request: tuple([
+        string().min(1).max(64),
+        taskBrowserHandleSchema,
+        browserLaunchedSignInSchema
       ])
     },
     // The website sign-ins saved on this Mac for task browsers, and the

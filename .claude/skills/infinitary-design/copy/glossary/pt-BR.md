@@ -30,6 +30,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | branch | branch | GitHub's Portuguese docs keep "branch"; masculine ("o branch principal"). |
 | bring up to date | atualizar | Replaces rebase and conflict; "não foi possível atualizá-la". |
 | browser | navegador | |
+| browser of your own (one you open with Open browser) | navegador só seu | Kept apart from "seu próprio navegador", the person's everyday browser; echoes "Só você vê esta página". |
 | budget (an account's spending budget) | orçamento, orçamento de gastos | An amount in US dollars per day, week or month; kept apart from "franquia" (a plan's allowance) and "limite de custo". |
 | builder (the crewmate whose change a review reads) | quem construiu a mudança | The crewmate whose change a review reads; "o provedor de quem construiu a mudança". |
 | built in place | feito no local | |

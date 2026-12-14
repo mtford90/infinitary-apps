@@ -29,6 +29,7 @@ import type { AccountArrival } from "../settings/accountArrival";
 import { detectVoiceSupport } from "../voice/voiceInput";
 import { recognizerPlace } from "../voice/whisperClient";
 import { type AppearanceSlice, appearanceSlice } from "./appearance";
+import type { LaunchedBrowser } from "./browserLaunch";
 import { type CardSlice, cardSlice } from "./cardActions";
 import { startCardDrafts } from "./cardDrafts";
 import { readCardsAgain } from "./cardsReadAgain";
@@ -193,6 +194,14 @@ type ShellCore = {
    */
   devicesShown: boolean;
   browserDisabled: boolean;
+  /**
+   * The browser the captain opened in this window (docs/task-browser.md, "A
+   * browser you open") while it runs, hidden or shown, and what its view does
+   * once its address field takes typing. Null when none runs here.
+   */
+  launchedBrowser: LaunchedBrowser | null;
+  /** Why Open browser opened nothing, under the input until dismissed or the next launch. */
+  browserLaunchNotice: string | null;
   /**
    * The first mates this computer keeps and which one the window shows
    * (docs/view.md, "Several first mates"); null until read. The top line is
@@ -384,6 +393,8 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   linkReturns: 0,
   devicesShown: false,
   browserDisabled: false,
+  launchedBrowser: null,
+  browserLaunchNotice: null,
   firstMates: null,
   firstMatesOpen: false,
   firstMateTakeOver: null,

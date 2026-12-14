@@ -667,6 +667,23 @@ public enum PhoneMessages {
     public static func `cardBrowserForward`() -> String { PhoneWords.format("cardBrowserForward", []) }
     public static func `cardBrowserHandFailed`(`place`: String) -> String { PhoneWords.format("cardBrowserHandFailed", [`place`]) }
     public static func `cardBrowserHttpUpdate`() -> String { PhoneWords.format("cardBrowserHttpUpdate", []) }
+    public static func `cardBrowserLaunchAskGone`() -> String { PhoneWords.format("cardBrowserLaunchAskGone", []) }
+    public static func `cardBrowserLaunchClose`() -> String { PhoneWords.format("cardBrowserLaunchClose", []) }
+    public static func `cardBrowserLaunchCloseHint`() -> String { PhoneWords.format("cardBrowserLaunchCloseHint", []) }
+    public static func `cardBrowserLaunchFailed`() -> String { PhoneWords.format("cardBrowserLaunchFailed", []) }
+    public static func `cardBrowserLaunchFull`() -> String { PhoneWords.format("cardBrowserLaunchFull", []) }
+    public static func `cardBrowserLaunchGone`() -> String { PhoneWords.format("cardBrowserLaunchGone", []) }
+    public static func `cardBrowserLaunchKeep`(`site`: String) -> String { PhoneWords.format("cardBrowserLaunchKeep", [`site`]) }
+    public static func `cardBrowserLaunchKeepHint`() -> String { PhoneWords.format("cardBrowserLaunchKeepHint", []) }
+    public static func `cardBrowserLaunchKeeping`(`site`: String) -> String { PhoneWords.format("cardBrowserLaunchKeeping", [`site`]) }
+    public static func `cardBrowserLaunchMoved`() -> String { PhoneWords.format("cardBrowserLaunchMoved", []) }
+    public static func `cardBrowserLaunchNoProfile`() -> String { PhoneWords.format("cardBrowserLaunchNoProfile", []) }
+    public static func `cardBrowserLaunchNoSignIn`(`site`: String) -> String { PhoneWords.format("cardBrowserLaunchNoSignIn", [`site`]) }
+    public static func `cardBrowserLaunchNoSite`() -> String { PhoneWords.format("cardBrowserLaunchNoSite", []) }
+    public static func `cardBrowserLaunchOnlyHere`() -> String { PhoneWords.format("cardBrowserLaunchOnlyHere", []) }
+    public static func `cardBrowserLaunchPrivate`() -> String { PhoneWords.format("cardBrowserLaunchPrivate", []) }
+    public static func `cardBrowserLaunchSaveFailed`() -> String { PhoneWords.format("cardBrowserLaunchSaveFailed", []) }
+    public static func `cardBrowserLaunchUse`(`site`: String) -> String { PhoneWords.format("cardBrowserLaunchUse", [`site`]) }
     public static func `cardBrowserManage`() -> String { PhoneWords.format("cardBrowserManage", []) }
     public static func `cardBrowserMore`() -> String { PhoneWords.format("cardBrowserMore", []) }
     public static func `cardBrowserNone`(`place`: String) -> String { PhoneWords.format("cardBrowserNone", [`place`]) }
@@ -1069,6 +1086,8 @@ public enum PhoneMessages {
     public static func `commandBrowserCardWords`() -> String { PhoneWords.format("commandBrowserCardWords", []) }
     public static func `commandBrowserControl`() -> String { PhoneWords.format("commandBrowserControl", []) }
     public static func `commandBrowserControlWords`() -> String { PhoneWords.format("commandBrowserControlWords", []) }
+    public static func `commandBrowserOpen`() -> String { PhoneWords.format("commandBrowserOpen", []) }
+    public static func `commandBrowserOpenWords`() -> String { PhoneWords.format("commandBrowserOpenWords", []) }
     public static func `commandBrowserPage`() -> String { PhoneWords.format("commandBrowserPage", []) }
     public static func `commandBrowserPageWords`() -> String { PhoneWords.format("commandBrowserPageWords", []) }
     public static func `commandBrowserToCard`() -> String { PhoneWords.format("commandBrowserToCard", []) }
@@ -1753,6 +1772,8 @@ public enum PhoneMessages {
     public static func `feedBatchTrialFailed`(`checks`: String, `label`: String, `project`: String) -> String { PhoneWords.format("feedBatchTrialFailed", [`checks`, `label`, `project`]) }
     public static func `feedBatchTrialFailedUnnamed`(`label`: String, `project`: String) -> String { PhoneWords.format("feedBatchTrialFailedUnnamed", [`label`, `project`]) }
     public static func `feedBranchPushed`() -> String { PhoneWords.format("feedBranchPushed", []) }
+    public static func `feedBrowserOpened`(`who`: String) -> String { PhoneWords.format("feedBrowserOpened", [`who`]) }
+    public static func `feedBrowserOpenedThere`(`computer`: String, `who`: String) -> String { PhoneWords.format("feedBrowserOpenedThere", [`computer`, `who`]) }
     public static func `feedBuildRowKept`(`task`: String, `title`: String) -> String { PhoneWords.format("feedBuildRowKept", [`task`, `title`]) }
     public static func `feedBuildRowNotFiled`(`title`: String) -> String { PhoneWords.format("feedBuildRowNotFiled", [`title`]) }
     public static func `feedBuildRowStarted`(`task`: String, `title`: String) -> String { PhoneWords.format("feedBuildRowStarted", [`task`, `title`]) }
@@ -3723,6 +3744,7 @@ public enum PhoneMessages {
     public static func `recordAgeShortHours`(`hours`: String) -> String { PhoneWords.format("recordAgeShortHours", [`hours`]) }
     public static func `recordAgeShortMinutes`(`minutes`: String) -> String { PhoneWords.format("recordAgeShortMinutes", [`minutes`]) }
     public static func `recordAgeShortNow`() -> String { PhoneWords.format("recordAgeShortNow", []) }
+    public static func `recordBrowserLaunched`() -> String { PhoneWords.format("recordBrowserLaunched", []) }
     public static func `recordCardClosed`() -> String { PhoneWords.format("recordCardClosed", []) }
     public static func `recordCardDecision`() -> String { PhoneWords.format("recordCardDecision", []) }
     public static func `recordCardNote`() -> String { PhoneWords.format("recordCardNote", []) }
@@ -7602,6 +7624,23 @@ extension PhoneWords {
         "cardBrowserForward": [],
         "cardBrowserHandFailed": ["place"],
         "cardBrowserHttpUpdate": [],
+        "cardBrowserLaunchAskGone": [],
+        "cardBrowserLaunchClose": [],
+        "cardBrowserLaunchCloseHint": [],
+        "cardBrowserLaunchFailed": [],
+        "cardBrowserLaunchFull": [],
+        "cardBrowserLaunchGone": [],
+        "cardBrowserLaunchKeep": ["site"],
+        "cardBrowserLaunchKeepHint": [],
+        "cardBrowserLaunchKeeping": ["site"],
+        "cardBrowserLaunchMoved": [],
+        "cardBrowserLaunchNoProfile": [],
+        "cardBrowserLaunchNoSignIn": ["site"],
+        "cardBrowserLaunchNoSite": [],
+        "cardBrowserLaunchOnlyHere": [],
+        "cardBrowserLaunchPrivate": [],
+        "cardBrowserLaunchSaveFailed": [],
+        "cardBrowserLaunchUse": ["site"],
         "cardBrowserManage": [],
         "cardBrowserMore": [],
         "cardBrowserNone": ["place"],
@@ -8004,6 +8043,8 @@ extension PhoneWords {
         "commandBrowserCardWords": [],
         "commandBrowserControl": [],
         "commandBrowserControlWords": [],
+        "commandBrowserOpen": [],
+        "commandBrowserOpenWords": [],
         "commandBrowserPage": [],
         "commandBrowserPageWords": [],
         "commandBrowserToCard": [],
@@ -8688,6 +8729,8 @@ extension PhoneWords {
         "feedBatchTrialFailed": ["checks", "label", "project"],
         "feedBatchTrialFailedUnnamed": ["label", "project"],
         "feedBranchPushed": [],
+        "feedBrowserOpened": ["who"],
+        "feedBrowserOpenedThere": ["computer", "who"],
         "feedBuildRowKept": ["task", "title"],
         "feedBuildRowNotFiled": ["title"],
         "feedBuildRowStarted": ["task", "title"],
@@ -10658,6 +10701,7 @@ extension PhoneWords {
         "recordAgeShortHours": ["hours"],
         "recordAgeShortMinutes": ["minutes"],
         "recordAgeShortNow": [],
+        "recordBrowserLaunched": [],
         "recordCardClosed": [],
         "recordCardDecision": [],
         "recordCardNote": [],

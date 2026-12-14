@@ -24,6 +24,8 @@ source:
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
+  "#a-browser-of-your-own":
+    "4b62fe3af4ef4dc9"
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---
@@ -239,3 +241,31 @@ Vous le regardez et en prenez le contrôle depuis n’importe quelle fenêtre, c
 Cet ordinateur garde ses propres sites connectés, et la liste des [sites privés](#private-sites) s’y applique aussi.
 Une page là-bas qui demande un fichier pendant que vous avez le contrôle attend l’équipier, car le sélecteur de fichiers d’Infinitary ne peut pas joindre cet ordinateur.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
+
+## Un navigateur pour vous seul {#a-browser-of-your-own}
+
+Vous pouvez ouvrir un navigateur pour vous seul à côté de votre conversation, pour une page que vous seul devriez voir, comme votre banque ou un lien reçu par e-mail.
+
+1. Ouvrez la recherche de commandes avec ⌘K (Ctrl+K sous Linux et Windows) et choisissez **Ouvrir le navigateur**.
+   Le navigateur s’ouvre à côté de votre conversation, avec son champ d’adresse prêt pour votre saisie, et votre message non envoyé reste tel quel.
+2. Saisissez ou collez une adresse web et appuyez sur Entrée.
+
+Votre second peut aussi vous en ouvrir un quand vous le lui demandez, avec l’adresse que vous lui avez donnée dans le champ d’adresse.
+Il ne s’ouvre que dans la fenêtre d’Infinitary sur l’ordinateur où vit votre second.
+
+- Vous seul voyez la page, et la ligne sous le champ d’adresse le dit.
+  Votre second et vos équipiers ne peuvent ni la lire ni l’utiliser, rien de cette page n’entre dans la fiche d’une tâche, et vos autres ordinateurs et téléphones ne l’affichent pas.
+- Il s’ouvre déconnecté de tout, sans rien de votre propre navigateur.
+- Sur un site pour lequel cet ordinateur garde une connexion, **Utiliser ma connexion** connecte la page.
+  Cela ne se fait jamais tout seul.
+- **Garder ma connexion** garde sur cet ordinateur ce à quoi vous vous connectez sur ce site, sous [Sites connectés](#signed-in-sites).
+  Les tâches suivantes vous demandent avant de l’utiliser, sauf si vous les avez déjà laissées utiliser ce site sans demander.
+  Si vous retirez ce site des Sites connectés pendant que le navigateur utilise ou garde sa connexion, le navigateur se ferme.
+- Masquer ou Échap le range pendant que la page continue de tourner, et **Ouvrir le navigateur** le fait revenir.
+- **Fermer le navigateur** le ferme, et son historique et les connexions que vous n’avez pas gardées partent avec lui.
+  Fermer la fenêtre d’Infinitary, quitter l’app ou un plantage de sa page le ferme aussi.
+- Masquer et **Fermer le navigateur** vous ramènent là où vous l’avez ouvert, comme une section des Réglages.
+
+Pour parler de la page à votre second, écrivez-le vous-même dans votre message.
+Un ordinateur ne fait tourner qu’un navigateur pour vous seul à la fois, et il compte parmi les quatre navigateurs de tâche de cet ordinateur.
+Un téléchargement vous demande où l’enregistrer, ne va que là, et reste après la fermeture du navigateur.

@@ -25,7 +25,7 @@ import { SentRows } from "../cards/SentRows";
 import { ResponseCard } from "../design/cards/ResponseCard";
 import { Badge, type BadgeTone } from "../design/core/Badge";
 import { GroupedPills } from "../design/core/GroupedPills";
-import { useWindowedRows } from "../design/core/windowedRows";
+import { type KeptRows, useWindowedRows } from "../design/core/windowedRows";
 import { focusWithRing } from "../design/focus";
 import {
   type ConversationLoaded,
@@ -544,7 +544,9 @@ export function ConversationCard({
     [everything, oldestFirst],
   );
   const list = useRef<HTMLOListElement | null>(null);
-  const [gap, setGap] = useState(0);
+  // The gap read on this visit, kept with it: a first drawing on return
+  // without it lays the rounds above the kept place out shorter.
+  const [gap, setGap] = useState(() => visit?.gap ?? 0);
   useLayoutEffect(() => {
     if (!list.current) return;
     const read = Number.parseFloat(getComputedStyle(list.current).rowGap);
@@ -560,10 +562,11 @@ export function ConversationCard({
   );
   // Find in this card reads every round read so far, so all are drawn while its field is open.
   const finding = useCardFind((state) => state.open);
-  // The heights measured on this visit, kept with it, so a place kept in
-  // pixels lands on the same round when the conversation comes back.
-  const [heights] = useState(
-    () => (visit && visit.loaded.focus === focus && visit.heights) || new Map<string, number>(),
+  // The heights measured on this visit and the box last drawn, kept with
+  // it, so a place kept in pixels lands on the same round when the
+  // conversation comes back.
+  const [rows] = useState<KeptRows>(
+    () => (visit && visit.loaded.focus === focus && visit.rows) || { heights: new Map() },
   );
   const windowed = useWindowedRows({
     scroller: body,
@@ -573,13 +576,13 @@ export function ConversationCard({
     gap,
     follow: follows,
     all: finding,
-    measured: heights,
+    kept: rows,
   });
   const { sync: syncRows, reveal: revealRows } = windowed;
 
   useEffect(() => {
-    if (shown && loaded) keepConversationVisit({ loaded, atFoot: atFoot.current, heights });
-  }, [loaded, shown, heights]);
+    if (shown && loaded) keepConversationVisit({ loaded, atFoot: atFoot.current, rows, gap });
+  }, [loaded, shown, rows, gap]);
 
   useEffect(() => {
     if (entry.view) setView(entry.view);
@@ -731,7 +734,7 @@ export function ConversationCard({
     const onScroll = () => {
       atFoot.current = element.scrollHeight - element.scrollTop - element.clientHeight < EDGE_PX;
       const now = loadedRef.current;
-      if (shown && now) keepConversationVisit({ loaded: now, atFoot: atFoot.current, heights });
+      if (shown && now) keepConversationVisit({ loaded: now, atFoot: atFoot.current, rows, gap });
       const atOldest =
         view === "everything"
           ? element.scrollTop < EDGE_PX
@@ -740,7 +743,7 @@ export function ConversationCard({
     };
     element.addEventListener("scroll", onScroll, { passive: true });
     return () => element.removeEventListener("scroll", onScroll);
-  }, [view, readEarlier, shown, heights]);
+  }, [view, readEarlier, shown, rows, gap]);
 
   // Cards waiting on the captain: every live card the stack shows, those put
   // aside included, newest first. A card its author ended, or one still

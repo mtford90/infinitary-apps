@@ -24,6 +24,8 @@ source:
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
+  "#a-browser-of-your-own":
+    "4b62fe3af4ef4dc9"
 title: Der Browser der Crew
 description: Ein Crewmitglied kann für seine Aufgabe Websites in einem eigenen Browser öffnen. Sieh ihm zu, übernimm die Steuerung, wenn eine Seite dich braucht, und entscheide, welche deiner Anmeldungen spätere Aufgaben nutzen dürfen.
 ---
@@ -239,3 +241,31 @@ Du siehst ihm zu und übernimmst die Steuerung aus jedem Fenster, wie bei einem 
 Dieser Computer behält seine eigenen angemeldeten Websites, und die Liste der [privaten Websites](#private-sites) gilt auch dort.
 Eine Seite dort, die eine Datei verlangt, während du die Steuerung hast, wartet auf das Crewmitglied, weil die Dateiauswahl von Infinitary diesen Computer nicht erreicht.
 Siehe [Deine anderen Computer](/de/your-other-computers/).
+
+## Ein Browser nur für dich {#a-browser-of-your-own}
+
+Du kannst neben deiner Unterhaltung einen Browser nur für dich öffnen, für eine Seite, die nur du sehen solltest, etwa deine Bank oder einen Link aus deinen E-Mails.
+
+1. Öffne die Befehlssuche mit ⌘K (Ctrl+K unter Linux und Windows) und wähl **Browser öffnen**.
+   Der Browser öffnet sich neben deiner Unterhaltung, sein Adressfeld ist bereit für deine Eingabe, und deine noch nicht gesendete Nachricht bleibt, wie sie war.
+2. Tipp eine Webadresse ein oder füg sie ein und drück Enter.
+
+Auch dein erster Offizier kann dir einen öffnen, wenn du ihn darum bittest, mit der Adresse, die du ihm genannt hast, im Adressfeld.
+Er öffnet sich nur im Fenster von Infinitary auf dem Computer, auf dem dein erster Offizier lebt.
+
+- Nur du siehst die Seite, und die Zeile unter dem Adressfeld sagt es.
+  Dein erster Offizier und deine Crewmitglieder können sie weder lesen noch nutzen, nichts davon kommt ins Protokoll einer Aufgabe, und deine anderen Computer und Telefone zeigen sie nicht.
+- Er öffnet sich bei nichts angemeldet, ohne etwas aus deinem eigenen Browser.
+- Auf einer Website, für die dieser Computer eine Anmeldung behält, meldet **Meine Anmeldung nutzen** die Seite an.
+  Das geschieht nie von selbst.
+- **Meine Anmeldung behalten** behält deine Anmeldung bei dieser Website auf diesem Computer, unter [Angemeldete Websites](#signed-in-sites).
+  Spätere Aufgaben fragen dich, bevor sie sie nutzen, außer du hast ihnen schon erlaubt, diese Website ohne Nachfrage zu nutzen.
+  Entfernst du diese Website unter „Angemeldete Websites“, während der Browser ihre Anmeldung nutzt oder behält, schließt sich der Browser.
+- Mit „Ausblenden“ oder Esc legst du ihn weg, während die Seite weiterläuft, und **Browser öffnen** holt ihn zurück.
+- **Browser schließen** schließt ihn, und sein Verlauf und die Anmeldungen, die du nicht behalten hast, verschwinden mit ihm.
+  Auch wenn du das Fenster von Infinitary schließt, die App beendest oder seine Seite abstürzt, wird er geschlossen.
+- „Ausblenden“ und **Browser schließen** bringen dich dorthin zurück, wo du ihn geöffnet hast, etwa zu einem Bereich der Einstellungen.
+
+Um deinem ersten Offizier von der Seite zu erzählen, schreib es selbst in deine Nachricht.
+Auf einem Computer läuft jeweils ein Browser nur für dich, und er zählt zu den vier Aufgabenbrowsern dieses Computers.
+Ein Download fragt dich, wo er gespeichert werden soll, landet nur dort und bleibt, nachdem du den Browser geschlossen hast.

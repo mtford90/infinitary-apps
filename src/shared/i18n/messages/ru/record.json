@@ -25,6 +25,7 @@
   "recordAgeShortHours": "{hours} ч",
   "recordAgeShortMinutes": "{minutes} мин",
   "recordAgeShortNow": "сейчас",
+  "recordBrowserLaunched": "Вы открыли собственный браузер. Его страницы не попадают в эту запись.",
   "recordCardClosed": "Закрыта",
   "recordCardDecision": "Решение",
   "recordCardNote": "Заметка",

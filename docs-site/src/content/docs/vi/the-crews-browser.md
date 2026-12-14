@@ -24,6 +24,8 @@ source:
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
+  "#a-browser-of-your-own":
+    "4b62fe3af4ef4dc9"
 title: Trình duyệt của thủy thủ đoàn
 description: Một thủy thủ có thể mở trang web trong trình duyệt riêng cho tác vụ của mình. Hãy theo dõi nó, tiếp quản khi một trang cần bạn, và quyết định những đăng nhập nào của bạn mà các tác vụ sau được dùng.
 ---
@@ -239,3 +241,31 @@ Bạn theo dõi và tiếp quản nó từ bất kỳ cửa sổ nào, như vớ
 Máy tính đó giữ các trang đã đăng nhập riêng, và danh sách [trang riêng tư](#private-sites) cũng áp dụng ở đó.
 Một trang ở đó yêu cầu một tệp khi bạn đang điều khiển sẽ chờ thủy thủ, vì trình chọn tệp của Infinitary không đến được máy tính đó.
 Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
+
+## Trình duyệt chỉ dành cho bạn {#a-browser-of-your-own}
+
+Bạn có thể mở một trình duyệt chỉ dành cho bạn bên cạnh cuộc trò chuyện, cho một trang mà chỉ bạn nên thấy, chẳng hạn trang ngân hàng của bạn hay một liên kết từ email.
+
+1. Mở tìm kiếm lệnh bằng ⌘K (Ctrl+K trên Linux và Windows) và chọn **Mở trình duyệt**.
+   Trình duyệt mở ra bên cạnh cuộc trò chuyện, với ô địa chỉ sẵn sàng để bạn gõ, và tin nhắn chưa gửi của bạn vẫn giữ nguyên.
+2. Gõ hoặc dán một địa chỉ web và nhấn Enter.
+
+Thuyền phó của bạn cũng có thể mở một trình duyệt như vậy cho bạn khi bạn yêu cầu, với địa chỉ bạn đã đưa nằm sẵn trong ô địa chỉ.
+Nó chỉ mở trong cửa sổ Infinitary trên máy tính nơi thuyền phó của bạn sống.
+
+- Chỉ bạn thấy được trang này, và dòng dưới ô địa chỉ cho biết điều đó.
+  Thuyền phó và các thủy thủ của bạn không thể đọc hay dùng trang, không gì từ trang được đưa vào hồ sơ của một tác vụ, và các máy tính, điện thoại khác của bạn không hiển thị trang.
+- Nó mở ở trạng thái chưa đăng nhập vào đâu cả, không mang theo gì từ trình duyệt của bạn.
+- Ở một trang web mà máy tính này giữ đăng nhập, **Dùng đăng nhập của tôi** đăng nhập cho trang đang mở.
+  Việc này không bao giờ tự xảy ra.
+- **Giữ đăng nhập của tôi** giữ trên máy tính này những gì bạn đăng nhập vào ở trang web đó, trong [Trang đã đăng nhập](#signed-in-sites).
+  Các tác vụ sau sẽ hỏi bạn trước khi dùng, trừ khi bạn đã cho phép chúng dùng trang web đó mà không cần hỏi.
+  Nếu bạn gỡ trang web đó khỏi Trang đã đăng nhập khi trình duyệt đang dùng hoặc giữ đăng nhập của trang đó, trình duyệt sẽ đóng.
+- Ẩn hoặc Escape cất nó đi trong khi trang vẫn tiếp tục chạy, và **Mở trình duyệt** đưa nó trở lại.
+- **Đóng trình duyệt** đóng nó, và lịch sử của nó cùng những đăng nhập bạn không giữ cũng mất theo.
+  Đóng cửa sổ Infinitary, thoát ứng dụng hoặc trang của nó bị lỗi cũng đóng nó.
+- Ẩn và **Đóng trình duyệt** đưa bạn trở lại nơi bạn đã mở nó, chẳng hạn một mục trong Cài đặt.
+
+Để cho thuyền phó biết về trang này, hãy tự viết điều đó trong tin nhắn của bạn.
+Mỗi máy tính chỉ chạy một trình duyệt chỉ dành cho bạn tại một thời điểm, và nó được tính vào bốn trình duyệt tác vụ của máy tính đó.
+Một tệp tải xuống sẽ hỏi bạn lưu ở đâu, chỉ được lưu ở đó và vẫn còn sau khi bạn đóng trình duyệt.

@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "Karte, zurück, Auswahl, Browser",
   "commandBrowserControl": "Browser übernehmen oder zurückgeben",
   "commandBrowserControlWords": "übergeben, übernehmen, zurückgeben, Browser",
+  "commandBrowserOpen": "Browser öffnen",
+  "commandBrowserOpenWords": "browser, web, website, seite, privat, adresse, url",
   "commandBrowserPage": "Zur Browserseite wechseln",
   "commandBrowserPageWords": "Seite, Browser, zurück, Fokus",
   "commandBrowserToCard": "An diese Karte schreiben",

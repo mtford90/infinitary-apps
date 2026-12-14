@@ -196,10 +196,14 @@ import type { ProjectTagChange, ProjectTagChangeResult } from "./tags";
 import type { DeviceTailscale, TailscaleStatus } from "./tailscale";
 import type { TakeBackResult } from "./takeBack";
 import type {
+  BrowserLaunch,
+  BrowserLaunchedSignIn,
+  BrowserLaunchResult,
   BrowserMenuPick,
   SavedSignInsView,
   TaskBrowserAskAnswer,
   TaskBrowserCommandResult,
+  TaskBrowserFact,
   TaskBrowserFrame,
   TaskBrowserHandle,
   TaskBrowserInput,
@@ -991,6 +995,20 @@ export type FirstmateApi = {
     input: (taskId: string, input: TaskBrowserInput) => Promise<TaskBrowserInputResult>;
     /** The room the maximized view gives the watched page, or null to give it back its own size. */
     size: (taskId: string, size: TaskBrowserSize | null) => Promise<{ ok: true }>;
+    /**
+     * Open browser (docs/task-browser.md, "A browser you open"): a short task
+     * of its own holds a browser the captain drives, or the one already open
+     * comes back; with `ask`, this window's answer to the first mate's ask.
+     */
+    launch: (request: BrowserLaunch) => Promise<BrowserLaunchResult>;
+    /** The browser the captain opened, as only this window reads it; null once it has ended. */
+    launched: (taskId: string) => Promise<TaskBrowserFact | null>;
+    /** Use my sign-in or Keep my sign-in, for the page and sign-in the view showed. */
+    launchedSignIn: (
+      taskId: string,
+      handle: TaskBrowserHandle,
+      choice: BrowserLaunchedSignIn,
+    ) => Promise<TaskBrowserCommandResult>;
   };
   projects: {
     /** Scratch plus every project the managed repositories belong to, with live counts. */

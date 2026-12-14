@@ -14,6 +14,7 @@ import { PeekSummary } from "../plugins/point/PeekSummary";
 import { Rail } from "../plugins/Rail";
 import { useRailLayout } from "../plugins/railStore";
 import { SettingsScreen } from "../settings/SettingsScreen";
+import { followLaunchedBrowser } from "./browserLaunch";
 import { CommandSearch } from "./CommandSearch";
 import { ControlOffTakeOver } from "./ControlOffTakeOver";
 import { cardReadyForCommands, cardStage } from "./cardStage";
@@ -86,6 +87,7 @@ export function App() {
   }, [theme]);
 
   useEffect(() => followDictationKey(), []);
+  useEffect(() => followLaunchedBrowser(), []);
 
   // Escape closes the one topmost thing that is open (docs/keyboard.md).
   useEffect(() => {

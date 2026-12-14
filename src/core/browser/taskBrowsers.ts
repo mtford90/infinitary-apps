@@ -3,6 +3,7 @@ import { HERE } from "@shared/deviceNames";
 import type { PageElementAnswer, PageElementAsk } from "@shared/pageElement";
 import { listsPrivateSite } from "@shared/privateSites";
 import {
+  type BrowserLaunchedSignIn,
   type OfferedSignIn,
   SAVED_SIGN_INS_PER_TASK,
   type SavedSignIn,
@@ -50,8 +51,9 @@ import { CrewmateCommands, refused } from "./crewmateCommands";
 import { checkOpenable, decidePageRequest, originKey, pageBlock } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
 import { checkedAnswer } from "./elementChecks";
-import { saveDownload } from "./evidenceFiles";
+import { saveDownload, saveOwnDownload } from "./evidenceFiles";
 import { type HeldPage, heldAnswer, holdPage } from "./heldPage";
+import { fenceLaunched, LAUNCHED_REFUSAL, LaunchedBrowsers } from "./launchedBrowsers";
 import { type BrowserNode, RefBook } from "./outline";
 import { PageActions } from "./pageActions";
 import { PageEvents } from "./pageEvents";
@@ -271,15 +273,20 @@ export class TaskBrowsers {
    */
   private policyEpoch = 0;
   private keptGuard?: Promise<ConnectionGuardHandle | undefined>;
+  /** The tasks whose browser the captain opened (`LaunchedCore.tasks`). */
+  private readonly launchedTasks = new Set<string>();
+  private readonly launchedBrowsers: LaunchedBrowsers;
+  private readonly options: TaskBrowsersOptions;
 
-  constructor(private readonly options: TaskBrowsersOptions) {
+  constructor(options: TaskBrowsersOptions) {
+    this.options = fenceLaunched(options, this.launchedTasks);
     this.max = options.max ?? TASK_BROWSERS_MAX;
     this.idleMs = options.idleMs ?? TASK_BROWSER_IDLE_MS;
     this.timer = options.timer ?? defaultTimer;
     this.session = options.session ?? randomUUID();
     // The core exists before its owners; they read each other through it once built.
     const core: BrowsersCore = {
-      options,
+      options: this.options,
       session: this.session,
       browsers: this.browsers,
       stopped: this.stopped,
@@ -298,6 +305,7 @@ export class TaskBrowsers {
       touch: (taskId, browser) => this.touch(taskId, browser),
       handBackBooks: (taskId, browser) => this.handBackBooks(taskId, browser),
       handBack: (taskId, browser, back) => this.control.handBack(taskId, browser, back),
+      endLaunched: (taskId) => this.launchedBrowsers.end(taskId),
       serial: (taskId, run) => this.queues.run(taskId, run),
       listed: (hostname) => listsPrivateSite(this.sites, hostname),
       readSites: (taskId) => this.readSites(taskId),
@@ -326,6 +334,15 @@ export class TaskBrowsers {
     this.captain = new CaptainInput(core);
     this.control = new BrowserControl(core);
     this.events = new PageEvents(core);
+    this.launchedBrowsers = new LaunchedBrowsers(core, {
+      tasks: this.launchedTasks,
+      watchers: this.watchers,
+      disabled: () => this.disabled(),
+      full: () => this.full(),
+      policyCancellation: () => this.policyCancellation(),
+      lifecycleFact: (taskId) => this.lifecycleFact(taskId),
+      drop: (taskId, browser) => this.dropLaunched(taskId, browser),
+    });
   }
 
   /**
@@ -363,7 +380,10 @@ export class TaskBrowsers {
       void guard?.then((handle) => handle?.close());
     }
     for (const [taskId, browser] of [...this.browsers]) {
-      if (disabled) {
+      if (disabled && browser.launched) {
+        // A browser the captain opened is never opened again: its task ends with it.
+        void this.launchedBrowsers.end(taskId);
+      } else if (disabled) {
         const site = siteOf(pageAddress(browser));
         this.stop(taskId);
         this.outages.forget(taskId);
@@ -398,6 +418,8 @@ export class TaskBrowsers {
 
   /** One task's browser as the captain reads it; absent while it never had one. */
   fact(taskId: string): TaskBrowserFact | undefined {
+    // A browser the captain opened is read by its window alone (`launchedFact`).
+    if (this.launchedTasks.has(taskId)) return undefined;
     return this.disabled() ? undefined : this.lifecycleFact(taskId);
   }
 
@@ -516,6 +538,8 @@ export class TaskBrowsers {
     if (browser) {
       browser.cancelIdle?.();
       browser.cancelIdle = undefined;
+      browser.cancelGrace?.();
+      browser.cancelGrace = undefined;
       this.startWatching(taskId, browser);
       // The captain looks at its page: whether anything answers there.
       if (sinks.size === 1) void this.outages.checkAnswers(taskId, browser, { wake: true });
@@ -537,7 +561,10 @@ export class TaskBrowsers {
       if (!open) return;
       open.stopWatching?.();
       open.stopWatching = undefined;
-      this.touch(taskId, open);
+      // A browser the captain opened lives while a window holds it (`holdLaunched`), shown or not.
+      if (open.launched) {
+        if (!open.holders) this.launchedBrowsers.awaitWatch(taskId, open);
+      } else this.touch(taskId, open);
     };
   }
 
@@ -568,6 +595,11 @@ export class TaskBrowsers {
     if (!this.browsers.has(taskId)) {
       return { ok: false, text: "This task's browser is not running." };
     }
+    // Close browser on a browser the captain opened: it ends, and its task with it.
+    if (this.browsers.get(taskId)?.launched) {
+      void this.launchedBrowsers.end(taskId);
+      return { ok: true };
+    }
     this.stop(taskId, "captain");
     this.stopped.set(taskId, "was stopped by the captain");
     this.options.note?.(taskId, "you stopped its browser");
@@ -594,10 +626,16 @@ export class TaskBrowsers {
    */
   forTask(taskId: string): CrewmateBrowser {
     const commands = this.commands;
-    const policy = () => (this.disabled() ? browserPolicyRefusal() : undefined);
+    const policy = () =>
+      this.disabled()
+        ? browserPolicyRefusal()
+        : this.launchedTasks.has(taskId)
+          ? refused(LAUNCHED_REFUSAL)
+          : undefined;
     return {
       navigate: async ({ start: asked, ...input }) => {
-        if (this.disabled()) return browserPolicyRefusal();
+        const refusal = policy();
+        if (refusal) return refusal;
         const cancelled = this.policyCancellation();
         const { starts, probe } = this.options;
         // A saved start runs before the queue: the captain's moves never wait behind a build.
@@ -655,6 +693,9 @@ export class TaskBrowsers {
     taskId: string,
     request: TaskBrowserRequest & { site: string },
   ): Promise<{ ok: true; handle: TaskBrowserHandle } | { ok: false; text: string }> {
+    if (this.launchedTasks.has(taskId)) {
+      return Promise.resolve({ ok: false, text: LAUNCHED_REFUSAL });
+    }
     return this.disabled()
       ? Promise.resolve(browserPolicyResult())
       : this.control.requestHelp(taskId, request);
@@ -665,12 +706,16 @@ export class TaskBrowsers {
     return this.control.takeControl(taskId, handle);
   }
 
-  /** The captain's Return control (`browserControl.ts`). */
+  /** The captain's Return control (`browserControl.ts`); a browser they opened has nobody to return to, so it closes. */
   returnControl(
     taskId: string,
     handle: TaskBrowserHandle,
     options: TaskBrowserReturn = {},
   ): Promise<TaskBrowserCommandResult> {
+    const browser = this.browsers.get(taskId);
+    if (browser?.launched && this.isHandled(browser, handle)) {
+      return Promise.resolve(this.stopByCaptain(taskId));
+    }
     return this.control.returnControl(taskId, handle, options);
   }
 
@@ -689,7 +734,8 @@ export class TaskBrowsers {
    */
   async places(taskId: string): Promise<TaskBrowserPlaces> {
     const browser = this.browsers.get(taskId);
-    if (!browser) return { ok: false };
+    // Point at never reads a page the captain opened: nothing of it may reach the first mate.
+    if (!browser || browser.launched) return { ok: false };
     try {
       const { nodes, pick } = await this.heldRead(browser);
       const size = { width: browser.size.width, height: browser.size.height };
@@ -792,7 +838,8 @@ export class TaskBrowsers {
     const browser = this.browsers.get(taskId);
     const entry = browser?.current;
     const hold = entry?.holds?.get(ask.document);
-    if (!browser || !entry || !hold || this.disabled()) return { ok: false };
+    // A page the captain opened never takes a hold (`places`); nothing of it reaches Point at.
+    if (!browser || browser.launched || !entry || !hold || this.disabled()) return { ok: false };
     // The page answers only while it shows the document whose picture the captain holds, laid
     // out as it was when that picture was taken (`heldRead`), before and after the read, so the
     // browser's hit test and the name it reads are of the page the hold shows.
@@ -945,6 +992,63 @@ export class TaskBrowsers {
     return { ok: true, handle: { session: this.session, generation: browser.generation } };
   }
 
+  /** Why Open browser cannot open a browser on this computer now (`LaunchedBrowsers.refusal`). */
+  launchRefusal(): string | undefined {
+    return this.launchedBrowsers.refusal();
+  }
+
+  /** The task of the browser the captain opened that runs here now, if one does and is not ending. */
+  launchedOpen(): string | undefined {
+    return this.launchedBrowsers.open();
+  }
+
+  /**
+   * Whether the task holds a browser the captain opened, from before it
+   * starts to after it ends: what only this computer's window may reach.
+   */
+  isLaunched(taskId: string): boolean {
+    return this.launchedTasks.has(taskId);
+  }
+
+  /** A window's hold on a browser the captain opened (`LaunchedBrowsers.hold`). */
+  holdLaunched(taskId: string, ended: () => void): (() => void) | undefined {
+    return this.launchedBrowsers.hold(taskId, ended);
+  }
+
+  /** The captain's Open browser (docs/task-browser.md, "A browser you open"; `LaunchedBrowsers.launch`). */
+  launch(taskId: string): ReturnType<LaunchedBrowsers["launch"]> {
+    return this.launchedBrowsers.launch(taskId);
+  }
+
+  /** A browser the captain opened as its window alone reads it (`LaunchedBrowsers.fact`). */
+  launchedFact(taskId: string): TaskBrowserFact | undefined {
+    return this.launchedBrowsers.fact(taskId);
+  }
+
+  /** The captain's Use my sign-in or Keep my sign-in in a browser they opened (`LaunchedBrowsers.signIn`). */
+  launchedSignIn(
+    taskId: string,
+    handle: TaskBrowserHandle,
+    choice: BrowserLaunchedSignIn,
+  ): Promise<TaskBrowserCommandResult> {
+    return this.launchedBrowsers.signIn(taskId, handle, choice);
+  }
+
+  /** A browser the captain opened goes, and this run forgets its task; the room it frees wakes whoever waits. */
+  private dropLaunched(taskId: string, browser: Browser): void {
+    this.stop(taskId);
+    this.options.starts?.forget(taskId);
+    this.ended.delete(taskId);
+    this.endedServers.delete(taskId);
+    this.restored.add(taskId);
+    this.allowed.delete(taskId);
+    this.outages.forget(taskId);
+    this.stopped.delete(taskId);
+    this.waiting.delete(taskId);
+    this.wakeWaiting(`${this.session}:${taskId}:${browser.generation}`);
+    this.options.onChange?.(taskId);
+  }
+
   /** The signed-in sites this computer keeps, by site, as Settings lists them. */
   savedSignIns(): SavedSignIn[] {
     return this.grants.list();
@@ -1026,9 +1130,15 @@ export class TaskBrowsers {
   closeTask(taskId: string, options: { gone?: boolean } = {}): void {
     // A closed task's build is never started again, and one the host started stops.
     this.options.starts?.forget(taskId);
+    const open = this.browsers.get(taskId);
+    // A browser the captain opened lives only as long as the task that holds it.
+    if (open?.launched) {
+      void this.launchedBrowsers.end(taskId);
+      return;
+    }
     // A page from the project the captain opened is his own: the task's
     // close leaves it running, and only the task's removal stops it.
-    if (this.browsers.get(taskId)?.captains && !options.gone) return;
+    if (open?.captains && !options.gone) return;
     if (this.browsers.has(taskId)) this.stop(taskId, "task-closed");
     else {
       const ended = this.endedOf(taskId);
@@ -1055,6 +1165,11 @@ export class TaskBrowsers {
   closeAll(): void {
     this.quitting = true;
     for (const [taskId, browser] of [...this.browsers]) {
+      // A browser the captain opened ends with the app, its sign-in as its last page move left it.
+      if (browser.launched) {
+        void this.launchedBrowsers.end(taskId, { quitting: true });
+        continue;
+      }
       const fact = this.fact(taskId);
       // A page the captain's own click opened holds none of the task's sign-ins; the task keeps them.
       const saved = browser.captains ? this.allowed.get(taskId) : browser.saved;
@@ -1092,6 +1207,7 @@ export class TaskBrowsers {
     opened: string,
     options: {
       captains?: boolean;
+      launched?: boolean;
       kept?: boolean;
       cancelled?: () => boolean;
       stillOpening?: () => boolean;
@@ -1124,7 +1240,12 @@ export class TaskBrowsers {
     taskId: string,
     url: string,
     opened: string,
-    options: { captains?: boolean; kept?: boolean; stillOpening?: () => boolean },
+    options: {
+      captains?: boolean;
+      launched?: boolean;
+      kept?: boolean;
+      stillOpening?: () => boolean;
+    },
     claim: { held: boolean },
     cancelled: () => boolean,
   ): Promise<Browser | undefined> {
@@ -1151,6 +1272,7 @@ export class TaskBrowsers {
       returns: 0,
       saved,
       ...(options.captains ? { captains: true as const } : {}),
+      ...(options.captains && options.launched ? { launched: true as const } : {}),
     };
     const notices = browser.notices;
     try {
@@ -1181,6 +1303,7 @@ export class TaskBrowsers {
     }
     first.page = page;
     if (options.kept) browser.kept = true;
+    if (browser.launched) browser.engine = page.engine?.kind ?? "built-in";
     // His own from the start: its sites may copy for him at once.
     if (options.captains) page.allowCopies();
     this.generations.set(taskId, browser.generation);
@@ -1294,13 +1417,16 @@ export class TaskBrowsers {
           const words = refusalWords(refusal);
           if (!notices.refusals.includes(words)) notices.keep("refusals", words);
         },
+        // A browser the captain opened saves nothing into a task's folder: only where they choose.
         onDownload: (offer) =>
-          saveDownload(this.options.evidenceDir(taskId), offer, notices, {
-            saved: (line) => this.options.note?.(taskId, line),
-            ended: () => {
-              if (this.browsers.get(taskId) === browser) this.options.onChange?.(taskId);
-            },
-          }),
+          browser.launched
+            ? saveOwnDownload(offer, this.options.host.chooseSave, () => browser.ending === true)
+            : saveDownload(this.options.evidenceDir(taskId), offer, notices, {
+                saved: (line) => this.options.note?.(taskId, line),
+                ended: () => {
+                  if (this.browsers.get(taskId) === browser) this.options.onChange?.(taskId);
+                },
+              }),
         ...this.events.pageEvents(taskId, browser, entry),
       });
       if (cancelled()) {
@@ -1404,6 +1530,8 @@ export class TaskBrowsers {
     // A build the host started stops with its browser, after a running turn; a crewmate's own never does.
     this.options.starts?.stopWithBrowser(taskId);
     browser.cancelIdle?.();
+    browser.cancelGrace?.();
+    browser.cancelGrace = undefined;
     browser.stopWatching?.();
     browser.stopWatching = undefined;
     if (browser.server) {

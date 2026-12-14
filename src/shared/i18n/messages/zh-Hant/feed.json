@@ -41,6 +41,8 @@
   "feedBatchTrialFailed": "{project}：帶著宣告的修正，以下檢查失敗，所以 {label} 仍暫緩：{checks}。修正的船員會用新版本修好它。",
   "feedBatchTrialFailedUnnamed": "{project}：帶著宣告的修正，檢查失敗，所以 {label} 仍暫緩。修正的船員會用新版本修好它。",
   "feedBranchPushed": "已推送分支",
+  "feedBrowserOpened": "{who}打開了你專屬的瀏覽器",
+  "feedBrowserOpenedThere": "{who}在 {computer} 上打開了你專屬的瀏覽器",
   "feedBuildRowKept": "已將「{title}」建立為 {task}，留待以後。",
   "feedBuildRowNotFiled": "未排入「{title}」。",
   "feedBuildRowStarted": "已將「{title}」建立為 {task} 並開始。",

@@ -522,6 +522,10 @@ export function createCatalogDispatch({
       } else if (name === "show-settings") {
         if (actor.kind === "firstmate")
           trail(name, { section: (args[0] as { section: string }).section }, actor);
+      } else if (name === "open-browser") {
+        // As show-task: the first mate's pointing is one feed line, which
+        // names no address, since a private link stays out of the feed.
+        if (actor.kind === "firstmate") trail(name, {}, actor);
       } else if (name === "show-whats-new") {
         // As show-card: the captain's own door is not news; Firstmate's is.
         if (actor.kind === "firstmate")

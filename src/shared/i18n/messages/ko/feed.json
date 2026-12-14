@@ -41,6 +41,8 @@
   "feedBatchTrialFailed": "{project}: 선언된 수정을 포함해 다음 검사가 실패해서 {label}은(는) 계속 보류돼요: {checks}. 수정의 선원이 새 버전으로 고쳐요.",
   "feedBatchTrialFailedUnnamed": "{project}: 선언된 수정을 포함해 검사가 실패해서 {label}은(는) 계속 보류돼요. 수정의 선원이 새 버전으로 고쳐요.",
   "feedBranchPushed": "분기를 푸시했어요",
+  "feedBrowserOpened": "{who}선장님 전용 브라우저를 엶",
+  "feedBrowserOpenedThere": "{who}{computer}에서 선장님 전용 브라우저를 엶",
   "feedBuildRowKept": "“{title}” 작업을 나중에 하도록 {task}(으)로 등록했습니다.",
   "feedBuildRowNotFiled": "“{title}” 작업은 등록하지 않았습니다.",
   "feedBuildRowStarted": "“{title}” 작업을 {task}(으)로 등록하고 시작했습니다.",

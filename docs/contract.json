@@ -80525,6 +80525,14 @@
                     "type": "boolean",
                     "const": true
                   },
+                  "keeping": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "carries": {
+                    "type": "boolean",
+                    "const": true
+                  },
                   "saved": {
                     "minItems": 1,
                     "maxItems": 8,
@@ -87456,6 +87464,555 @@
         ],
         "items": false,
         "minItems": 2,
+        "maxItems": 3
+      },
+      "response": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": true
+              },
+              "warning": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ok"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": false
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ok",
+              "text"
+            ]
+          }
+        ]
+      }
+    },
+    "inf:browser:launch": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "ask": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "refused": {
+                "type": "string",
+                "enum": [
+                  "busy",
+                  "away"
+                ]
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": true
+              },
+              "taskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8388608
+              }
+            },
+            "required": [
+              "ok",
+              "taskId"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": false
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ok",
+              "text"
+            ]
+          }
+        ]
+      }
+    },
+    "inf:browser:launch-ask": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8388608
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    "inf:browser:launched": {
+      "effect": "read",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "anyOf": [
+          {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "const": "open"
+                  },
+                  "site": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "pages": {
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "site": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "site",
+                        "title"
+                      ]
+                    }
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2
+                  },
+                  "did": {
+                    "type": "string"
+                  },
+                  "control": {
+                    "type": "string",
+                    "enum": [
+                      "waiting",
+                      "taking",
+                      "captain"
+                    ]
+                  },
+                  "request": {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "after": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "signIn": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "reason",
+                      "after"
+                    ]
+                  },
+                  "returned": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "own": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "keeping": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "carries": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "saved": {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "kept": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "computer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "rule": {
+                    "type": "string",
+                    "enum": [
+                      "ask",
+                      "automatic"
+                    ]
+                  },
+                  "keepAs": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "offer": {
+                    "type": "object",
+                    "properties": {
+                      "site": {
+                        "type": "string"
+                      },
+                      "savedAt": {
+                        "type": "number"
+                      },
+                      "failedAt": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "site",
+                      "savedAt"
+                    ]
+                  },
+                  "ask": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "camera",
+                          "microphone",
+                          "camera-microphone",
+                          "notifications",
+                          "clipboard",
+                          "passkey"
+                        ]
+                      },
+                      "site": {
+                        "type": "string"
+                      },
+                      "allowed": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "site"
+                    ]
+                  },
+                  "told": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "passkey"
+                      },
+                      "site": {
+                        "type": "string"
+                      },
+                      "where": {
+                        "type": "string",
+                        "enum": [
+                          "engine",
+                          "away"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "site",
+                      "where"
+                    ]
+                  },
+                  "toldApp": {
+                    "type": "object",
+                    "properties": {
+                      "site": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "site"
+                    ]
+                  },
+                  "unanswered": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "starting": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "blocked": {
+                    "type": "string",
+                    "enum": [
+                      "local",
+                      "private",
+                      "insecure"
+                    ]
+                  },
+                  "session": {
+                    "type": "string"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "state",
+                  "site",
+                  "url",
+                  "title"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "const": "stopped"
+                  },
+                  "site": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "stopped": {
+                    "type": "string",
+                    "enum": [
+                      "captain",
+                      "crewmate",
+                      "idle",
+                      "gone",
+                      "task-closed"
+                    ]
+                  },
+                  "at": {
+                    "type": "number"
+                  },
+                  "quit": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "session": {
+                    "type": "string"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "state",
+                  "site",
+                  "url",
+                  "stopped",
+                  "at"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "inf:browser:launched-sign-in": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          {
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "generation": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "session",
+              "generation"
+            ]
+          },
+          {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "const": "use"
+                  },
+                  "page": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "site": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "savedAt": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "choice",
+                  "page",
+                  "site",
+                  "savedAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "const": "keep"
+                  },
+                  "page": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "choice",
+                  "page"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 3,
         "maxItems": 3
       },
       "response": {
@@ -142576,6 +143133,22 @@
                               "properties": {
                                 "type": {
                                   "type": "string",
+                                  "const": "browser_launch_asked"
+                                },
+                                "ask": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "ask"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
                                   "const": "settings_shown"
                                 },
                                 "section": {
@@ -143835,6 +144408,14 @@
                             "const": true
                           },
                           "own": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "keeping": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "carries": {
                             "type": "boolean",
                             "const": true
                           },
@@ -148819,6 +149400,22 @@
             "required": [
               "type",
               "taskId"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "browser_launch_asked"
+              },
+              "ask": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "ask"
             ]
           },
           {
@@ -176907,6 +177504,14 @@
                             "const": true
                           },
                           "own": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "keeping": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "carries": {
                             "type": "boolean",
                             "const": true
                           },

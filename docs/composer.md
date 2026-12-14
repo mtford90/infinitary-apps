@@ -402,7 +402,7 @@ Enter in a field that records sends nothing, and Esc there abandons the recordin
 A field that leaves the page before its words come back hands the recording, its words and its lines to the main message, so nothing said is lost.
 Each field keeps its own limit: dictated words are never cut, and a field past its limit says so and sends nothing until trimmed ("The card reply row"; `docs/card-threads.md`, "Pointing at a card"; `docs/task-card-tabs.md`, "Typing").
 The other fields still stop every other key at the field: the dictation key is the one key that passes.
-Under control of a task's browser with focus on its page, the keys the page takes stay the page's: right ⌥ and right ⌃ go to the page and record nothing (`TaskBrowserView.tsx`, `docs/task-browser.md`).
+Under control of a task's browser with focus on its page, the keys the page takes stay the page's: right ⌥ and right ⌃ go to the page and record nothing (`useCaptainInput` in `taskBrowserInput.ts`, `docs/task-browser.md`).
 A right ⌘ press there stays the app's, as every ⌘ shortcut does, and records into the main message.
 
 ## Recall and a failed send

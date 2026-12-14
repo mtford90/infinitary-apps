@@ -1,6 +1,10 @@
 import type { BrowserViewer } from "@core/browser/browserViews";
 import { parseInvokeRequest } from "@shared/ipc";
-import { type TaskBrowserSize, taskBrowserFrameSchema } from "@shared/taskBrowser";
+import {
+  browserLaunchResultSchema,
+  type TaskBrowserSize,
+  taskBrowserFrameSchema,
+} from "@shared/taskBrowser";
 
 /** The three requests a window's view of a task's browser makes. */
 export type BrowserWatchChannel = "inf:browser:watch" | "inf:browser:unwatch" | "inf:browser:size";
@@ -19,14 +23,24 @@ export function isBrowserWatchChannel(channel: string): channel is BrowserWatchC
  * watch per task, the end of the last, and every room a window asks for;
  * each picture it sends goes to the windows here that watch that task. A
  * new connection forgot every watch, so each is asked again there.
+ *
+ * The first mate holds a browser the captain opened for the whole
+ * connection, so the loss of the window that opened it is said here, as
+ * its Close, once no other window here holds it (docs/task-browser.md, "A
+ * browser you open"); hiding its view only ends the watch.
  */
 export class BrowserWatches {
   /** Each task watched here, with the room each window's maximized view last asked for. */
   private readonly watching = new Map<string, Map<BrowserViewer, TaskBrowserSize | null>>();
+  /** Each browser the captain opened from a window here, with the windows that hold it. */
+  private readonly launched = new Map<string, Set<BrowserViewer>>();
   private readonly viewers = new WeakSet<BrowserViewer>();
 
   constructor(
-    private readonly invoke: (channel: BrowserWatchChannel, args: unknown[]) => Promise<unknown>,
+    private readonly invoke: (
+      channel: BrowserWatchChannel | "inf:browser:stop",
+      args: unknown[],
+    ) => Promise<unknown>,
     /** A first mate known not to show its task's browsers here: nothing is asked of it. */
     private readonly waitsThere: () => boolean = () => false,
   ) {}
@@ -51,10 +65,7 @@ export class BrowserWatches {
     }
     const [taskId] = parseInvokeRequest(channel, rawArgs);
     if (this.waitsThere()) return { watching: false };
-    if (!this.viewers.has(viewer)) {
-      this.viewers.add(viewer);
-      viewer.onGone(() => this.gone(viewer));
-    }
+    this.follow(viewer);
     const viewers = this.watching.get(taskId) ?? new Map<BrowserViewer, TaskBrowserSize | null>();
     const first = viewers.size === 0;
     if (!viewers.has(viewer)) viewers.set(viewer, null);
@@ -62,6 +73,27 @@ export class BrowserWatches {
     // Kept while out of reach: the next welcome asks again.
     if (!first) return { watching: true };
     return this.invoke("inf:browser:watch", [taskId]);
+  }
+
+  /** The first mate's answer to a window here that opened a browser of the captain's own. */
+  launchedFrom(viewer: BrowserViewer, answer: unknown): void {
+    const launch = browserLaunchResultSchema.safeParse(answer);
+    if (!launch.success || !launch.data.ok) return;
+    this.follow(viewer);
+    const holders = this.launched.get(launch.data.taskId) ?? new Set<BrowserViewer>();
+    holders.add(viewer);
+    this.launched.set(launch.data.taskId, holders);
+  }
+
+  /**
+   * The first mate's answer to a window here reading a browser the captain
+   * opened (`inf:browser:launched`): none means it ended, whatever ended
+   * it, so no window here holds it any more and its loss asks nothing.
+   */
+  launchedRead(rawArgs: unknown[], answer: unknown): void {
+    if (answer !== null) return;
+    const [taskId] = parseInvokeRequest("inf:browser:launched", rawArgs);
+    this.launched.delete(taskId);
   }
 
   /** One picture from the first mate, for the windows here that watch its task. */
@@ -88,11 +120,21 @@ export class BrowserWatches {
   handTo(next: BrowserWatches): void {
     for (const [taskId, viewers] of this.watching)
       for (const [viewer, size] of viewers) next.adopt(taskId, viewer, size);
+    for (const [taskId, holders] of this.launched)
+      for (const viewer of holders) next.launchedFrom(viewer, { ok: true, taskId });
     this.watching.clear();
+    this.launched.clear();
   }
 
   clear(): void {
     this.watching.clear();
+    this.launched.clear();
+  }
+
+  private follow(viewer: BrowserViewer): void {
+    if (this.viewers.has(viewer)) return;
+    this.viewers.add(viewer);
+    viewer.onGone(() => this.gone(viewer));
   }
 
   private unwatch(viewer: BrowserViewer, taskId: string): void {
@@ -106,18 +148,22 @@ export class BrowserWatches {
   }
 
   private adopt(taskId: string, viewer: BrowserViewer, size: TaskBrowserSize | null): void {
-    if (!this.viewers.has(viewer)) {
-      this.viewers.add(viewer);
-      viewer.onGone(() => this.gone(viewer));
-    }
+    this.follow(viewer);
     const viewers = this.watching.get(taskId) ?? new Map<BrowserViewer, TaskBrowserSize | null>();
     viewers.set(viewer, size);
     this.watching.set(taskId, viewers);
   }
 
-  /** A window that loaded another document or closed: its watches end. */
+  /** A window that loaded another document or closed: its watches end, and the browsers it alone held. */
   private gone(viewer: BrowserViewer): void {
     this.viewers.delete(viewer);
     for (const taskId of [...this.watching.keys()]) this.unwatch(viewer, taskId);
+    for (const [taskId, holders] of [...this.launched]) {
+      if (!holders.delete(viewer) || holders.size > 0) continue;
+      this.launched.delete(taskId);
+      this.invoke("inf:browser:stop", [taskId]).catch(() => {
+        // Out of reach: the first mate let go of the connection's hold with it.
+      });
+    }
   }
 }

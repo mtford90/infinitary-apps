@@ -281,6 +281,20 @@ export class WebSignIns {
     return true;
   }
 
+  /**
+   * An entry Remove took off the list goes back, asking the captain each
+   * time, when the kept profile could not sign out of it: the site stays
+   * where Settings removes it again. It goes back under a new id, so no
+   * task's earlier grant of it - kept by id past its browser's stop or a
+   * restart - holds it again, and no task uses it unasked. An entry
+   * recorded for the site since stays as it is.
+   */
+  putBack(record: SignedInSite): void {
+    if (this.get(record.site)) return;
+    const { automatic: _automatic, ...asking } = record;
+    this.write({ ...asking, id: randomUUID() });
+  }
+
   remove(site: string): SignedInSite | undefined {
     const record = this.get(site);
     rmSync(this.fileFor(signInSite(site)), { force: true });

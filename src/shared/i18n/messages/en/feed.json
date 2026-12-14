@@ -43,6 +43,8 @@
   "feedBatchTrialFailed": "{project}: {label} stays held because {checks} failed with its declared fix. The fix's crewmate repairs it in a new version.",
   "feedBatchTrialFailedUnnamed": "{project}: {label} stays held because its checks failed with its declared fix. The fix's crewmate repairs it in a new version.",
   "feedBranchPushed": "Pushed the branch",
+  "feedBrowserOpened": "{who}opened a browser of your own",
+  "feedBrowserOpenedThere": "{who}opened a browser of your own on {computer}",
   "feedBuildRowKept": "Filed “{title}” as {task} for later.",
   "feedBuildRowNotFiled": "Did not file “{title}”.",
   "feedBuildRowStarted": "Filed “{title}” as {task} and started it.",

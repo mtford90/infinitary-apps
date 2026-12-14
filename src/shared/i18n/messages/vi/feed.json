@@ -41,6 +41,8 @@
   "feedBatchTrialFailed": "{project}: {label} vẫn đang tạm giữ vì {checks} thất bại với bản sửa đã khai báo. Thủy thủ phụ trách bản sửa đang sửa lại ở một phiên bản mới.",
   "feedBatchTrialFailedUnnamed": "{project}: {label} vẫn đang tạm giữ vì các kiểm tra thất bại với bản sửa đã khai báo. Thủy thủ phụ trách bản sửa đang sửa lại ở một phiên bản mới.",
   "feedBranchPushed": "Đã đẩy nhánh lên",
+  "feedBrowserOpened": "{who}đã mở trình duyệt chỉ dành cho bạn",
+  "feedBrowserOpenedThere": "{who}đã mở trình duyệt chỉ dành cho bạn trên {computer}",
   "feedBuildRowKept": "Đã đưa “{title}” vào kho chờ dưới tên {task} để làm sau.",
   "feedBuildRowNotFiled": "Không đưa “{title}” vào kho chờ.",
   "feedBuildRowStarted": "Đã đưa “{title}” vào kho chờ dưới tên {task} và khởi chạy.",

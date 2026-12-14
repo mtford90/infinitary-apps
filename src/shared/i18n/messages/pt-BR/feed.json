@@ -45,6 +45,8 @@
   "feedBatchTrialFailed": "{project}: {label} continua retido porque estas verificações falharam com a correção declarada: {checks}. O tripulante da correção a repara em uma nova versão.",
   "feedBatchTrialFailedUnnamed": "{project}: {label} continua retido porque as verificações falharam com a correção declarada. O tripulante da correção a repara em uma nova versão.",
   "feedBranchPushed": "Fez push do branch",
+  "feedBrowserOpened": "{who}abriu um navegador só seu",
+  "feedBrowserOpenedThere": "{who}abriu um navegador só seu em {computer}",
   "feedBuildRowKept": "“{title}” registrada como {task} para depois.",
   "feedBuildRowNotFiled": "“{title}” não foi registrada.",
   "feedBuildRowStarted": "“{title}” registrada como {task} e começada.",

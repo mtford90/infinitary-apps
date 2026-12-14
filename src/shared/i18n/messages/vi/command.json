@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "thẻ, quay lại, lựa chọn, trình duyệt",
   "commandBrowserControl": "Tiếp quản hoặc trả lại quyền điều khiển trình duyệt",
   "commandBrowserControlWords": "bàn giao, tiếp quản, trả lại, trình duyệt",
+  "commandBrowserOpen": "Mở trình duyệt",
+  "commandBrowserOpenWords": "trình duyệt, web, trang web, trang, riêng tư, địa chỉ, url",
   "commandBrowserPage": "Đi tới trang trình duyệt",
   "commandBrowserPageWords": "trang, trình duyệt, quay lại, tiêu điểm",
   "commandBrowserToCard": "Viết cho thẻ này",

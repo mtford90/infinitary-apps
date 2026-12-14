@@ -28,6 +28,7 @@ export function startHomeBrowsers({
   saidPolicies,
   placed,
   emit,
+  launchedEnded,
 }: {
   host: Pick<HostCapabilities, "app" | "browser">;
   paths: AppPaths;
@@ -40,6 +41,8 @@ export function startHomeBrowsers({
   saidPolicies: SaidPolicies;
   placed: Pick<PlacedSessions, "browserCapability" | "legacyBrowserGrant">;
   emit: CoreEventSink;
+  /** A browser the captain opened ended: its task closes (docs/task-browser.md, "A browser you open"). */
+  launchedEnded?: (taskId: string) => void;
 }) {
   const homeBrowserDisabled = () => policy.current().effective.disableBrowser;
   const browserDisabled = (taskId: string) => {
@@ -63,6 +66,7 @@ export function startHomeBrowsers({
     computerDisabled: (device: string) => saidPolicies.of(device)?.effective.disableBrowser,
     browserPolicyReported: (device: string) => saidPolicies.reportedInContact(device),
     legacyGrant: (task: string) => placed.legacyBrowserGrant(task),
+    ...(launchedEnded ? { launchedEnded } : {}),
   };
   const browserData = createHomeBrowserStores(browserOptions);
   const readBrowsers = () =>

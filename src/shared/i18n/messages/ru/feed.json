@@ -47,6 +47,8 @@
   "feedBatchTrialFailed": "{project}: пакет {label} остаётся приостановленным — с заявленным исправлением не пройдены проверки: {checks}. Член экипажа, который делает исправление, исправит это в новой версии.",
   "feedBatchTrialFailedUnnamed": "{project}: пакет {label} остаётся приостановленным — его проверки с заявленным исправлением не пройдены. Член экипажа, который делает исправление, исправит это в новой версии.",
   "feedBranchPushed": "Ветка отправлена",
+  "feedBrowserOpened": "{who}открыл браузер только для вас",
+  "feedBrowserOpenedThere": "{who}открыл браузер только для вас на компьютере {computer}",
   "feedBuildRowKept": "Задача «{title}» создана как {task} и отложена в бэклог.",
   "feedBuildRowNotFiled": "Задача «{title}» не создана.",
   "feedBuildRowStarted": "Задача «{title}» создана как {task} и запущена.",

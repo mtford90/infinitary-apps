@@ -368,7 +368,9 @@ export type HostKeptProfiles = {
    * In each kept profile, remove the cookies `pick` chooses from all it
    * holds, and clear the local storage, page databases and caches of each
    * of `origins`. A profile whose engine is not on this computer is left
-   * alone.
+   * alone. It fails once every profile has done what it could when one
+   * still holds a cookie `pick` chooses, or could not finish
+   * (`signOutOfKept`, `inEveryKept`).
    */
   forget: (
     pick: (cookies: readonly HostCookie[]) => HostCookie[],
@@ -377,9 +379,17 @@ export type HostKeptProfiles = {
   /**
    * Empty each kept profile: every cookie and every origin's site data,
    * including those of sites never put on the list. No browser is open in
-   * it when the core asks.
+   * it when the core asks. One that fails spares none after it.
    */
   forgetAll: () => Promise<void>;
+  /**
+   * The built-in engine's kept profile's cookies, read and written as the
+   * core asks, only ever for the one sign-in the captain named in a browser
+   * they opened (docs/task-browser.md, "A browser you open"), whose own
+   * pages never open in the kept profile. Each write is on disk once it
+   * answers.
+   */
+  cookies: () => HostBrowserCookies;
 };
 
 /**
@@ -626,6 +636,16 @@ export type HostTaskBrowser = {
    * runs work for another Mac.
    */
   chooseFiles?: (options: { multiple: boolean }) => Promise<string[]>;
+  /**
+   * The captain's own choice of where a download from a browser they opened
+   * goes, in the app's save sheet over the app's window, opening in their
+   * Downloads with the site's file name: what puts a finished file there,
+   * marked as downloaded, or nothing when they cancelled. Given no file, the
+   * download failed. A file already at that place stays as it was until the
+   * new one is whole there, and a save that fails tells the captain so in
+   * words that name no page. Absent where `chooseFiles` is.
+   */
+  chooseSave?: (name: string) => Promise<((file: string | undefined) => Promise<void>) | undefined>;
   /** The kept profiles; absent on a host that keeps none, where no browser opens in one. */
   kept?: HostKeptProfiles;
 };

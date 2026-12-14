@@ -3,6 +3,7 @@ import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { GUARD_SIGN_IN_HOST } from "@core/browser/connectionGuard";
+import { inEveryKept, signOutOfKept } from "@core/browser/keptSignOut";
 import {
   FORM_RESEND,
   type HostBrowserCookies,
@@ -394,6 +395,28 @@ async function forgetAllInKeptProfile(): Promise<void> {
 }
 
 /**
+ * The built-in engine's kept profile's cookies, as a browser the captain
+ * opened carries its named sign-in in or out (docs/task-browser.md, "A
+ * browser you open"). Each write reaches the disk at once, so a crash
+ * after it keeps what was carried.
+ */
+function keptCookieJar(): HostBrowserCookies {
+  const ses = keptSession?.ses ?? electronSession.fromPartition(KEPT_PARTITION);
+  const jar = cookieJar(ses);
+  return {
+    all: jar.all,
+    set: async (cookies) => {
+      await jar.set(cookies);
+      await ses.cookies.flushStore();
+    },
+    remove: async (cookies) => {
+      await jar.remove(cookies);
+      await ses.cookies.flushStore();
+    },
+  };
+}
+
+/**
  * The built-in engine's kept profile, signed out of sites: the cookies the
  * core picks, and each origin's own site data.
  */
@@ -402,14 +425,14 @@ async function forgetInKeptProfile(
   origins: readonly string[],
 ): Promise<void> {
   const ses = keptSession?.ses ?? electronSession.fromPartition(KEPT_PARTITION);
-  const jar = cookieJar(ses);
-  await jar.remove(pick(await jar.all()));
-  for (const origin of origins) {
-    await ses.clearStorageData({
-      origin,
-      storages: ["localstorage", "indexdb", "cachestorage", "serviceworkers"],
-    });
-  }
+  await signOutOfKept(cookieJar(ses), pick, async () => {
+    for (const origin of origins) {
+      await ses.clearStorageData({
+        origin,
+        storages: ["localstorage", "indexdb", "cachestorage", "serviceworkers"],
+      });
+    }
+  });
 }
 
 async function openKeptPage(
@@ -794,11 +817,13 @@ function cookieJar(ses: Session): HostBrowserCookies {
  * The desktop's task browser: a fresh page per open, in the engine this
  * computer chooses for it ("./engineChoice.ts"): the built-in engine's
  * hidden window, or an installed browser's when an internal trial selects it
- * and it can open. `chooseFiles` is the captain's own picker, over the app's
- * window; a computer that runs work with no window of the app's has none.
+ * and it can open. `chooseFiles` and `chooseSave` are the captain's own
+ * pickers, over the app's window; a computer that runs work with no window
+ * of the app's has neither.
  */
 export function createTaskBrowserHost(
   chooseFiles?: HostTaskBrowser["chooseFiles"],
+  chooseSave?: HostTaskBrowser["chooseSave"],
 ): HostTaskBrowser {
   // A page a website opens loads its first document with the identity its
   // renderer and session start from: Electron's per-page override does not
@@ -829,20 +854,28 @@ export function createTaskBrowserHost(
       });
     },
     ...(chooseFiles ? { chooseFiles } : {}),
+    ...(chooseSave ? { chooseSave } : {}),
     kept: {
       // Each engine keeps separate sign-ins, even after the preferred engine changes.
-      forget: async (pick, origins) => {
-        await forgetInKeptProfile(pick, origins);
-        for (const { kept } of installed) await kept.forget?.(pick, origins);
-      },
-      forgetAll: async () => {
-        await forgetAllInKeptProfile();
-        for (const kind of ["chrome", "edge"] as const) {
-          const forget = installed.find((entry) => entry.kind === kind)?.kept.forgetAll;
-          if (forget) await forget();
-          else await rm(keptBrowserProfile(kind), { recursive: true, force: true });
-        }
-      },
+      forget: (pick, origins) =>
+        inEveryKept([
+          () => forgetInKeptProfile(pick, origins),
+          ...installed.map(
+            ({ kept }) =>
+              async () =>
+                kept.forget?.(pick, origins),
+          ),
+        ]),
+      forgetAll: () =>
+        inEveryKept([
+          forgetAllInKeptProfile,
+          ...(["chrome", "edge"] as const).map((kind) => async () => {
+            const forget = installed.find((entry) => entry.kind === kind)?.kept.forgetAll;
+            if (forget) await forget();
+            else await rm(keptBrowserProfile(kind), { recursive: true, force: true });
+          }),
+        ]),
+      cookies: keptCookieJar,
     },
   };
 }

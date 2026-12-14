@@ -214,3 +214,31 @@ You watch it and take control from any window, as you would a browser on this co
 That computer keeps its own signed-in sites, and the [private sites](#private-sites) list applies there too.
 A page there that asks for a file while you have control waits for the crewmate, since Infinitary's file picker cannot reach that computer.
 See [Your other computers](/your-other-computers/).
+
+## A browser of your own
+
+You can open a browser of your own beside your conversation, for a page only you should see, such as your bank or a link from your email.
+
+1. Open command search with ⌘K (Ctrl+K on Linux and Windows) and choose **Open browser**.
+   The browser opens beside your conversation, with its address field ready for you to type, and your unsent message stays as it was.
+2. Type or paste a web address and press Enter.
+
+Your first mate can open one for you too, when you ask it to, with the address you gave it in the address field.
+It opens only in Infinitary's window on the computer where your first mate lives.
+
+- Only you can see the page, and the line under the address field says so.
+  Your first mate and crewmates cannot read it or use it, nothing of it goes in a task's record, and your other computers and phones do not show it.
+- It opens signed out of everything, with nothing from your own browser.
+- At a site this computer keeps a sign-in for, **Use my sign-in** signs the page in.
+  It never does that by itself.
+- **Keep my sign-in** keeps what you sign in to at that site on this computer, under [Signed-in sites](#signed-in-sites).
+  Later tasks ask you before they use it, unless you already let them use that site without asking.
+  Removing that site under Signed-in sites while the browser uses or keeps its sign-in closes the browser.
+- Hide or Escape puts it away while the page keeps running, and **Open browser** brings it back.
+- **Close browser** closes it, and its history and the sign-ins you did not keep go with it.
+  Closing Infinitary's window, quitting, or a crash of its page closes it too.
+- Hide and **Close browser** take you back to where you opened it, such as a section of Settings.
+
+To tell your first mate about the page, write it in your message yourself.
+A computer runs one browser of your own at a time, and it counts toward that computer's four task browsers.
+A download asks you where to save it, goes only there, and stays after you close the browser.
