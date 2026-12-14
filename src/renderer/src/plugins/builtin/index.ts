@@ -1,4 +1,5 @@
 import type { AutomationList } from "@shared/automation";
+import type { BotsList } from "@shared/bots";
 import type { KeptJobsView } from "@shared/keptJobs";
 import type { FrameTemplate } from "@shared/plugins/frameDocument";
 import {
@@ -382,6 +383,22 @@ export function startGatedPanels(host: PluginHost): () => void {
     },
   );
 
+  // The Bots panel while a bot is saved (docs/bots.md): the same
+  // `bots.list` read the panel shows; a read that fails leaves it as it was.
+  // i18n-exempt: not shown (names a panel in a console line)
+  const botsGate = gateHolder(host, "bots", "Bots");
+  const offBots = appReadExecutor().subscribe(
+    "bots.list",
+    {},
+    {
+      onValue: (value) => {
+        if (!stopped) botsGate.set((value as BotsList).bots.length > 0);
+      },
+      // A home older than bots refuses the read: there is no panel.
+      onError: () => {},
+    },
+  );
+
   // A built-in runbook's panels while it is on (docs/runbooks.md, "Panels"):
   // asked at start, after every change to which runbooks are on, on each
   // home-window resync or link return, and each time a view's first mate
@@ -437,9 +454,11 @@ export function startGatedPanels(host: PluginHost): () => void {
     offReach();
     offRules();
     offKept();
+    offBots();
     offRunbooks();
     knowledgeGate.stop();
     automationGate.stop();
+    botsGate.stop();
     for (const holder of runbookGates.values()) holder.stop();
   };
 }

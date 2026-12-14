@@ -632,6 +632,64 @@
     <string name="bootOffRunAgain">Chạy lại lệnh này để dừng.</string>
     <string name="bootOffStopRefusedLinux">Infinitary không còn khởi động cùng hệ thống dưới tên người dùng %2$s, nhưng systemd không dừng lần chạy hiện tại: %1$s</string>
     <string name="bootOffStopRefusedMac">launchd không dừng lần chạy của Infinitary, nên ứng dụng vẫn khởi động cùng hệ thống dưới tên người dùng %2$s: %1$s</string>
+    <string name="botsAdded">Đã thêm bot %1$s.</string>
+    <string name="botsChanged">Đã đổi bot %1$s.</string>
+    <string name="botsChatStarted">Đã bắt đầu cuộc trò chuyện của %1$s (%2$s) bằng lời của bạn.</string>
+    <string name="botsChatTitle">%1$s: trò chuyện</string>
+    <string name="botsPanelChatEmpty">Chưa nói gì với %1$s. Hãy viết bên dưới để bắt đầu trò chuyện.</string>
+    <string name="botsPanelChatLabel">Trò chuyện</string>
+    <plurals name="botsPanelCount">
+        <item quantity="other">%1$s bot</item>
+    </plurals>
+    <string name="botsPanelEmpty">Chưa có bot nào</string>
+    <string name="botsPanelFileCut">Chỉ hiện phần đầu của tệp này.</string>
+    <string name="botsPanelFileSize">%1$s KB</string>
+    <string name="botsPanelFromFirstmate">Thuyền phó</string>
+    <string name="botsPanelFromRule">Tự động hóa</string>
+    <string name="botsPanelFromYou">Bạn</string>
+    <string name="botsPanelListLabel">Bot</string>
+    <string name="botsPanelLivesOn">trên %1$s</string>
+    <string name="botsPanelLoading">Đang đọc bot</string>
+    <string name="botsPanelMemoryEmpty">Thư mục bộ nhớ của nó chưa có tệp nào</string>
+    <string name="botsPanelMemoryFiles">Tệp bộ nhớ</string>
+    <string name="botsPanelMemoryMissing">Thư mục bộ nhớ của nó chưa có trong không gian làm việc cá nhân; bot tạo nó khi lưu thứ gì đó lần đầu</string>
+    <string name="botsPanelMessageLabel">Nhắn cho %1$s</string>
+    <string name="botsPanelMessagePlaceholder">Hỏi nó điều gì đó hoặc giao cho nó một việc</string>
+    <string name="botsPanelNeedLabel">%1$s · Mở</string>
+    <plurals name="botsPanelNeedsCount">
+        <item quantity="other">%1$s cần bạn</item>
+    </plurals>
+    <string name="botsPanelNeedsHeading">Cần bạn</string>
+    <string name="botsPanelNoTriggers">Chưa có tự động hóa nào chạy bot này. Hãy nhờ thuyền phó hướng một quy tắc tới nó.</string>
+    <string name="botsPanelOpenAutomation">Mở Tự động hóa</string>
+    <string name="botsPanelOpenTask">Mở tác vụ của nó</string>
+    <string name="botsPanelPickFile">Chọn một tệp để đọc</string>
+    <plurals name="botsPanelRowLabel">
+        <item quantity="other">%3$s · %4$s · %1$s · %2$s thẻ đang chờ bạn</item>
+    </plurals>
+    <plurals name="botsPanelRowTrailing">
+        <item quantity="other">%1$s · %2$s cho bạn</item>
+    </plurals>
+    <string name="botsPanelRunbook">runbook %1$s</string>
+    <string name="botsPanelSend">Gửi</string>
+    <string name="botsPanelSending">đang gửi</string>
+    <string name="botsPanelStatusIdle">Rảnh</string>
+    <string name="botsPanelStatusWaiting">Đang chờ bạn</string>
+    <string name="botsPanelStatusWorking">Đang làm</string>
+    <string name="botsPanelTabChat">Trò chuyện</string>
+    <string name="botsPanelTabMemory">Bộ nhớ</string>
+    <string name="botsPanelTabTriggers">Kích hoạt</string>
+    <string name="botsPanelTabsLabel">Trang của bot</string>
+    <string name="botsPanelTriggerLabel">%1$s · %2$s · Mở trong Cài đặt</string>
+    <string name="botsPanelTriggersLabel">Tự động hóa chạy bot này</string>
+    <plurals name="botsPanelWorkingCount">
+        <item quantity="other">%1$s đang làm</item>
+    </plurals>
+    <string name="botsReadList">các bot của bạn và điều mỗi bot đang chờ</string>
+    <string name="botsReadPage">cuộc trò chuyện và bộ nhớ của mỗi bot</string>
+    <string name="botsRemoved">Đã gỡ bot %1$s.</string>
+    <string name="botsRunNotTaken">Bot %1$s không nhận được một lần chạy của “%3$s”, nên nó được chuyển cho thuyền phó: %2$s</string>
+    <string name="botsTold">Đã chuyển cho %1$s.</string>
     <string name="cardAccountSwitchActiveMake">Đặt %1$s làm tài khoản đang dùng</string>
     <string name="cardAccountSwitchActiveResumeRoom">%1$s hiện còn hạn mức. Công việc đang chờ sẽ tiếp tục tại đó.</string>
     <string name="cardAccountSwitchActiveRoom">%1$s hiện còn hạn mức. Các tác vụ được chuyển sẽ bắt đầu một cuộc trò chuyện mới tại đó.</string>

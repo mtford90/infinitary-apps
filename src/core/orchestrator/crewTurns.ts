@@ -43,7 +43,7 @@ import { outageFailedWake } from "./outageWakes";
 import { BACKLOG_STEER_LINE, composePrompt, directionsFor } from "./promptContext";
 import { closingWords } from "./readerData";
 import { implausibleReport } from "./reportPlausibility";
-import { sortReport } from "./reportSort";
+import { type ReportSortFacts, sortReport } from "./reportSort";
 import { ReportSorting, relayRecovery } from "./reportSorting";
 import { boundLeftOut, endTurnLeftOut, releaseLeftOut } from "./useOnHold";
 import {
@@ -494,6 +494,8 @@ export class CrewTurns {
         verifyHandoverFiles(dir, files)
           // A rule's notes file among them replaces the rule's notes, or the report is refused.
           .then(() => this.core.ruleNotes()?.takeBack(task.id, dir, files))
+          // A bot's memory files among them are saved to its memory folder (docs/bots.md).
+          .then(() => this.core.bots()?.takeBack(task.id, dir, files))
           .then(() =>
             this.recordReportBody(
               task,
@@ -603,17 +605,19 @@ export class CrewTurns {
         this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
         return;
       }
-      const sort = sortReport({
+      const facts: ReportSortFacts = {
         ...this.core.ladder.witnesses(task.id, this.core.now()),
         filedFollowups: turn.filed.length > 0,
         finished: declared?.finished === true,
         needsFirstmate: true,
         recovery: stall !== undefined || recoveryWays !== undefined,
         workObservable: task.session?.controlProfile.backgroundWork === "host",
-      });
+      };
+      const sort = sortReport(facts);
       this.recordSort(task.id, task.title, wake, sort.verdict, sort.reason, sort.rule, () => {
         if (sort.wake) this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
       });
+      this.core.bots()?.heard(task.id, report, sort, facts);
     });
   }
 

@@ -1,0 +1,93 @@
+# Bots
+
+A bot is a standing agent the captain keeps: a name, a purpose, one runbook whose rules it follows, one memory folder in the personal workspace, the computer it lives on and, when chosen, a model.
+It has one chat the captain reads and writes in, and Automation rules may run it.
+It is not a second crew: every conversation of a bot is an ordinary task on its computer, and the work it hands on goes through the first mate.
+
+## One owner
+
+`Bots` (`src/core/bots/bots.ts`) over `BotStore` (`src/core/bots/botStore.ts`) is the only writer, built once on the home at start (`startHomeBots`, `src/core/bots/homeBots.ts`).
+The store keeps `bots/bots.json` under the profile, every bot with the task of its chat, the rules whose runs go to it, its open runs and the words still waiting for its chat, and one `bots/<id>/chat.jsonl` per bot, one chat line per row.
+It needs no database migration ("Saved data" below).
+A `bots.json` that cannot be read stays as it is: the list reads empty, and every change refuses with words saying so instead of writing over it.
+A home move carries `bots/` with the rest of the first mate's record, and a computer that keeps a copy receives it (`RECORD_ROOTS`, `docs/devices.md`).
+
+The `inf:bots:*` channels (`src/shared/channels/bots.ts`, reach `views`) are the door, here and on a computer or phone that controls this one.
+`bots.list` and `bots.page` (`src/shared/reads.ts`) read them, and a change goes through one of three app action catalog lines (`src/shared/botActions.ts`), run by the dispatcher like every line (`docs/orchestrator-contract.md`, "App action catalog"):
+
+- `bot-edit` adds or changes a bot, the first mate's when the captain asks for one, the same way as `automation-edit`.
+  It refuses a computer the app does not know and a rule that does not exist, and naming a rule takes it from any other bot.
+- `bot-delete` removes a bot and its chat on the captain's own words; its tasks stay on the record.
+- `bot-message` sends words to a bot's chat, from the bot's page as the captain's, or from the first mate as its judgment of where the captain's words belong (`botMessageFrom` sets who sent them by the actor the dispatcher heard).
+
+The first mate's prompt names no bot: it finds them through the catalog's lines and their current value.
+
+## A bot's chat
+
+A bot's chat is one task, filed when the first words reach a bot with no open chat: a read-only, when-ready task with no project, marked `internal_step` and `ongoing`, run on the bot's computer (`runs_on_ask`) and with the bot's model when it has one.
+The captain's words are its user words; the first mate's arrive as its constraint, worded as passed on.
+Later words go into the same conversation: the captain's as the Crewmate tab sends them, the first mate's as an internal steer.
+Words sent before the chat's task has started wait in the bot's record and go out on the next try (`WAITING_RETRY_MS`), so a message is never lost to a queued start.
+One delivery runs per bot at a time, and each message leaves the record only once the conversation took it, so none is told twice.
+A chat closed for any reason is replaced by a new one on the next message, and words still waiting go to the new one.
+A change to a bot's settings ends its open chat, so the next words start one briefed with the settings as they are now.
+A chat's or a run's title is cut to a task title's room (`shortTaskTitle`); the bot's page and its brief keep the full names.
+
+Every report of a bot's task becomes a chat line from the bot (`Bots.heard`), whatever its sort.
+
+## Runs from a rule
+
+A bot names the Automation rules whose runs go to it (`rules`).
+When one runs, the Scheduler hands the run to the bot (`docs/automation.md`, "A rule that runs a bot"): `Bots.take` files it as a fresh when-ready task on the bot's computer, with the rule as its origin, so it is briefed with the rule's notes like any run's task, and takes no first mate turn.
+Its goal carries the run as the first mate's scheduled wake words it (`NOTICE_WORDS.scheduled`): the rule's name, project, prompt, the events that set it off and their Only if, so handing a rule to a bot does not change what it asks.
+A bot's runs go one at a time: every firing files a run of its own, which waits for the last one still open (`blockedBy`).
+The run adds a line from the rule to the chat, and its report adds the bot's.
+A run closes as answered once its report leaves nothing for anyone: no wake, no check-back, no work still running, nobody waiting on it, no recovery under way and no card up (`ReportSortFacts`).
+One that asks the first mate or the captain for something, or still has work running, stays open; the run stays the bot's until its close has gone through.
+
+## What a bot is told
+
+Every conversation of a bot, chat or run, carries the bot's rules as constraints (`botRules`, `src/core/bots/botBrief.ts`):
+
+- who it is and its purpose;
+- its runbook's skills by name, opened before anything else, which win on what it does;
+- where its memory folder is, read in place on the home or through `infinitary-files-axi` from any other computer, since the personal workspace lives only where the first mate does;
+- that it never edits the folder in place, and hands a changed file back in its report's files under the name `memory--` and its path with `--` for each `/`;
+- that its report posts to its chat and wakes nobody, that a card is only for the captain's choice or consent, that other work goes to the first mate through `needs_firstmate` or a follow-up, and that it names another bot in `needs_firstmate` to hand that bot something, since bots never write to each other.
+
+The skills are the ones the crew's session stages for a task with no project on the bot's computer (`Runbooks.crewSkillsOf`, with personal runbooks unless that computer's policy turns them off); an on copy that replaces the runbook answers for it.
+A bot whose runbook serves no skill there is refused with words naming the runbook and computer, and a rule's run goes to the first mate as before while its bot's runbook serves none.
+
+## Memory
+
+The memory folder is a folder of the personal workspace, named relative to it.
+A report's files whose names start `memory--` are written into the folder by the workspace's one writer and committed in one commit naming the bot and its task (`PersonalExtensions.saveFiles`).
+Only UTF-8 text is saved: a file that is not, or a path that leaves the folder, refuses the report with words the bot acts on, and files with other names are left to their reader.
+A run saves into the folder it was filed with, so a run under way keeps it when the bot's folder changes.
+The save follows links on disk before it writes: the folder must resolve inside the workspace, each file's folder inside the memory folder, and a file that is itself a link is refused.
+The bot's page shows a memory folder that resolves outside the workspace as missing, reads a shown file only up to `BOT_MEMORY_SHOWN_BYTES`, and reads the chat's newest lines from the end of `chat.jsonl`.
+
+## Whose turn
+
+A bot's report sorts as `rule:bot` (`docs/report-sort.md`): it posted to the chat and wakes nobody, unless it declared `needs_firstmate`, filed follow-ups, or an earlier row holds it.
+The idle ladder leaves a bot's tasks alone (`bypassesSupervision`), since a chat is meant to wait for the captain's next words.
+
+## The Bots panel
+
+`src/panels/bots/` is an app panel folder right under Tasks on the right rail, registered while a bot is saved (the `bots` gate, `appPanelGates`, `startGatedPanels`).
+A row shows the bot's state (idle, working, or waiting for the captain), its name, its computer and how many cards wait for the captain; a click or Enter puts up the bot's page as a card on the stack.
+The rows are one Tab stop with ↑ ↓ Home End inside it, and F6 brings focus to the panel.
+
+## A bot's page
+
+The bot's page (`cards/bot.tsx`) has three tabs, moved between with ← →:
+
+- **Chat**: the chat's lines, oldest first, with the cards that wait for the captain under **Needs you**, each opening its task, and a message box whose Enter sends through `bot-message` (Shift+Enter is a new line).
+- **Memory**: the memory folder's files and the one chosen, read-only, cut after `BOT_MEMORY_SHOWN_BYTES`.
+- **Triggers**: the rules whose runs go to the bot, each opening its sheet in Settings → Automation, and Open Automation.
+
+The tab and the file shown are the card's kept place.
+
+## Saved data
+
+`bots/bots.json` is versioned (`v: 1`) and `bots/<id>/chat.jsonl` is append-only; an older build never reads either, so a profile that has them opens in an older build without bots (`docs/saved-data-compatibility.md`, "Bots").

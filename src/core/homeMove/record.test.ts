@@ -52,4 +52,27 @@ describe("the record a move carries", () => {
       "panel-files/reports/kept.json",
     ]);
   });
+
+  // The approved Bots plan (docs/bots.md): a bot's settings and chat move
+  // with the first mate, as the tasks they name and its memory folder do.
+  it("holds the bots and each bot's chat beside the memory folder in the workspace", () => {
+    const userData = scratchDir("infinitary-record-bots-");
+    mkdirSync(join(userData, "bots", "insights"), { recursive: true });
+    writeFileSync(join(userData, "bots", "bots.json"), '{"v":1,"bots":[]}');
+    writeFileSync(join(userData, "bots", "insights", "chat.jsonl"), "");
+    mkdirSync(join(userData, "fleet", "personal", "bots", "insights"), { recursive: true });
+    writeFileSync(
+      join(userData, "fleet", "personal", "bots", "insights", "findings.md"),
+      "# Findings\n",
+    );
+    expect(
+      listRecord(userData, null, { kinds: false })
+        .map(({ path }) => path)
+        .sort(),
+    ).toEqual([
+      "bots/bots.json",
+      "bots/insights/chat.jsonl",
+      "fleet/personal/bots/insights/findings.md",
+    ]);
+  });
 });

@@ -768,6 +768,39 @@ describe("sortReport on a started task in the backlog (INF-2062)", () => {
   });
 });
 
+describe('sortReport on a bot\'s chat or run (docs/bots.md, "Whose turn")', () => {
+  it("wakes nobody for a report its chat shows, whatever else stands", () => {
+    for (const over of [
+      {},
+      { finished: true },
+      { decisionCardOpen: true },
+      { inBacklog: true },
+      { timedWait: true },
+      { jobsRunning: true },
+    ]) {
+      expect(sortReport(facts({ bot: true, ...over }))).toMatchObject({
+        rule: "bot",
+        verdict: "routine",
+        wake: false,
+      });
+    }
+  });
+
+  it("still wakes the first mate for needs_firstmate and filed follow-ups, and leaves an unanswered reply to the crewmate", () => {
+    expect(sortReport(facts({ bot: true, needsFirstmate: true }))).toMatchObject({
+      rule: "needs-firstmate",
+      wake: true,
+    });
+    expect(sortReport(facts({ bot: true, filedFollowups: true }))).toMatchObject({
+      rule: "filed-followups",
+      wake: true,
+    });
+    expect(sortReport(facts({ bot: true, threadAwaitingAuthor: true })).rule).toBe(
+      "thread-unanswered",
+    );
+  });
+});
+
 describe("idleTurn: the same witnesses, read the same way, for an idle crewmate", () => {
   const QUIET: Witnesses = {
     threadAwaitingAuthor: false,

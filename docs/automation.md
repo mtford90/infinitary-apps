@@ -63,6 +63,12 @@ The captain's click saves it turned on, with `card` naming the card (`schedules.
 When it runs, its run raises that card through the put-offs (`raise` on the Scheduler) instead of waking the first mate, and is handled at once naming the card; the rule is then `completed` and leaves Automation on the next tick, whether it was a one-time or an event rule.
 Raising the card early on the captain's word, or the close of the card's own task, deletes the rule; a rule whose card was raised already runs and raises nothing.
 
+## A rule that runs a bot
+
+A bot names the rules whose runs go to it (`docs/bots.md`, "Runs from a rule").
+When such a rule runs, the Scheduler hands the run to the bot (`bindBots`, `SchedulerBots.take`) instead of waking the first mate, after a card rule's raise and before the inbox: the bot files the run as its own task on its computer, and the run is handled at once, naming that task.
+A run whose bot cannot take it, such as one whose bot was removed, goes to the first mate as any run does.
+
 ## A rule that ends a hold
 
 A started task's hold (`docs/report-sort.md`, "Holding a started task until a time") can end sooner on an event: the first mate's `update_task` `hold` with `on_event` makes one event rule tied to the task (`HoldRules` in `src/core/orchestrator/holdRules.ts`).

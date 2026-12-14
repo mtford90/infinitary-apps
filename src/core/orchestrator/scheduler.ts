@@ -226,6 +226,15 @@ export type SchedulerOptions = {
   fileRuleReady?: (record: ScheduleRecord) => boolean;
 };
 
+/**
+ * Where a rule's runs go instead of the first mate (docs/bots.md, "A rule
+ * that runs a bot"): the task its bot took the run to, or undefined for a
+ * rule no bot takes.
+ */
+export type SchedulerBots = {
+  take(rule: { id: string; name?: string }, run: number, wake: () => TypedWake): string | undefined;
+};
+
 const TICK_MS = 60 * 1000;
 
 /**
@@ -340,6 +349,8 @@ export type SaysChange = { say?: (text: string) => void };
 
 export class Scheduler {
   private unregister: (() => void) | undefined;
+  /** Late-bound: bots are built after Automation. */
+  private bots: SchedulerBots | undefined;
   private readonly now: () => number;
   /** Ticks counted since start: an event rule looks every `every` of them. */
   private ticks = 0;
@@ -504,7 +515,8 @@ export class Scheduler {
    * A run's delivery, inside its transaction: a rule that names a card
    * raises it and its run is handled at once, naming the card; one that
    * names a task ends that task's hold with the events that arrived, its
-   * run handled at once and naming the task; any other wakes the first
+   * run handled at once and naming the task; one a bot takes starts the
+   * bot's run, handled at once and naming it; any other wakes the first
    * mate through the inbox and answers the row it queued.
    */
   private deliver(
@@ -532,6 +544,11 @@ export class Scheduler {
         tasks: [],
         cards: [record.card],
       });
+      return null;
+    }
+    const bot = this.bots?.take(record, run, wake);
+    if (bot !== undefined) {
+      this.options.store.settle(run, { delivery: "handled", at: now, tasks: [bot], cards: [] });
       return null;
     }
     const queued = this.options.notify(wake(), "scheduled");
@@ -1696,6 +1713,11 @@ export class Scheduler {
   /** Every rule, whatever its state: what Automation shows. */
   rules(): ScheduleRecord[] {
     return this.options.store.list();
+  }
+
+  /** The bots a rule's runs may go to instead of the first mate (docs/bots.md). */
+  bindBots(bots: SchedulerBots): void {
+    this.bots = bots;
   }
 
   /** The rules that end a hold: one task's, or every task's (`HoldRules`). */

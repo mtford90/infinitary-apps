@@ -95,6 +95,7 @@ export function startHomeFirstmate({
   knowledge,
   scheduler,
   keptJobs,
+  bots,
   selfSourceDir,
   source,
   sourceLocation,
@@ -158,6 +159,8 @@ export function startHomeFirstmate({
   scheduler: Scheduler;
   /** The jobs kept running past their task's close, which keep the Automation panel shown. */
   keptJobs: Pick<KeptJobs, "list">;
+  /** The saved bots, which keep the Bots panel shown. */
+  bots: { list(): { bots: readonly unknown[] } };
   selfSourceDir: string;
   source: () => SelfSourceFacts;
   sourceLocation: Parameters<typeof readSelfSourceAsync>[0];
@@ -294,7 +297,7 @@ export function startHomeFirstmate({
       uninstallPlugin: (id) => pluginInstaller.uninstallPanel(id),
       runbookOwnsLayout: (id) => runbooks.ownsPanelLayout(id),
       personalWorkspaceDir: paths.personalWorkspaceDir,
-      gates: () => appPanelGates({ knowledge, scheduler, keptJobs, runbooks }),
+      gates: () => appPanelGates({ knowledge, scheduler, keptJobs, bots, runbooks }),
       mounts: () => panelMounts.current(),
     },
     installPlugin: (request) => pluginInstaller.install(request),

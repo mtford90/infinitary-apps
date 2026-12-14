@@ -1,0 +1,17 @@
+/* The Bots panel (./panel.tsx; docs/bots.md, "The Bots panel"): one
+   shared row per bot - its state, its name, its computer and the cards
+   waiting for the captain. */
+
+.fm-bots-panel {
+  color: var(--fg-2);
+  font-size: var(--text-sm);
+}
+
+.fm-bots-panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

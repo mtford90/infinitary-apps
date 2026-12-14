@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { type FSWatcher, realpathSync, watch } from "node:fs";
-import { readdir, readFile, rm, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { lstat, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { isPanelChange } from "@shared/panelChanges";
 import type {
   PanelReadName,
@@ -65,7 +65,12 @@ import {
   type RunbookPanelEntry,
   runbookRefusal,
 } from "./framedPanels";
-import { committedTrees, isPanelFolder } from "./liveWorkspace";
+import {
+  committedTrees,
+  commitWorkspace,
+  isPanelFolder,
+  type WorkspaceCommit,
+} from "./liveWorkspace";
 import { findOffPanel, hasOwnPanelFolder, listOffPanels } from "./offPanelInventory";
 import {
   PanelBuildTools,
@@ -443,6 +448,51 @@ export class PersonalExtensions {
   /** The workspace directory, for the brief and the tools. */
   get workspaceDir(): string {
     return this.options.workspaceDir;
+  }
+
+  /**
+   * Files written into the workspace from outside a turn, such as the
+   * memory files a bot's report hands back (docs/bots.md, "Memory"): each
+   * by its workspace-relative path inside `under`, a folder of the
+   * workspace, committed alone in one commit under the app's identity,
+   * behind any git write still going (`serialWrite`). A file whose real
+   * place, through a link, leaves `under` refuses the whole save before
+   * anything is written.
+   */
+  async saveFiles(
+    files: readonly { path: string; bytes: Uint8Array }[],
+    message: string,
+    under: string,
+  ): Promise<WorkspaceCommit> {
+    const root = resolve(this.options.workspaceDir);
+    const folder = resolve(root, under);
+    const paths = files.map((file) => {
+      const to = resolve(root, file.path);
+      if (!within(folder, root) || !within(to, folder) || to === folder)
+        throw new Error(`${file.path} is outside ${under}; nothing was saved.`);
+      return relative(root, to).split(sep).join("/");
+    });
+    return this.serialWrite(async () => {
+      const realFolder = await realExisting(folder);
+      if (!within(realFolder, await realpath(root)))
+        throw new Error(`${under} leads outside the personal workspace; nothing was saved.`);
+      for (const path of paths) {
+        const to = join(root, path);
+        if (!within(await realExisting(dirname(to)), realFolder))
+          throw new Error(`${path} leads outside ${under}; nothing was saved.`);
+        if ((await lstat(to).catch(() => undefined))?.isSymbolicLink())
+          throw new Error(`${path} is a link; nothing was saved.`);
+      }
+      for (const [at, file] of files.entries()) {
+        const to = join(root, paths[at] ?? "");
+        await mkdir(dirname(to), { recursive: true });
+        await writeFile(to, file.bytes);
+      }
+      return commitWorkspace(root, message, {
+        only: paths,
+        namingRule: this.options.namingRule?.() ?? null,
+      });
+    });
   }
 
   /**
@@ -1628,5 +1678,24 @@ async function isFile(path: string): Promise<boolean> {
     return (await stat(path)).isFile();
   } catch {
     return false;
+  }
+}
+
+/** Whether a path is the folder or lies under it. */
+function within(path: string, folder: string): boolean {
+  return path === folder || path.startsWith(`${folder}${sep}`);
+}
+
+/**
+ * The real path of a place, through its nearest folder that exists: where a
+ * write there would land once the missing folders are made under it.
+ */
+async function realExisting(path: string): Promise<string> {
+  try {
+    return await realpath(path);
+  } catch {
+    const parent = dirname(path);
+    if (parent === path) throw new Error(`${path} cannot be found`);
+    return join(await realExisting(parent), basename(path));
   }
 }

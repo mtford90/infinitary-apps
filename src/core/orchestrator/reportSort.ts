@@ -134,6 +134,7 @@ export type ReportSortRule =
   | "in-backlog"
   | "waits-unstarted"
   | "program-part"
+  | "bot"
   | "still-moving"
   | "captain-gate"
   | "step-answered"
@@ -406,6 +407,11 @@ export type ReportSortFacts = Witnesses & {
    * its call waits for (`ProgramRunner.awaits`, INF-799 piece 2).
    */
   programPart?: boolean;
+  /**
+   * The task is a bot's chat or one of its runs (docs/bots.md): its report
+   * posts to the bot's chat, where the captain reads it.
+   */
+  bot?: boolean;
 };
 
 export type ReportSortResult = {
@@ -434,6 +440,17 @@ export function sortReport(facts: ReportSortFacts): ReportSortResult {
       wake: true,
       reason:
         "the crewmate declared that the first mate must act on its report; the first mate's turn.",
+    };
+  }
+  // A bot's report is for its chat: only the first mate's own asks above
+  // and follow-ups it filed reach the first mate (docs/bots.md).
+  if (facts.bot && !facts.filedFollowups) {
+    return {
+      rule: "bot",
+      verdict: "routine",
+      wake: false,
+      // i18n-exempt: the sort's record for the first mate and the replay scorer
+      reason: "a bot reported to its chat, where the captain reads it; nobody else needs to act.",
     };
   }
   // A started task in the backlog waits for a Start: only finished work and

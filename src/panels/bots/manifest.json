@@ -1,0 +1,13 @@
+{
+  "api": 1,
+  "title": "Bots",
+  "placement": { "x": "right", "y": "bottom" },
+  "order": 15,
+  "size": "content",
+  "presence": { "code": true },
+  "reads": ["bots.list", "bots.page", "automation.list", "tasks.board", "tasks.search"],
+  "actions": ["bot-message"],
+  "cards": {
+    "bot": { "view": "bot", "title": "Bot", "width": "wide", "height": "fill" }
+  }
+}

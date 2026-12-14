@@ -21004,6 +21004,295 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `launchd did not stop Infinitary's run, so it still starts at boot as ${user}: ${reason}`;
   }
+  function botsAdded(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُضيف الروبوت ${name}.`;
+      case "de":
+        return `Bot ${name} hinzugefügt.`;
+      case "es":
+        return `Bot ${name} añadido.`;
+      case "fr":
+        return `Bot ${name} ajouté.`;
+      case "ja":
+        return `ボット${name}を追加しました。`;
+      case "ko":
+        return `봇 ${name}을(를) 추가했습니다.`;
+      case "pt-BR":
+        return `Bot ${name} adicionado.`;
+      case "ru":
+        return `Бот ${name} добавлен.`;
+      case "vi":
+        return `Đã thêm bot ${name}.`;
+      case "zh-Hans":
+        return `已添加机器人 ${name}。`;
+      case "zh-Hant":
+        return `已新增機器人 ${name}。`;
+      case "en-XA":
+        return `[Åððéð ţĥé ƀöţ ${name}. ~~~~~]`;
+      case "ar-XB":
+        return `‮Added the bot ‬${name}‮.‬`;
+    }
+    return `Added the bot ${name}.`;
+  }
+  function botsChanged(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر الروبوت ${name}.`;
+      case "de":
+        return `Bot ${name} geändert.`;
+      case "es":
+        return `Bot ${name} cambiado.`;
+      case "fr":
+        return `Bot ${name} modifié.`;
+      case "ja":
+        return `ボット${name}を変更しました。`;
+      case "ko":
+        return `봇 ${name}을(를) 변경했습니다.`;
+      case "pt-BR":
+        return `Bot ${name} alterado.`;
+      case "ru":
+        return `Бот ${name} изменён.`;
+      case "vi":
+        return `Đã đổi bot ${name}.`;
+      case "zh-Hans":
+        return `已更改机器人 ${name}。`;
+      case "zh-Hant":
+        return `已變更機器人 ${name}。`;
+      case "en-XA":
+        return `[Çĥáñĝéð ţĥé ƀöţ ${name}. ~~~~~~]`;
+      case "ar-XB":
+        return `‮Changed the bot ‬${name}‮.‬`;
+    }
+    return `Changed the bot ${name}.`;
+  }
+  function botsChatStarted(input2) {
+    const name = input2.name;
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بدأت محادثة ${name} (${task}) بكلماتك.`;
+      case "de":
+        return `Chat von ${name} (${task}) mit deinen Worten begonnen.`;
+      case "es":
+        return `Chat de ${name} (${task}) iniciado con tus palabras.`;
+      case "fr":
+        return `Discussion de ${name} (${task}) commencée avec tes mots.`;
+      case "ja":
+        return `あなたの言葉で${name}のチャット（${task}）を始めました。`;
+      case "ko":
+        return `당신의 말로 ${name}의 채팅(${task})을 시작했습니다.`;
+      case "pt-BR":
+        return `Chat de ${name} (${task}) iniciado com suas palavras.`;
+      case "ru":
+        return `Чат ${name} (${task}) начат с твоих слов.`;
+      case "vi":
+        return `Đã bắt đầu cuộc trò chuyện của ${name} (${task}) bằng lời của bạn.`;
+      case "zh-Hans":
+        return `已用你的话开始 ${name} 的聊天（${task}）。`;
+      case "zh-Hant":
+        return `已用你的話開始 ${name} 的聊天（${task}）。`;
+      case "en-XA":
+        return `[Šţáŕţéð ${name}'š çĥáţ (${task}) ŵîţĥ ýöûŕ ŵöŕðš. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Started ‬${name}‮'s chat (‬${task}‮) with your words.‬`;
+    }
+    return `Started ${name}'s chat (${task}) with your words.`;
+  }
+  function botsChatTitle(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${name}: المحادثة`;
+      case "de":
+        return `${name}: Chat`;
+      case "es":
+        return `${name}: chat`;
+      case "fr":
+        return `${name} : discussion`;
+      case "ja":
+        return `${name}：チャット`;
+      case "ko":
+        return `${name}: 채팅`;
+      case "pt-BR":
+        return `${name}: chat`;
+      case "ru":
+        return `${name}: чат`;
+      case "vi":
+        return `${name}: trò chuyện`;
+      case "zh-Hans":
+        return `${name}：聊天`;
+      case "zh-Hant":
+        return `${name}：聊天`;
+      case "en-XA":
+        return `[${name}: çĥáţ ~~]`;
+      case "ar-XB":
+        return `${name}‮: chat‬`;
+    }
+    return `${name}: chat`;
+  }
+  function botsReadList() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `روبوتاتك وما ينتظره كل منها`;
+      case "de":
+        return `deine Bots und worauf jeder wartet`;
+      case "es":
+        return `tus bots y lo que espera cada uno`;
+      case "fr":
+        return `tes bots et ce que chacun attend`;
+      case "ja":
+        return `あなたのボットとそれぞれが待っているもの`;
+      case "ko":
+        return `당신의 봇과 각 봇이 기다리는 것`;
+      case "pt-BR":
+        return `seus bots e o que cada um espera`;
+      case "ru":
+        return `твои боты и чего ждёт каждый`;
+      case "vi":
+        return `các bot của bạn và điều mỗi bot đang chờ`;
+      case "zh-Hans":
+        return `你的机器人及各自在等什么`;
+      case "zh-Hant":
+        return `你的機器人及各自在等什麼`;
+      case "en-XA":
+        return `[ýöûŕ ƀöţš áñð ŵĥáţ éáçĥ ŵáîţš öñ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮your bots and what each waits on‬`;
+    }
+    return `your bots and what each waits on`;
+  }
+  function botsReadPage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `محادثة كل روبوت وذاكرته`;
+      case "de":
+        return `Chat und Gedächtnis jedes Bots`;
+      case "es":
+        return `el chat y la memoria de cada bot`;
+      case "fr":
+        return `la discussion et la mémoire de chaque bot`;
+      case "ja":
+        return `各ボットのチャットとメモリー`;
+      case "ko":
+        return `각 봇의 채팅과 메모리`;
+      case "pt-BR":
+        return `o chat e a memória de cada bot`;
+      case "ru":
+        return `чат и память каждого бота`;
+      case "vi":
+        return `cuộc trò chuyện và bộ nhớ của mỗi bot`;
+      case "zh-Hans":
+        return `每个机器人的聊天和记忆`;
+      case "zh-Hant":
+        return `每個機器人的聊天和記憶`;
+      case "en-XA":
+        return `[éáçĥ ƀöţ'š çĥáţ áñð ɱéɱöŕý ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮each bot's chat and memory‬`;
+    }
+    return `each bot's chat and memory`;
+  }
+  function botsRemoved(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُزيل الروبوت ${name}.`;
+      case "de":
+        return `Bot ${name} entfernt.`;
+      case "es":
+        return `Bot ${name} eliminado.`;
+      case "fr":
+        return `Bot ${name} supprimé.`;
+      case "ja":
+        return `ボット${name}を削除しました。`;
+      case "ko":
+        return `봇 ${name}을(를) 제거했습니다.`;
+      case "pt-BR":
+        return `Bot ${name} removido.`;
+      case "ru":
+        return `Бот ${name} удалён.`;
+      case "vi":
+        return `Đã gỡ bot ${name}.`;
+      case "zh-Hans":
+        return `已移除机器人 ${name}。`;
+      case "zh-Hant":
+        return `已移除機器人 ${name}。`;
+      case "en-XA":
+        return `[Ŕéɱöṽéð ţĥé ƀöţ ${name}. ~~~~~~]`;
+      case "ar-XB":
+        return `‮Removed the bot ‬${name}‮.‬`;
+    }
+    return `Removed the bot ${name}.`;
+  }
+  function botsRunNotTaken(input2) {
+    const name = input2.name;
+    const reason = input2.reason;
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على الروبوت ${name} تولّي تشغيل «${rule}»، فذهب إلى نائب القبطان: ${reason}`;
+      case "de":
+        return `Der Bot ${name} konnte einen Lauf von „${rule}“ nicht übernehmen, deshalb ging er an den ersten Offizier: ${reason}`;
+      case "es":
+        return `El bot ${name} no pudo aceptar una ejecución de «${rule}», así que fue al primer oficial: ${reason}`;
+      case "fr":
+        return `Le bot ${name} n'a pas pu prendre une exécution de « ${rule} », elle est donc allée au second : ${reason}`;
+      case "ja":
+        return `ボット${name}が「${rule}」の実行を引き受けられなかったため、一等航海士に回しました：${reason}`;
+      case "ko":
+        return `봇 ${name}이(가) “${rule}” 실행을 맡지 못해 일등항해사에게 넘겼습니다: ${reason}`;
+      case "pt-BR":
+        return `O bot ${name} não pôde assumir uma execução de “${rule}”, então ela foi para o imediato: ${reason}`;
+      case "ru":
+        return `Бот ${name} не смог взять запуск «${rule}», поэтому он ушёл к старпому: ${reason}`;
+      case "vi":
+        return `Bot ${name} không nhận được một lần chạy của “${rule}”, nên nó được chuyển cho thuyền phó: ${reason}`;
+      case "zh-Hans":
+        return `机器人 ${name} 无法接手“${rule}”的一次运行，因此交给了大副：${reason}`;
+      case "zh-Hant":
+        return `機器人 ${name} 無法接手「${rule}」的一次執行，因此交給了大副：${reason}`;
+      case "en-XA":
+        return `[Ţĥé ƀöţ ${name} çöûļð ñöţ ţáķé á ŕûñ öƒ “${rule}”, šö îţ ŵéñţ ţö ţĥé ƒîŕšţ ɱáţé: ${reason} ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The bot ‬${name}‮ could not take a run of “‬${rule}‮”, so it went to the first mate: ‬${reason}`;
+    }
+    return `The bot ${name} could not take a run of “${rule}”, so it went to the first mate: ${reason}`;
+  }
+  function botsTold(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُبلغ ${name}.`;
+      case "de":
+        return `An ${name} weitergegeben.`;
+      case "es":
+        return `Se lo dije a ${name}.`;
+      case "fr":
+        return `Transmis à ${name}.`;
+      case "ja":
+        return `${name}に伝えました。`;
+      case "ko":
+        return `${name}에게 전했습니다.`;
+      case "pt-BR":
+        return `Repassado a ${name}.`;
+      case "ru":
+        return `Передано ${name}.`;
+      case "vi":
+        return `Đã chuyển cho ${name}.`;
+      case "zh-Hans":
+        return `已转告 ${name}。`;
+      case "zh-Hant":
+        return `已轉告 ${name}。`;
+      case "en-XA":
+        return `[Ţöļð ${name}. ~~]`;
+      case "ar-XB":
+        return `‮Told ‬${name}‮.‬`;
+    }
+    return `Told ${name}.`;
+  }
   function cardAccountSwitchActiveMake(input2) {
     const to = input2.to;
     switch (currentLanguage()) {
@@ -199801,6 +200090,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     bootOffRunAgain,
     bootOffStopRefusedLinux,
     bootOffStopRefusedMac,
+    botsAdded,
+    botsChanged,
+    botsChatStarted,
+    botsChatTitle,
+    botsReadList,
+    botsReadPage,
+    botsRemoved,
+    botsRunNotTaken,
+    botsTold,
     cardAccountSwitchActiveMake,
     cardAccountSwitchActiveResumeRoom,
     cardAccountSwitchActiveRoom,
@@ -205520,6 +205818,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "bootOffRunAgain": [],
     "bootOffStopRefusedLinux": ["reason", "user"],
     "bootOffStopRefusedMac": ["reason", "user"],
+    "botsAdded": ["name"],
+    "botsChanged": ["name"],
+    "botsChatStarted": ["name", "task"],
+    "botsChatTitle": ["name"],
+    "botsReadList": [],
+    "botsReadPage": [],
+    "botsRemoved": ["name"],
+    "botsRunNotTaken": ["name", "reason", "rule"],
+    "botsTold": ["name"],
     "cardAccountSwitchActiveMake": ["to"],
     "cardAccountSwitchActiveResumeRoom": ["to"],
     "cardAccountSwitchActiveRoom": ["to"],
@@ -219250,6 +219557,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   const BUILTIN_FRAME_PANELS = [
     "activity",
     "automation",
+    "bots",
     "knowledge",
     "now",
     "batches-panel"
@@ -219409,6 +219717,9 @@ ${FRAME_KEYBOARD_SCRIPT}
     "automation-pause-all": true,
     "automation-notes": ["crew-only", "An automation's notes are written by its run's crewmate"],
     "automation-delete": ["destructive", "Deletes an automation and its run history"],
+    "bot-message": true,
+    "bot-edit": ["ruling", "A bot is added or changed by the first mate when the captain asks"],
+    "bot-delete": ["destructive", "Removes a bot and its chat"],
     "automation-apply": ["consent", "Applies a project file's change the captain looked at"],
     "project-file-apply": [
       "consent",
@@ -219678,6 +219989,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     "forge.changes",
     "automation.list",
     "automation.kept",
+    "bots.list",
+    "bots.page",
     "batches.list",
     "knowledge.collections",
     "knowledge.graph",
@@ -234049,6 +234362,34 @@ ${startersHtml()}`;
         pollMs: 3e4
       },
       description: "Every automation rule: its name, state, schedule, prompt and next run."
+    }),
+    // Bots (docs/bots.md): an edit's trail is a feed line; a bot's task
+    // moving or reporting is a task event; a chat line from the 15-second
+    // delivery of waiting words is read by the poll.
+    "bots.list": entry({
+      channel: "inf:bots:list",
+      args: noArgs,
+      toRequest: () => [],
+      invalidate: {
+        events: (event) => event.type === "firstmate_note" || event.type === "task_event" || event.type === "task_report" || event.type === "task_finished" || event.type === "personalized",
+        pollMs: 15e3
+      },
+      // i18n-exempt: served only to the first mate, as the read's description
+      description: "Every bot: its name, purpose, runbook, memory folder, computer, state, the rules whose runs go to it and the cards waiting for the captain."
+    }),
+    "bots.page": entry({
+      channel: "inf:bots:page",
+      args: strictObject({
+        id: string().min(1).max(40),
+        file: string().min(1).max(400).optional()
+      }),
+      toRequest: (args) => [args],
+      invalidate: {
+        events: (event) => event.type === "firstmate_note" || event.type === "task_event" || event.type === "task_report" || event.type === "task_finished" || event.type === "personalized",
+        pollMs: 15e3
+      },
+      // i18n-exempt: served only to the first mate, as the read's description
+      description: "One bot whole: its newest chat lines, its memory folder's files and the text of the file asked for."
     }),
     // Kept running (docs/leftover-programs.md, "Kept running"): a close keeps
     // a job and writes its timeline line; a Remove's trail is a feed line.

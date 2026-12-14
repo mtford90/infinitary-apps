@@ -80,6 +80,8 @@ export type PanelReadName =
   | "forge.changes"
   | "automation.list"
   | "automation.kept"
+  | "bots.list"
+  | "bots.page"
   | "batches.list"
   | "knowledge.collections"
   | "knowledge.graph"
@@ -486,6 +488,52 @@ export type PanelAutomationRule = {
 };
 
 /**
+ * One bot, as `bots.list` gives it (docs/bots.md): a standing agent with
+ * its own chat on `computerName`, the runbook whose rules it follows, its
+ * memory folder in the personal workspace, its state and the cards that
+ * wait for the captain, each kept on one of its tasks.
+ */
+export type PanelBot = {
+  id: string;
+  name: string;
+  purpose: string;
+  runbook: string;
+  memory: string;
+  computer: string;
+  computerName: string;
+  model?: string;
+  status: "idle" | "working" | "waiting";
+  needsYou: { cardId: string; taskId: string; title: string }[];
+  /** The Automation rules whose runs go to it, by id and name. */
+  rules: { id: string; name: string }[];
+};
+
+export type PanelBots = { bots: PanelBot[] };
+
+/** One line of a bot's chat: who wrote it, its words, and the task or rule it is about. */
+export type PanelBotChatLine = {
+  at: number;
+  from: "captain" | "firstmate" | "bot" | "rule";
+  text: string;
+  task?: string;
+  rule?: string;
+};
+
+/**
+ * `bots.page`'s answer: one bot, its newest chat lines oldest first, and
+ * its memory folder's files with the one asked for (`file`), cut when long.
+ */
+export type PanelBotPage = {
+  bot: PanelBot;
+  chat: PanelBotChatLine[];
+  memory: {
+    state: "ready" | "missing";
+    files: { path: string; bytes: number }[];
+    file?: { path: string; text: string; cut: boolean };
+  };
+};
+
+/**
  * `automation.list`'s answer: every rule, or the app's words for why the
  * rules cannot be read now with the rules as they were last read - never
  * an empty list in their place.
@@ -699,25 +747,29 @@ export type PanelReadValue<N extends PanelReadName> = N extends "computers.resou
               ? PanelAutomationRules
               : N extends "automation.kept"
                 ? PanelKeptJobs
-                : N extends "batches.list"
-                  ? PanelBatches
-                  : N extends "knowledge.collections"
-                    ? PanelKnowledgeCollections
-                    : N extends "knowledge.graph"
-                      ? PanelKnowledgeGraph
-                      : N extends "knowledge.concepts"
-                        ? PanelKnowledgeConcepts
-                        : N extends "knowledge.findings"
-                          ? PanelKnowledgeFindings
-                          : N extends "knowledge.entry"
-                            ? PanelKnowledgeEntryRead
-                            : N extends "knowledge.directions"
-                              ? PanelKnowledgeDirections
-                              : N extends "knowledge.direction"
-                                ? PanelKnowledgeDirectionRead
-                                : N extends "settings.current"
-                                  ? PanelSettings
-                                  : PanelFeedLine[];
+                : N extends "bots.list"
+                  ? PanelBots
+                  : N extends "bots.page"
+                    ? PanelBotPage
+                    : N extends "batches.list"
+                      ? PanelBatches
+                      : N extends "knowledge.collections"
+                        ? PanelKnowledgeCollections
+                        : N extends "knowledge.graph"
+                          ? PanelKnowledgeGraph
+                          : N extends "knowledge.concepts"
+                            ? PanelKnowledgeConcepts
+                            : N extends "knowledge.findings"
+                              ? PanelKnowledgeFindings
+                              : N extends "knowledge.entry"
+                                ? PanelKnowledgeEntryRead
+                                : N extends "knowledge.directions"
+                                  ? PanelKnowledgeDirections
+                                  : N extends "knowledge.direction"
+                                    ? PanelKnowledgeDirectionRead
+                                    : N extends "settings.current"
+                                      ? PanelSettings
+                                      : PanelFeedLine[];
 
 // --- the app's own record, through SQL -------------------------------------
 
@@ -810,6 +862,7 @@ export type PanelReads = {
         PanelReadName,
         | "tasks.detail"
         | "tasks.search"
+        | "bots.page"
         | "knowledge.graph"
         | "knowledge.concepts"
         | "knowledge.findings"
@@ -836,6 +889,11 @@ export type PanelReads = {
       name: "tasks.search",
       args: { query: string },
       listener: (value: PanelTaskSearch) => void,
+    ): () => void;
+    (
+      name: "bots.page",
+      args: { id: string; file?: string },
+      listener: (value: PanelBotPage) => void,
     ): () => void;
     (
       name: "knowledge.graph",
@@ -1158,6 +1216,7 @@ export type PanelChangeSetting =
   | "automation-edit"
   | "automation-pause-all"
   | "automation-state"
+  | "bot-message"
   | "away-mode"
   | "card-size"
   | "copy-stop"

@@ -570,6 +570,8 @@
         "!src/core/personal/liveWorkspace.test.ts",
         "!src/core/personal/personalExtensions.test.ts",
         "!src/core/personal/personalExtensionsKeptFiles.test.ts",
+        "!src/core/personal/personalExtensionsSaveFiles.test.ts",
+        "!src/core/bots/botsMemory.test.ts",
         "!src/core/personal/sequencesSkill.test.ts",
         "!src/core/personal/workspace.test.ts",
         "!src/core/pi/personalizeTool.test.ts",

@@ -468,6 +468,32 @@ describe("runbooks over existing prompt and skill doors", () => {
     expect(fenced).not.toContain("MY-DELIVERY-MARK");
     expect(fenced).toBe(new Runbooks(root, fixture().settings).crew(facts).text);
   });
+
+  // The approved Bots plan: a bot follows one runbook, so its tasks are told
+  // the skills that runbook serves a task with no project on its computer,
+  // and none once it is off there (docs/bots.md, "What a bot is told").
+  it("names the skills a runbook serves a task with no project, and none while it is off or fenced", () => {
+    const { settings } = fixture();
+    const personal = join(scratchDir("inf-bot-runbook-skills-"), "runbooks");
+    const books = new Runbooks(root, settings, () => [], personal);
+    expect(books.crewSkillsOf("lessons")).toEqual(readdirSync(join(root, "lessons/skills")).sort());
+    expect(books.crewSkillsOf("no-such-runbook")).toEqual([]);
+    // A copy that replaces it answers for it while it is on, and the
+    // built-in answers again where the person's own runbooks are fenced off.
+    books.copy("lessons", "my-lessons", "My lessons");
+    books.set("my-lessons", true);
+    const copied = books.list().find((book) => book.id === "my-lessons")?.path ?? "";
+    const copiedSkills = readdirSync(join(copied, "skills")).sort();
+    expect(books.crewSkillsOf("my-lessons")).toEqual(copiedSkills);
+    expect(books.crewSkillsOf("lessons")).toEqual(copiedSkills);
+    expect(books.crewSkillsOf("my-lessons", { personal: false })).toEqual([]);
+    expect(books.crewSkillsOf("lessons", { personal: false })).toEqual(
+      readdirSync(join(root, "lessons/skills")).sort(),
+    );
+    books.set("my-lessons", false);
+    books.set("lessons", false);
+    expect(books.crewSkillsOf("lessons")).toEqual([]);
+  });
   it("lists a runbook's panels by title, offers them only while it is on, and tells listeners of each switch", () => {
     // Intent: the captain's ask that runbooks can include panels; a copy of
     // the real Common workflows shows them under the built-in's id.

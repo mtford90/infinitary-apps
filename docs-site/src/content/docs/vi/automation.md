@@ -26,6 +26,8 @@ source:
     "09b619aef95c8a72"
   "#the-automation-panel":
     "1b9072414d50d0fb"
+  "#bots":
+    "a55b2881cfda7ca4"
 title: Tự động hóa
 description: Giao cho thuyền phó một yêu cầu chạy theo lịch hoặc khi có sự kiện xảy ra, và tạm dừng, thay đổi hoặc xem lại bất kỳ yêu cầu nào trong Cài đặt.
 ---
@@ -177,3 +179,14 @@ Khi bạn có một tự động hóa, bảng **Tự động hóa** hiện ở b
 Bảng liệt kê trạng thái và lần chạy tiếp theo của từng tự động hóa.
 Nhấn vào một tự động hóa để mở nó trong Cài đặt.
 Xem [Bảng](/vi/panels/).
+
+## Bot {#bots}
+
+Bot là một trợ lý thường trực bạn giữ lại: có tên, mục đích, một runbook để làm theo, một thư mục bộ nhớ trong không gian làm việc cá nhân của bạn, máy tính nó sống trên đó và một mô hình.
+Hãy nhờ thuyền phó tạo một bot.
+Khi bạn có bot, bảng **Bots** hiện ra dưới Tác vụ.
+Bấm vào một bot, hoặc nhấn Enter trên nó, để mở trang của nó.
+**Trò chuyện** là cuộc trò chuyện duy nhất của nó: viết cho nó ở đó và đọc những gì nó tìm được, cùng các thẻ đang chờ bạn trong **Cần bạn**.
+**Bộ nhớ** hiện các tệp trong thư mục bộ nhớ của nó, còn **Kích hoạt** liệt kê các tự động hóa chạy nó.
+Một tự động hóa nêu tên bot sẽ chạy nó ngay trên máy tính của nó, không qua thuyền phó, và đăng những gì nó tìm được vào cuộc trò chuyện.
+Bot giao cho thuyền phó những việc nó không tự làm, nên thay đổi cho một dự án vẫn đến với bạn dưới dạng thẻ.

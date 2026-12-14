@@ -623,6 +623,21 @@ export class Runbooks {
     };
   }
   /**
+   * The skills a crewmate's task with no project is served from one runbook,
+   * by its id (docs/bots.md, "What a bot is told"): none when it is off,
+   * kept to projects, has no skills, or is the person's own where `personal`
+   * is false, as `crew` stages them. An on copy that replaces the runbook
+   * answers for it while the runbook is off, as `firstmateGuide` reads it.
+   */
+  crewSkillsOf(id: string, { personal = true }: { personal?: boolean } = {}): string[] {
+    const active = this.active(undefined, false, personal);
+    const entry =
+      active.find(({ manifest }) => manifest.id === id) ??
+      active.find(({ manifest }) => manifest.replaces === id);
+    if (!entry?.manifest.skills) return [];
+    return skillFolders([this.path(entry, entry.manifest.skills)]).map(({ name }) => name);
+  }
+  /**
    * A runbook's crew part, whole, for the first mate to read on request
    * (docs/runbooks.md, "Reading a runbook's crew part"): its served
    * first-mate section is only half of what the runbook says. Read by id or

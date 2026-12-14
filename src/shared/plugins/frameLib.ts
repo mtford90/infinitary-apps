@@ -64,6 +64,7 @@ export const FRAME_LIB_HOST_MODULES: Readonly<Record<HostModuleKey, string>> = {
 export const BUILTIN_FRAME_PANELS = [
   "activity",
   "automation",
+  "bots",
   "knowledge",
   "now",
   "batches-panel",

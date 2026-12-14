@@ -314,6 +314,12 @@ export const READ_WORDS: Record<string, string> = {
   "forge.changes": "your pull requests",
   "automation.list": "your automations and when they run",
   "automation.kept": "the jobs kept running after their task closed",
+  get "bots.list"() {
+    return m.botsReadList();
+  },
+  get "bots.page"() {
+    return m.botsReadPage();
+  },
   get "batches.list"() {
     return m.batchesReadWords();
   },

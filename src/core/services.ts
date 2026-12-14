@@ -13,6 +13,7 @@ import { createOwnAccounts } from "./accounts/ownAccounts";
 import { providerViewsOf } from "./accounts/providerViews";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
+import { startHomeBots } from "./bots/homeBots";
 import { BrowserGifts } from "./browser/browserGifts";
 import { BrowserLaunches } from "./browser/browserLaunches";
 import { startHomeBrowsers } from "./browser/homeBrowsers";
@@ -1205,6 +1206,19 @@ export async function createServices(
     defaultBranchHead: (repoDir, fetch) => workspace.projectFilesHead(repoDir, fetch),
     offerAnswers,
   });
+  const bots = startHomeBots({
+    userData: paths.userData,
+    now: ticker.now,
+    broadcastEvent,
+    computers: devices,
+    homeName,
+    tasks,
+    supervisor,
+    scheduler,
+    personal,
+    runbooks,
+    policyOf: devicePolicy,
+  });
   const decisionUses = { db, tasks, models: decisions, settings, ticker };
   const corrections = startCorrections({
     ...decisionUses,
@@ -1255,6 +1269,7 @@ export async function createServices(
     knowledge,
     scheduler,
     keptJobs: placed.keptJobs,
+    bots,
     selfSourceDir,
     source,
     sourceLocation,
@@ -1626,10 +1641,12 @@ export async function createServices(
       clearInterval(catalogInterval);
       // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
       notifier.stop();
+      bots.dispose();
       return usageRoutes.stop(() => usage.usageReporter.stop().then(() => org.telemetry.stop()));
     },
     stopWorkPresentation: () => workPresentation.dispose(),
     supervisor,
+    bots,
     tasks,
     taskProtocol,
     firstmate,
