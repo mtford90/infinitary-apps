@@ -2,7 +2,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { disposeRuntimes, harness } from "../../../tests/helpers/personalExtensionsHarness";
+import {
+  commitAll,
+  disposeRuntimes,
+  harness,
+} from "../../../tests/helpers/personalExtensionsHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { PersonalExtensions } from "./personalExtensions";
 
@@ -102,8 +106,7 @@ describe("PersonalExtensions.saveFiles", () => {
     const h = await harness();
     const service = await PersonalExtensions.start({ ...h, watch: false });
     h.write("bots/insights/reports/w50.md", "week 50 as kept\n");
-    git(h.workspaceDir, "add", "-A");
-    git(h.workspaceDir, "commit", "-qm", "seed");
+    commitAll(h.workspaceDir, "seed");
     const head = git(h.workspaceDir, "rev-parse", "HEAD");
     symlinkSync(
       join(h.workspaceDir, "bots/insights/reports"),
@@ -137,8 +140,7 @@ describe("PersonalExtensions.saveFiles", () => {
     const h = await harness();
     const service = await PersonalExtensions.start({ ...h, watch: false });
     h.write("bots/insights/weekly", "a file, not a folder\n");
-    git(h.workspaceDir, "add", "-A");
-    git(h.workspaceDir, "commit", "-qm", "seed");
+    commitAll(h.workspaceDir, "seed");
     const head = git(h.workspaceDir, "rev-parse", "HEAD");
     mkdirSync(join(h.workspaceDir, "bots/insights/reports"), { recursive: true });
     const week = Buffer.from("week 50\n");

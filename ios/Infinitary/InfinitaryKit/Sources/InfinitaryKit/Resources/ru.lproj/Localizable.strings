@@ -2617,6 +2617,7 @@
 "panelChangeAutomationPauseAll" = "Поставить на паузу все автоматизации";
 "panelChangeAutomationState" = "Поставить на паузу или возобновить автоматизацию";
 "panelChangeAwayMode" = "Режим отсутствия";
+"panelChangeBotMessage" = "Отправить сообщение боту";
 "panelChangeCardSize" = "Размер карточек";
 "panelChangeCopyStop" = "Перестать хранить копию на другом компьютере";
 "panelChangeCostLimit" = "Когда задача спрашивает, прежде чем потратить больше";

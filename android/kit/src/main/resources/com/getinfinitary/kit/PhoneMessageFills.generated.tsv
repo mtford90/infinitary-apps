@@ -2723,6 +2723,7 @@ panelChangeAutomationEdit
 panelChangeAutomationPauseAll		
 panelChangeAutomationState		
 panelChangeAwayMode		
+panelChangeBotMessage		
 panelChangeCardSize		
 panelChangeCopyStop		
 panelChangeCostLimit		

@@ -2617,6 +2617,7 @@
 "panelChangeAutomationPauseAll" = "إيقاف كل الأتمتة مؤقتًا";
 "panelChangeAutomationState" = "إيقاف أتمتة مؤقتًا أو استئنافها";
 "panelChangeAwayMode" = "وضع الغياب";
+"panelChangeBotMessage" = "إرسال رسالة إلى روبوت";
 "panelChangeCardSize" = "حجم البطاقات";
 "panelChangeCopyStop" = "إيقاف الاحتفاظ بنسخة على حاسوب آخر";
 "panelChangeCostLimit" = "متى تسأل المهمة قبل أن تنفق أكثر";

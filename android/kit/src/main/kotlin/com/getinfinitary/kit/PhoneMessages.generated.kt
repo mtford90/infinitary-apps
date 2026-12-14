@@ -2729,6 +2729,7 @@ object PhoneMessages {
     fun `panelChangeAutomationPauseAll`(): String = PhoneWords.format("panelChangeAutomationPauseAll", listOf())
     fun `panelChangeAutomationState`(): String = PhoneWords.format("panelChangeAutomationState", listOf())
     fun `panelChangeAwayMode`(): String = PhoneWords.format("panelChangeAwayMode", listOf())
+    fun `panelChangeBotMessage`(): String = PhoneWords.format("panelChangeBotMessage", listOf())
     fun `panelChangeCardSize`(): String = PhoneWords.format("panelChangeCardSize", listOf())
     fun `panelChangeCopyStop`(): String = PhoneWords.format("panelChangeCopyStop", listOf())
     fun `panelChangeCostLimit`(): String = PhoneWords.format("panelChangeCostLimit", listOf())

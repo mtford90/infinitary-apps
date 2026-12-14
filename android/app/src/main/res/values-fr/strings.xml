@@ -3154,6 +3154,7 @@
     <string name="panelChangeAutomationPauseAll">Mettre en pause toutes les automatisations</string>
     <string name="panelChangeAutomationState">Mettre en pause ou reprendre une automatisation</string>
     <string name="panelChangeAwayMode">Mode absence</string>
+    <string name="panelChangeBotMessage">Envoyer un message à un bot</string>
     <string name="panelChangeCardSize">Taille des cartes</string>
     <string name="panelChangeCopyStop">Arrêter de garder une copie sur un autre ordinateur</string>
     <string name="panelChangeCostLimit">Quand une tâche demande avant de dépenser plus</string>

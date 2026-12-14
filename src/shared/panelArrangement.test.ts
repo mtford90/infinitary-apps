@@ -69,7 +69,7 @@ describe("arrangePanels", () => {
         [],
         ["activity"],
         ["tokyo-clock", "open-prs", "scratchpad"],
-        ["now", "batches-panel", "automation", "knowledge"],
+        ["now", "batches-panel", "bots", "automation", "knowledge"],
       ),
     );
   });
@@ -92,7 +92,7 @@ describe("arrangePanels", () => {
         ["scratchpad"],
         ["activity"],
         ["open-prs", "tokyo-clock"],
-        ["batches-panel", "weather", "knowledge", "now", "automation"],
+        ["batches-panel", "bots", "weather", "knowledge", "now", "automation"],
       ),
     );
   });
@@ -104,7 +104,7 @@ describe("arrangePanels", () => {
         ["scratchpad", "old-panel"],
         ["activity"],
         [],
-        ["batches-panel", "knowledge", "automation", "now"],
+        ["batches-panel", "bots", "knowledge", "automation", "now"],
       ),
     );
   });
@@ -211,7 +211,7 @@ describe("defaultArrangement", () => {
         ["scratchpad"],
         ["activity"],
         ["open-prs", "tokyo-clock"],
-        ["now", "batches-panel", "knowledge", "automation"],
+        ["now", "batches-panel", "bots", "knowledge", "automation"],
       ),
     );
   });

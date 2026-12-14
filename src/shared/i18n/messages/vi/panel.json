@@ -15,6 +15,7 @@
   "panelChangeAutomationPauseAll": "Tạm dừng mọi tự động hóa",
   "panelChangeAutomationState": "Tạm dừng hoặc tiếp tục một tự động hóa",
   "panelChangeAwayMode": "Chế độ vắng mặt",
+  "panelChangeBotMessage": "Gửi tin nhắn cho bot",
   "panelChangeCardSize": "Kích thước thẻ",
   "panelChangeCopyStop": "Ngừng giữ bản sao trên máy tính khác",
   "panelChangeCostLimit": "Khi nào tác vụ hỏi trước khi chi thêm",
