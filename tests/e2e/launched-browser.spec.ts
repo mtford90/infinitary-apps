@@ -95,6 +95,17 @@ async function openBrowser(app: LaunchedApp): Promise<{ taskId: string; view: Lo
   return { taskId, view };
 }
 
+/**
+ * Moves to the view on the browser's right, as the captain does: ⌥⌘→ on a
+ * Mac, and from search on a Ctrl system, where Ctrl+Alt and an arrow
+ * belongs to the desktop, so `views.right` has no key there
+ * (docs/keyboard.md, "Keys on each system").
+ */
+const stepViewRight = (app: LaunchedApp): Promise<void> =>
+  process.platform === "darwin"
+    ? pressWindowKey(app.app, "Right", ["meta", "alt"])
+    : runFromSearch(app.app, app.page, "views.right");
+
 /** Type an address in the field and open it, as the captain does. */
 async function typeAddress(view: Locator, address: string): Promise<void> {
   const field = addressField(view);
@@ -554,13 +565,13 @@ test("at the smallest window the conversation comes back at the question being r
     const reading = await settled(app.page, () => roundsInSight(app.page));
     expect(reading.length).toBeGreaterThan(1);
     let browser = "";
-    for (const back of ["view key", "Esc", "view key", "Esc"] as const) {
+    for (const back of ["the view to its right", "Esc", "the view to its right", "Esc"] as const) {
       const opened = await openBrowser(app);
       browser ||= opened.taskId;
       expect(opened.taskId).toBe(browser);
       if (back === "Esc")
         await pressKey(opened.view.getByRole("button", { name: "Hide", exact: true }), "Escape");
-      else await pressWindowKey(app.app, "Right", ["meta", "alt"]);
+      else await stepViewRight(app);
       await expect(launchedView(app.page)).toHaveCount(0);
       await expect(conversation(app.page)).toBeVisible();
       const returned = await settled(app.page, () => roundsInSight(app.page));
