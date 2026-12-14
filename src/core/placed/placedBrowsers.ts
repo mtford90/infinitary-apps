@@ -5,6 +5,7 @@ import type { InvokeRequest, InvokeResponse } from "@shared/ipc";
 import type { PageElementAnswer, PageElementAsk } from "@shared/pageElement";
 import type {
   BrowserLaunchedSignIn,
+  BrowserOwnPage,
   ComputerSignIns,
   OfferedSignIn,
   SavedSignIn,
@@ -1375,6 +1376,13 @@ export class HomeBrowsers {
     return this.local.isLaunched(taskId);
   }
 
+  /** Whether a task runs on this Mac and holds no browser of either kind, so a page given to it opens fresh here. */
+  freeHere(taskId: string): boolean {
+    return (
+      !this.there.holds(taskId) && !this.local.isOpen(taskId) && !this.local.isLaunched(taskId)
+    );
+  }
+
   holdLaunched(taskId: string, ended: () => void): (() => void) | undefined {
     return this.there.holds(taskId) ? undefined : this.local.holdLaunched(taskId, ended);
   }
@@ -1396,6 +1404,22 @@ export class HomeBrowsers {
     choice: BrowserLaunchedSignIn,
   ): Promise<TaskBrowserCommandResult> {
     return this.local.launchedSignIn(taskId, handle, choice);
+  }
+
+  /** The captain's Give to crewmate with the page itself (`LaunchedBrowsers.handOver`). */
+  handOverLaunched(
+    taskId: string,
+    handle: TaskBrowserHandle,
+    site: string,
+    visit: number | undefined,
+    record: () => void,
+  ): Promise<TaskBrowserCommandResult> {
+    return this.local.handOverLaunched(taskId, handle, site, visit, record);
+  }
+
+  /** The given page's own title and address, which the captain's window alone reads (`LaunchedBrowsers.ownTitle`). */
+  ownTitle(taskId: string): BrowserOwnPage | undefined {
+    return this.local.ownTitle(taskId);
   }
 
   forTask(taskId: string): CrewmateBrowser {

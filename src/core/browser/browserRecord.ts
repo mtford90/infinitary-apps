@@ -211,13 +211,39 @@ export type Browser = {
   holders?: number;
   /** A launched browser on its way out (`LaunchedBrowsers.end`), which nothing ends twice. */
   ending?: true;
+  /**
+   * A launched browser whose page is no longer a plain visit
+   * (docs/task-browser.md, "Giving a page to a crewmate"): the captain's
+   * input reached it, or it used a sign-in, a site's ask, a download, a
+   * second page or a second site. Only an untouched page goes to a crewmate.
+   */
+  touched?: true;
+  /** The one website a launched browser's pages have shown, while only one has. */
+  visited?: string;
+  /**
+   * How many times a launched browser's pages moved or failed to load: a
+   * session check (`checkLaunched`) holds only for the document it read, so
+   * one that counts a move since holds for none.
+   */
+  moves?: number;
+  /** The `moves` its last session check found nothing a site could keep a sign-in in at. */
+  checked?: number;
+  /**
+   * The page the captain gave a crewmate as it was (`givenAsIs`): until it
+   * loads a new document, every read of it but the captain's own view
+   * (`LaunchedBrowsers.ownTitle`) names its site, never its title, which may
+   * hold what the captain's own visit showed. A move within that document,
+   * such as history.pushState, keeps it.
+   */
+  given?: { entry: PageEntry };
 };
 
 /**
  * How the captain handed a browser back to its crewmate: the notice its
- * next answer opens with, the task's timeline line, and its one wake.
+ * next answer opens with, the task's timeline line, and its one wake, which
+ * a page given to a crewmate that has not started yet goes without.
  */
-export type HandBack = { notice: string; note: string; returned: BrowserReturned };
+export type HandBack = { notice: string; note: string; returned?: BrowserReturned };
 
 /**
  * What the task browsers' owners share: each of them, such as
@@ -420,12 +446,24 @@ export function pageWords(browser: Browser, text: string, held = false): string 
 }
 
 /**
- * A page's title as the crewmate reads it (`pageWords`). A page with no
+ * Whether `entry` still shows the document the captain gave a crewmate
+ * (docs/task-browser.md, "Giving a page to a crewmate"): until it loads
+ * another, every reader but the captain's own view takes its site for its
+ * title, which may name what the captain's visit showed.
+ */
+function givenAsIs(browser: Browser, entry: PageEntry): boolean {
+  return browser.given?.entry === entry;
+}
+
+/**
+ * A page's title as the crewmate reads it (`pageWords`); the site's while
+ * it still shows the page the captain gave it (`givenAsIs`). A page with no
  * title of its own, such as the browser's refusal of an address, takes its
  * address as its title, so that title reads as the address does (`shown`):
  * once signed in, without the query that may carry a sign-in's code.
  */
 export function titleOf(browser: Browser, entry: PageEntry, held = false): string {
+  if (givenAsIs(browser, entry)) return siteOf(entry.page.url());
   const title = entry.page.title().trim();
   const address = entry.page.url();
   const bare = address.replace(/^https?:\/\//i, "");
@@ -434,6 +472,35 @@ export function titleOf(browser: Browser, entry: PageEntry, held = false): strin
     return title === bare ? read.replace(/^https?:\/\//i, "") : read;
   }
   return pageWords(browser, title, held);
+}
+
+/**
+ * A page's title as the task's record and its shared views read it: the
+ * site's while it still shows the page given as it was (`givenAsIs`),
+ * whose own title only the captain's window reads (`ownTitle`). The
+ * browser's refusal of an address (`block`) has no title of its own and
+ * takes that address, whose query may carry a sign-in's code: it reads as
+ * the refused host and port.
+ */
+export function recordTitle(
+  browser: Browser,
+  entry: PageEntry,
+  block: { host: string } | undefined,
+): string {
+  if (givenAsIs(browser, entry)) return siteOf(entry.page.url());
+  const title = entry.page.title().trim();
+  return block && title && entry.page.url().includes(title) ? block.host : title;
+}
+
+/**
+ * A page's address as the task's record and its shared views read it
+ * (`addressOf`): without its query and fragment while it still shows the
+ * page given as it was (`givenAsIs`), whose own address, like its title,
+ * only the captain's window reads (`ownTitle`).
+ */
+export function recordAddress(browser: Browser, entry: PageEntry): string {
+  const address = addressOf(browser, entry);
+  return givenAsIs(browser, entry) ? bareAddress(address) : address;
 }
 
 /** A page's address, or where the browser opened while its first page shows none. */

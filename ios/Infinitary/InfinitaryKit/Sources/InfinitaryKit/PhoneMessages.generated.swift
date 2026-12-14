@@ -665,6 +665,20 @@ public enum PhoneMessages {
     public static func `cardBrowserFirstmateWorking`() -> String { PhoneWords.format("cardBrowserFirstmateWorking", []) }
     public static func `cardBrowserFit`() -> String { PhoneWords.format("cardBrowserFit", []) }
     public static func `cardBrowserForward`() -> String { PhoneWords.format("cardBrowserForward", []) }
+    public static func `cardBrowserGive`() -> String { PhoneWords.format("cardBrowserGive", []) }
+    public static func `cardBrowserGiveAddress`() -> String { PhoneWords.format("cardBrowserGiveAddress", []) }
+    public static func `cardBrowserGiveAddressLabel`() -> String { PhoneWords.format("cardBrowserGiveAddressLabel", []) }
+    public static func `cardBrowserGiveConfirm`() -> String { PhoneWords.format("cardBrowserGiveConfirm", []) }
+    public static func `cardBrowserGiveFailed`() -> String { PhoneWords.format("cardBrowserGiveFailed", []) }
+    public static func `cardBrowserGiveKept`() -> String { PhoneWords.format("cardBrowserGiveKept", []) }
+    public static func `cardBrowserGiveKeptTask`() -> String { PhoneWords.format("cardBrowserGiveKeptTask", []) }
+    public static func `cardBrowserGiveNew`() -> String { PhoneWords.format("cardBrowserGiveNew", []) }
+    public static func `cardBrowserGiveNotPlain`() -> String { PhoneWords.format("cardBrowserGiveNotPlain", []) }
+    public static func `cardBrowserGiveRecipient`() -> String { PhoneWords.format("cardBrowserGiveRecipient", []) }
+    public static func `cardBrowserGiveSame`(`site`: String) -> String { PhoneWords.format("cardBrowserGiveSame", [`site`]) }
+    public static func `cardBrowserGiveSameNew`() -> String { PhoneWords.format("cardBrowserGiveSameNew", []) }
+    public static func `cardBrowserGiveTo`() -> String { PhoneWords.format("cardBrowserGiveTo", []) }
+    public static func `cardBrowserGiveWords`() -> String { PhoneWords.format("cardBrowserGiveWords", []) }
     public static func `cardBrowserHandFailed`(`place`: String) -> String { PhoneWords.format("cardBrowserHandFailed", [`place`]) }
     public static func `cardBrowserHttpUpdate`() -> String { PhoneWords.format("cardBrowserHttpUpdate", []) }
     public static func `cardBrowserLaunchAskGone`() -> String { PhoneWords.format("cardBrowserLaunchAskGone", []) }
@@ -7622,6 +7636,20 @@ extension PhoneWords {
         "cardBrowserFirstmateWorking": [],
         "cardBrowserFit": [],
         "cardBrowserForward": [],
+        "cardBrowserGive": [],
+        "cardBrowserGiveAddress": [],
+        "cardBrowserGiveAddressLabel": [],
+        "cardBrowserGiveConfirm": [],
+        "cardBrowserGiveFailed": [],
+        "cardBrowserGiveKept": [],
+        "cardBrowserGiveKeptTask": [],
+        "cardBrowserGiveNew": [],
+        "cardBrowserGiveNotPlain": [],
+        "cardBrowserGiveRecipient": [],
+        "cardBrowserGiveSame": ["site"],
+        "cardBrowserGiveSameNew": [],
+        "cardBrowserGiveTo": [],
+        "cardBrowserGiveWords": [],
         "cardBrowserHandFailed": ["place"],
         "cardBrowserHttpUpdate": [],
         "cardBrowserLaunchAskGone": [],

@@ -20,7 +20,13 @@ export type LaunchPending = { focus: true } | { open: string };
  * and its fact, which only this window reads (`inf:browser:launched`):
  * absent until the first read answers.
  */
-export type LaunchedBrowser = { taskId: string; pending?: LaunchPending; fact?: TaskBrowserFact };
+export type LaunchedBrowser = {
+  taskId: string;
+  pending?: LaunchPending;
+  fact?: TaskBrowserFact;
+  /** Give to crewmate is on its way (`launchGiving`). */
+  giving?: true;
+};
 
 /**
  * Where the browser the captain opened was opened from, until its view
@@ -178,6 +184,8 @@ function readFact(taskId: string): void {
     .then((fact) => {
       const now = useShellStore.getState().launchedBrowser;
       if (turn !== reading || now?.taskId !== taskId) return;
+      // A page given to its crewmate reads as gone here before the give answers.
+      if (fact === null && now.giving) return;
       if (fact === null) launchedBrowserEnded(taskId);
       else useShellStore.setState({ launchedBrowser: { ...now, fact } });
     })
@@ -190,6 +198,42 @@ export function launchPendingDone(taskId: string): void {
   if (launched?.taskId !== taskId || !launched.pending) return;
   const { pending: _done, ...rest } = launched;
   useShellStore.setState({ launchedBrowser: rest });
+}
+
+/**
+ * Give to crewmate on the browser the captain opened is on its way, or has
+ * answered (docs/task-browser.md, "Giving a page to a crewmate"): while it
+ * runs, a read that finds the browser no longer theirs alone waits for its
+ * answer; once it is refused, the browser is read again.
+ */
+export function launchGiving(taskId: string, giving: boolean): void {
+  const now = useShellStore.getState().launchedBrowser;
+  if (now?.taskId !== taskId) return;
+  const { giving: _was, ...rest } = now;
+  useShellStore.setState({ launchedBrowser: giving ? { ...rest, giving: true } : rest });
+  if (!giving) readFact(taskId);
+}
+
+/** The tasks this window gave the page of a browser it opened to, as it was (`gaveHere`). */
+const givenHere = new Set<string>();
+
+/**
+ * The page itself went to the crewmate of the browser's own task: its view
+ * stays, now as that task's browser, which every view of the task reads.
+ */
+export function launchedBrowserGiven(taskId: string): void {
+  if (useShellStore.getState().launchedBrowser?.taskId !== taskId) return;
+  givenHere.add(taskId);
+  useShellStore.setState({ launchedBrowser: null });
+}
+
+/**
+ * Whether this window gave the page of the task's browser to its crewmate
+ * as it was: the given page's own title is this window's to read
+ * (`useOwnTitle`), which a window that loaded again forgets.
+ */
+export function gaveHere(taskId: string): boolean {
+  return givenHere.has(taskId);
 }
 
 /**

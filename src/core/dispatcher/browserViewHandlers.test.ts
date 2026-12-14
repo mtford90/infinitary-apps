@@ -38,6 +38,62 @@ describe("a paired view reaches nothing of a browser the captain opened", () => 
     expect(h.pages).toHaveLength(1);
   });
 
+  it("cannot give its page to a crewmate, nor list who could get it", async () => {
+    const h = harness({ now: () => 1_000 });
+    const asked: string[] = [];
+    const browserGifts = {
+      give: async (taskId: string) => {
+        asked.push(`give ${taskId}`);
+        return { ok: true, taskId };
+      },
+      recipients: (taskId: string) => {
+        asked.push(`recipients ${taskId}`);
+        return [{ taskId: "w1", key: "INF-1", title: "Track the parcels" }];
+      },
+    };
+    const handlers = browserViewHandlers(
+      { browsers: h.browsers, browserGifts } as unknown as CoreServices,
+      "No task browsers here.",
+    );
+    const opened = await h.browsers.launch("b1");
+    if (!opened.ok) throw new Error(opened.text);
+    const give = {
+      handle: opened.handle,
+      site: "online.bank.example",
+      words: "Download this month's statement.",
+      to: { kind: "new" as const },
+    };
+    expect(await asAView(() => handlers["inf:browser:give"]("b1", give))).toEqual(ONLY_HERE);
+    expect(await asAView(() => handlers["inf:browser:give-recipients"]("b1"))).toEqual([]);
+    expect(asked).toEqual([]);
+    // The window on the computer that opened it reaches both.
+    expect(await handlers["inf:browser:give"]("b1", give)).toEqual({ ok: true, taskId: "b1" });
+    expect(await handlers["inf:browser:give-recipients"]("b1")).toHaveLength(1);
+    expect(asked).toEqual(["give b1", "recipients b1"]);
+  });
+
+  it("cannot read the own title or address of a page the captain gave to a crewmate", async () => {
+    const asked: string[] = [];
+    const own = {
+      page: 1,
+      title: "Statement for Robin Ash",
+      url: "https://online.bank.example/statements?account=4471",
+    };
+    const browsers = {
+      ownTitle: (taskId: string) => {
+        asked.push(taskId);
+        return own;
+      },
+    };
+    const handlers = browserViewHandlers(
+      { browsers } as unknown as CoreServices,
+      "No task browsers here.",
+    );
+    expect(await asAView(() => handlers["inf:browser:own-title"]("b1"))).toBeNull();
+    expect(asked).toEqual([]);
+    expect(await handlers["inf:browser:own-title"]("b1")).toEqual(own);
+  });
+
   it("gets nothing of its page from Point at in a view, where a crewmate's page still answers", async () => {
     const signIns = new WebSignIns(scratchDir("infinitary-web-sign-ins-"), () => 1_000);
     const h = harness({ signIns, now: () => 1_000 });

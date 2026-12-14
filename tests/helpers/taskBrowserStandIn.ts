@@ -172,6 +172,8 @@ export class FakePage implements HostBrowserPage {
   pendingLoad: Promise<HostLoadOutcome> | undefined;
   /** A load still going, which `settle` waits for. */
   pendingSettle: Promise<void> | undefined;
+  /** A load the bounded wait outlasts, so `settle` answers it is still going. */
+  outlastsSettle = false;
   /** A control's place still being found: `box` answers once it settles. */
   pendingBox: Promise<void> | undefined;
   /** Who watches the page now: the view's pictures go here. */
@@ -187,6 +189,10 @@ export class FakePage implements HostBrowserPage {
   ) {
     this.size = { ...opened.viewport };
   }
+
+  /** Set to stand in for a browser keeping a database, cache, worker or another origin's frame. */
+  keepsOtherSiteData = false;
+  otherSiteData = async () => this.keepsOtherSiteData;
 
   /** Its own origin's storage alone, as the real page's protocol reaches it. */
   storage: HostPageStorage = {
@@ -253,6 +259,9 @@ export class FakePage implements HostBrowserPage {
     this.effects.push(`history ${direction}`);
     return this.historyOutcome;
   };
+  /** Set to stand in for a page that sent a form, as the host reads its loads (`HostBrowserPage.sentForm`). */
+  formSent = false;
+  sentForm = () => this.formSent;
   reload = async (): Promise<HostLoadOutcome> => {
     if (this.reloadOutcome.ok) this.effects.push("reload");
     return this.reloadOutcome;
@@ -260,6 +269,7 @@ export class FakePage implements HostBrowserPage {
   settle = async () => {
     this.effects.push("settle");
     await this.pendingSettle;
+    return !this.outlastsSettle;
   };
   nodes = async () => this.nodeList;
   box = async (target: number) => {

@@ -7,6 +7,7 @@ import {
 import { FORM_RESEND } from "../host";
 import { type Browser, type BrowsersCore, loadOwn } from "./browserRecord";
 import { captainAddress, captainHttp } from "./destinations";
+import { touchLaunched } from "./launchedBrowsers";
 
 /**
  * The captain's Reload on a page that answers a form (docs/task-browser.md,
@@ -35,6 +36,7 @@ export class CaptainInput {
   async input(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
     const browser = this.core.browsers.get(taskId);
     if (browser?.control !== "captain") return NOT_YOURS;
+    if (reachesPage(input)) touchLaunched(browser);
     try {
       if (input.kind === "page") {
         const entry = browser.pages[input.page - 1];
@@ -118,6 +120,18 @@ export class CaptainInput {
     if (browser.heldPrivate.has(read.url.hostname)) return privateName(read.url);
     return { ok: true };
   }
+}
+
+/**
+ * Whether the captain's input reaches the page itself, so a browser they
+ * opened no longer holds a plain visit (docs/task-browser.md, "Giving a
+ * page to a crewmate"): a press, a key or an address over http. Moving the
+ * pointer, scrolling, an address typed over https, back, forward, reload and
+ * a pick in the page selector do not.
+ */
+function reachesPage(input: TaskBrowserInput): boolean {
+  if (input.kind === "pointer") return input.type !== "move" || input.button !== "none";
+  return input.kind === "key" || input.kind === "http";
 }
 
 /**

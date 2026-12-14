@@ -216,8 +216,12 @@ export type HostBrowserNetwork =
  * each second page's that a page opened.
  */
 export type HostPageEvents = {
-  /** The top frame committed a new document (a link, a redirect, a script). */
-  onNavigated: (url: string) => void;
+  /**
+   * The top frame moved to `url`: a new document (a link, a redirect, a
+   * script's load, a reload), or with `sameDocument` a move within the one
+   * it shows (history.pushState, a fragment), which keeps that document.
+   */
+  onNavigated: (url: string, sameDocument?: true) => void;
   /**
    * The top frame's load of `url` failed, and the page now shows the
    * browser's own error page at that address, such as its refusal of an
@@ -428,8 +432,17 @@ export type HostBrowserPage = {
   history: (direction: "back" | "forward") => Promise<HostLoadOutcome>;
   /** Load the page again; `FORM_RESEND`, without loading, when it answers a form that was sent. */
   reload: () => Promise<HostLoadOutcome>;
-  /** Wait, bounded, for a load the page started on its own to finish. */
-  settle: () => Promise<void>;
+  /**
+   * Whether the page or a frame of it ever sent a document request other
+   * than a GET, such as a form (docs/task-browser.md, "Giving a page to a
+   * crewmate"). A host without it is read as having sent one.
+   */
+  sentForm?: () => boolean;
+  /**
+   * Wait, bounded, for a load the page started on its own to finish; false
+   * when one is still going as the wait ends.
+   */
+  settle: () => Promise<boolean>;
   nodes: () => Promise<BrowserNode[]>;
   /** Scroll an element into view and answer its box; null when it has none. */
   box: (target: number) => Promise<HostBrowserBox | null>;
@@ -521,6 +534,14 @@ export type HostBrowserPage = {
   cookies: HostBrowserCookies;
   /** The page's own local storage, read and written through this page alone. */
   storage: HostPageStorage;
+  /**
+   * Whether the browser keeps site data its cookies and the page's own
+   * storage do not show (docs/task-browser.md, "Giving a page to a
+   * crewmate"): the page's origin's databases, caches or workers, or a frame
+   * of another origin, whose storage the host cannot read. A host without it
+   * is read as keeping some.
+   */
+  otherSiteData?: () => Promise<boolean>;
   /**
    * The page's own session storage, read and written through this page
    * alone: no other page, even of the same browser, sees it. Its `clear`

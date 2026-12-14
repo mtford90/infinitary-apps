@@ -1522,3 +1522,26 @@ export function pageStorage(
     },
   };
 }
+
+type FrameNode = { frame: { securityOrigin?: string }; childFrames?: FrameNode[] };
+
+/**
+ * Whether a page's browser keeps site data beyond its cookies and the page's
+ * own storage (`HostBrowserPage.otherSiteData`): a frame of another origin,
+ * whose partitioned storage no read reaches, or any usage the browser counts
+ * for the page's own origin, which a fresh context has none of.
+ */
+export function otherSiteData(send: ProtocolSend): () => Promise<boolean> {
+  return async () => {
+    const { frameTree } = await send<{ frameTree: FrameNode }>("Page.getFrameTree");
+    const origin = frameTree.frame.securityOrigin;
+    if (!origin || origin === "null") return true;
+    const foreign = (node: FrameNode): boolean =>
+      (node.childFrames ?? []).some(
+        (child) => child.frame.securityOrigin !== origin || foreign(child),
+      );
+    if (foreign(frameTree)) return true;
+    const { usage } = await send<{ usage?: number }>("Storage.getUsageAndQuota", { origin });
+    return usage !== 0;
+  };
+}

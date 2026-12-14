@@ -26,6 +26,7 @@ import type {
 import type { UsageWrapped, UsageWrappedQuery } from "@shared/usageWrapped";
 import type { AxiChannel } from "./axi/channel";
 import type { Batches } from "./batches/batches";
+import type { BrowserGifts } from "./browser/browserGifts";
 import type { BrowserLaunches } from "./browser/browserLaunches";
 import type { ComputerPort } from "./computers/computers";
 import type { HomeSource } from "./connection/connection";
@@ -238,6 +239,7 @@ export type CoreServices = {
   browserDisabled?: (taskId: string) => boolean;
   /** The captain's Open browser and the first mate's asked launch (docs/task-browser.md, "A browser you open"). */
   browserLaunches: BrowserLaunches;
+  browserGifts: BrowserGifts;
   /** The task channel its crewmate's commands reach it by (docs/axi-commands.md); absent with no browser. */
   taskCommands?: AxiChannel;
   /** The launch marker safe mode reads (Step 5); a clean quit settles it. */

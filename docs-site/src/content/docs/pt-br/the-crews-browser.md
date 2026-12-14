@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "4b62fe3af4ef4dc9"
+    "8f9ca664fea49ec7"
 title: O navegador da tripulação
 description: Um tripulante pode abrir sites em um navegador próprio para a tarefa dele. Acompanhe o trabalho, assuma o controle quando uma página precisar de você e decida quais dos seus logins as próximas tarefas podem usar.
 ---
@@ -254,7 +254,7 @@ Seu imediato também pode abrir um para você quando você pede, com o endereço
 Ele só abre na janela do Infinitary no computador onde fica o seu imediato.
 
 - Só você vê a página, e a linha abaixo do campo de endereço avisa isso.
-  Seu imediato e os tripulantes não podem lê-la nem usá-la, nada dela entra no registro de uma tarefa, e seus outros computadores e celulares não a mostram.
+  Seu imediato e os tripulantes não podem lê-la nem usá-la até você dá-la a um tripulante, nada dela entra no registro de uma tarefa, e seus outros computadores e celulares não a mostram.
 - Ele abre sem login em nada, sem nada do seu próprio navegador.
 - Em um site para o qual este computador guarda um login, **Usar meu login** faz o login na página.
   Isso nunca acontece sozinho.
@@ -265,6 +265,19 @@ Ele só abre na janela do Infinitary no computador onde fica o seu imediato.
 - **Fechar o navegador** o fecha, e o histórico dele e os logins que você não manteve vão junto.
   Fechar a janela do Infinitary, sair do app ou uma falha da página dele também o fecha.
 - Ocultar e **Fechar o navegador** levam você de volta para onde o abriu, como uma seção de Ajustes.
+
+**Dar a um tripulante**, na linha abaixo do campo de endereço, passa o trabalho na página para um tripulante.
+Escreva o que o tripulante deve fazer, escolha um tripulante novo ou um que já trabalha numa tarefa, e pressione **Dar** ou Enter.
+Uma tarefa que já tem um navegador aberto, ou que roda em outro computador, não aparece como opção.
+
+- Se você só olhou a página, um tripulante novo recebe a própria página, do jeito que está, e o navegador passa a ser o navegador da tarefa dele.
+  Lá você pode retomar o controle, e **Parar o navegador** o fecha sem encerrar a tarefa.
+- Se você fez mais, como clicar ou digitar na página, enviar um formulário, baixar algo, ou usar ou guardar um login, a página continua privada e aberta para você.
+  O tripulante abre uma página limpa no endereço que você confirma, que deixa de fora a parte depois de `?` ou `#` e não leva nenhum login nem dado salvo desta página.
+  Um tripulante que já trabalha numa tarefa a abre no navegador próprio dessa tarefa, onde pode valer um login que você permitiu a essa tarefa.
+  Um endereço com uma parte depois de `?` ou `#`, como o de um link de login, também mantém a página privada, assim como um site que fez seu login ou salvou algo enquanto a página carregava.
+- O registro da tarefa guarda suas palavras com o nome do site ou o endereço da página limpa, nunca o título da página.
+- O tripulante nunca envia, compra ou manda nada que importe na página: ele para no último passo e pergunta a você.
 
 Para contar ao seu imediato sobre a página, escreva isso você mesmo na sua mensagem.
 Um computador roda um navegador só seu por vez, e ele conta entre os quatro navegadores de tarefa desse computador.

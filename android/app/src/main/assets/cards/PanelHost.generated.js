@@ -24089,6 +24089,441 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Forward`;
   }
+  function cardBrowserGive() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسليم لفرد الطاقم`;
+      case "de":
+        return `Einem Crewmitglied geben`;
+      case "es":
+        return `Dar a un tripulante`;
+      case "fr":
+        return `Confier à un équipier`;
+      case "ja":
+        return `乗組員に渡す`;
+      case "ko":
+        return `선원에게 넘기기`;
+      case "pt-BR":
+        return `Dar a um tripulante`;
+      case "ru":
+        return `Передать члену экипажа`;
+      case "vi":
+        return `Giao cho thủy thủ`;
+      case "zh-Hans":
+        return `交给船员`;
+      case "zh-Hant":
+        return `交給船員`;
+      case "en-XA":
+        return `[Ĝîṽé ţö çŕéŵɱáţé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Give to crewmate‬`;
+    }
+    return `Give to crewmate`;
+  }
+  function cardBrowserGiveAddress() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدخل عنوان موقع يبدأ بـ https:// أو http://، دون أي شيء بعد ? أو #.`;
+      case "de":
+        return `Gib eine Webadresse an, die mit https:// oder http:// beginnt, ohne etwas nach ? oder #.`;
+      case "es":
+        return `Escribe una dirección web que empiece por https:// o http://, sin nada después de ? o #.`;
+      case "fr":
+        return `Indiquez une adresse web qui commence par https:// ou http://, sans rien après ? ou #.`;
+      case "ja":
+        return `https:// または http:// で始まり、? や # 以降を含まないウェブアドレスを入力してください。`;
+      case "ko":
+        return `https:// 또는 http://로 시작하고 ?나 # 뒤에 아무것도 없는 웹 주소를 입력해 주세요.`;
+      case "pt-BR":
+        return `Informe um endereço da web que comece com https:// ou http://, sem nada depois de ? ou #.`;
+      case "ru":
+        return `Укажите адрес сайта, который начинается с https:// или http://, без символов после ? или #.`;
+      case "vi":
+        return `Hãy nhập một địa chỉ web bắt đầu bằng https:// hoặc http://, không có gì sau ? hoặc #.`;
+      case "zh-Hans":
+        return `请输入以 https:// 或 http:// 开头的网址，? 或 # 之后不要有内容。`;
+      case "zh-Hant":
+        return `請輸入以 https:// 或 http:// 開頭的網址，? 或 # 之後不要有內容。`;
+      case "en-XA":
+        return `[Ĝîṽé á ŵéƀšîţé áððŕéšš ţĥáţ šţáŕţš ŵîţĥ ĥţţþš:// öŕ ĥţţþ://, ŵîţĥ ñöţĥîñĝ áƒţéŕ á ? öŕ #. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Give a website address that starts with https:// or http://, with nothing after a ? or #.‬`;
+    }
+    return `Give a website address that starts with https:// or http://, with nothing after a ? or #.`;
+  }
+  function cardBrowserGiveAddressLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عنوان الصفحة النظيفة`;
+      case "de":
+        return `Adresse der sauberen Seite`;
+      case "es":
+        return `Dirección de la página limpia`;
+      case "fr":
+        return `Adresse de la page vierge`;
+      case "ja":
+        return `新しいページのアドレス`;
+      case "ko":
+        return `새 페이지 주소`;
+      case "pt-BR":
+        return `Endereço da página limpa`;
+      case "ru":
+        return `Адрес чистой страницы`;
+      case "vi":
+        return `Địa chỉ trang sạch`;
+      case "zh-Hans":
+        return `干净网页的地址`;
+      case "zh-Hant":
+        return `乾淨網頁的網址`;
+      case "en-XA":
+        return `[Çļéáñ þáĝé áððŕéšš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Clean page address‬`;
+    }
+    return `Clean page address`;
+  }
+  function cardBrowserGiveConfirm() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسليم`;
+      case "de":
+        return `Geben`;
+      case "es":
+        return `Dar`;
+      case "fr":
+        return `Confier`;
+      case "ja":
+        return `渡す`;
+      case "ko":
+        return `넘기기`;
+      case "pt-BR":
+        return `Dar`;
+      case "ru":
+        return `Передать`;
+      case "vi":
+        return `Giao`;
+      case "zh-Hans":
+        return `交给`;
+      case "zh-Hant":
+        return `交給`;
+      case "en-XA":
+        return `[Ĝîṽé ~~]`;
+      case "ar-XB":
+        return `‮Give‬`;
+    }
+    return `Give`;
+  }
+  function cardBrowserGiveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر تسليم الصفحة، ولم يتغيّر شيء. حاول مرة أخرى.`;
+      case "de":
+        return `Die Seite konnte nicht übergeben werden, und nichts hat sich geändert. Bitte versuche es erneut.`;
+      case "es":
+        return `No se pudo dar la página y no cambió nada. Inténtalo de nuevo.`;
+      case "fr":
+        return `La page n’a pas pu être confiée, et rien n’a changé. Veuillez réessayer.`;
+      case "ja":
+        return `ページを渡せませんでした。何も変更されていません。もう一度お試しください。`;
+      case "ko":
+        return `페이지를 넘기지 못했고 바뀐 것은 없어요. 다시 시도해 주세요.`;
+      case "pt-BR":
+        return `Não foi possível dar a página, e nada mudou. Tente de novo.`;
+      case "ru":
+        return `Не удалось передать страницу, ничего не изменилось. Попробуйте ещё раз.`;
+      case "vi":
+        return `Không thể giao trang và không có gì thay đổi. Hãy thử lại.`;
+      case "zh-Hans":
+        return `未能交出网页，没有任何更改。请重试。`;
+      case "zh-Hant":
+        return `沒能交出網頁，也沒有任何變更。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé þáĝé çöûļð ñöţ ƀé ĝîṽéñ, áñð ñöţĥîñĝ çĥáñĝéð. Þļéášé ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The page could not be given, and nothing changed. Please try again.‬`;
+    }
+    return `The page could not be given, and nothing changed. Please try again.`;
+  }
+  function cardBrowserGiveKept() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبقى هذه الصفحة خاصة، لأنك فعلت أكثر من مجرد النظر إليها أو لأن الموقع حفظ شيئًا. يفتح فرد الطاقم صفحة نظيفة على العنوان أدناه، دون أي تسجيل دخول أو بيانات من هذه الصفحة.`;
+      case "de":
+        return `Diese Seite bleibt privat, weil du mehr getan hast, als sie anzusehen, oder die Website etwas gespeichert hat. Das Crewmitglied öffnet unter der Adresse unten eine saubere Seite, ohne Anmeldungen oder Daten dieser Seite.`;
+      case "es":
+        return `Esta página sigue siendo privada, porque hiciste algo más que verla o el sitio guardó algo. El tripulante abre una página limpia en la dirección de abajo, sin ninguna sesión ni dato de esta página.`;
+      case "fr":
+        return `Cette page reste privée, car vous avez fait plus que la regarder ou le site a enregistré quelque chose. L’équipier ouvre une page vierge à l’adresse ci-dessous, sans aucune connexion ni donnée de cette page.`;
+      case "ja":
+        return `見る以上の操作をしたか、サイトが何かを保存したため、このページは非公開のままです。乗組員は下のアドレスで新しいページを開き、このページのサインインやデータは引き継がれません。`;
+      case "ko":
+        return `보기만 한 게 아니거나 사이트가 무언가를 저장해서 이 페이지는 비공개로 남아요. 선원은 아래 주소에서 새 페이지를 열고, 이 페이지의 로그인이나 데이터는 넘어가지 않아요.`;
+      case "pt-BR":
+        return `Esta página continua privada, porque você fez mais do que olhar ou o site salvou algo. O tripulante abre uma página limpa no endereço abaixo, sem nenhum login ou dado desta página.`;
+      case "ru":
+        return `Эта страница остаётся личной, потому что вы не только смотрели её или сайт что-то сохранил. Член экипажа откроет чистую страницу по адресу ниже, без входов и данных этой страницы.`;
+      case "vi":
+        return `Trang này vẫn riêng tư vì bạn đã làm nhiều hơn là chỉ xem hoặc trang web đã lưu điều gì đó. Thủy thủ sẽ mở một trang sạch tại địa chỉ bên dưới, không mang lượt đăng nhập hay dữ liệu nào của trang này.`;
+      case "zh-Hans":
+        return `你对这个网页做的不只是浏览，或者网站保存了内容，所以它保持私密。船员会在下面的地址打开一个干净网页，不带这个网页的任何登录或数据。`;
+      case "zh-Hant":
+        return `你對這個網頁做的不只是瀏覽，或者網站儲存了內容，所以它會保持私密。船員會在下方的網址開啟一個乾淨網頁，不帶這個網頁的任何登入或資料。`;
+      case "en-XA":
+        return `[Ţĥîš þáĝé šţáýš þŕîṽáţé, ƀéçáûšé ýöû ðîð ɱöŕé ţĥáñ ļööķ áţ îţ öŕ ţĥé šîţé ķéþţ šöɱéţĥîñĝ. Ţĥé çŕéŵɱáţé öþéñš á çļéáñ þáĝé áţ ţĥé áððŕéšš ƀéļöŵ, ŵîţĥ ñöñé öƒ ţĥîš þáĝé'š šîĝñ-îñš öŕ ðáţá. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This page stays private, because you did more than look at it or the site kept something. The crewmate opens a clean page at the address below, with none of this page's sign-ins or data.‬`;
+    }
+    return `This page stays private, because you did more than look at it or the site kept something. The crewmate opens a clean page at the address below, with none of this page's sign-ins or data.`;
+  }
+  function cardBrowserGiveKeptTask() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبقى هذه الصفحة خاصة. يفتح فرد الطاقم في تلك المهمة العنوان أدناه في متصفح مهمته، دون أي تسجيل دخول أو بيانات من هذه الصفحة؛ وقد يُطبَّق تسجيل دخول سمحت به لتلك المهمة.`;
+      case "de":
+        return `Diese Seite bleibt privat. Das Crewmitglied dieser Aufgabe öffnet die Adresse unten im Browser seiner Aufgabe, ohne Anmeldungen oder Daten dieser Seite; eine Anmeldung, die du dieser Aufgabe erlaubt hast, kann gelten.`;
+      case "es":
+        return `Esta página sigue siendo privada. El tripulante de esa tarea abre la dirección de abajo en el navegador de su tarea, sin ninguna sesión ni dato de esta página; puede aplicarse una sesión que permitiste a esa tarea.`;
+      case "fr":
+        return `Cette page reste privée. L’équipier de cette tâche ouvre l’adresse ci-dessous dans le navigateur de sa tâche, sans aucune connexion ni donnée de cette page ; une connexion que vous avez autorisée pour cette tâche peut s’appliquer.`;
+      case "ja":
+        return `このページは非公開のままです。そのタスクの乗組員はタスク自身のブラウザで下のアドレスを開き、このページのサインインやデータは引き継がれません。そのタスクに許可したサインインが使われることがあります。`;
+      case "ko":
+        return `이 페이지는 비공개로 남아요. 그 작업의 선원은 작업 자신의 브라우저에서 아래 주소를 열고, 이 페이지의 로그인이나 데이터는 넘어가지 않아요. 그 작업에 허용한 로그인은 적용될 수 있어요.`;
+      case "pt-BR":
+        return `Esta página continua privada. O tripulante dessa tarefa abre o endereço abaixo no navegador da tarefa, sem nenhum login ou dado desta página; um login que você permitiu a essa tarefa pode valer.`;
+      case "ru":
+        return `Эта страница остаётся личной. Член экипажа той задачи откроет адрес ниже в браузере своей задачи, без входов и данных этой страницы; может действовать вход, который вы разрешили этой задаче.`;
+      case "vi":
+        return `Trang này vẫn riêng tư. Thủy thủ của tác vụ đó sẽ mở địa chỉ bên dưới trong trình duyệt của tác vụ, không mang lượt đăng nhập hay dữ liệu nào của trang này; một lượt đăng nhập bạn đã cho phép tác vụ đó có thể được dùng.`;
+      case "zh-Hans":
+        return `这个网页保持私密。那个任务的船员会在该任务自己的浏览器中打开下面的地址，不带这个网页的任何登录或数据；你允许该任务使用的登录可能会生效。`;
+      case "zh-Hant":
+        return `這個網頁會保持私密。那個任務的船員會在該任務自己的瀏覽器中開啟下方的網址，不帶這個網頁的任何登入或資料；你允許該任務使用的登入可能會生效。`;
+      case "en-XA":
+        return `[Ţĥîš þáĝé šţáýš þŕîṽáţé. Ţĥáţ ţášķ'š çŕéŵɱáţé öþéñš ţĥé áððŕéšš ƀéļöŵ îñ îţš öŵñ ƀŕöŵšéŕ, ŵîţĥ ñöñé öƒ ţĥîš þáĝé'š šîĝñ-îñš öŕ ðáţá; á šîĝñ-îñ ýöû áļļöŵéð ţĥáţ ţášķ ɱáý áþþļý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This page stays private. That task's crewmate opens the address below in its own browser, with none of this page's sign-ins or data; a sign-in you allowed that task may apply.‬`;
+    }
+    return `This page stays private. That task's crewmate opens the address below in its own browser, with none of this page's sign-ins or data; a sign-in you allowed that task may apply.`;
+  }
+  function cardBrowserGiveNew() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فرد طاقم جديد`;
+      case "de":
+        return `Ein neues Crewmitglied`;
+      case "es":
+        return `Un tripulante nuevo`;
+      case "fr":
+        return `Un nouvel équipier`;
+      case "ja":
+        return `新しい乗組員`;
+      case "ko":
+        return `새 선원`;
+      case "pt-BR":
+        return `Um tripulante novo`;
+      case "ru":
+        return `Новому члену экипажа`;
+      case "vi":
+        return `Một thủy thủ mới`;
+      case "zh-Hans":
+        return `新的船员`;
+      case "zh-Hant":
+        return `新的船員`;
+      case "en-XA":
+        return `[Å ñéŵ çŕéŵɱáţé ~~~~~]`;
+      case "ar-XB":
+        return `‮A new crewmate‬`;
+    }
+    return `A new crewmate`;
+  }
+  function cardBrowserGiveNotPlain() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تعد هذه الصفحة زيارة عادية، لذا تبقى خاصة. سلّم صفحة نظيفة بدلًا منها.`;
+      case "de":
+        return `Diese Seite ist kein reiner Besuch mehr und bleibt deshalb privat. Gib stattdessen eine saubere Seite.`;
+      case "es":
+        return `Esta página ya no es una simple visita, así que sigue siendo privada. Da una página limpia en su lugar.`;
+      case "fr":
+        return `Cette page n’est plus une simple visite, elle reste donc privée. Confiez plutôt une page vierge.`;
+      case "ja":
+        return `このページはもう見るだけの状態ではないため、非公開のままです。代わりに新しいページを渡してください。`;
+      case "ko":
+        return `이 페이지는 이제 보기만 한 상태가 아니라서 비공개로 남아요. 대신 새 페이지를 넘겨 주세요.`;
+      case "pt-BR":
+        return `Esta página não é mais uma simples visita, então continua privada. Dê uma página limpa no lugar.`;
+      case "ru":
+        return `Эта страница уже не просто просмотрена, поэтому она остаётся личной. Передайте вместо неё чистую страницу.`;
+      case "vi":
+        return `Trang này không còn là một lượt xem đơn thuần nên vẫn riêng tư. Hãy giao một trang sạch thay thế.`;
+      case "zh-Hans":
+        return `这个网页已不只是浏览，所以保持私密。请改为交出一个干净网页。`;
+      case "zh-Hant":
+        return `這個網頁已不只是瀏覽，所以會保持私密。請改為交出一個乾淨網頁。`;
+      case "en-XA":
+        return `[Ţĥîš þáĝé îš ñö ļöñĝéŕ á þļáîñ ṽîšîţ, šö îţ šţáýš þŕîṽáţé. Ĝîṽé á çļéáñ þáĝé îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This page is no longer a plain visit, so it stays private. Give a clean page instead.‬`;
+    }
+    return `This page is no longer a plain visit, so it stays private. Give a clean page instead.`;
+  }
+  function cardBrowserGiveRecipient() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تعد تلك المهمة تستطيع تسلّم صفحة، لأن فرد الطاقم فيها لا يعمل عليها. اختر مهمة أخرى.`;
+      case "de":
+        return `Diese Aufgabe kann keine Seite mehr bekommen, weil ihr Crewmitglied nicht daran arbeitet. Wähle eine andere.`;
+      case "es":
+        return `Esa tarea ya no puede recibir una página, porque su tripulante no está trabajando en ella. Elige otra.`;
+      case "fr":
+        return `Cette tâche ne peut plus recevoir de page, car son équipier n’y travaille pas. Choisissez-en une autre.`;
+      case "ja":
+        return `そのタスクの乗組員は作業していないため、ページを渡せません。別のタスクを選んでください。`;
+      case "ko":
+        return `그 작업의 선원이 작업 중이 아니라서 페이지를 받을 수 없어요. 다른 작업을 골라 주세요.`;
+      case "pt-BR":
+        return `Essa tarefa não pode mais receber uma página, porque o tripulante dela não está trabalhando nela. Escolha outra.`;
+      case "ru":
+        return `Той задаче больше нельзя передать страницу: её член экипажа над ней не работает. Выберите другую.`;
+      case "vi":
+        return `Tác vụ đó không thể nhận trang nữa vì thủy thủ của nó không làm việc trên đó. Hãy chọn tác vụ khác.`;
+      case "zh-Hans":
+        return `那个任务的船员没有在工作，所以无法再收到网页。请选择其他任务。`;
+      case "zh-Hant":
+        return `那個任務的船員沒有在工作，所以無法再收到網頁。請選擇其他任務。`;
+      case "en-XA":
+        return `[Ţĥáţ ţášķ çáñ ñö ļöñĝéŕ ĝéţ á þáĝé, ƀéçáûšé îţš çŕéŵɱáţé îš ñöţ ŵöŕķîñĝ öñ îţ. Çĥööšé áñöţĥéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That task can no longer get a page, because its crewmate is not working on it. Choose another.‬`;
+    }
+    return `That task can no longer get a page, because its crewmate is not working on it. Choose another.`;
+  }
+  function cardBrowserGiveSame(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يتسلّم فرد الطاقم هذه الصفحة على ${site} كما هي.`;
+      case "de":
+        return `Das Crewmitglied bekommt diese Seite auf ${site} so, wie sie ist.`;
+      case "es":
+        return `El tripulante recibe esta página de ${site} tal como está.`;
+      case "fr":
+        return `L’équipier reçoit cette page de ${site} telle quelle.`;
+      case "ja":
+        return `乗組員は ${site} のこのページをそのまま受け取ります。`;
+      case "ko":
+        return `선원이 ${site}의 이 페이지를 그대로 받아요.`;
+      case "pt-BR":
+        return `O tripulante recebe esta página de ${site} do jeito que está.`;
+      case "ru":
+        return `Член экипажа получит эту страницу на ${site} как есть.`;
+      case "vi":
+        return `Thủy thủ nhận trang này trên ${site} đúng như hiện tại.`;
+      case "zh-Hans":
+        return `船员会原样收到 ${site} 上的这个网页。`;
+      case "zh-Hant":
+        return `船員會原樣收到 ${site} 上的這個網頁。`;
+      case "en-XA":
+        return `[Ţĥé çŕéŵɱáţé ĝéţš ţĥîš þáĝé áţ ${site} áš îţ îš. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The crewmate gets this page at ‬${site}‮ as it is.‬`;
+    }
+    return `The crewmate gets this page at ${site} as it is.`;
+  }
+  function cardBrowserGiveSameNew() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يتسلّم هذه الصفحة نفسها إلا فرد طاقم جديد. سلّم تلك المهمة صفحة نظيفة بدلًا منها.`;
+      case "de":
+        return `Nur ein neues Crewmitglied kann genau diese Seite bekommen. Gib dieser Aufgabe stattdessen eine saubere Seite.`;
+      case "es":
+        return `Solo un tripulante nuevo puede recibir esta misma página. Da a esa tarea una página limpia en su lugar.`;
+      case "fr":
+        return `Seul un nouvel équipier peut recevoir cette page elle-même. Confiez plutôt une page vierge à cette tâche.`;
+      case "ja":
+        return `このページそのものを受け取れるのは新しい乗組員だけです。そのタスクには代わりに新しいページを渡してください。`;
+      case "ko":
+        return `이 페이지 자체는 새 선원만 받을 수 있어요. 대신 그 작업에는 새 페이지를 넘겨 주세요.`;
+      case "pt-BR":
+        return `Só um tripulante novo pode receber esta mesma página. Dê uma página limpa a essa tarefa no lugar.`;
+      case "ru":
+        return `Саму эту страницу может получить только новый член экипажа. Передайте той задаче чистую страницу.`;
+      case "vi":
+        return `Chỉ thủy thủ mới có thể nhận chính trang này. Hãy giao cho tác vụ đó một trang sạch thay thế.`;
+      case "zh-Hans":
+        return `只有新的船员才能收到这个网页本身。请改为给那个任务一个干净网页。`;
+      case "zh-Hant":
+        return `只有新的船員才能收到這個網頁本身。請改為給那個任務一個乾淨網頁。`;
+      case "en-XA":
+        return `[Öñļý á ñéŵ çŕéŵɱáţé çáñ ĝéţ ţĥîš þáĝé îţšéļƒ. Ĝîṽé ţĥáţ ţášķ á çļéáñ þáĝé îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only a new crewmate can get this page itself. Give that task a clean page instead.‬`;
+    }
+    return `Only a new crewmate can get this page itself. Give that task a clean page instead.`;
+  }
+  function cardBrowserGiveTo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التسليم إلى`;
+      case "de":
+        return `Geben an`;
+      case "es":
+        return `Dar a`;
+      case "fr":
+        return `Confier à`;
+      case "ja":
+        return `渡す相手`;
+      case "ko":
+        return `넘길 대상`;
+      case "pt-BR":
+        return `Dar para`;
+      case "ru":
+        return `Кому передать`;
+      case "vi":
+        return `Giao cho`;
+      case "zh-Hans":
+        return `交给`;
+      case "zh-Hant":
+        return `交給`;
+      case "en-XA":
+        return `[Ĝîṽé ţö ~~~]`;
+      case "ar-XB":
+        return `‮Give to‬`;
+    }
+    return `Give to`;
+  }
+  function cardBrowserGiveWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ماذا يفعل فرد الطاقم؟`;
+      case "de":
+        return `Was soll das Crewmitglied tun?`;
+      case "es":
+        return `¿Qué debe hacer el tripulante?`;
+      case "fr":
+        return `Que doit faire l’équipier ?`;
+      case "ja":
+        return `乗組員にしてほしいこと`;
+      case "ko":
+        return `선원이 무엇을 하면 될까요?`;
+      case "pt-BR":
+        return `O que o tripulante deve fazer?`;
+      case "ru":
+        return `Что должен сделать член экипажа?`;
+      case "vi":
+        return `Thủy thủ nên làm gì?`;
+      case "zh-Hans":
+        return `船员要做什么？`;
+      case "zh-Hant":
+        return `船員要做什麼？`;
+      case "en-XA":
+        return `[Ŵĥáţ šĥöûļð ţĥé çŕéŵɱáţé ðö? ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮What should the crewmate do?‬`;
+    }
+    return `What should the crewmate do?`;
+  }
   function cardBrowserHandFailed(input2) {
     const place = input2.place;
     switch (currentLanguage()) {
@@ -197258,6 +197693,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserFirstmateWorking,
     cardBrowserFit,
     cardBrowserForward,
+    cardBrowserGive,
+    cardBrowserGiveAddress,
+    cardBrowserGiveAddressLabel,
+    cardBrowserGiveConfirm,
+    cardBrowserGiveFailed,
+    cardBrowserGiveKept,
+    cardBrowserGiveKeptTask,
+    cardBrowserGiveNew,
+    cardBrowserGiveNotPlain,
+    cardBrowserGiveRecipient,
+    cardBrowserGiveSame,
+    cardBrowserGiveSameNew,
+    cardBrowserGiveTo,
+    cardBrowserGiveWords,
     cardBrowserHandFailed,
     cardBrowserHttpUpdate,
     cardBrowserLaunchAskGone,
@@ -202898,6 +203347,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserFirstmateWorking": [],
     "cardBrowserFit": [],
     "cardBrowserForward": [],
+    "cardBrowserGive": [],
+    "cardBrowserGiveAddress": [],
+    "cardBrowserGiveAddressLabel": [],
+    "cardBrowserGiveConfirm": [],
+    "cardBrowserGiveFailed": [],
+    "cardBrowserGiveKept": [],
+    "cardBrowserGiveKeptTask": [],
+    "cardBrowserGiveNew": [],
+    "cardBrowserGiveNotPlain": [],
+    "cardBrowserGiveRecipient": [],
+    "cardBrowserGiveSame": ["site"],
+    "cardBrowserGiveSameNew": [],
+    "cardBrowserGiveTo": [],
+    "cardBrowserGiveWords": [],
     "cardBrowserHandFailed": ["place"],
     "cardBrowserHttpUpdate": [],
     "cardBrowserLaunchAskGone": [],
@@ -224392,6 +224855,19 @@ ${FRAME_KEYBOARD_SCRIPT}
        */
       carries: literal(true).optional(),
       /**
+       * On a browser the captain opened, what Give to crewmate may hand over
+       * (docs/task-browser.md, "Giving a page to a crewmate"): `same` while
+       * its page is a plain visit that may go to a crewmate as it is, with
+       * `visit` naming the document whose site data was read as empty, and
+       * `clean`, the page's address without its query or fragment, offered for
+       * a clean page. Absent before the page shows a website.
+       */
+      give: strictObject({
+        same: literal(true).optional(),
+        visit: number().int().min(1).optional(),
+        clean: string().min(1).max(TASK_BROWSER_PASTE_MAX).optional()
+      }).optional(),
+      /**
        * The signed-in sites this browser may use (docs/task-browser.md,
        * "Signed-in sites"): one the captain let it use on its request card,
        * one whose rule lets tasks use it without asking, or one the captain
@@ -224568,6 +225044,32 @@ ${FRAME_KEYBOARD_SCRIPT}
     }),
     strictObject({ choice: literal("keep"), page: string().min(1).max(300) })
   ]);
+  const browserGiveSchema = strictObject({
+    handle: taskBrowserHandleSchema,
+    site: string().min(1).max(300),
+    // The captain's words to the crewmate are one message, bounded as a card reply is.
+    words: string().trim().min(1).max(CARD_REPLY_MAX_CHARS),
+    to: discriminatedUnion("kind", [
+      strictObject({ kind: literal("new") }),
+      strictObject({ kind: literal("task"), task: string().min(1).max(64) })
+    ]),
+    clean: browserLaunchAddressSchema.optional(),
+    visit: number().int().min(1).optional()
+  });
+  const browserOwnPageSchema = strictObject({
+    page: number().int().min(1),
+    title: string().max(4096),
+    url: string().max(TASK_BROWSER_PASTE_MAX)
+  });
+  union([
+    strictObject({ ok: literal(true), taskId: string().min(1).max(64) }),
+    strictObject({ ok: literal(false), text: string() })
+  ]);
+  strictObject({
+    taskId: string().min(1).max(64),
+    key: string().max(64),
+    title: string()
+  });
   union([
     object({
       ok: literal(true),
@@ -226095,6 +226597,21 @@ ${FRAME_KEYBOARD_SCRIPT}
         taskBrowserHandleSchema,
         browserLaunchedSignInSchema
       ])
+    },
+    // The captain's Give to crewmate on a browser they opened, as their view
+    // showed it, and the open tasks it may go to (docs/task-browser.md,
+    // "Giving a page to a crewmate").
+    "inf:browser:give": {
+      request: tuple([string().min(1).max(64), browserGiveSchema])
+    },
+    "inf:browser:give-recipients": {
+      request: tuple([string().min(1).max(64)])
+    },
+    // The page a captain gave a crewmate as it was, with its own title and
+    // address (`browserOwnPageSchema`); null once that page shows another document.
+    "inf:browser:own-title": {
+      request: tuple([string().min(1).max(64)]),
+      response: browserOwnPageSchema.nullable()
     },
     // The website sign-ins saved on this Mac for task browsers, and the
     // captain's Remove in Settings (docs/task-browser.md, "Signed-in sites").

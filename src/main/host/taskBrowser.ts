@@ -42,6 +42,7 @@ import {
   cookieUrl,
   endAsks,
   layOut,
+  otherSiteData,
   type ProtocolPage,
   pageSend,
   pageStorage,
@@ -118,6 +119,18 @@ function noteDocumentRequest(contents: WebContents, method: string): void {
     // A load replaced by another (-3) leaves the page where it was.
     if (isMainFrame && code !== -3) state.formAnswer = state.method === "POST";
   });
+}
+/** The pages that sent a document request other than a GET, a frame's included (`sentForm`). */
+const formsSent = new WeakSet<WebContents>();
+
+function noteSentForm(details: {
+  resourceType: string;
+  method: string;
+  webContents?: WebContents;
+}): void {
+  const document = details.resourceType === "mainFrame" || details.resourceType === "subFrame";
+  if (document && details.method !== "GET" && details.webContents)
+    formsSent.add(details.webContents);
 }
 let signInsAnswered = false;
 
@@ -288,6 +301,7 @@ async function keptProfileSession(
       if (details.resourceType === "mainFrame" && details.webContents) {
         noteDocumentRequest(details.webContents, details.method);
       }
+      noteSentForm(details);
       const request = policyRequestOf(details);
       const open = keptOpenOf(details.webContents);
       const allowed = open
@@ -501,6 +515,7 @@ async function openTaskPage(
     if (details.resourceType === "mainFrame" && details.webContents) {
       noteDocumentRequest(details.webContents, details.method);
     }
+    noteSentForm(details);
     callback({ cancel: !allows(input.allow, policyRequestOf(details)) });
   });
   // Every connection off this Mac's loopback goes through the browser's own
@@ -665,7 +680,7 @@ async function drivePage(
   contents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
     if (!isMainFrame || url === lastNav) return;
     lastNav = url;
-    events.onNavigated(url);
+    events.onNavigated(url, true);
   });
   contents.on("did-finish-load", watchAgain);
   contents.on("render-process-gone", (_event, details) => events.onGone(details.reason));
@@ -685,6 +700,7 @@ async function drivePage(
       contents.session.clearStorageData({ origin, storages: ["localstorage"] }),
     ),
     session: pageStorage(send, false, async () => undefined),
+    otherSiteData: otherSiteData(send),
     url: () => (contents.isDestroyed() ? "" : contents.getURL()),
     title: () => (contents.isDestroyed() ? "" : contents.getTitle()),
     load: async (url) => {
@@ -711,11 +727,13 @@ async function drivePage(
       contents.reload();
       return done;
     },
+    sentForm: () => formsSent.has(contents),
     settle: async () => {
       // A page that closed itself during the wait, as a bank's check does
       // once it is answered, has nothing left to settle.
-      if (contents.isDestroyed() || !contents.isLoading()) return;
+      if (contents.isDestroyed() || !contents.isLoading()) return true;
       await nextLoad(contents, SETTLE_MS);
+      return contents.isDestroyed() || !contents.isLoading();
     },
     ...protocolCommands(shared, state),
     watch: (onFrame) => {

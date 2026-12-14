@@ -265,6 +265,6 @@ export class BrowserControl {
     this.core.touch(taskId, browser);
     this.core.options.note?.(taskId, back.note);
     this.core.options.onChange?.(taskId);
-    this.core.options.onReturned?.(taskId, back.returned);
+    if (back.returned) this.core.options.onReturned?.(taskId, back.returned);
   }
 }

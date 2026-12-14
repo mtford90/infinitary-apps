@@ -3,7 +3,6 @@ import { HERE } from "@shared/deviceNames";
 import type { PageElementAnswer, PageElementAsk } from "@shared/pageElement";
 import { listsPrivateSite } from "@shared/privateSites";
 import {
-  type BrowserLaunchedSignIn,
   type OfferedSignIn,
   SAVED_SIGN_INS_PER_TASK,
   type SavedSignIn,
@@ -38,6 +37,8 @@ import {
   type PageEntry,
   pageAddress,
   Queues,
+  recordAddress,
+  recordTitle,
   sameSize,
   shown,
   signedIn,
@@ -51,7 +52,7 @@ import { CrewmateCommands, refused } from "./crewmateCommands";
 import { checkOpenable, decidePageRequest, originKey, pageBlock } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
 import { checkedAnswer } from "./elementChecks";
-import { saveDownload, saveOwnDownload } from "./evidenceFiles";
+import { saveDownload } from "./evidenceFiles";
 import { type HeldPage, heldAnswer, holdPage } from "./heldPage";
 import { fenceLaunched, LAUNCHED_REFUSAL, LaunchedBrowsers } from "./launchedBrowsers";
 import { type BrowserNode, RefBook } from "./outline";
@@ -342,6 +343,7 @@ export class TaskBrowsers {
       policyCancellation: () => this.policyCancellation(),
       lifecycleFact: (taskId) => this.lifecycleFact(taskId),
       drop: (taskId, browser) => this.dropLaunched(taskId, browser),
+      renew: (taskId, browser) => void this.generations.set(taskId, ++browser.generation),
     });
   }
 
@@ -426,7 +428,7 @@ export class TaskBrowsers {
   lifecycleFact(taskId: string): TaskBrowserFact | undefined {
     const browser = this.browsers.get(taskId);
     if (!browser) return this.endedOf(taskId);
-    const url = addressOf(browser, browser.current);
+    const url = recordAddress(browser, browser.current);
     const many = browser.pages.length > 1;
     return {
       state: "open",
@@ -500,15 +502,9 @@ export class TaskBrowsers {
     );
   }
 
-  /**
-   * A page's title as the captain's view reads it. The browser's refusal of
-   * an address has no title of its own and takes that address, whose query
-   * may carry a sign-in's code: it reads as the refused host and port.
-   */
+  /** A page's title as the task's record and view read it (`recordTitle`). */
   private viewTitle(browser: Browser, entry: PageEntry): string {
-    const title = entry.page.title().trim();
-    const block = this.pageBlockOf(browser, entry);
-    return block && title && entry.page.url().includes(title) ? block.host : title;
+    return recordTitle(browser, entry, this.pageBlockOf(browser, entry));
   }
 
   /**
@@ -1026,13 +1022,17 @@ export class TaskBrowsers {
   }
 
   /** The captain's Use my sign-in or Keep my sign-in in a browser they opened (`LaunchedBrowsers.signIn`). */
-  launchedSignIn(
-    taskId: string,
-    handle: TaskBrowserHandle,
-    choice: BrowserLaunchedSignIn,
-  ): Promise<TaskBrowserCommandResult> {
-    return this.launchedBrowsers.signIn(taskId, handle, choice);
+  launchedSignIn(...choice: Parameters<LaunchedBrowsers["signIn"]>) {
+    return this.launchedBrowsers.signIn(...choice);
   }
+
+  /** The captain's Give to crewmate with the page itself (`LaunchedBrowsers.handOver`). */
+  handOverLaunched(...give: Parameters<LaunchedBrowsers["handOver"]>) {
+    return this.launchedBrowsers.handOver(...give);
+  }
+
+  /** The given page's own title and address, which the captain's window alone reads (`LaunchedBrowsers.ownTitle`). */
+  readonly ownTitle = (taskId: string) => this.launchedBrowsers.ownTitle(taskId);
 
   /** A browser the captain opened goes, and this run forgets its task; the room it frees wakes whoever waits. */
   private dropLaunched(taskId: string, browser: Browser): void {
@@ -1420,7 +1420,7 @@ export class TaskBrowsers {
         // A browser the captain opened saves nothing into a task's folder: only where they choose.
         onDownload: (offer) =>
           browser.launched
-            ? saveOwnDownload(offer, this.options.host.chooseSave, () => browser.ending === true)
+            ? this.launchedBrowsers.download(browser, offer)
             : saveDownload(this.options.evidenceDir(taskId), offer, notices, {
                 saved: (line) => this.options.note?.(taskId, line),
                 ended: () => {
