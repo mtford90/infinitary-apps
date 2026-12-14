@@ -48,7 +48,12 @@ function countedDiscovery() {
         );
       });
     });
-    pending = answered;
+    // The reader records an answer three promise hops after the probe exits; a probe that takes
+    // longer than a read round's budget ends after the round, so the test waits those hops out.
+    pending = answered
+      .then(() => undefined)
+      .then(() => undefined)
+      .then(() => undefined);
     return answered;
   };
   return { discover, batches, control, settled: () => pending };
