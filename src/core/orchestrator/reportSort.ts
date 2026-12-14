@@ -442,9 +442,16 @@ export function sortReport(facts: ReportSortFacts): ReportSortResult {
         "the crewmate declared that the first mate must act on its report; the first mate's turn.",
     };
   }
-  // A bot's report is for its chat: only the first mate's own asks above
-  // and follow-ups it filed reach the first mate (docs/bots.md).
-  if (facts.bot && !facts.filedFollowups) {
+  // A bot's report is for its chat (docs/bots.md). The first mate's own
+  // asks above, follow-ups, work waiting to be started, a card the first
+  // mate owes and a put-off card keep their own rows below.
+  if (
+    facts.bot &&
+    !facts.filedFollowups &&
+    !facts.waitsOnUnstarted &&
+    !facts.captainGateOwed &&
+    !facts.putOff
+  ) {
     return {
       rule: "bot",
       verdict: "routine",

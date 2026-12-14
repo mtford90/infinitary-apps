@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ACTIONS } from "@shared/actions";
+import { fileURLToPath } from "node:url";
 import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -23,7 +23,10 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { CoreServices } from "../coreServices";
 import { createCoreDispatcher } from "../dispatcher";
 import { Scheduler } from "../orchestrator/scheduler";
+import { Runbooks } from "../runbooks/runbooks";
 import { ScheduleStore } from "../storage/scheduleStore";
+import { handoverFileName } from "../tasks/handoverFiles";
+import { seedTask } from "../tasks/seedTask";
 import type { Bots } from "./bots";
 import { startHomeBots } from "./homeBots";
 
@@ -53,6 +56,7 @@ function world(
   extras: SetupExtras = {},
   workspaceDir = "/captain/personal",
   skills: Record<string, string[]> = RUNBOOK_SKILLS,
+  runbooks: Pick<Runbooks, "crewSkillsOf"> = { crewSkillsOf: (id) => skills[id] ?? [] },
 ) {
   const crewmate = fakeCrewmate();
   const h = setup(crewmate, extras);
@@ -70,7 +74,7 @@ function world(
     now: () => Date.now(),
     broadcastEvent: (event) => h.events.push(event),
     computers: { list: () => [{ id: "mill-device", name: "mill" }] },
-    runbooks: { crewSkillsOf: (id) => skills[id] ?? [] },
+    runbooks,
     policyOf: () => ({ disablePersonalResources: false }),
     homeName: () => "Studio",
     tasks: h.tasks,
@@ -214,7 +218,7 @@ describe("a bot's chat", () => {
     );
   });
 
-  it("passes the first mate's words on as its own, and refuses a bot that is not there, naming the bots", async () => {
+  it("passes the first mate's words on as its own with a line on the record, and refuses a bot that is not there, naming the bots", async () => {
     const w = world();
     w.bots.edit(INSIGHTS);
     const dispatch = createCoreDispatcher({
@@ -226,9 +230,21 @@ describe("a bot's chat", () => {
       host: { app: { version: "1.0.0", platform: "darwin" } } as never,
       emit: () => {},
     });
+    const firstmate = {
+      kind: "firstmate" as const,
+      wake: "captain" as const,
+      action: "bot-message" as const,
+      evidence: "The captain asked for the Welsh lessons to be checked.",
+    };
+    // The catalog's trail: the record's lines of the app's own changes.
+    const trail = () =>
+      w.tasks
+        .list()
+        .filter((task) => task.kind === "operation")
+        .map((task) => task.title);
     // The catalog line marks who sent the words by the actor the dispatcher
     // heard, whatever the request claims.
-    await dispatch(
+    const answer = await dispatch(
       "inf:bots:message",
       [
         {
@@ -237,27 +253,9 @@ describe("a bot's chat", () => {
           from: "captain",
         },
       ],
-      {
-        kind: "firstmate",
-        wake: "captain",
-        action: "bot-message",
-        evidence: "The captain asked for the Welsh lessons to be checked.",
-      },
+      firstmate,
     );
-    // The first mate's pass leaves one feed line; the captain's own words leave none.
-    const heard = { bot: "insights", text: "Look again.", from: "firstmate" as const };
-    expect(
-      ACTIONS["bot-message"].trailOf?.([heard], { text: "Told Insights." }, undefined),
-    ).toEqual({
-      text: "Told Insights.",
-    });
-    expect(
-      ACTIONS["bot-message"].trailOf?.(
-        [{ ...heard, from: "captain" }],
-        { text: "Told Insights." },
-        undefined,
-      ),
-    ).toBeNull();
+    expect(trail()).toEqual([(answer as { text: string }).text]);
     await tick();
     const brief = w.crewmate.promptCalls[0] ?? "";
     expect(brief).toContain(
@@ -268,9 +266,17 @@ describe("a bot's chat", () => {
       "The captain asks for a look at the Welsh lessons.",
     ]);
 
-    await expect(w.bots.message({ bot: "triage", text: "Hello" })).rejects.toThrow(
-      "No bot has the id triage. The bots are insights (Insights).",
-    );
+    // The captain's own words in the chat are the chat's line, not the record's.
+    await dispatch("inf:bots:message", [{ bot: "insights", text: "Keep it short." }], {
+      kind: "captain",
+    });
+    expect((await chatLines(w)).at(-1)).toEqual(["captain", "Keep it short."]);
+    expect(trail()).toHaveLength(1);
+
+    await expect(
+      dispatch("inf:bots:message", [{ bot: "triage", text: "Hello" }], firstmate),
+    ).rejects.toThrow("No bot has the id triage. The bots are insights (Insights).");
+    expect(trail()).toHaveLength(1);
   });
 });
 
@@ -455,6 +461,71 @@ describe("a bot's runs from a rule", () => {
     expect(w.bots.owns(run?.id ?? "")).toBe(true);
   });
 
+  it("keeps a run open that waits on work nobody started, waking the first mate, and files the next firing behind it", async () => {
+    const w = world();
+    const rule = w.scheduler.create({ kind: "every", minutes: 30 }, "Check.", true, "Check");
+    w.bots.edit({ ...INSIGHTS, rules: [rule.id] });
+    const due = rule.nextFire ?? 0;
+    w.scheduler.tick(due + 1_000);
+    await vi.waitFor(() => expect(botTasks(w)[0]?.status).toBe("active"));
+    const [first] = botTasks(w);
+    const fix = seedTask(w.tasks, {
+      id: "quiz-fix",
+      title: "Fix the fractions quiz",
+      status: "queued",
+      startPolicy: "on-request",
+    });
+    const opsBefore = w.ops.length;
+    w.specs[0]?.onReport?.("The sweep needs the quiz fix first.", undefined, {
+      waitsOn: [fix.id],
+    });
+    await endTurn(w.crewmate, first?.id ?? "");
+    await tick();
+    expect(w.sorts.at(-1)).toEqual({
+      taskId: first?.id,
+      verdict: "captain",
+      rule: "waits-unstarted",
+    });
+    expect(w.ops.length).toBeGreaterThan(opsBefore);
+    expect(w.tasks.get(first?.id ?? "")?.status).toBe("active");
+    expect(w.bots.owns(first?.id ?? "")).toBe(true);
+
+    w.scheduler.tick(due + 30 * 60 * 1000 + 1_000);
+    const second = botTasks(w).find((task) => task.id !== first?.id);
+    expect(w.tasks.graph.blockers(second?.id ?? "").map((task) => task.id)).toContain(first?.id);
+    expect(w.tasks.get(second?.id ?? "")?.status).toBe("open");
+  });
+
+  it("refuses to open a run whose runbook was turned off after it was filed, naming the runbook", async () => {
+    let states: Record<string, boolean> = {};
+    const books = new Runbooks(
+      fileURLToPath(new URL("../../../resources/runbooks", import.meta.url)),
+      {
+        getRunbookStates: () => states,
+        setRunbookStates: (next) => {
+          states = next;
+        },
+      },
+    );
+    const w = world({ runbooks: books }, "/captain/personal", {}, books);
+    const rule = w.scheduler.create({ kind: "every", minutes: 30 }, "Practise.", true, "Practice");
+    w.bots.edit({ ...INSIGHTS, runbook: "lessons", rules: [rule.id] });
+    w.scheduler.tick((rule.nextFire ?? 0) + 1_000);
+    const [run] = botTasks(w);
+    expect(w.tasks.get(run?.id ?? "")?.prompt ?? "").toContain(
+      "Your rules are the runbook lessons",
+    );
+    // Turned off before its session opens.
+    books.set("lessons", false);
+    await vi.waitFor(() =>
+      expect(w.ops.join("\n")).toContain(
+        "Insights could not start: its brief names the skill lessons of the runbook lessons, which a task on Studio is no longer served from that runbook.",
+      ),
+    );
+    expect(w.crewmate.promptCalls).toEqual([]);
+    expect(w.tasks.get(run?.id ?? "")?.status).toBe("open");
+  });
+
   it("is refused a runbook that serves its computer no skill, and its runs go to the first mate once its runbook does not", () => {
     const skills: Record<string, string[]> = { "tiwtor-insights": ["tiwtor-insights"] };
     const w = world({}, "/captain/personal", skills);
@@ -473,31 +544,84 @@ describe("a bot's runs from a rule", () => {
 });
 
 describe("a bot's settings", () => {
-  it("ends its chat when they change, so the next words start one briefed as it is now, and a run already filed keeps its memory folder", async () => {
+  it("replace its chat when they change, closing the old one only once it has answered words it already took", async () => {
     const w = world({}, "/captain/personal");
-    const rule = w.scheduler.create({ kind: "every", minutes: 30 }, "Sweep.", true, "Sweep");
-    w.bots.edit({ ...INSIGHTS, rules: [rule.id] });
+    w.bots.edit(INSIGHTS);
     await w.bots.message({ bot: "insights", text: "Start with last week." });
     await tick();
     const [chat] = botTasks(w);
-    w.scheduler.tick((rule.nextFire ?? 0) + 1_000);
-    const run = botTasks(w).find((task) => task.id !== chat?.id);
+    expect(chat).toMatchObject({ status: "active", activity: "running" });
+    // Taken by the running conversation, for its next turn.
+    await w.bots.message({ bot: "insights", text: "Also the Welsh lessons." });
+    expect(w.crewmate.steer.mock.calls.map(([text]) => String(text)).join("\n")).toContain(
+      "Also the Welsh lessons.",
+    );
 
     w.bots.edit({ id: "insights", memory: "bots/insights-2", computer: "mill-device" });
-    await vi.waitFor(() => expect(w.tasks.get(chat?.id ?? "")?.status).toBe("done"));
+    await w.bots.retire();
+    expect(w.tasks.get(chat?.id ?? "")?.status).toBe("active");
+    expect(w.bots.owns(chat?.id ?? "")).toBe(true);
 
-    const dir = scratchDir("infinitary-bots-handover-");
-    const bytes = Buffer.from("Week 50: quiz drop-offs.\n");
-    const sha256 = createHash("sha256").update(bytes).digest("hex");
-    const file = `${sha256.slice(0, 16)}-memory--weekly--w50.md`;
-    writeFileSync(join(dir, file), bytes);
-    await w.bots.takeBack(run?.id ?? "", dir, [{ file, size: bytes.length, sha256 }]);
-    expect(w.saved.map((save) => save.paths)).toEqual([["bots/insights/weekly/w50.md"]]);
+    // Its answer still posts to the chat, and then it closes.
+    w.specs[0]?.onReport?.("Last week and the Welsh lessons: no drop-offs.");
+    await endTurn(w.crewmate, chat?.id ?? "");
+    await vi.waitFor(() => expect(w.tasks.get(chat?.id ?? "")?.status).toBe("done"));
+    expect((await chatLines(w)).at(-1)).toEqual([
+      "bot",
+      "Last week and the Welsh lessons: no drop-offs.",
+    ]);
+    await vi.waitFor(() => expect(w.bots.owns(chat?.id ?? "")).toBe(false));
 
     await w.bots.message({ bot: "insights", text: "And now?" });
-    const next = botTasks(w).find((task) => task.id !== chat?.id && task.id !== run?.id);
+    const next = botTasks(w).find((task) => task.id !== chat?.id);
     expect(next?.shape?.runs_on_ask).toBe("mill-device");
     expect(w.tasks.get(next?.id ?? "")?.prompt ?? "").toContain("bots/insights-2");
+  });
+
+  it("keeps a run already filed on the memory folder it was briefed with, at the paths its report names", async () => {
+    const w = world({}, "/captain/personal");
+    const rule = w.scheduler.create({ kind: "every", minutes: 30 }, "Sweep.", true, "Sweep");
+    w.bots.edit({ ...INSIGHTS, rules: [rule.id] });
+    w.scheduler.tick((rule.nextFire ?? 0) + 1_000);
+    const [run] = botTasks(w);
+    w.bots.edit({ id: "insights", memory: "bots/insights-2" });
+
+    const dir = scratchDir("infinitary-bots-handover-");
+    const hand = (name: string, text: string) => {
+      const bytes = Buffer.from(text);
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      const file = handoverFileName(name, sha256);
+      writeFileSync(join(dir, file), bytes);
+      return { file, size: bytes.length, sha256 };
+    };
+    const list = (entries: { path: string; file: string }[]) =>
+      hand("memory.json", JSON.stringify(entries));
+    const draft = hand("w50 draft.md", "Week 50: quiz drop-offs.\n");
+    await w.bots.takeBack(run?.id ?? "", dir, [
+      list([{ path: "weekly notes/w50--draft.md", file: "w50 draft.md" }]),
+      draft,
+    ]);
+    expect(w.saved.map((save) => save.paths)).toEqual([
+      ["bots/insights/weekly notes/w50--draft.md"],
+    ]);
+
+    // Two handed files of one name cannot be told apart, so neither is saved.
+    await expect(
+      w.bots.takeBack(run?.id ?? "", dir, [
+        list([{ path: "a.md", file: "notes.md" }]),
+        hand("notes.md", "Monday.\n"),
+        hand("notes.md", "Tuesday.\n"),
+      ]),
+    ).rejects.toThrow(
+      "Your report hands more than one file named notes.md; give each its own name.",
+    );
+    await expect(
+      w.bots.takeBack(run?.id ?? "", dir, [
+        list([{ path: "../elsewhere.md", file: "w50 draft.md" }]),
+        draft,
+      ]),
+    ).rejects.toThrow("../elsewhere.md is not a path inside your memory folder");
+    expect(w.saved).toHaveLength(1);
   });
 });
 

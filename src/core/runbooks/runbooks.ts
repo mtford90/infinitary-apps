@@ -628,6 +628,8 @@ export class Runbooks {
    * kept to projects, has no skills, or is the person's own where `personal`
    * is false, as `crew` stages them. An on copy that replaces the runbook
    * answers for it while the runbook is off, as `firstmateGuide` reads it.
+   * `crew` stages the first folder of each name across every on runbook,
+   * so a skill another runbook's folder wins is not this one's.
    */
   crewSkillsOf(id: string, { personal = true }: { personal?: boolean } = {}): string[] {
     const active = this.active(undefined, false, personal);
@@ -635,7 +637,13 @@ export class Runbooks {
       active.find(({ manifest }) => manifest.id === id) ??
       active.find(({ manifest }) => manifest.replaces === id);
     if (!entry?.manifest.skills) return [];
-    return skillFolders([this.path(entry, entry.manifest.skills)]).map(({ name }) => name);
+    const root = this.path(entry, entry.manifest.skills);
+    const roots = active.flatMap((each) =>
+      each.manifest.skills ? [this.path(each, each.manifest.skills)] : [],
+    );
+    return skillFolders(roots)
+      .filter(({ name, dir }) => dir === join(root, name))
+      .map(({ name }) => name);
   }
   /**
    * A runbook's crew part, whole, for the first mate to read on request

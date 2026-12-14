@@ -799,6 +799,22 @@ describe('sortReport on a bot\'s chat or run (docs/bots.md, "Whose turn")', () =
       "thread-unanswered",
     );
   });
+
+  // The Bots review: a bot's run closes on the bot row, so these facts keep their own rows.
+  it("keeps work nobody started, a card the first mate owes and a put-off card on their own rows", () => {
+    expect(sortReport(facts({ bot: true, waitsOnUnstarted: true }))).toMatchObject({
+      rule: "waits-unstarted",
+      wake: true,
+    });
+    expect(sortReport(facts({ bot: true, captainGateOwed: true }))).toMatchObject({
+      rule: "captain-gate",
+      wake: true,
+    });
+    expect(sortReport(facts({ bot: true, putOff: "word" }))).toMatchObject({
+      rule: "put-off",
+      wake: false,
+    });
+  });
 });
 
 describe("idleTurn: the same witnesses, read the same way, for an idle crewmate", () => {

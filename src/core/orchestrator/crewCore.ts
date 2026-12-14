@@ -26,7 +26,7 @@ import type { InPlaceWork } from "./inPlaceWork";
 import type { TaskIntake } from "./intake";
 import type { IntegrationAsks } from "./integrationAsks";
 import type { ReportIntake } from "./reportIntake";
-import type { ReportSortFacts } from "./reportSort";
+import type { ReportSortFacts, ReportSortRule } from "./reportSort";
 import type { WakeOpenReview } from "./reportWakes";
 import type { RestartWatch } from "./restartWatch";
 import type { Reviews } from "./reviews";
@@ -124,11 +124,18 @@ export type CrewCore = {
 
 /**
  * What the crew asks of the bots (docs/bots.md): whether a task is a bot's
- * chat or run, a sorted report of one to post to its chat, and the memory
- * files its report hands back.
+ * chat or run, a sorted report of one to post to its chat, the memory
+ * files its report hands back, and a refusal to open one whose session is
+ * not served the runbook skills its brief names.
  */
 export type CrewBots = {
   owns(taskId: string): boolean;
-  heard(taskId: string, report: string, sorted: { wake: boolean }, facts: ReportSortFacts): void;
+  heard(
+    taskId: string,
+    report: string,
+    sorted: { rule: ReportSortRule },
+    facts: ReportSortFacts,
+  ): void;
   takeBack(taskId: string, dir: string, files: readonly HandoverFile[]): Promise<void>;
+  checkServed(taskId: string, served: readonly string[]): void;
 };

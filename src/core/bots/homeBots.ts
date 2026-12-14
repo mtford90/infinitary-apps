@@ -3,6 +3,7 @@ import type { FmEvent } from "@shared/events";
 import type { EffectivePolicy } from "@shared/managedPolicy";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
+import { stillMoving } from "../orchestrator/reportSort";
 import type { Scheduler } from "../orchestrator/scheduler";
 import type { PersonalExtensions } from "../personal/personalExtensions";
 import type { Runbooks } from "../runbooks/runbooks";
@@ -37,7 +38,7 @@ export function startHomeBots({
   tasks: Pick<TaskService, "get" | "capture">;
   supervisor: Pick<
     CrewSupervisor,
-    "intake" | "steer" | "settling" | "cards" | "bindBots" | "watch"
+    "intake" | "steer" | "settling" | "cards" | "bindBots" | "watch" | "waits"
   >;
   scheduler: Pick<Scheduler, "rules" | "bindBots">;
   personal: Pick<PersonalExtensions, "workspaceDir" | "saveFiles">;
@@ -97,6 +98,15 @@ export function startHomeBots({
         personal: !policyOf(computer === RUNS_ON_THIS_MAC ? null : computer)
           .disablePersonalResources,
       }),
+    settled: (taskId) => {
+      const record = tasks.get(taskId);
+      return (
+        record?.status === "active" &&
+        record.activity !== "starting" &&
+        record.activity !== "running" &&
+        !stillMoving(supervisor.waits.witnesses(taskId, now()))
+      );
+    },
     openCards: (taskId) => supervisor.cards.openCardsFor(taskId),
     rules: () => scheduler.rules(),
     memory: {

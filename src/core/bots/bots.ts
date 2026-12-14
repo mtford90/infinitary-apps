@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { open, readdir, readFile, realpath, stat } from "node:fs/promises";
-import { extname, join, relative, sep } from "node:path";
+import { join, relative, sep } from "node:path";
 import type { ActionActor } from "@shared/actions";
 import {
   BOT_MEMORY_SHOWN_BYTES,
@@ -17,20 +17,28 @@ import type { FmEvent } from "@shared/events";
 import * as m from "@shared/i18n/messages.generated";
 import { shortTaskTitle } from "@shared/taskTitle";
 import type { HandoverFile } from "@shared/work";
+import { z } from "zod";
 import { parseSpawnIntent } from "../orchestrator/intentBrief";
 import { NOTICE_WORDS } from "../orchestrator/noticeWakes";
-import { type ReportSortFacts, stillMoving } from "../orchestrator/reportSort";
+import { type ReportSortFacts, type ReportSortRule, stillMoving } from "../orchestrator/reportSort";
 import type { TypedWake } from "../orchestrator/wakes";
 import type { TaskRecord } from "../storage/taskRecords";
+import { handoverFileName } from "../tasks/handoverFiles";
 import { TaskService } from "../tasks/taskService";
-import { botRules, chatGoal, firstmateWords, MEMORY_FILE_PREFIX, runGoal } from "./botBrief";
-import type { BotStore, KeptBot } from "./botStore";
+import { botRules, chatGoal, firstmateWords, MEMORY_LIST_FILE, runGoal } from "./botBrief";
+import { type BotStore, type Briefed, briefedOf, type KeptBot } from "./botStore";
 
 /** How often words still waiting for a bot's conversation are tried again. */
 const WAITING_RETRY_MS = 15_000;
 
 /** A file handed back for the memory folder: its path in the workspace and its bytes. */
 type MemoryFile = { path: string; bytes: Buffer };
+
+/** The kept name of the list a report hands back saying where each memory file goes. */
+const KEPT_MEMORY_LIST = /^[0-9a-f]{16}-memory\.json$/;
+
+/** That list: each memory file's path inside the folder, and the name of the file handed for it. */
+const memoryListSchema = z.array(z.strictObject({ path: z.string(), file: z.string() })).min(1);
 
 type BotsOptions = {
   store: BotStore;
@@ -67,6 +75,11 @@ type BotsOptions = {
    * empty when it serves none there, so the bot cannot follow its rules.
    */
   runbookSkills: (runbook: string, computer: string) => readonly string[];
+  /**
+   * Whether a started task is at rest: no turn running and nothing it
+   * already took still to be read, so closing it loses no words.
+   */
+  settled: (taskId: string) => boolean;
   /** The cards on the captain's screen about a task. */
   openCards: (taskId: string) => readonly { id: string; title: string }[];
   /** The Automation rules, by id, name and state. */
@@ -89,18 +102,24 @@ type BotsOptions = {
  * a fresh task on the bot's computer, filed with the rule's run as its
  * origin so it is handed the rule's notes, and closed once its report is
  * in and nothing of it still moves. Runs of one bot go one after another:
- * each waits on the run before it. Every report of a bot's task posts to its chat and wakes nobody
- * unless it asks the first mate (`reportSort.ts`, row "bot").
+ * each waits on the run before it. Every report of a bot's task posts to
+ * its chat and wakes nobody unless it asks the first mate or another row
+ * of the sort holds it (`reportSort.ts`, row "bot").
  */
 export class Bots {
   private timer: ReturnType<typeof setInterval> | undefined;
   /** Each bot's delivery of waiting words, one at a time, so no words go twice. */
   private readonly drains = new Map<string, Promise<void>>();
+  /** Replaced chats whose close is under way, so none is closed twice. */
+  private readonly retiringNow = new Set<string>();
 
   constructor(private readonly options: BotsOptions) {}
 
   start(): void {
-    this.timer ??= setInterval(() => void this.deliverWaiting(), WAITING_RETRY_MS);
+    this.timer ??= setInterval(() => {
+      void this.deliverWaiting();
+      void this.retire();
+    }, WAITING_RETRY_MS);
     this.timer.unref?.();
   }
 
@@ -154,24 +173,22 @@ export class Bots {
         `Nothing was changed: no automation has the id ${unknown.join(", ")}. Its id is in automation-edit's current value.`,
       );
     // A chat is briefed with every field of its bot, so a change to any of
-    // them ends it; the next words start one briefed as the bot is now.
+    // them replaces it: the next words start one briefed as the bot is now,
+    // and the old one stays the bot's until it has answered what it took.
     const replaced =
-      kept?.chatTask && JSON.stringify(botOf(kept)) !== JSON.stringify(parsed.data)
-        ? kept.chatTask
+      kept?.chat && JSON.stringify(botOf(kept)) !== JSON.stringify(parsed.data)
+        ? kept.chat
         : undefined;
     this.options.store.put({
       ...parsed.data,
       createdAt: kept?.createdAt ?? this.options.now(),
-      ...(kept?.chatTask && !replaced ? { chatTask: kept.chatTask } : {}),
+      ...(kept?.chat && !replaced ? { chat: kept.chat } : {}),
+      retiring: [...(kept?.retiring ?? []), ...(replaced ? [replaced] : [])],
       rules: rules ?? kept?.rules ?? [],
       runs: kept?.runs ?? [],
       waiting: kept?.waiting ?? [],
     });
-    if (replaced) {
-      const chat = this.options.tasks.get(replaced);
-      if (chat && !TaskService.isClosed(chat))
-        void this.options.close(replaced, "replaced").catch(() => {});
-    }
+    if (replaced) void this.retire();
     return {
       text: kept
         ? m.botsChanged({ name: parsed.data.name })
@@ -195,7 +212,7 @@ export class Bots {
     const bot = this.mustGet(message.bot);
     const from = message.from ?? "captain";
     this.options.store.append(bot.id, { from, text: message.text }, this.options.now());
-    const chat = bot.chatTask ? this.options.tasks.get(bot.chatTask) : undefined;
+    const chat = bot.chat ? this.options.tasks.get(bot.chat.task) : undefined;
     if (!chat || TaskService.isClosed(chat)) {
       const record = this.openChat(bot, message.text, from);
       return { text: m.botsChatStarted({ name: bot.name, task: record.key || record.id }) };
@@ -237,7 +254,7 @@ export class Bots {
 
   private async deliverTo(id: string): Promise<void> {
     const bot = this.options.store.get(id);
-    const chat = bot?.chatTask ? this.options.tasks.get(bot.chatTask) : undefined;
+    const chat = bot?.chat ? this.options.tasks.get(bot.chat.task) : undefined;
     if (!bot || !chat || chat.status === "open" || TaskService.isClosed(chat)) return;
     for (const words of bot.waiting) {
       const told =
@@ -253,6 +270,33 @@ export class Bots {
         waiting: kept.waiting.filter((waiting) => waiting.id !== words.id),
       }));
     }
+  }
+
+  /**
+   * Closes each replaced chat once it is at rest, so guidance it took but
+   * has not read yet is answered first; one closed some other way just
+   * leaves the bot. Each stays the bot's until its close has gone through.
+   */
+  async retire(): Promise<void> {
+    for (const bot of this.options.store.list())
+      for (const old of bot.retiring) {
+        if (this.retiringNow.has(old.task)) continue;
+        const record = this.options.tasks.get(old.task);
+        const closed = !record || TaskService.isClosed(record);
+        if (!closed && !this.options.settled(old.task)) continue;
+        this.retiringNow.add(old.task);
+        try {
+          if (!closed) await this.options.close(old.task, "replaced");
+          this.options.store.update(bot.id, (kept) => ({
+            ...kept,
+            retiring: kept.retiring.filter((entry) => entry.task !== old.task),
+          }));
+        } catch {
+          // Tried again on the next tick.
+        } finally {
+          this.retiringNow.delete(old.task);
+        }
+      }
   }
 
   /**
@@ -277,6 +321,7 @@ export class Bots {
     // A rule with no name goes by its prompt's start, as its notes do.
     const name = rule.name?.trim() || prompt.trim().slice(0, 60) || rule.id;
     try {
+      const skills = this.skillsOf(bot);
       const record = this.options.plan({
         title: shortTaskTitle(`${bot.name}: ${name}`),
         intent: parseSpawnIntent({
@@ -293,7 +338,7 @@ export class Bots {
             { kind: "read-only" },
             {
               kind: "free",
-              text: botRules(bot, this.options.memory.dir(), this.skillsOf(bot)),
+              text: botRules(bot, this.options.memory.dir(), skills),
             },
           ],
         }),
@@ -313,9 +358,9 @@ export class Bots {
         ...kept,
         runs: [
           ...kept.runs.filter((r) => still.has(r.task)),
-          // Its memory folder as it was briefed, so a later edit of the bot
-          // never sends this run's files somewhere else.
-          { task: record.id, rule: rule.id, memory: bot.memory },
+          // As it was briefed, so a later edit of the bot never sends this
+          // run's files somewhere else or opens it with other rules.
+          { ...this.briefing(bot, record.id, skills), rule: rule.id },
         ],
       }));
       this.options.store.append(
@@ -345,10 +390,16 @@ export class Bots {
 
   /**
    * A bot task's report, once sorted: it posts to the bot's chat, and a run
-   * whose report woke nobody, keeps no card up and has nothing still moving
-   * or waited on closes, answered. It stays the bot's until the close holds.
+   * whose report sorted as the bot row, keeps no card up and has nothing
+   * still moving or waited on closes, answered. It stays the bot's until
+   * the close holds.
    */
-  heard(taskId: string, report: string, sorted: { wake: boolean }, facts: ReportSortFacts): void {
+  heard(
+    taskId: string,
+    report: string,
+    sorted: { rule: ReportSortRule },
+    facts: ReportSortFacts,
+  ): void {
     const bot = this.options.store.ownerOf(taskId);
     if (!bot || !report.trim()) return;
     const record = this.options.tasks.get(taskId);
@@ -357,9 +408,12 @@ export class Bots {
       { from: "bot", text: report, ...(record ? { task: record.key || record.id } : {}) },
       this.options.now(),
     );
-    const run = bot.chatTask !== taskId;
+    // A replaced chat that has answered may now be at rest.
+    if (bot.retiring.some((old) => old.task === taskId)) setTimeout(() => void this.retire(), 0);
+    const run = bot.runs.some((kept) => kept.task === taskId);
+    // Only the sort's own bot row: any other row is a fact someone still acts on.
     const answered =
-      !sorted.wake &&
+      sorted.rule === "bot" &&
       !stillMoving(facts) &&
       !facts.checkBack &&
       !facts.waitedOn &&
@@ -384,35 +438,88 @@ export class Bots {
   }
 
   /**
-   * A report's files named for the memory folder (`memory--…`), saved into
-   * it and committed in one commit before the report counts. Refused with
-   * words the bot acts on when one is not text; files with
-   * other names are left to their reader.
+   * The memory files a report hands back, saved into the folder its task
+   * was briefed with and committed in one commit before the report counts.
+   * `memory.json` among the files names each one's path inside the folder,
+   * so a path arrives exactly as the bot wrote it, never through a handed
+   * file's kept name. Refused whole, with words the bot acts on, for a path
+   * that leaves the folder or is named twice, a file not handed, two handed
+   * files of one name, or one that is not text. A report with no list
+   * saves nothing here.
    */
   async takeBack(taskId: string, dir: string, files: readonly HandoverFile[]): Promise<void> {
     const bot = this.options.store.ownerOf(taskId);
-    if (!bot) return;
-    const folder = bot.runs.find((run) => run.task === taskId)?.memory ?? bot.memory;
+    const list = files.find((file) => KEPT_MEMORY_LIST.test(file.file));
+    if (!bot || !list) return;
+    const folder = briefedOf(bot, taskId)?.memory ?? bot.memory;
+    const refuse = (why: string) =>
+      // i18n-exempt: served to the bot's crewmate, which acts on it
+      new Error(`${why} Nothing was saved to your memory folder; fix it and report again.`);
+    let entries: z.infer<typeof memoryListSchema>;
+    try {
+      entries = memoryListSchema.parse(JSON.parse(await readFile(join(dir, list.file), "utf8")));
+    } catch {
+      throw refuse(
+        // i18n-exempt: served to the bot's crewmate, which acts on it
+        `${MEMORY_LIST_FILE} must be a list of {"path", "file"} pairs: each memory file's path inside the folder and the name of the file you hand for it.`,
+      );
+    }
     const memory: MemoryFile[] = [];
-    for (const file of files) {
-      const path = memoryPathOf(file.file);
-      if (!path) continue;
-      const bytes = await readFile(join(dir, file.file));
+    for (const { path, file } of entries) {
+      if (!insideFolder(path))
+        throw refuse(
+          // i18n-exempt: served to the bot's crewmate, which acts on it
+          `${path} is not a path inside your memory folder: name it from the folder, with / between folders and no empty, . or .. parts.`,
+        );
+      if (entries.filter((entry) => entry.path === path).length > 1)
+        // i18n-exempt: served to the bot's crewmate, which acts on it
+        throw refuse(`${path} is named more than once in ${MEMORY_LIST_FILE}.`);
+      const handed = files.filter(
+        (kept) => kept !== list && handoverFileName(file, kept.sha256) === kept.file,
+      );
+      const [only] = handed;
+      // i18n-exempt: served to the bot's crewmate, which acts on it
+      if (!only) throw refuse(`${file}, named for ${path}, is not among your report's files.`);
+      if (handed.some((kept) => kept.sha256 !== only.sha256))
+        // i18n-exempt: served to the bot's crewmate, which acts on it
+        throw refuse(`Your report hands more than one file named ${file}; give each its own name.`);
+      const bytes = await readFile(join(dir, only.file));
       try {
         new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       } catch {
-        throw new Error(`${path} is not plain text, so it was not saved to your memory folder.`);
+        // i18n-exempt: served to the bot's crewmate, which acts on it
+        throw refuse(`${path} is not plain text.`);
       }
-      memory.push({ path: join(folder, path), bytes });
+      memory.push({ path: `${folder}/${path}`, bytes });
     }
-    if (memory.length === 0) return;
     const record = this.options.tasks.get(taskId);
     await this.options.memory.save(
       memory,
       // i18n-exempt: a commit message in the workspace's git history, which the app writes in English
-      `${bot.name} saved ${memory.map((file) => file.path).join(", ")}${record?.key ? ` (${record.key})` : ""}`,
+      `${bot.name} saved its memory${record?.key ? ` (${record.key})` : ""}\n\n${memory.map((file) => file.path).join("\n")}`,
       folder,
     );
+  }
+
+  /**
+   * Refuses to open a bot's conversation whose session is not served the
+   * runbook skills its brief names, as this runbook's own: `served` are the
+   * skills the crew's session stages for it now (`CrewSessions`).
+   */
+  checkServed(taskId: string, served: readonly string[]): void {
+    const bot = this.options.store.ownerOf(taskId);
+    const briefed = bot && briefedOf(bot, taskId);
+    if (!bot || !briefed) return;
+    const computer = this.options.tasks.get(taskId)?.shape?.runs_on_ask ?? bot.computer;
+    const own = this.options.runbookSkills(briefed.runbook, computer);
+    const missing = briefed.skills.filter(
+      (skill) => !served.includes(skill) || !own.includes(skill),
+    );
+    if (missing.length > 0)
+      throw new Error(
+        // i18n-exempt: a refusal of the start, served to the first mate
+        `${bot.name} could not start: its brief names the ${missing.length === 1 ? "skill" : "skills"} ${missing.join(", ")} of the runbook ${briefed.runbook}, which a task on ${this.computerName(computer)} is no longer served from that runbook. Turn the runbook on, or rename a skill another on runbook also names, then start it again.`,
+      );
   }
 
   private openChat(bot: KeptBot, text: string, from: "captain" | "firstmate"): TaskRecord {
@@ -432,8 +539,15 @@ export class Bots {
       shape: { ...this.shape(bot), ongoing: true },
     });
     // Words still waiting for a chat that closed go to this one once it starts.
-    this.options.store.update(bot.id, (kept) => ({ ...kept, chatTask: record.id }));
+    this.options.store.update(bot.id, (kept) => ({
+      ...kept,
+      chat: this.briefing(bot, record.id, skills),
+    }));
     return record;
+  }
+
+  private briefing(bot: Bot, task: string, skills: readonly string[]): Briefed {
+    return { task, memory: bot.memory, runbook: bot.runbook, skills: [...skills] };
   }
 
   private shape(bot: Bot) {
@@ -445,8 +559,8 @@ export class Bots {
   }
 
   private view(bot: KeptBot): BotView {
-    const tasks = [bot.chatTask, ...bot.runs.map((run) => run.task)].flatMap((id) => {
-      const record = id ? this.options.tasks.get(id) : undefined;
+    const tasks = [bot.chat, ...bot.retiring, ...bot.runs].flatMap((briefed) => {
+      const record = briefed ? this.options.tasks.get(briefed.task) : undefined;
       return record && !TaskService.isClosed(record) ? [record] : [];
     });
     const needsYou = tasks.flatMap((task) =>
@@ -543,23 +657,13 @@ function statusOf(tasks: readonly TaskRecord[], needs: number): BotStatus {
   return working ? "working" : "idle";
 }
 
-/**
- * The memory path a handed file's kept name stands for, or undefined for
- * one not named for the memory folder. The kept name is the sha's sixteen
- * digits, then the name the bot gave, reduced to letters, digits, `_` and
- * `-` with one extension (`handoverFileName`), so `--` is the only folder
- * mark that comes through.
- */
-function memoryPathOf(kept: string): string | undefined {
-  const name = kept.replace(/^[0-9a-f]{16}-/, "");
-  if (!name.startsWith(MEMORY_FILE_PREFIX)) return undefined;
-  const ext = extname(name);
-  const parts = name
-    .slice(MEMORY_FILE_PREFIX.length, name.length - ext.length)
-    .split("--")
-    .filter(Boolean);
-  if (parts.length === 0) return undefined;
-  return `${parts.join("/")}${ext}`;
+/** Whether a path names a file inside a folder, written from it with `/` and no empty, `.` or `..` part. */
+function insideFolder(path: string): boolean {
+  return (
+    !path.includes("\\") &&
+    !path.includes("\0") &&
+    path.split("/").every((part) => part !== "" && part !== "." && part !== "..")
+  );
 }
 
 /** The memory folder's files, by path inside it, or null when the folder is not there. */

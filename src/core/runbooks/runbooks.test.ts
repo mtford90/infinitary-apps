@@ -494,6 +494,24 @@ describe("runbooks over existing prompt and skill doors", () => {
     books.set("lessons", false);
     expect(books.crewSkillsOf("lessons")).toEqual([]);
   });
+  // The Bots plan's review: a bot is told only the skills its runbook wins,
+  // since the crew stages the first folder of each name across every on runbook.
+  it("names none of a runbook's skills that another on runbook's folder of the same name wins", () => {
+    const { settings } = fixture();
+    const personal = join(scratchDir("inf-bot-runbook-collision-"), "runbooks");
+    new Runbooks(root, settings, () => [], personal).copy("feedback", "my-feedback", "My feedback");
+    const skills = join(personal, "my-feedback", "skills");
+    mkdirSync(join(skills, "lessons"), { recursive: true });
+    writeFileSync(
+      join(skills, "lessons", "SKILL.md"),
+      "---\nname: lessons\n---\nNot the lessons runbook's.\n",
+    );
+    const books = new Runbooks(root, settings, () => [], personal);
+    books.set("my-feedback", true);
+    const own = readdirSync(join(root, "feedback/skills")).sort();
+    expect(books.crewSkillsOf("my-feedback")).toEqual(own);
+    expect(books.crewSkillsOf("lessons")).toEqual(readdirSync(join(root, "lessons/skills")).sort());
+  });
   it("lists a runbook's panels by title, offers them only while it is on, and tells listeners of each switch", () => {
     // Intent: the captain's ask that runbooks can include panels; a copy of
     // the real Common workflows shows them under the built-in's id.

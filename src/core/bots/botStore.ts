@@ -21,10 +21,19 @@ import {
 import { z } from "zod";
 
 /**
- * One run a rule started for a bot, while its task is open: the rule, and
- * the memory folder it was briefed with, where its report's files go.
+ * One of a bot's tasks as it was briefed: the memory folder its report's
+ * files go to, and the runbook and skills its brief names, which its
+ * session must still be served when it opens (`Bots.checkServed`).
  */
-const keptRunSchema = z.object({ task: z.string(), rule: z.string(), memory: z.string() });
+const briefedSchema = z.object({
+  task: z.string(),
+  memory: z.string(),
+  runbook: z.string(),
+  skills: z.array(z.string()),
+});
+
+/** One run a rule started for a bot, while its task is open. */
+const keptRunSchema = briefedSchema.extend({ rule: z.string() });
 
 /** Words the bot's chat holds until its conversation can take them (`Bots.deliverWaiting`). */
 const waitingSchema = z.object({
@@ -37,14 +46,25 @@ const waitingSchema = z.object({
 
 const keptBotSchema = botSchema.extend({
   createdAt: z.number(),
-  /** Its standing conversation, by task id, once the first words started it. */
-  chatTask: z.string().optional(),
+  /** Its standing conversation, once the first words started it. */
+  chat: briefedSchema.optional(),
+  /**
+   * Chats a change of its settings replaced: still the bot's until each
+   * has answered what it already took and closes (`Bots.retire`).
+   */
+  retiring: z.array(briefedSchema).default([]),
   /** The Automation rules whose runs go to it, by id. */
   rules: z.array(z.string()).default([]),
   runs: z.array(keptRunSchema).default([]),
   waiting: z.array(waitingSchema).default([]),
 });
 export type KeptBot = z.infer<typeof keptBotSchema>;
+export type Briefed = z.infer<typeof briefedSchema>;
+
+/** How one of the bot's tasks was briefed, or undefined for a task not the bot's. */
+export function briefedOf(bot: KeptBot, taskId: string): Briefed | undefined {
+  return [bot.chat, ...bot.retiring, ...bot.runs].find((kept) => kept?.task === taskId);
+}
 
 const fileSchema = z.object({ v: z.literal(1), bots: z.array(keptBotSchema) });
 
@@ -72,11 +92,9 @@ export class BotStore {
     return this.bots.find((bot) => bot.id === id);
   }
 
-  /** The bot whose chat or open run this task is. */
+  /** The bot whose chat, replaced chat still closing, or open run this task is. */
   ownerOf(taskId: string): KeptBot | undefined {
-    return this.bots.find(
-      (bot) => bot.chatTask === taskId || bot.runs.some((run) => run.task === taskId),
-    );
+    return this.bots.find((bot) => briefedOf(bot, taskId) !== undefined);
   }
 
   /** The bot a rule's runs go to. */

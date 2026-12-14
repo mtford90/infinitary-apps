@@ -214,6 +214,11 @@ export class CrewSessions {
         runbookText: crewRunbookText(served),
       });
       runbookSkills = served.skills;
+      // A bot's conversation opens only with the runbook skills its brief names (docs/bots.md).
+      this.core.bots()?.checkServed(
+        task.id,
+        served.skills.map(({ name }) => name),
+      );
       // The host's wakes follow what this conversation was told (docs/forge.md,
       // "Comments on a pull request"); a task never told of one keeps no fact.
       const before = this.core.options.tasks.get(task.id)?.delivery?.servedWakes ?? [];

@@ -137,12 +137,21 @@ function seed(): { userDataDir: string; ruleId: string } {
   db.close();
   const store = new BotStore(join(userDataDir, "bots"));
   const createdAt = Date.now();
-  store.put({ ...INSIGHTS, createdAt, rules: [ruleId], runs: [], waiting: [] });
+  store.put({ ...INSIGHTS, createdAt, rules: [ruleId], retiring: [], runs: [], waiting: [] });
   store.put({
     ...RELEASES,
     createdAt,
     rules: [],
-    runs: [{ task: RELEASE_RUN, rule: ruleId, memory: RELEASES.memory }],
+    retiring: [],
+    runs: [
+      {
+        task: RELEASE_RUN,
+        rule: ruleId,
+        memory: RELEASES.memory,
+        runbook: RELEASES.runbook,
+        skills: [RELEASES.runbook],
+      },
+    ],
     waiting: [],
   });
   const memory = join(appPathsFor(userDataDir).personalWorkspaceDir, INSIGHTS.memory);
@@ -290,7 +299,7 @@ test("the Bots panel lists each bot, opens its page by click or Enter, and its c
 
   // One standing conversation took both messages: the bot keeps one chat task.
   const kept = new BotStore(join(userDataDir, "bots"));
-  expect(kept.get("insights")?.chatTask).toBeTruthy();
+  expect(kept.get("insights")?.chat?.task).toBeTruthy();
   expect(kept.chat("insights").map((line) => [line.from, line.text])).toEqual([
     ["captain", BOT_FIRST_WORDS],
     ["bot", BOT_FIRST_ANSWER],
