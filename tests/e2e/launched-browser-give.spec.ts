@@ -316,6 +316,8 @@ test("a page you opened stays private, and a crewmate gets only a clean page at 
         await expect
           .poll(() => pageSays(app.app, `http://${host}/orders/confirm`, "state"))
           .toBe("Order 4471");
+        // The window reads the browser's fact again after each move; the panel takes the address it shows then.
+        await expect(addressField(opened.view)).toHaveValue(`http://${host}/orders/confirm`);
         await offersGive(app.page, opened.taskId);
         await tabToGive(app, opened.view);
         await app.page.keyboard.press("Enter");
