@@ -126,6 +126,24 @@ describe("a computer that runs work on another version of Firstmate", () => {
     expect(at.view()?.otherVersion).toBeUndefined();
   });
 
+  // INFI-20: an older paired home must not replace an installed fork through the ordinary update order.
+  it("keeps the signed fork and its connection when a home sends the legacy update order", async () => {
+    const at = await world({ kept: true, fromAnotherMac: true });
+    at.start({
+      appVersion: "0.1.30",
+      build: {
+        commit: "eee45086e79c04e3539841738fba8ba969dc4de6",
+        forkPublisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
+      },
+    });
+    await expect.poll(() => at.view()?.inReach).toBe(true);
+    await expect(
+      at.work.ask(at.deviceId, "fm:firstmate:update", [], { anyVersion: true }),
+    ).rejects.toThrow(m.refuseNoUpdateIsAvailable());
+    expect(at.kept()).toBe("the copy it kept");
+    expect(at.view()?.inReach).toBe(true);
+  });
+
   it("is updated over the connection: it gets this Mac's Firstmate with its own key, keeps it, and starts again on this Mac's version", async () => {
     const at = await world({ kept: true });
     const before = at.start({ appVersion: "0.1.20" });

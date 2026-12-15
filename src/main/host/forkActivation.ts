@@ -212,6 +212,11 @@ function forkActivationTrial(root: string, id: string) {
   };
 }
 
+function forkControlFrame(kind: "armed" | "release", id: string): string {
+  // i18n-exempt: the private supervisor pipe consumes this frame; no window presents it.
+  return `${kind} ${id}\n`;
+}
+
 /** A release frame is necessary but not sufficient: the owner keeps the pipe open until exit. */
 export async function runForkActivationOnRelease(options: {
   root: string;
@@ -225,8 +230,8 @@ export async function runForkActivationOnRelease(options: {
   const { root, id } = options;
   const trial = forkActivationTrial(root, id);
   if (trial.acknowledged()) throw new Error("fork-trial-already-acknowledged");
-  await options.announce(`armed ${id}\n`);
-  const release = `release ${id}\n`;
+  await options.announce(forkControlFrame("armed", id));
+  const release = forkControlFrame("release", id);
   let received = "";
   for await (const chunk of options.input) {
     received += String(chunk);
@@ -262,7 +267,7 @@ export async function armPackagedForkActivation(options: {
     stdio: ["pipe", "pipe", "ignore"],
   });
   const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
-  const ready = `armed ${id}\n`;
+  const ready = forkControlFrame("armed", id);
   let received = "";
   let releaseRequested = false;
   const abandon = async () => {
@@ -302,7 +307,9 @@ export async function armPackagedForkActivation(options: {
       if (releaseRequested) throw new Error("fork-supervisor-already-released");
       releaseRequested = true;
       await new Promise<void>((resolve, reject) => {
-        child.stdin.write(`release ${id}\n`, (error) => (error ? reject(error) : resolve()));
+        child.stdin.write(forkControlFrame("release", id), (error) =>
+          error ? reject(error) : resolve(),
+        );
       });
       // The supervisor checks both EOF and parent exit; don't close stdin to send release.
       child.unref();
