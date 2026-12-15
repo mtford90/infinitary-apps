@@ -807,6 +807,17 @@
     <string name="cardBrowserFirstmateWorking">Старпом над этим работает.</string>
     <string name="cardBrowserFit">По размеру</string>
     <string name="cardBrowserForward">Вперёд</string>
+    <string name="cardBrowserGive">Передать члену экипажа</string>
+    <string name="cardBrowserGiveAddress">Укажите адрес сайта, который начинается с https:// или http://, без символов после ? или #.</string>
+    <string name="cardBrowserGiveAddressLabel">Адрес чистой страницы</string>
+    <string name="cardBrowserGiveConfirm">Передать</string>
+    <string name="cardBrowserGiveFailed">Не удалось передать страницу, ничего не изменилось. Попробуйте ещё раз.</string>
+    <string name="cardBrowserGiveKept">Эта страница остаётся личной. Член экипажа откроет чистую страницу по адресу ниже, без входов и данных этой страницы.</string>
+    <string name="cardBrowserGiveKeptTask">Эта страница остаётся личной. Член экипажа той задачи откроет адрес ниже в браузере своей задачи, без входов и данных этой страницы; может действовать вход, который вы разрешили этой задаче.</string>
+    <string name="cardBrowserGiveNew">Новому члену экипажа</string>
+    <string name="cardBrowserGiveRecipient">Той задаче больше нельзя передать страницу: её член экипажа над ней не работает. Выберите другую.</string>
+    <string name="cardBrowserGiveTo">Кому передать</string>
+    <string name="cardBrowserGiveWords">Что должен сделать член экипажа?</string>
     <string name="cardBrowserHandFailed">%1$s сейчас не может передать браузер.</string>
     <string name="cardBrowserHttpUpdate">Чтобы открывать сайты по http, нужно обновить Infinitary на компьютере, где работает этот браузер.</string>
     <string name="cardBrowserLaunchAskGone">Просьба старпома открыть браузер истекла раньше, чем это окно ответило. Выберите «Открыть браузер» в поиске команд.</string>

@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "4b62fe3af4ef4dc9"
+    "621fb83374b283c9"
 title: Der Browser der Crew
 description: Ein Crewmitglied kann für seine Aufgabe Websites in einem eigenen Browser öffnen. Sieh ihm zu, übernimm die Steuerung, wenn eine Seite dich braucht, und entscheide, welche deiner Anmeldungen spätere Aufgaben nutzen dürfen.
 ---
@@ -265,6 +265,16 @@ Er öffnet sich nur im Fenster von Infinitary auf dem Computer, auf dem dein ers
 - **Browser schließen** schließt ihn, und sein Verlauf und die Anmeldungen, die du nicht behalten hast, verschwinden mit ihm.
   Auch wenn du das Fenster von Infinitary schließt, die App beendest oder seine Seite abstürzt, wird er geschlossen.
 - „Ausblenden“ und **Browser schließen** bringen dich dorthin zurück, wo du ihn geöffnet hast, etwa zu einem Bereich der Einstellungen.
+
+**Einem Crewmitglied geben** in der Zeile unter dem Adressfeld übergibt die Arbeit an der Seite einem Crewmitglied.
+Schreib, was das Crewmitglied tun soll, wähl ein neues Crewmitglied oder eines, das schon an einer Aufgabe arbeitet, und drück **Geben** oder Enter.
+Eine Aufgabe, die schon einen offenen Browser hat oder auf einem anderen Computer läuft, wird nicht angeboten.
+
+- Die Seite bleibt privat und für dich offen: Das Crewmitglied bekommt nie die Seite selbst.
+- Das Crewmitglied öffnet eine saubere Seite an der Adresse, die du bestätigst und die den Teil nach `?` oder `#` weglässt; sie trägt keine Anmeldungen und keine gespeicherten Daten dieser Seite mit.
+  Ein Crewmitglied, das schon an einer Aufgabe arbeitet, öffnet sie im eigenen Browser dieser Aufgabe, wo eine Anmeldung gelten kann, die du dieser Aufgabe erlaubt hast.
+- Das Protokoll der Aufgabe behält deine Worte mit der Adresse der sauberen Seite, nie den Titel der Seite.
+- Das Crewmitglied sendet, kauft oder verschickt auf der Seite nie etwas, das zählt: Es hält beim letzten Schritt an und fragt dich.
 
 Um deinem ersten Offizier von der Seite zu erzählen, schreib es selbst in deine Nachricht.
 Auf einem Computer läuft jeweils ein Browser nur für dich, und er zählt zu den vier Aufgabenbrowsern dieses Computers.

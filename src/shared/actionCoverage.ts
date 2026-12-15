@@ -337,6 +337,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "consent",
     "The captain's Use my sign-in or Keep my sign-in in a browser they opened, at the site it names; the kept site is removed in Settings",
   ],
+  "inf:browser:give": [
+    "consent",
+    "The captain's Give in a browser they opened, handing its work to a crewmate at the clean address they confirm; the first mate never reads that private page or chooses its address",
+  ],
   "inf:browser:size": [
     "window",
     "The room the captain's maximized task browser view gives its page; nothing is set",

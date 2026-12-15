@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "4b62fe3af4ef4dc9"
+    "621fb83374b283c9"
 title: O navegador da tripulação
 description: Um tripulante pode abrir sites em um navegador próprio para a tarefa dele. Acompanhe o trabalho, assuma o controle quando uma página precisar de você e decida quais dos seus logins as próximas tarefas podem usar.
 ---
@@ -265,6 +265,16 @@ Ele só abre na janela do Infinitary no computador onde fica o seu imediato.
 - **Fechar o navegador** o fecha, e o histórico dele e os logins que você não manteve vão junto.
   Fechar a janela do Infinitary, sair do app ou uma falha da página dele também o fecha.
 - Ocultar e **Fechar o navegador** levam você de volta para onde o abriu, como uma seção de Ajustes.
+
+**Dar a um tripulante**, na linha abaixo do campo de endereço, passa o trabalho na página para um tripulante.
+Escreva o que o tripulante deve fazer, escolha um tripulante novo ou um que já trabalha numa tarefa, e pressione **Dar** ou Enter.
+Uma tarefa que já tem um navegador aberto, ou que roda em outro computador, não aparece como opção.
+
+- A página continua privada e aberta para você: o tripulante nunca recebe a própria página.
+- O tripulante abre uma página limpa no endereço que você confirma, que deixa de fora a parte depois de `?` ou `#` e não leva nenhum login nem dado salvo desta página.
+  Um tripulante que já trabalha numa tarefa a abre no navegador próprio dessa tarefa, onde pode valer um login que você permitiu a essa tarefa.
+- O registro da tarefa guarda suas palavras com o endereço da página limpa, nunca o título da página.
+- O tripulante nunca envia, compra ou manda nada que importe na página: ele para no último passo e pergunta a você.
 
 Para contar ao seu imediato sobre a página, escreva isso você mesmo na sua mensagem.
 Um computador roda um navegador só seu por vez, e ele conta entre os quatro navegadores de tarefa desse computador.

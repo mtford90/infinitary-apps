@@ -85,6 +85,7 @@ import { recordPillToneOf } from "./recordFooter";
 import { returnWordsOf } from "./returnWords";
 import { useStageFocusable } from "./SurfaceReveal";
 import { type AddressRefusal, TaskBrowserAddress } from "./TaskBrowserAddress";
+import { TaskBrowserGive } from "./TaskBrowserGive";
 import { TaskBrowserHttpOffer } from "./TaskBrowserHttpOffer";
 import { TaskBrowserLaunchedSignIns } from "./TaskBrowserLaunchedSignIns";
 import { TaskTabStrip } from "./TaskTabStrip";
@@ -565,6 +566,16 @@ export function TaskBrowserView({
   const [answering, setAnswering] = useState<TaskBrowserAskAnswer | null>(null);
   /** The captain's Use my sign-in or Keep my sign-in is on its way, on a browser they opened. */
   const [signingIn, setSigningIn] = useState<"use" | "keep" | null>(null);
+  // Give to crewmate's panel, open under the private line (docs/task-browser.md, "Giving a page to a crewmate").
+  const [giving, setGiving] = useState(false);
+  // Give, Escape or Cancel in the give panel puts focus back on the button that opened it.
+  const giveOpen = useRef<HTMLButtonElement>(null);
+  const [refocusGive, setRefocusGive] = useState(false);
+  useEffect(() => {
+    if (!refocusGive || giving) return;
+    giveOpen.current?.focus();
+    setRefocusGive(false);
+  }, [refocusGive, giving]);
   const watch = useWatchedPage(taskId);
   // Point at holds the page's picture still and marks a place on it
   // (docs/task-browser.md, "Pointing at a page").
@@ -1424,7 +1435,30 @@ export function TaskBrowserView({
                 signingIn={signingIn}
                 onSignIn={(choice) => void signIn(choice)}
               />
+              {fact.give && !giving && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  ref={giveOpen}
+                  data-browser-give-open=""
+                  onClick={() => setGiving(true)}
+                  style={{ flexShrink: 0 }}
+                >
+                  {m.cardBrowserGive()}
+                </Button>
+              )}
             </div>
+          )}
+          {launched && giving && fact.give && handle && (
+            <TaskBrowserGive
+              taskId={taskId}
+              fact={fact}
+              handle={handle}
+              onClose={() => {
+                setGiving(false);
+                setRefocusGive(true);
+              }}
+            />
           )}
           {notice}
           {asks}
@@ -1452,7 +1486,8 @@ export function TaskBrowserView({
               ),
               overflow: fit ? "hidden" : "auto",
               minHeight: 0,
-              flex: "1 1 auto",
+              // While the give panel is open the page takes only the room it leaves.
+              flex: giving ? "1 1 0" : "1 1 auto",
               outline: "none",
             }}
           >

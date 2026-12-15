@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "4b62fe3af4ef4dc9"
+    "621fb83374b283c9"
 title: El navegador de la tripulación
 description: Un tripulante puede abrir sitios web en un navegador propio para su tarea. Míralo trabajar, toma el control cuando una página te necesite y decide cuáles de tus inicios de sesión pueden usar las tareas posteriores.
 ---
@@ -265,6 +265,16 @@ Solo se abre en la ventana de Infinitary en la computadora donde vive tu primer 
 - **Cerrar el navegador** lo cierra, y su historial y los inicios de sesión que no conservaste se van con él.
   Cerrar la ventana de Infinitary, salir de la app o un fallo de su página también lo cierra.
 - Ocultar y **Cerrar el navegador** te devuelven a donde lo abriste, como una sección de Configuración.
+
+**Dar a un tripulante**, en la línea bajo el campo de dirección, le pasa el trabajo en la página a un tripulante.
+Escribe lo que debe hacer el tripulante, elige un tripulante nuevo o uno que ya trabaja en una tarea, y pulsa **Dar** o Enter.
+No se ofrece una tarea que ya tiene un navegador abierto o que se ejecuta en otro ordenador.
+
+- La página sigue privada y abierta para ti: el tripulante nunca recibe la página misma.
+- El tripulante abre una página limpia en la dirección que confirmas, que deja fuera la parte después de `?` o `#` y no lleva ninguna sesión ni dato guardado de esta página.
+  Un tripulante que ya trabaja en una tarea la abre en el navegador propio de esa tarea, donde puede aplicarse una sesión que permitiste a esa tarea.
+- El registro de la tarea guarda tus palabras con la dirección de la página limpia, nunca el título de la página.
+- El tripulante nunca envía, compra ni manda nada que importe en la página: se detiene en el último paso y te pregunta.
 
 Para contarle a tu primer oficial sobre la página, escríbelo tú mismo en tu mensaje.
 Una computadora ejecuta un navegador solo para ti a la vez, y cuenta entre los cuatro navegadores de tareas de esa computadora.

@@ -865,6 +865,17 @@
     <string name="cardBrowserFirstmateWorking">نائب القبطان يعمل على ذلك.</string>
     <string name="cardBrowserFit">ملاءمة</string>
     <string name="cardBrowserForward">تقدّم</string>
+    <string name="cardBrowserGive">تسليم لفرد الطاقم</string>
+    <string name="cardBrowserGiveAddress">أدخل عنوان موقع يبدأ بـ https:// أو http://، دون أي شيء بعد ? أو #.</string>
+    <string name="cardBrowserGiveAddressLabel">عنوان الصفحة النظيفة</string>
+    <string name="cardBrowserGiveConfirm">تسليم</string>
+    <string name="cardBrowserGiveFailed">تعذّر تسليم الصفحة، ولم يتغيّر شيء. حاول مرة أخرى.</string>
+    <string name="cardBrowserGiveKept">تبقى هذه الصفحة خاصة. يفتح فرد الطاقم صفحة نظيفة على العنوان أدناه، دون أي تسجيل دخول أو بيانات من هذه الصفحة.</string>
+    <string name="cardBrowserGiveKeptTask">تبقى هذه الصفحة خاصة. يفتح فرد الطاقم في تلك المهمة العنوان أدناه في متصفح مهمته، دون أي تسجيل دخول أو بيانات من هذه الصفحة؛ وقد يُطبَّق تسجيل دخول سمحت به لتلك المهمة.</string>
+    <string name="cardBrowserGiveNew">فرد طاقم جديد</string>
+    <string name="cardBrowserGiveRecipient">لم تعد تلك المهمة تستطيع تسلّم صفحة، لأن فرد الطاقم فيها لا يعمل عليها. اختر مهمة أخرى.</string>
+    <string name="cardBrowserGiveTo">التسليم إلى</string>
+    <string name="cardBrowserGiveWords">ماذا يفعل فرد الطاقم؟</string>
     <string name="cardBrowserHandFailed">تعذّر على %1$s تسليم المتصفح الآن.</string>
     <string name="cardBrowserHttpUpdate">يحتاج Infinitary على الكمبيوتر الذي يعمل عليه هذا المتصفح إلى تحديث قبل أن يتمكن من فتح موقع عبر http.</string>
     <string name="cardBrowserLaunchAskGone">انتهى طلب نائب القبطان لفتح متصفح قبل أن تجيب عليه هذه النافذة. اختر فتح المتصفح من بحث الأوامر بدلًا من ذلك.</string>

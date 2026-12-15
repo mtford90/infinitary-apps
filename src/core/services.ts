@@ -13,6 +13,7 @@ import { createOwnAccounts } from "./accounts/ownAccounts";
 import { providerViewsOf } from "./accounts/providerViews";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
+import { BrowserGifts } from "./browser/browserGifts";
 import { BrowserLaunches } from "./browser/browserLaunches";
 import { startHomeBrowsers } from "./browser/homeBrowsers";
 import { openTaskChannel } from "./browser/homeTaskBrowsers";
@@ -812,6 +813,21 @@ export async function createServices(
     broadcast: broadcastEvent,
   });
   browserLaunches.closeLeftOvers();
+  // The captain's Give to crewmate on a browser they opened (docs/task-browser.md,
+  // "Giving a page to a crewmate"): it starts or wakes a crewmate once the crew runs.
+  let giftCrew: CrewSupervisor | undefined;
+  const browserGifts = new BrowserGifts({
+    browsers: () => readBrowsers(),
+    tasks,
+    startNow: () => {
+      const crew = giftCrew;
+      return crew && ((key) => crew.starts.startQueuedNow(key, { audience: "captain" }));
+    },
+    given: () => {
+      const crew = giftCrew;
+      return crew && ((taskId, given) => crew.steer.browserGiven(taskId, given));
+    },
+  });
   const taskCommands = await openTaskChannel({
     host,
     paths,
@@ -987,6 +1003,7 @@ export async function createServices(
   taskFacts.computerMove = (record) => supervisor.moves.computerMoveFacts(record);
   closingResolutionOf = (taskId) => supervisor.cards.newestResolutionForTask(taskId);
   taskFacts.cardStack = supervisor;
+  giftCrew = supervisor;
   const { secrets, secretBrings } = startHomeSecrets({
     host,
     paths,
@@ -1608,6 +1625,7 @@ export async function createServices(
     ...(browserData ? { browserData } : {}),
     browserDisabled,
     browserLaunches,
+    browserGifts,
     ...(taskCommands ? { taskCommands } : {}),
     launchWatch,
     runNote,

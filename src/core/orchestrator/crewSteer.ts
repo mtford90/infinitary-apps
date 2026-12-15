@@ -9,6 +9,7 @@ import { isTurnReferencedFile, ridingAndMore, type TurnFile } from "@shared/pict
 import { CREWMATE_TAB_VIA, type TASK_CARD_VIA } from "@shared/provenance";
 import type { CrewStop } from "@shared/tasks";
 import { keepFiles, keepImages } from "../attachments";
+import type { BrowserGiven } from "../browser/browserGifts";
 import { OrderTooLongError } from "../connection/orderFrame";
 import { capWithOverflow, type MessageFile, withPastedFiles } from "../overflow";
 import { NotOpenThere } from "../placed/crewMachines";
@@ -179,6 +180,25 @@ export class CrewSteer {
     ).catch(() => {
       console.warn("[crew] Secrets bring's steer not delivered.");
     });
+  }
+
+  /**
+   * The captain gave this task a clean page of a browser they opened
+   * (docs/task-browser.md, "Giving a page to a crewmate"): its crewmate's
+   * one steer, named by the confirmation so the inbox queues it once.
+   * Throws when it could not be delivered, so the captain hears it did not go.
+   */
+  async browserGiven(taskId: string, given: BrowserGiven): Promise<void> {
+    if (this.core.options.inbox.woken(taskId, given.once)) return;
+    this.core.options.tasks.turns.endIdle(taskId);
+    await this.steerInternal(
+      taskId,
+      {
+        facts: { kind: "browser-given", address: given.address, words: given.words },
+        once: given.once,
+      },
+      { actor: "supervisor", via: "supervision", decision: null, cardId: null },
+    );
   }
 
   /**

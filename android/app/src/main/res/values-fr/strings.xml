@@ -778,6 +778,17 @@
     <string name="cardBrowserFirstmateWorking">Le second y travaille.</string>
     <string name="cardBrowserFit">Ajuster</string>
     <string name="cardBrowserForward">Suivant</string>
+    <string name="cardBrowserGive">Confier à un équipier</string>
+    <string name="cardBrowserGiveAddress">Indiquez une adresse web qui commence par https:// ou http://, sans rien après ? ou #.</string>
+    <string name="cardBrowserGiveAddressLabel">Adresse de la page vierge</string>
+    <string name="cardBrowserGiveConfirm">Confier</string>
+    <string name="cardBrowserGiveFailed">La page n’a pas pu être confiée, et rien n’a changé. Veuillez réessayer.</string>
+    <string name="cardBrowserGiveKept">Cette page reste privée. L’équipier ouvre une page vierge à l’adresse ci-dessous, sans aucune connexion ni donnée de cette page.</string>
+    <string name="cardBrowserGiveKeptTask">Cette page reste privée. L’équipier de cette tâche ouvre l’adresse ci-dessous dans le navigateur de sa tâche, sans aucune connexion ni donnée de cette page ; une connexion que vous avez autorisée pour cette tâche peut s’appliquer.</string>
+    <string name="cardBrowserGiveNew">Un nouvel équipier</string>
+    <string name="cardBrowserGiveRecipient">Cette tâche ne peut plus recevoir de page, car son équipier n’y travaille pas. Choisissez-en une autre.</string>
+    <string name="cardBrowserGiveTo">Confier à</string>
+    <string name="cardBrowserGiveWords">Que doit faire l’équipier ?</string>
     <string name="cardBrowserHandFailed">%1$s n’a pas pu céder le navigateur pour l’instant.</string>
     <string name="cardBrowserHttpUpdate">Infinitary sur l’ordinateur où tourne ce navigateur doit être mis à jour avant de pouvoir ouvrir un site en http.</string>
     <string name="cardBrowserLaunchAskGone">La demande du second d’ouvrir un navigateur a pris fin avant que cette fenêtre y réponde. Choisissez plutôt Ouvrir le navigateur dans la recherche de commandes.</string>

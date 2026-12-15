@@ -558,6 +558,8 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       launched: (taskId) => invoke("inf:browser:launched", taskId),
       launchedSignIn: (taskId, handle, choice) =>
         invoke("inf:browser:launched-sign-in", taskId, handle, choice),
+      give: (taskId, request) => invoke("inf:browser:give", taskId, request),
+      giveRecipients: (taskId) => invoke("inf:browser:give-recipients", taskId),
     },
     projects: {
       list: () => invoke("inf:projects:list"),

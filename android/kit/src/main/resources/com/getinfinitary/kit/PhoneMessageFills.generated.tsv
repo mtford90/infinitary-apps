@@ -659,6 +659,17 @@ cardBrowserFirstmateSends
 cardBrowserFirstmateWorking		
 cardBrowserFit		
 cardBrowserForward		
+cardBrowserGive		
+cardBrowserGiveAddress		
+cardBrowserGiveAddressLabel		
+cardBrowserGiveConfirm		
+cardBrowserGiveFailed		
+cardBrowserGiveKept		
+cardBrowserGiveKeptTask		
+cardBrowserGiveNew		
+cardBrowserGiveRecipient		
+cardBrowserGiveTo		
+cardBrowserGiveWords		
 cardBrowserHandFailed	place	
 cardBrowserHttpUpdate		
 cardBrowserLaunchAskGone		

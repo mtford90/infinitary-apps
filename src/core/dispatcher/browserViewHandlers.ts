@@ -18,6 +18,8 @@ type BrowserViewHandlers = {
     | "inf:browser:launch-ask"
     | "inf:browser:launched"
     | "inf:browser:launched-sign-in"
+    | "inf:browser:give"
+    | "inf:browser:give-recipients"
   >]: (...args: InvokeRequest<C>) => Promise<InvokeResponse<C>> | InvokeResponse<C>;
 };
 
@@ -102,5 +104,13 @@ export function browserViewHandlers(
       services.browsers
         ? services.browsers.launchedSignIn(taskId, handle, choice)
         : { ok: false, text: noBrowsers },
+    // The captain's Give to crewmate (docs/task-browser.md, "Giving a page to
+    // a crewmate"): only this computer's window gives what it alone shows.
+    "inf:browser:give": (taskId, request) =>
+      askedFromAView()
+        ? { ok: false, text: m.cardBrowserLaunchOnlyHere() }
+        : services.browserGifts.give(taskId, request),
+    "inf:browser:give-recipients": (taskId) =>
+      askedFromAView() ? [] : services.browserGifts.recipients(taskId),
   };
 }

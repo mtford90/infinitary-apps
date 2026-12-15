@@ -631,6 +631,17 @@
 "cardBrowserFirstmateWorking" = "نائب القبطان يعمل على ذلك.";
 "cardBrowserFit" = "ملاءمة";
 "cardBrowserForward" = "تقدّم";
+"cardBrowserGive" = "تسليم لفرد الطاقم";
+"cardBrowserGiveAddress" = "أدخل عنوان موقع يبدأ بـ https:// أو http://، دون أي شيء بعد ? أو #.";
+"cardBrowserGiveAddressLabel" = "عنوان الصفحة النظيفة";
+"cardBrowserGiveConfirm" = "تسليم";
+"cardBrowserGiveFailed" = "تعذّر تسليم الصفحة، ولم يتغيّر شيء. حاول مرة أخرى.";
+"cardBrowserGiveKept" = "تبقى هذه الصفحة خاصة. يفتح فرد الطاقم صفحة نظيفة على العنوان أدناه، دون أي تسجيل دخول أو بيانات من هذه الصفحة.";
+"cardBrowserGiveKeptTask" = "تبقى هذه الصفحة خاصة. يفتح فرد الطاقم في تلك المهمة العنوان أدناه في متصفح مهمته، دون أي تسجيل دخول أو بيانات من هذه الصفحة؛ وقد يُطبَّق تسجيل دخول سمحت به لتلك المهمة.";
+"cardBrowserGiveNew" = "فرد طاقم جديد";
+"cardBrowserGiveRecipient" = "لم تعد تلك المهمة تستطيع تسلّم صفحة، لأن فرد الطاقم فيها لا يعمل عليها. اختر مهمة أخرى.";
+"cardBrowserGiveTo" = "التسليم إلى";
+"cardBrowserGiveWords" = "ماذا يفعل فرد الطاقم؟";
 "cardBrowserHandFailed" = "تعذّر على %1$@ تسليم المتصفح الآن.";
 "cardBrowserHttpUpdate" = "يحتاج Infinitary على الكمبيوتر الذي يعمل عليه هذا المتصفح إلى تحديث قبل أن يتمكن من فتح موقع عبر http.";
 "cardBrowserLaunchAskGone" = "انتهى طلب نائب القبطان لفتح متصفح قبل أن تجيب عليه هذه النافذة. اختر فتح المتصفح من بحث الأوامر بدلًا من ذلك.";

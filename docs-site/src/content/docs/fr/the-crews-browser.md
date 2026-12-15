@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "4b62fe3af4ef4dc9"
+    "621fb83374b283c9"
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---
@@ -265,6 +265,16 @@ Il ne s’ouvre que dans la fenêtre d’Infinitary sur l’ordinateur où vit v
 - **Fermer le navigateur** le ferme, et son historique et les connexions que vous n’avez pas gardées partent avec lui.
   Fermer la fenêtre d’Infinitary, quitter l’app ou un plantage de sa page le ferme aussi.
 - Masquer et **Fermer le navigateur** vous ramènent là où vous l’avez ouvert, comme une section des Réglages.
+
+**Confier à un équipier**, sur la ligne sous le champ d’adresse, confie le travail sur la page à un équipier.
+Écrivez ce que l’équipier doit faire, choisissez un nouvel équipier ou un équipier qui travaille déjà sur une tâche, puis appuyez sur **Confier** ou Entrée.
+Une tâche qui a déjà un navigateur ouvert, ou qui tourne sur un autre ordinateur, n’est pas proposée.
+
+- La page reste privée et ouverte pour vous : l’équipier ne reçoit jamais la page elle-même.
+- L’équipier ouvre une page vierge à l’adresse que vous confirmez, qui laisse de côté la partie après `?` ou `#` et n’emporte aucune connexion ni donnée enregistrée de cette page.
+  Un équipier qui travaille déjà sur une tâche l’ouvre dans le navigateur propre à cette tâche, où une connexion que vous avez autorisée pour cette tâche peut s’appliquer.
+- La fiche de la tâche garde vos mots avec l’adresse de la page vierge, jamais le titre de la page.
+- L’équipier ne valide, n’achète ni n’envoie jamais rien d’important sur la page : il s’arrête à la dernière étape et vous demande.
 
 Pour parler de la page à votre second, écrivez-le vous-même dans votre message.
 Un ordinateur ne fait tourner qu’un navigateur pour vous seul à la fois, et il compte parmi les quatre navigateurs de tâche de cet ordinateur.

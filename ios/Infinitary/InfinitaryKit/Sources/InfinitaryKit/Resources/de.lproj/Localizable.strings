@@ -631,6 +631,17 @@
 "cardBrowserFirstmateWorking" = "Der erste Offizier arbeitet daran.";
 "cardBrowserFit" = "Einpassen";
 "cardBrowserForward" = "Vorwärts";
+"cardBrowserGive" = "Einem Crewmitglied geben";
+"cardBrowserGiveAddress" = "Gib eine Webadresse an, die mit https:// oder http:// beginnt, ohne etwas nach ? oder #.";
+"cardBrowserGiveAddressLabel" = "Adresse der sauberen Seite";
+"cardBrowserGiveConfirm" = "Geben";
+"cardBrowserGiveFailed" = "Die Seite konnte nicht übergeben werden, und nichts hat sich geändert. Bitte versuche es erneut.";
+"cardBrowserGiveKept" = "Diese Seite bleibt privat. Das Crewmitglied öffnet unter der Adresse unten eine saubere Seite, ohne Anmeldungen oder Daten dieser Seite.";
+"cardBrowserGiveKeptTask" = "Diese Seite bleibt privat. Das Crewmitglied dieser Aufgabe öffnet die Adresse unten im Browser seiner Aufgabe, ohne Anmeldungen oder Daten dieser Seite; eine Anmeldung, die du dieser Aufgabe erlaubt hast, kann gelten.";
+"cardBrowserGiveNew" = "Ein neues Crewmitglied";
+"cardBrowserGiveRecipient" = "Diese Aufgabe kann keine Seite mehr bekommen, weil ihr Crewmitglied nicht daran arbeitet. Wähle eine andere.";
+"cardBrowserGiveTo" = "Geben an";
+"cardBrowserGiveWords" = "Was soll das Crewmitglied tun?";
 "cardBrowserHandFailed" = "%1$@ konnte den Browser gerade nicht übergeben.";
 "cardBrowserHttpUpdate" = "Infinitary auf dem Computer, auf dem dieser Browser läuft, braucht ein Update, bevor es eine Seite über http öffnen kann.";
 "cardBrowserLaunchAskGone" = "Die Bitte des ersten Offiziers, einen Browser zu öffnen, ist abgelaufen, bevor dieses Fenster sie beantwortet hat. Wähle stattdessen Browser öffnen in der Befehlssuche.";

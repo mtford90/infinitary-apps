@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "4b62fe3af4ef4dc9"
+    "621fb83374b283c9"
 title: Trình duyệt của thủy thủ đoàn
 description: Một thủy thủ có thể mở trang web trong trình duyệt riêng cho tác vụ của mình. Hãy theo dõi nó, tiếp quản khi một trang cần bạn, và quyết định những đăng nhập nào của bạn mà các tác vụ sau được dùng.
 ---
@@ -265,6 +265,16 @@ Nó chỉ mở trong cửa sổ Infinitary trên máy tính nơi thuyền phó c
 - **Đóng trình duyệt** đóng nó, và lịch sử của nó cùng những đăng nhập bạn không giữ cũng mất theo.
   Đóng cửa sổ Infinitary, thoát ứng dụng hoặc trang của nó bị lỗi cũng đóng nó.
 - Ẩn và **Đóng trình duyệt** đưa bạn trở lại nơi bạn đã mở nó, chẳng hạn một mục trong Cài đặt.
+
+**Giao cho thủy thủ**, trên dòng dưới ô địa chỉ, giao việc trên trang cho một thủy thủ.
+Viết điều thủy thủ cần làm, chọn một thủy thủ mới hoặc một thủy thủ đang làm một tác vụ, rồi nhấn **Giao** hoặc Enter.
+Một tác vụ đã có trình duyệt đang mở, hoặc chạy trên máy tính khác, sẽ không được đề xuất.
+
+- Trang vẫn riêng tư và mở cho bạn: thủy thủ không bao giờ nhận chính trang đó.
+- Thủy thủ mở một trang sạch tại địa chỉ bạn xác nhận, địa chỉ này bỏ phần sau `?` hoặc `#`, và không mang theo lượt đăng nhập hay dữ liệu đã lưu nào của trang này.
+  Thủy thủ đang làm một tác vụ sẽ mở nó trong trình duyệt riêng của tác vụ đó, nơi một lượt đăng nhập bạn đã cho phép tác vụ đó có thể được dùng.
+- Hồ sơ của tác vụ giữ lời của bạn cùng địa chỉ của trang sạch, không bao giờ giữ tiêu đề của trang.
+- Thủy thủ không bao giờ gửi, mua hay chuyển đi điều gì quan trọng trên trang: thủy thủ dừng ở bước cuối và hỏi bạn.
 
 Để cho thuyền phó biết về trang này, hãy tự viết điều đó trong tin nhắn của bạn.
 Mỗi máy tính chỉ chạy một trình duyệt chỉ dành cho bạn tại một thời điểm, và nó được tính vào bốn trình duyệt tác vụ của máy tính đó.

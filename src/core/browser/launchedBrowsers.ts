@@ -6,7 +6,7 @@ import type {
   TaskBrowserHandle,
 } from "@shared/taskBrowser";
 import { browserPolicyResult } from "./browserPolicy";
-import type { Browser, BrowsersCore } from "./browserRecord";
+import { type Browser, type BrowsersCore, pageAddress } from "./browserRecord";
 import type { TaskBrowsersOptions } from "./taskBrowserOptions";
 
 /**
@@ -55,6 +55,44 @@ export function fenceLaunched(
         }
       : {}),
   };
+}
+
+/**
+ * What Give to crewmate offers of a browser the captain opened
+ * (docs/task-browser.md, "Giving a page to a crewmate"): only a clean page
+ * at its page's clean address, which the captain confirms. The page itself
+ * never goes: a site can keep a sign-in in the page's context at any moment,
+ * up to the instant it would change hands, so no check could show it holds
+ * nothing of the captain's.
+ */
+function giveFact(browser: Browser): Pick<TaskBrowserFact & { state: "open" }, "give"> {
+  const clean = cleanAddress(pageAddress(browser));
+  return clean ? { give: { clean } } : {};
+}
+
+/** An http or https address's host name, or nothing for any other address. */
+function websiteHost(url: string): string | undefined {
+  try {
+    const parsed = new URL(url);
+    return /^https?:$/.test(parsed.protocol) && parsed.hostname ? parsed.hostname : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The address a clean page of a website opens at: the page's own, without
+ * its query, fragment or any name and password, which may carry a sign-in
+ * link's code or token. Nothing for anything else.
+ */
+export function cleanAddress(url: string): string | undefined {
+  if (!websiteHost(url)) return undefined;
+  const parsed = new URL(url);
+  parsed.search = "";
+  parsed.hash = "";
+  parsed.username = "";
+  parsed.password = "";
+  return parsed.href;
 }
 
 /** What only `TaskBrowsers` holds that the browsers the captain opens reach. */
@@ -188,6 +226,7 @@ export class LaunchedBrowsers {
       ...(this.core.grants.launchedCarries(browser) ? { carries: true as const } : {}),
       ...this.core.grants.launchedOffer(browser),
       ...(browser.keeping ? { keeping: browser.keeping } : {}),
+      ...giveFact(browser),
     };
   }
 
