@@ -61,6 +61,9 @@ See [Your other computers](/your-other-computers/).
 - **Trusted web addresses** lists plain http:// addresses that card links may open in this computer's browser, such as a page another computer on your network serves.
   Press **Address**, give the address and press **Add**.
   Only that exact name and port open, never a wildcard, and the list starts empty and stays on this computer.
+- **Import from another browser** is not available yet: other programs you run, your crew's included, could still reach what it keeps.
+  Once it is available, it brings your bookmarks and history over from another browser, so a browser's address field here suggests them as you type.
+  See [The crew's browser](/the-crews-browser/#import-your-bookmarks-and-history).
 - **Sharing** holds the **Diagnostics** switch, a line on what the update check tells us whatever that switch says, and **What would leave this computer**.
   **Privacy policy** opens our privacy policy, which is in English, in your browser; the phone's Settings → **General** has it too.
   See [What leaves your computer](/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

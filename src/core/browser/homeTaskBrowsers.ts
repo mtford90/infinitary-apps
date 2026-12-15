@@ -10,6 +10,7 @@ import { type AppPaths, crewmateEvidenceDir } from "../paths";
 import { HomeBrowsers, PlacedBrowsers, type PlacedBrowsersOptions } from "../placed/placedBrowsers";
 import type { ShellGroups } from "../placed/shellGroups";
 import type { TaskService } from "../tasks/taskService";
+import { BrowserImports } from "./browserImports";
 import { browserLookup } from "./connectionGuard";
 import { keptPagesIn } from "./keptPages";
 import { PageStarts } from "./pageStarts";
@@ -25,7 +26,10 @@ import { WebSignIns } from "./webSignIns";
  * another computer"), wherever this Mac keeps task browsers of its own.
  */
 type HomeBrowserOptions = {
-  host: Pick<HostCapabilities, "app" | "browser">;
+  host: Pick<
+    HostCapabilities,
+    "app" | "browser" | "importReaderProcess" | "browserImportKey" | "browserImportWindowOnly"
+  >;
   paths: AppPaths;
   tasks: Pick<TaskService, "get" | "note" | "listActive" | "onChange">;
   /** The computers that run work, which hold the browsers of their tasks. */
@@ -130,7 +134,16 @@ export function createHomeBrowserStores(options: HomeBrowserOptions): HomeBrowse
     localBrowsers.privateSitesChanged(sites);
     placedBrowsers.privateSitesChanged(sites);
   });
-  return new HomeBrowsers(localBrowsers, placedBrowsers, privateSites);
+  return new HomeBrowsers(
+    localBrowsers,
+    placedBrowsers,
+    privateSites,
+    new BrowserImports(paths.browserImportsFile, {
+      reader: host.importReaderProcess,
+      key: host.browserImportKey,
+      windowOnly: host.browserImportWindowOnly === true,
+    }),
+  );
 }
 
 /**

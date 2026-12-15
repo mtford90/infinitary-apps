@@ -26,6 +26,8 @@ source:
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
     "621fb83374b283c9"
+  "#import-your-bookmarks-and-history":
+    "99c8ce847d586f09"
 title: Trình duyệt của thủy thủ đoàn
 description: Một thủy thủ có thể mở trang web trong trình duyệt riêng cho tác vụ của mình. Hãy theo dõi nó, tiếp quản khi một trang cần bạn, và quyết định những đăng nhập nào của bạn mà các tác vụ sau được dùng.
 ---
@@ -282,3 +284,22 @@ Một tác vụ đã có trình duyệt đang mở, hoặc chạy trên máy tí
 Để cho thuyền phó biết về trang này, hãy tự viết điều đó trong tin nhắn của bạn.
 Mỗi máy tính chỉ chạy một trình duyệt chỉ dành cho bạn tại một thời điểm, và nó được tính vào bốn trình duyệt tác vụ của máy tính đó.
 Một tệp tải xuống sẽ hỏi bạn lưu ở đâu, chỉ được lưu ở đó và vẫn còn sau khi bạn đóng trình duyệt.
+
+## Nhập dấu trang và lịch sử {#import-your-bookmarks-and-history}
+
+Hiện chưa thể nhập trên máy tính nào, và Cài đặt cũng nói vậy.
+Các chương trình khác bạn chạy, kể cả của thủy thủ đoàn, vẫn có thể hỏi Infinitary những gì cửa sổ của nó hỏi, nên những gì bạn đã nhập sẽ không nằm ngoài tầm với của chúng.
+
+Khi có thể dùng, mục này sẽ đưa dấu trang và lịch sử của bạn từ một trình duyệt khác sang, để thanh địa chỉ của trình duyệt ở đây gợi ý chúng khi bạn gõ.
+
+1. Mở [Cài đặt → Chung](/vi/settings/#general) và tìm **Nhập từ trình duyệt khác**.
+2. Chọn trình duyệt mà chúng đến từ.
+   Phần này cho biết cách xuất chúng: Safari xuất dấu trang và lịch sử trong một tệp ZIP, còn Chrome, Edge, Firefox và Zen chỉ xuất dấu trang.
+3. Nhấn **Chọn tệp xuất…** và chọn tệp.
+4. Đánh dấu những gì cần nhập, vì ban đầu không có gì được đánh dấu, rồi nhấn **Nhập**.
+
+- Chúng ở lại trên máy tính này và chỉ hiện trong cửa sổ Infinitary của nó: thuyền phó, thủy thủ, các máy tính và điện thoại khác của bạn không bao giờ đọc chúng.
+- Mật khẩu đã lưu và thẻ thanh toán không bao giờ được nhập, còn cookie và tiện ích mở rộng chưa có.
+- Nhập lại cùng một tệp không thêm gì hai lần.
+- **Xóa** bỏ một lần nhập, còn **Xóa tất cả** xóa mọi thứ đã nhập.
+- Khi bạn gõ trong ô địa chỉ, các phím mũi tên di chuyển giữa các gợi ý, Enter mở gợi ý được đánh dấu, và Escape đóng danh sách.

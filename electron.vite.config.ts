@@ -96,6 +96,8 @@ export default defineConfig({
           // The process one file the files command copies is set aside in, so
           // its handle's close never drops the app's own locks (src/core/files/).
           setAsideProcess: resolve(__dirname, "src/core/files/setAsideProcess.ts"),
+          // A browser export is parsed apart, so a large file never stalls the window.
+          importReaderProcess: resolve(__dirname, "src/core/browser/importReaderProcess.ts"),
         },
       },
     },

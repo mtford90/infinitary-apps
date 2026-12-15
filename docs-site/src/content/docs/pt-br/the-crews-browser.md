@@ -26,6 +26,8 @@ source:
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
     "621fb83374b283c9"
+  "#import-your-bookmarks-and-history":
+    "99c8ce847d586f09"
 title: O navegador da tripulação
 description: Um tripulante pode abrir sites em um navegador próprio para a tarefa dele. Acompanhe o trabalho, assuma o controle quando uma página precisar de você e decida quais dos seus logins as próximas tarefas podem usar.
 ---
@@ -282,3 +284,22 @@ Uma tarefa que já tem um navegador aberto, ou que roda em outro computador, nã
 Para contar ao seu imediato sobre a página, escreva isso você mesmo na sua mensagem.
 Um computador roda um navegador só seu por vez, e ele conta entre os quatro navegadores de tarefa desse computador.
 Um download pergunta onde você quer salvá-lo, vai só para lá e continua lá depois que você fecha o navegador.
+
+## Importar seus favoritos e histórico {#import-your-bookmarks-and-history}
+
+Por enquanto a importação não está disponível em nenhum computador, e os Ajustes dizem isso.
+Outros programas que você roda, incluindo os da sua tripulação, ainda podem pedir ao Infinitary o mesmo que a janela dele pede, então o que você importou não ficaria fora do alcance deles.
+
+Quando estiver disponível, ela trará seus favoritos e seu histórico de outro navegador, para que a barra de endereço de um navegador aqui os sugira enquanto você digita.
+
+1. Abra [Ajustes → Geral](/pt-br/settings/#general) e encontre **Importar de outro navegador**.
+2. Escolha o navegador de onde eles vêm.
+   A seção explica como exportá-los dele: o Safari exporta favoritos e histórico em um único arquivo ZIP, enquanto Chrome, Edge, Firefox e Zen exportam só favoritos.
+3. Pressione **Escolher arquivo de exportação…** e escolha o arquivo.
+4. Marque o que importar, já que nada começa marcado, e pressione **Importar**.
+
+- Eles ficam neste computador e aparecem só na janela do Infinitary dele: seu imediato, os tripulantes, seus outros computadores e celulares nunca os leem.
+- Senhas salvas e cartões de pagamento nunca são importados, e cookies e extensões ainda não estão disponíveis.
+- Importar o mesmo arquivo de novo não adiciona nada duas vezes.
+- **Remover** tira uma importação, e **Remover tudo** apaga tudo o que foi importado.
+- Enquanto você digita em um campo de endereço, as setas percorrem as sugestões, Enter abre a marcada e Esc fecha a lista.

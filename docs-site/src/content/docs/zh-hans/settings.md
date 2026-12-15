@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "97b90e667dc27fff"
+    "04f001d4e9133947"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -74,6 +74,9 @@ description: 设置的每个分区里有什么，其中“通用”和“外观�
   它会删除 Infinitary 在这里保存的一切，包括任务、登录、机密、设置和已配对的设备，而你自己文件夹中的项目会保留所有文件和提交。
   点击“**重置**”，再点击“**重置 Infinitary**”，然后按电脑要求的方式确认是你本人。
   请参阅[重置 Infinitary](/zh-hans/update-and-remove/#reset-infinitary)。
+- “**从其他浏览器导入**”：暂不可用，因为你运行的其他程序，包括船员的程序，可能读到它保存的内容。
+  可用后，它会从其他浏览器导入你的书签和历史记录，让这里浏览器的地址栏在你输入时提示它们。
+  参阅[船员的浏览器](/zh-hans/the-crews-browser/#import-your-bookmarks-and-history)。
 - “**共享**”中有“**诊断**”开关、一行说明无论该开关如何设置检查更新都会告诉我们什么的文字，以及“**哪些内容会离开这台电脑**”。
   “**隐私政策**”会在浏览器中打开我们的英文隐私政策；手机的设置 → **通用** 中也有。
   请参阅[哪些内容会离开你的电脑](/zh-hans/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us)。

@@ -26,6 +26,8 @@ source:
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
     "621fb83374b283c9"
+  "#import-your-bookmarks-and-history":
+    "99c8ce847d586f09"
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---
@@ -282,3 +284,22 @@ Une tâche qui a déjà un navigateur ouvert, ou qui tourne sur un autre ordinat
 Pour parler de la page à votre second, écrivez-le vous-même dans votre message.
 Un ordinateur ne fait tourner qu’un navigateur pour vous seul à la fois, et il compte parmi les quatre navigateurs de tâche de cet ordinateur.
 Un téléchargement vous demande où l’enregistrer, ne va que là, et reste après la fermeture du navigateur.
+
+## Importer vos signets et votre historique {#import-your-bookmarks-and-history}
+
+Pour l’instant, l’import n’est disponible sur aucun ordinateur, et les Réglages le disent.
+D’autres programmes que vous lancez, ceux de votre équipage compris, peuvent encore demander à Infinitary ce que demande sa fenêtre : ce que vous avez importé ne resterait donc pas hors de leur portée.
+
+Une fois disponible, il reprendra vos signets et votre historique depuis un autre navigateur, pour que la barre d’adresse d’un navigateur ici vous les suggère pendant la saisie.
+
+1. Ouvrez [Réglages → Général](/fr/settings/#general) et trouvez **Importer depuis un autre navigateur**.
+2. Choisissez le navigateur dont ils viennent.
+   La section explique comment les exporter : Safari exporte signets et historique dans un seul fichier ZIP, tandis que Chrome, Edge, Firefox et Zen n’exportent que les signets.
+3. Appuyez sur **Choisir le fichier d’export…** et choisissez le fichier.
+4. Cochez ce qu’il faut importer, car rien n’est coché au départ, puis appuyez sur **Importer**.
+
+- Ils restent sur cet ordinateur et n’apparaissent que dans sa fenêtre Infinitary : votre second, les équipiers, vos autres ordinateurs et téléphones ne les lisent jamais.
+- Les mots de passe enregistrés et les cartes de paiement ne sont jamais importés, et les cookies et extensions ne sont pas encore disponibles.
+- Importer de nouveau le même fichier n’ajoute rien en double.
+- **Retirer** enlève une importation, et **Tout retirer** supprime tout ce qui a été importé.
+- Pendant que vous tapez dans un champ d’adresse, les flèches parcourent les suggestions, Entrée ouvre celle qui est marquée, et Échap ferme la liste.

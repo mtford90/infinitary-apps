@@ -28,6 +28,7 @@ import {
   browserOrders,
 } from "@shared/workBrowsers";
 import { askingView } from "../askedFromAView";
+import type { BrowserImports } from "../browser/browserImports";
 import { browserPolicyRefusal, browserPolicyResult } from "../browser/browserPolicy";
 import { siteNamed } from "../browser/browserRecord";
 import type { BrowserAnswer } from "../browser/crewmateCommands";
@@ -1305,6 +1306,8 @@ export class HomeBrowsers {
     readonly there: PlacedBrowsers,
     /** The captain's private sites list, which every computer's task browsers read. */
     readonly privateSites: PrivateSites,
+    /** The bookmarks and history the captain imported, read only by this computer's window. */
+    readonly imports: BrowserImports,
   ) {}
 
   isOpen(taskId: string): boolean {

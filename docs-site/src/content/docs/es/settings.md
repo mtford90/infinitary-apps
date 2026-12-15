@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "97b90e667dc27fff"
+    "04f001d4e9133947"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -77,6 +77,9 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 - **Direcciones web de confianza** reúne las direcciones http:// que los enlaces de las tarjetas pueden abrir en el navegador de esta computadora, como una página que sirve otra computadora de tu red.
   Pulsa **Dirección**, escribe la dirección y pulsa **Añadir**.
   Solo se abren ese nombre y puerto exactos, nunca un comodín; la lista empieza vacía y se queda en esta computadora.
+- **Importar desde otro navegador**: aún no está disponible, porque otros programas que ejecutas, incluidos los de tu tripulación, podrían llegar a lo que guarda.
+  Cuando esté disponible, traerá tus marcadores y tu historial desde otro navegador, para que la barra de direcciones de un navegador aquí te los sugiera mientras escribes.
+  Consulta [El navegador de la tripulación](/es/the-crews-browser/#import-your-bookmarks-and-history).
 - **Compartir** contiene el interruptor **Diagnósticos**, una línea sobre lo que nos dice la búsqueda de actualizaciones diga lo que diga ese interruptor, y **Lo que saldría de esta computadora**.
   **Política de privacidad** abre nuestra política de privacidad, que está en inglés, en tu navegador; la Configuración del teléfono → **General** también la tiene.
   Consulta [Lo que sale de tu computadora](/es/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

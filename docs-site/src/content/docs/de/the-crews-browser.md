@@ -26,6 +26,8 @@ source:
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
     "621fb83374b283c9"
+  "#import-your-bookmarks-and-history":
+    "99c8ce847d586f09"
 title: Der Browser der Crew
 description: Ein Crewmitglied kann für seine Aufgabe Websites in einem eigenen Browser öffnen. Sieh ihm zu, übernimm die Steuerung, wenn eine Seite dich braucht, und entscheide, welche deiner Anmeldungen spätere Aufgaben nutzen dürfen.
 ---
@@ -282,3 +284,22 @@ Eine Aufgabe, die schon einen offenen Browser hat oder auf einem anderen Compute
 Um deinem ersten Offizier von der Seite zu erzählen, schreib es selbst in deine Nachricht.
 Auf einem Computer läuft jeweils ein Browser nur für dich, und er zählt zu den vier Aufgabenbrowsern dieses Computers.
 Ein Download fragt dich, wo er gespeichert werden soll, landet nur dort und bleibt, nachdem du den Browser geschlossen hast.
+
+## Lesezeichen und Verlauf importieren {#import-your-bookmarks-and-history}
+
+Vorerst ist der Import auf keinem Computer verfügbar, und die Einstellungen sagen das.
+Andere Programme, die du startest, auch die deiner Crew, können Infinitary noch dasselbe fragen wie sein Fenster, also bliebe Importiertes nicht außerhalb ihrer Reichweite.
+
+Sobald er verfügbar ist, übernimmt er deine Lesezeichen und deinen Verlauf aus einem anderen Browser, damit das Adressfeld eines Browsers hier sie vorschlägt, während du tippst.
+
+1. Öffne [Einstellungen → Allgemein](/de/settings/#general) und such **Aus einem anderen Browser importieren**.
+2. Wähl den Browser, aus dem sie stammen.
+   Der Abschnitt sagt, wie du sie dort exportierst: Safari exportiert Lesezeichen und Verlauf in einer ZIP-Datei, Chrome, Edge, Firefox und Zen nur Lesezeichen.
+3. Drück **Exportdatei wählen …** und wähl die Datei.
+4. Markiere, was importiert werden soll, denn anfangs ist nichts markiert, und drück dann **Importieren**.
+
+- Sie bleiben auf diesem Computer und erscheinen nur in seinem Infinitary-Fenster: Dein erster Offizier, Crewmitglieder, deine anderen Computer und Telefone lesen sie nie.
+- Gespeicherte Passwörter und Zahlungskarten werden nie importiert, und Cookies und Erweiterungen sind noch nicht verfügbar.
+- Importierst du dieselbe Datei noch einmal, kommt nichts doppelt hinzu.
+- **Entfernen** nimmt einen Import weg, und **Alle entfernen** löscht alles Importierte.
+- Während du in ein Adressfeld tippst, bewegen die Pfeiltasten dich durch die Vorschläge, Enter öffnet den markierten, und Escape schließt die Liste.

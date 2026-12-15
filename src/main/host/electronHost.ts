@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { copyFile, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { IMPORT_READER_SERVICE } from "@core/browser/importReaders";
 import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
 import type { SecretClipboard } from "@core/secrets/clipboard";
@@ -33,6 +34,7 @@ import {
 import { captureDockedPanel } from "./panelCapture";
 import { createPanelProcessSpawner } from "./panelProcess";
 import { createProgramProcessSpawner } from "./programProcess";
+import { createQuietUtilitySpawner } from "./quietUtilityProcess";
 import { createSecretRecoveryDialogs } from "./secretRecoveryDialogs";
 import { createSetAsideProcessSpawner } from "./setAsideProcess";
 import { createSqlProcessSpawner } from "./sqlProcess";
@@ -69,6 +71,10 @@ export type ElectronHostOptions = {
   installedKeys?: HostCapabilities["installedKeys"];
   /** Explicit protected capability, also the isolated launcher's injection seam; absent means off. */
   secrets?: HostCapabilities["secrets"];
+  /** The browser import's key custody (`HostCapabilities.browserImportKey`); absent, import is held. */
+  browserImportKey?: HostCapabilities["browserImportKey"];
+  /** `HostCapabilities.browserImportWindowOnly`; a journey's alone, so absent the import is held. */
+  browserImportWindowOnly?: HostCapabilities["browserImportWindowOnly"];
   /**
    * Set for dev/e2e runs against an isolated userData dir. Those windows
    * stay hidden and unfocused, so notifications are suppressed entirely
@@ -89,6 +95,8 @@ export type ElectronHostOptions = {
   panelProcessPath?: string | undefined;
   /** The built `setAsideProcess` entry: the process one file the files command copies is set aside in. */
   setAsideProcessPath?: string | undefined;
+  /** The built `importReaderProcess` entry: the process one browser export file is read in. */
+  importReaderProcessPath?: string | undefined;
   /** The Linux autostart entry's name: this run's data folder's name (`startAtLoginFor`). */
   autostartName?: string | undefined;
   /** The flavor of this run's folders (../workContext.ts `ownRunFlavor`), when the window knows it. */
@@ -239,6 +247,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     programProcessPath,
     panelProcessPath,
     setAsideProcessPath,
+    importReaderProcessPath,
     openWindow,
   } = options;
   const readPackage = readPackageJsonAt(app.getAppPath());
@@ -468,6 +477,17 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     ...(panelProcessPath ? { panelProcess: createPanelProcessSpawner(panelProcessPath) } : {}),
     ...(setAsideProcessPath
       ? { setAsideProcess: createSetAsideProcessSpawner(setAsideProcessPath) }
+      : {}),
+    ...(options.browserImportKey ? { browserImportKey: options.browserImportKey } : {}),
+    ...(options.browserImportWindowOnly ? { browserImportWindowOnly: true as const } : {}),
+    // Its output goes nowhere: an export holds the person's own history.
+    ...(importReaderProcessPath
+      ? {
+          importReaderProcess: createQuietUtilitySpawner(
+            importReaderProcessPath,
+            IMPORT_READER_SERVICE,
+          ),
+        }
       : {}),
   };
 }

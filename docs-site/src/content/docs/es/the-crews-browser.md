@@ -26,6 +26,8 @@ source:
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
     "621fb83374b283c9"
+  "#import-your-bookmarks-and-history":
+    "99c8ce847d586f09"
 title: El navegador de la tripulación
 description: Un tripulante puede abrir sitios web en un navegador propio para su tarea. Míralo trabajar, toma el control cuando una página te necesite y decide cuáles de tus inicios de sesión pueden usar las tareas posteriores.
 ---
@@ -282,3 +284,22 @@ No se ofrece una tarea que ya tiene un navegador abierto o que se ejecuta en otr
 Para contarle a tu primer oficial sobre la página, escríbelo tú mismo en tu mensaje.
 Una computadora ejecuta un navegador solo para ti a la vez, y cuenta entre los cuatro navegadores de tareas de esa computadora.
 Una descarga te pregunta dónde guardarla, se guarda solo allí y se queda después de que cierras el navegador.
+
+## Importar tus marcadores e historial {#import-your-bookmarks-and-history}
+
+Por ahora la importación no está disponible en ningún ordenador, y Ajustes lo dice.
+Otros programas que ejecutas, incluidos los de tu tripulación, todavía pueden preguntar a Infinitary lo mismo que su ventana, así que lo importado no quedaría fuera de su alcance.
+
+Cuando esté disponible, traerá tus marcadores y tu historial desde otro navegador, para que la barra de direcciones de un navegador aquí te los sugiera mientras escribes.
+
+1. Abre [Ajustes → General](/es/settings/#general) y busca **Importar desde otro navegador**.
+2. Elige el navegador del que vienen.
+   La sección explica cómo exportarlos desde él: Safari exporta marcadores e historial en un solo archivo ZIP, mientras que Chrome, Edge, Firefox y Zen solo exportan marcadores.
+3. Pulsa **Elegir archivo de exportación…** y elige el archivo.
+4. Marca qué importar, ya que nada empieza marcado, y luego pulsa **Importar**.
+
+- Se quedan en esta computadora y solo aparecen en su ventana de Infinitary: tu primer oficial, los tripulantes, tus otras computadoras y teléfonos nunca los leen.
+- Las contraseñas guardadas y las tarjetas de pago nunca se importan, y las cookies y extensiones aún no están disponibles.
+- Importar de nuevo el mismo archivo no añade nada dos veces.
+- **Quitar** elimina una importación, y **Quitar todo** borra todo lo importado.
+- Mientras escribes en un campo de dirección, las flechas recorren las sugerencias, Enter abre la marcada y Escape cierra la lista.

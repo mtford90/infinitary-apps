@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "97b90e667dc27fff"
+    "04f001d4e9133947"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -77,6 +77,9 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 - **Adresses web de confiance** répertorie les adresses http:// que les liens des cartes peuvent ouvrir dans le navigateur de cet ordinateur, comme une page servie par un autre ordinateur de votre réseau.
   Appuyez sur **Adresse**, saisissez l’adresse, puis appuyez sur **Ajouter**.
   Seuls ce nom et ce port exacts s’ouvrent, jamais un caractère générique ; la liste est vide au départ et reste sur cet ordinateur.
+- **Importer depuis un autre navigateur** : pas encore disponible, car d’autres programmes que vous lancez, ceux de votre équipage compris, pourraient atteindre ce qu’il garde.
+  Une fois disponible, il reprendra vos signets et votre historique depuis un autre navigateur, pour que la barre d’adresse d’un navigateur ici vous les suggère pendant la saisie.
+  Voir [Le navigateur de l’équipage](/fr/the-crews-browser/#import-your-bookmarks-and-history).
 - **Partage** contient l’interrupteur **Diagnostics**, une ligne sur ce que nous apprend la recherche de mises à jour quel que soit cet interrupteur, et **Ce qui quitterait cet ordinateur**.
   **Politique de confidentialité** ouvre notre politique de confidentialité, rédigée en anglais, dans votre navigateur ; les Réglages du téléphone → **Général** l’ont aussi.
   Voir [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

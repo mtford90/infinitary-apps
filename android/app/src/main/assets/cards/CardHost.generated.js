@@ -25323,6 +25323,99 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Stop browser`;
   }
+  function cardBrowserSuggestionBookmark() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إشارة مرجعية`;
+      case "de":
+        return `Lesezeichen`;
+      case "es":
+        return `Marcador`;
+      case "fr":
+        return `Signet`;
+      case "ja":
+        return `ブックマーク`;
+      case "ko":
+        return `북마크`;
+      case "pt-BR":
+        return `Favorito`;
+      case "ru":
+        return `Закладка`;
+      case "vi":
+        return `Dấu trang`;
+      case "zh-Hans":
+        return `书签`;
+      case "zh-Hant":
+        return `書籤`;
+      case "en-XA":
+        return `[Ɓööķɱáŕķ ~~~]`;
+      case "ar-XB":
+        return `‮Bookmark‬`;
+    }
+    return `Bookmark`;
+  }
+  function cardBrowserSuggestionHistory() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `السجل`;
+      case "de":
+        return `Verlauf`;
+      case "es":
+        return `Historial`;
+      case "fr":
+        return `Historique`;
+      case "ja":
+        return `履歴`;
+      case "ko":
+        return `방문 기록`;
+      case "pt-BR":
+        return `Histórico`;
+      case "ru":
+        return `История`;
+      case "vi":
+        return `Lịch sử`;
+      case "zh-Hans":
+        return `历史记录`;
+      case "zh-Hant":
+        return `瀏覽紀錄`;
+      case "en-XA":
+        return `[Ĥîšţöŕý ~~~]`;
+      case "ar-XB":
+        return `‮History‬`;
+    }
+    return `History`;
+  }
+  function cardBrowserSuggestions() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإشارات المرجعية والسجل المستوردة`;
+      case "de":
+        return `Importierte Lesezeichen und Verlauf`;
+      case "es":
+        return `Marcadores e historial importados`;
+      case "fr":
+        return `Signets et historique importés`;
+      case "ja":
+        return `読み込んだブックマークと履歴`;
+      case "ko":
+        return `가져온 북마크와 방문 기록`;
+      case "pt-BR":
+        return `Favoritos e histórico importados`;
+      case "ru":
+        return `Импортированные закладки и история`;
+      case "vi":
+        return `Dấu trang và lịch sử đã nhập`;
+      case "zh-Hans":
+        return `导入的书签和历史记录`;
+      case "zh-Hant":
+        return `匯入的書籤和瀏覽紀錄`;
+      case "en-XA":
+        return `[Îɱþöŕţéð ƀööķɱáŕķš áñð ĥîšţöŕý ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Imported bookmarks and history‬`;
+    }
+    return `Imported bookmarks and history`;
+  }
   function cardBrowserSurface() {
     switch (currentLanguage()) {
       case "ar":
@@ -112747,6 +112840,2177 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${zone} · this computer`;
   }
+  function settingsBrowserImportAdded(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} مضاف`;
+          case "one":
+            return `${count} مضاف`;
+          case "two":
+            return `${count} مضافان`;
+          case "few":
+            return `${count} مضافة`;
+          case "many":
+            return `${count} مضافًا`;
+          default:
+            return `${count} مضاف`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} hinzugefügt`;
+          default:
+            return `${count} hinzugefügt`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} añadido`;
+          case "many":
+            return `${count} añadidos`;
+          default:
+            return `${count} añadidos`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ajouté`;
+          case "many":
+            return `${count} ajoutés`;
+          default:
+            return `${count} ajoutés`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `追加 ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `추가됨 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} adicionado`;
+          case "many":
+            return `${count} adicionados`;
+          default:
+            return `${count} adicionados`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} добавлена`;
+          case "few":
+            return `${count} добавлены`;
+          case "many":
+            return `${count} добавлено`;
+          default:
+            return `${count} добавлено`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} đã thêm`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `已添加 ${count} 条`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `已新增 ${count} 個`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} áððéð ~~]`;
+          default:
+            return `[${count} áððéð ~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ added‬`;
+          default:
+            return `${count}‮ added‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} added`;
+      default:
+        return `${count} added`;
+    }
+  }
+  function settingsBrowserImportAlready(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} موجود مسبقًا`;
+          case "one":
+            return `${count} موجود مسبقًا`;
+          case "two":
+            return `${count} موجودان مسبقًا`;
+          case "few":
+            return `${count} موجودة مسبقًا`;
+          case "many":
+            return `${count} موجودًا مسبقًا`;
+          default:
+            return `${count} موجود مسبقًا`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} schon vorhanden`;
+          default:
+            return `${count} schon vorhanden`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ya estaba`;
+          case "many":
+            return `${count} ya estaban`;
+          default:
+            return `${count} ya estaban`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} déjà présent`;
+          case "many":
+            return `${count} déjà présents`;
+          default:
+            return `${count} déjà présents`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `登録済み ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `이미 있음 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} já estava aqui`;
+          case "many":
+            return `${count} já estavam aqui`;
+          default:
+            return `${count} já estavam aqui`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} уже есть`;
+          case "few":
+            return `${count} уже есть`;
+          case "many":
+            return `${count} уже есть`;
+          default:
+            return `${count} уже есть`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} đã có`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 条已存在`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個已存在`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} áļŕéáðý ĥéŕé ~~~~~]`;
+          default:
+            return `[${count} áļŕéáðý ĥéŕé ~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ already here‬`;
+          default:
+            return `${count}‮ already here‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} already here`;
+      default:
+        return `${count} already here`;
+    }
+  }
+  function settingsBrowserImportBatch(input2) {
+    const count = formatNumber(input2.count);
+    const source = input2.source;
+    const when = input2.when;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${source} · ${when} · ${count} إدخال`;
+          case "one":
+            return `${source} · ${when} · ${count} إدخال`;
+          case "two":
+            return `${source} · ${when} · ${count} إدخالان`;
+          case "few":
+            return `${source} · ${when} · ${count} إدخالات`;
+          case "many":
+            return `${source} · ${when} · ${count} إدخالًا`;
+          default:
+            return `${source} · ${when} · ${count} إدخال`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} Eintrag`;
+          default:
+            return `${source} · ${when} · ${count} Einträge`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} entrada`;
+          case "many":
+            return `${source} · ${when} · ${count} entradas`;
+          default:
+            return `${source} · ${when} · ${count} entradas`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} entrée`;
+          case "many":
+            return `${source} · ${when} · ${count} entrées`;
+          default:
+            return `${source} · ${when} · ${count} entrées`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · 항목 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} entrada`;
+          case "many":
+            return `${source} · ${when} · ${count} entradas`;
+          default:
+            return `${source} · ${when} · ${count} entradas`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} запись`;
+          case "few":
+            return `${source} · ${when} · ${count} записи`;
+          case "many":
+            return `${source} · ${when} · ${count} записей`;
+          default:
+            return `${source} · ${when} · ${count} записи`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · ${count} mục`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · ${count} 条`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · ${count} 個項目`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${source} · ${when} · ${count} éñţŕý ~~~~]`;
+          default:
+            return `[${source} · ${when} · ${count} éñţŕîéš ~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${source}‮ · ‬${when}‮ · ‬${count}‮ entry‬`;
+          default:
+            return `${source}‮ · ‬${when}‮ · ‬${count}‮ entries‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${source} · ${when} · ${count} entry`;
+      default:
+        return `${source} · ${when} · ${count} entries`;
+    }
+  }
+  function settingsBrowserImportBookmarks() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإشارات المرجعية`;
+      case "de":
+        return `Lesezeichen`;
+      case "es":
+        return `Marcadores`;
+      case "fr":
+        return `Signets`;
+      case "ja":
+        return `ブックマーク`;
+      case "ko":
+        return `북마크`;
+      case "pt-BR":
+        return `Favoritos`;
+      case "ru":
+        return `Закладки`;
+      case "vi":
+        return `Dấu trang`;
+      case "zh-Hans":
+        return `书签`;
+      case "zh-Hant":
+        return `書籤`;
+      case "en-XA":
+        return `[Ɓööķɱáŕķš ~~~]`;
+      case "ar-XB":
+        return `‮Bookmarks‬`;
+    }
+    return `Bookmarks`;
+  }
+  function settingsBrowserImportCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "ru":
+        return `Отменить`;
+      case "vi":
+        return `Hủy`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function settingsBrowserImportChoose() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختيار ملف التصدير…`;
+      case "de":
+        return `Exportdatei wählen …`;
+      case "es":
+        return `Elegir archivo de exportación…`;
+      case "fr":
+        return `Choisir le fichier d’export…`;
+      case "ja":
+        return `書き出しファイルを選択…`;
+      case "ko":
+        return `내보내기 파일 선택…`;
+      case "pt-BR":
+        return `Escolher arquivo de exportação…`;
+      case "ru":
+        return `Выбрать файл экспорта…`;
+      case "vi":
+        return `Chọn tệp xuất…`;
+      case "zh-Hans":
+        return `选择导出文件…`;
+      case "zh-Hant":
+        return `選擇匯出檔案…`;
+      case "en-XA":
+        return `[Çĥööšé éẋþöŕţ ƒîļé… ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Choose export file…‬`;
+    }
+    return `Choose export file…`;
+  }
+  function settingsBrowserImportCookies() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ملفات تعريف الارتباط وتسجيلات الدخول إلى المواقع`;
+      case "de":
+        return `Cookies und Website-Anmeldungen`;
+      case "es":
+        return `Cookies e inicios de sesión en sitios`;
+      case "fr":
+        return `Cookies et connexions aux sites`;
+      case "ja":
+        return `Cookie とサイトへのサインイン`;
+      case "ko":
+        return `쿠키와 사이트 로그인`;
+      case "pt-BR":
+        return `Cookies e logins em sites`;
+      case "ru":
+        return `Cookie и входы на сайты`;
+      case "vi":
+        return `Cookie và đăng nhập trang web`;
+      case "zh-Hans":
+        return `Cookie 和网站登录`;
+      case "zh-Hant":
+        return `Cookie 和網站登入`;
+      case "en-XA":
+        return `[Çööķîéš áñð šîţé šîĝñ-îñš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Cookies and site sign-ins‬`;
+    }
+    return `Cookies and site sign-ins`;
+  }
+  function settingsBrowserImportCookiesNotYet() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير متاح بعد. سجّل الدخول إلى كل موقع في المتصفح بدلًا من ذلك.`;
+      case "de":
+        return `Noch nicht verfügbar. Melde dich stattdessen im Browser bei jeder Website an.`;
+      case "es":
+        return `Aún no disponible. En su lugar, inicia sesión en cada sitio desde el navegador.`;
+      case "fr":
+        return `Pas encore disponible. Connectez-vous plutôt à chaque site dans le navigateur.`;
+      case "ja":
+        return `まだ利用できません。代わりにブラウザで各サイトにサインインしてください。`;
+      case "ko":
+        return `아직 사용할 수 없습니다. 대신 브라우저에서 각 사이트에 로그인하세요.`;
+      case "pt-BR":
+        return `Ainda não disponível. Em vez disso, faça login em cada site no navegador.`;
+      case "ru":
+        return `Пока недоступно. Вместо этого войдите на каждый сайт в браузере.`;
+      case "vi":
+        return `Chưa có. Thay vào đó, hãy đăng nhập vào từng trang web trong trình duyệt.`;
+      case "zh-Hans":
+        return `暂不可用。请改为在浏览器中登录每个网站。`;
+      case "zh-Hant":
+        return `尚無法使用。請改為在瀏覽器中登入每個網站。`;
+      case "en-XA":
+        return `[Ñöţ áṽáîļáƀļé ýéţ. Šîĝñ îñ ţö éáçĥ šîţé îñ ţĥé ƀŕöŵšéŕ îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not available yet. Sign in to each site in the browser instead.‬`;
+    }
+    return `Not available yet. Sign in to each site in the browser instead.`;
+  }
+  function settingsBrowserImportDone(input2) {
+    const file = input2.file;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم الاستيراد من ${file}`;
+      case "de":
+        return `Aus ${file} importiert`;
+      case "es":
+        return `Importado desde ${file}`;
+      case "fr":
+        return `Importé depuis ${file}`;
+      case "ja":
+        return `${file} から読み込みました`;
+      case "ko":
+        return `${file}에서 가져왔습니다`;
+      case "pt-BR":
+        return `Importado de ${file}`;
+      case "ru":
+        return `Импортировано из ${file}`;
+      case "vi":
+        return `Đã nhập từ ${file}`;
+      case "zh-Hans":
+        return `已从 ${file} 导入`;
+      case "zh-Hant":
+        return `已從 ${file} 匯入`;
+      case "en-XA":
+        return `[Îɱþöŕţéð ƒŕöɱ ${file} ~~~~~]`;
+      case "ar-XB":
+        return `‮Imported from ‬${file}`;
+    }
+    return `Imported from ${file}`;
+  }
+  function settingsBrowserImportEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتوي هذا الملف على عناوين ويب لاستيرادها.`;
+      case "de":
+        return `Diese Datei enthält keine Webadressen zum Importieren.`;
+      case "es":
+        return `Este archivo no contiene direcciones web para importar.`;
+      case "fr":
+        return `Ce fichier ne contient aucune adresse web à importer.`;
+      case "ja":
+        return `このファイルには読み込める Web アドレスがありません。`;
+      case "ko":
+        return `이 파일에는 가져올 웹 주소가 없습니다.`;
+      case "pt-BR":
+        return `Este arquivo não contém endereços da web para importar.`;
+      case "ru":
+        return `В этом файле нет веб-адресов для импорта.`;
+      case "vi":
+        return `Tệp này không có địa chỉ web nào để nhập.`;
+      case "zh-Hans":
+        return `此文件中没有可导入的网址。`;
+      case "zh-Hant":
+        return `此檔案中沒有可匯入的網址。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš ñö ŵéƀ áððŕéššéš ţö îɱþöŕţ. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds no web addresses to import.‬`;
+    }
+    return `This file holds no web addresses to import.`;
+  }
+  function settingsBrowserImportExtensions() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإضافات`;
+      case "de":
+        return `Erweiterungen`;
+      case "es":
+        return `Extensiones`;
+      case "fr":
+        return `Extensions`;
+      case "ja":
+        return `拡張機能`;
+      case "ko":
+        return `확장 프로그램`;
+      case "pt-BR":
+        return `Extensões`;
+      case "ru":
+        return `Расширения`;
+      case "vi":
+        return `Tiện ích mở rộng`;
+      case "zh-Hans":
+        return `扩展`;
+      case "zh-Hant":
+        return `擴充功能`;
+      case "en-XA":
+        return `[Éẋţéñšîöñš ~~~~]`;
+      case "ar-XB":
+        return `‮Extensions‬`;
+    }
+    return `Extensions`;
+  }
+  function settingsBrowserImportFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر الوصول إلى الاستيراد الآن. حاول مرة أخرى.`;
+      case "de":
+        return `Der Import war gerade nicht erreichbar. Versuch es noch einmal.`;
+      case "es":
+        return `No se pudo llegar a la importación ahora mismo. Inténtalo de nuevo.`;
+      case "fr":
+        return `L’importation est injoignable pour le moment. Réessayez.`;
+      case "ja":
+        return `いま読み込みに接続できませんでした。もう一度試してください。`;
+      case "ko":
+        return `지금은 가져오기에 연결할 수 없습니다. 다시 시도하세요.`;
+      case "pt-BR":
+        return `Não foi possível alcançar a importação agora. Tente de novo.`;
+      case "ru":
+        return `Импорт сейчас недоступен. Попробуйте ещё раз.`;
+      case "vi":
+        return `Hiện không thể kết nối với phần nhập. Hãy thử lại.`;
+      case "zh-Hans":
+        return `暂时无法连接导入功能。请重试。`;
+      case "zh-Hant":
+        return `目前無法連線到匯入功能。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé îɱþöŕţ çöûļð ñöţ ƀé ŕéáçĥéð ĵûšţ ñöŵ. Ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The import could not be reached just now. Try again.‬`;
+    }
+    return `The import could not be reached just now. Try again.`;
+  }
+  function settingsBrowserImportFinish() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم`;
+      case "de":
+        return `Fertig`;
+      case "es":
+        return `Listo`;
+      case "fr":
+        return `Terminé`;
+      case "ja":
+        return `完了`;
+      case "ko":
+        return `완료`;
+      case "pt-BR":
+        return `Concluído`;
+      case "ru":
+        return `Готово`;
+      case "vi":
+        return `Xong`;
+      case "zh-Hans":
+        return `完成`;
+      case "zh-Hant":
+        return `完成`;
+      case "en-XA":
+        return `[Ðöñé ~~]`;
+      case "ar-XB":
+        return `‮Done‬`;
+    }
+    return `Done`;
+  }
+  function settingsBrowserImportFoundCookies() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف أيضًا على ملفات تعريف الارتباط، ولا يمكن استيرادها بعد.`;
+      case "de":
+        return `Diese Datei enthält auch Cookies, die sich noch nicht importieren lassen.`;
+      case "es":
+        return `Este archivo también contiene cookies, que aún no se pueden importar.`;
+      case "fr":
+        return `Ce fichier contient aussi des cookies, qui ne peuvent pas encore être importés.`;
+      case "ja":
+        return `このファイルには Cookie もありますが、まだ読み込めません。`;
+      case "ko":
+        return `이 파일에는 쿠키도 있지만 아직 가져올 수 없습니다.`;
+      case "pt-BR":
+        return `Este arquivo também contém cookies, que ainda não podem ser importados.`;
+      case "ru":
+        return `В этом файле также есть cookie, их пока нельзя импортировать.`;
+      case "vi":
+        return `Tệp này cũng chứa cookie, những thứ chưa thể nhập.`;
+      case "zh-Hans":
+        return `此文件还包含 Cookie，但暂时无法导入。`;
+      case "zh-Hant":
+        return `此檔案也包含 Cookie，但目前還無法匯入。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé áļšö ĥöļðš çööķîéš, ŵĥîçĥ çáññöţ ƀé îɱþöŕţéð ýéţ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file also holds cookies, which cannot be imported yet.‬`;
+    }
+    return `This file also holds cookies, which cannot be imported yet.`;
+  }
+  function settingsBrowserImportFoundExtensions() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسرد هذا الملف أيضًا إضافات، ولا يمكن استيرادها بعد.`;
+      case "de":
+        return `Diese Datei listet auch Erweiterungen, die sich noch nicht importieren lassen.`;
+      case "es":
+        return `Este archivo también enumera extensiones, que aún no se pueden importar.`;
+      case "fr":
+        return `Ce fichier liste aussi des extensions, qui ne peuvent pas encore être importées.`;
+      case "ja":
+        return `このファイルには拡張機能の一覧もありますが、まだ読み込めません。`;
+      case "ko":
+        return `이 파일에는 확장 프로그램 목록도 있지만 아직 가져올 수 없습니다.`;
+      case "pt-BR":
+        return `Este arquivo também lista extensões, que ainda não podem ser importadas.`;
+      case "ru":
+        return `В этом файле также есть список расширений, их пока нельзя импортировать.`;
+      case "vi":
+        return `Tệp này cũng liệt kê tiện ích mở rộng, những thứ chưa thể nhập.`;
+      case "zh-Hans":
+        return `此文件还列出了扩展，但暂时无法导入。`;
+      case "zh-Hant":
+        return `此檔案也列出了擴充功能，但目前還無法匯入。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé áļšö ļîšţš éẋţéñšîöñš, ŵĥîçĥ çáññöţ ƀé îɱþöŕţéð ýéţ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file also lists extensions, which cannot be imported yet.‬`;
+    }
+    return `This file also lists extensions, which cannot be imported yet.`;
+  }
+  function settingsBrowserImportFromExport() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `من ملف التصدير الخاص به`;
+      case "de":
+        return `Aus seiner Exportdatei`;
+      case "es":
+        return `Desde su archivo de exportación`;
+      case "fr":
+        return `Depuis son fichier d’export`;
+      case "ja":
+        return `書き出しファイルから`;
+      case "ko":
+        return `내보내기 파일에서`;
+      case "pt-BR":
+        return `Do arquivo de exportação dele`;
+      case "ru":
+        return `Из его файла экспорта`;
+      case "vi":
+        return `Từ tệp xuất của nó`;
+      case "zh-Hans":
+        return `来自它的导出文件`;
+      case "zh-Hant":
+        return `來自它的匯出檔案`;
+      case "en-XA":
+        return `[Ƒŕöɱ îţš éẋþöŕţ ƒîļé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮From its export file‬`;
+    }
+    return `From its export file`;
+  }
+  function settingsBrowserImportFull() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا مكان لمزيد من الإدخالات المستوردة. أزل استيرادًا سابقًا أولًا.`;
+      case "de":
+        return `Für weitere importierte Einträge ist kein Platz. Entferne zuerst einen früheren Import.`;
+      case "es":
+        return `No hay espacio para más entradas importadas. Quita antes una importación anterior.`;
+      case "fr":
+        return `Il n’y a plus de place pour d’autres entrées importées. Retirez d’abord une importation précédente.`;
+      case "ja":
+        return `これ以上読み込んだ項目を保存できません。先に以前の読み込みを削除してください。`;
+      case "ko":
+        return `가져온 항목을 더 보관할 공간이 없습니다. 먼저 이전 가져오기를 제거하세요.`;
+      case "pt-BR":
+        return `Não há espaço para mais entradas importadas. Remova antes uma importação anterior.`;
+      case "ru":
+        return `Места для новых импортированных записей нет. Сначала удалите один из прошлых импортов.`;
+      case "vi":
+        return `Không còn chỗ cho thêm mục đã nhập. Hãy xóa một lần nhập trước đó.`;
+      case "zh-Hans":
+        return `已没有空间存放更多导入的条目。请先移除之前的一次导入。`;
+      case "zh-Hant":
+        return `已沒有空間存放更多匯入的項目。請先移除先前的一次匯入。`;
+      case "en-XA":
+        return `[Ţĥéŕé îš ñö ŕööɱ ƒöŕ ɱöŕé îɱþöŕţéð éñţŕîéš. Ŕéɱöṽé áñ éáŕļîéŕ îɱþöŕţ ƒîŕšţ. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮There is no room for more imported entries. Remove an earlier import first.‬`;
+    }
+    return `There is no room for more imported entries. Remove an earlier import first.`;
+  }
+  function settingsBrowserImportGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُغلقت تلك المعاينة. اختر الملف مرة أخرى.`;
+      case "de":
+        return `Diese Vorschau ist geschlossen. Wähl die Datei noch einmal.`;
+      case "es":
+        return `Esa vista previa se cerró. Vuelve a elegir el archivo.`;
+      case "fr":
+        return `Cet aperçu est fermé. Choisissez de nouveau le fichier.`;
+      case "ja":
+        return `そのプレビューは閉じられました。もう一度ファイルを選んでください。`;
+      case "ko":
+        return `그 미리보기는 닫혔습니다. 파일을 다시 선택하세요.`;
+      case "pt-BR":
+        return `Essa prévia foi fechada. Escolha o arquivo de novo.`;
+      case "ru":
+        return `Этот предпросмотр закрыт. Выберите файл ещё раз.`;
+      case "vi":
+        return `Bản xem trước đó đã đóng. Hãy chọn lại tệp.`;
+      case "zh-Hans":
+        return `该预览已关闭。请重新选择文件。`;
+      case "zh-Hant":
+        return `該預覽已關閉。請重新選擇檔案。`;
+      case "en-XA":
+        return `[Ţĥáţ þŕéṽîéŵ ĥáš çļöšéð. Çĥööšé ţĥé ƒîļé áĝáîñ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That preview has closed. Choose the file again.‬`;
+    }
+    return `That preview has closed. Choose the file again.`;
+  }
+  function settingsBrowserImportHeldLocked() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع Infinitary فتح مفتاحه في سلسلة المفاتيح الآن، لذا تبقى الإشارات المرجعية والسجل المستوردان مغلقة. افتح قفل سلسلة مفاتيح تسجيل الدخول في Mac، ثم افتح الإعدادات مرة أخرى.`;
+      case "de":
+        return `Infinitary kann seinen Schlüssel im Schlüsselbund gerade nicht öffnen, daher bleiben importierte Lesezeichen und Verlauf verschlossen. Entsperr den Anmeldeschlüsselbund deines Mac und öffne dann die Einstellungen erneut.`;
+      case "es":
+        return `Infinitary no puede abrir ahora su clave en tu Llavero, así que los marcadores y el historial importados siguen cerrados. Desbloquea el llavero de inicio de sesión de tu Mac y vuelve a abrir Ajustes.`;
+      case "fr":
+        return `Infinitary ne peut pas ouvrir sa clé dans votre trousseau pour l’instant : les signets et l’historique importés restent fermés. Déverrouillez le trousseau de session de votre Mac, puis rouvrez les Réglages.`;
+      case "ja":
+        return `Infinitary は今キーチェーンの鍵を開けないため、読み込んだブックマークと履歴は閉じたままです。Mac のログインキーチェーンのロックを解除してから、設定を開き直してください。`;
+      case "ko":
+        return `Infinitary가 지금 키체인에서 키를 열 수 없어 가져온 북마크와 방문 기록이 닫혀 있습니다. Mac의 로그인 키체인 잠금을 해제한 다음 설정을 다시 여세요.`;
+      case "pt-BR":
+        return `O Infinitary não consegue abrir a chave dele nas suas Chaves agora, então os favoritos e o histórico importados continuam fechados. Desbloqueie as chaves de início de sessão do seu Mac e abra os Ajustes de novo.`;
+      case "ru":
+        return `Infinitary сейчас не может открыть свой ключ в связке ключей, поэтому импортированные закладки и история остаются закрытыми. Разблокируйте связку ключей входа на Mac и снова откройте настройки.`;
+      case "vi":
+        return `Infinitary hiện không mở được khóa của nó trong Chuỗi khóa, nên dấu trang và lịch sử đã nhập vẫn bị đóng. Hãy mở khóa chuỗi khóa đăng nhập của máy Mac, rồi mở lại Cài đặt.`;
+      case "zh-Hans":
+        return `Infinitary 暂时无法打开钥匙串中的密钥，因此导入的书签和历史记录保持锁定。请解锁 Mac 的登录钥匙串，然后重新打开设置。`;
+      case "zh-Hant":
+        return `Infinitary 暫時無法開啟鑰匙圈中的密鑰，因此匯入的書籤和瀏覽紀錄保持鎖定。請解鎖 Mac 的登入鑰匙圈，然後重新開啟設定。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çáñ'ţ öþéñ îţš ķéý îñ ýöûŕ Ķéýçĥáîñ ŕîĝĥţ ñöŵ, šö îɱþöŕţéð ƀööķɱáŕķš áñð ĥîšţöŕý šţáý çļöšéð. Ûñļöçķ ýöûŕ Ṁáç'š ļöĝîñ ķéýçĥáîñ, ţĥéñ öþéñ Šéţţîñĝš áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary can't open its key in your Keychain right now, so imported bookmarks and history stay closed. Unlock your Mac's login keychain, then open Settings again.‬`;
+    }
+    return `Infinitary can't open its key in your Keychain right now, so imported bookmarks and history stay closed. Unlock your Mac's login keychain, then open Settings again.`;
+  }
+  function settingsBrowserImportHeldNoKey() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاستيراد غير متاح على هذا الحاسوب. يعمل طاقمك هنا باسمك، ولا شيء على هذا الحاسوب يستطيع إبعاد السجل المستورد عنه.`;
+      case "de":
+        return `Import ist auf diesem Computer nicht verfügbar. Deine Crew arbeitet hier als du, und nichts auf diesem Computer kann importierten Verlauf von ihr fernhalten.`;
+      case "es":
+        return `La importación no está disponible en este ordenador. Aquí tu tripulación trabaja como tú, y nada en este ordenador puede mantener el historial importado fuera de su alcance.`;
+      case "fr":
+        return `L’import n’est pas disponible sur cet ordinateur. Votre équipage y travaille en votre nom, et rien sur cet ordinateur ne peut tenir l’historique importé hors de sa portée.`;
+      case "ja":
+        return `このコンピュータでは読み込みを使えません。ここでは乗組員があなたとして作業しており、このコンピュータには読み込んだ履歴を乗組員から守る手段がありません。`;
+      case "ko":
+        return `이 컴퓨터에서는 가져오기를 사용할 수 없어요. 여기서는 선원이 사용자로서 일하며, 이 컴퓨터에는 가져온 방문 기록을 선원에게서 지킬 수단이 없어요.`;
+      case "pt-BR":
+        return `A importação não está disponível neste computador. Aqui sua tripulação trabalha como você, e nada neste computador consegue manter o histórico importado fora do alcance dela.`;
+      case "ru":
+        return `Импорт на этом компьютере недоступен. Ваш экипаж работает здесь от вашего имени, и ничто на этом компьютере не может уберечь от него импортированную историю.`;
+      case "vi":
+        return `Không thể nhập trên máy tính này. Ở đây thủy thủ đoàn làm việc với danh nghĩa của bạn, và không gì trên máy tính này giữ được lịch sử đã nhập khỏi tầm với của họ.`;
+      case "zh-Hans":
+        return `此电脑无法使用导入。这里的船员以你的身份工作，此电脑上没有任何方式能让导入的历史记录不被他们读取。`;
+      case "zh-Hant":
+        return `此電腦無法使用匯入。這裡的船員以你的身分工作，此電腦上沒有任何方式能讓匯入的瀏覽紀錄不被他們讀取。`;
+      case "en-XA":
+        return `[Îɱþöŕţ îšñ'ţ áṽáîļáƀļé öñ ţĥîš çöɱþûţéŕ. Ýöûŕ çŕéŵ ŵöŕķš áš ýöû ĥéŕé, áñð ñöţĥîñĝ öñ ţĥîš çöɱþûţéŕ çáñ ķééþ îɱþöŕţéð ĥîšţöŕý öûţ öƒ ţĥéîŕ ŕéáçĥ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Import isn't available on this computer. Your crew works as you here, and nothing on this computer can keep imported history out of their reach.‬`;
+    }
+    return `Import isn't available on this computer. Your crew works as you here, and nothing on this computer can keep imported history out of their reach.`;
+  }
+  function settingsBrowserImportHeldShared() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاستيراد غير متاح بعد. ما زالت البرامج التي تعمل باسمك، ومنها برامج طاقمك، قادرة على أن تسأل التطبيق ما تسأله هذه النافذة، لذا لن يبقى السجل المستورد بعيدًا عن متناولها.`;
+      case "de":
+        return `Import ist noch nicht verfügbar. Programme, die als du laufen, auch die deiner Crew, können die App noch genauso fragen wie dieses Fenster, also bliebe importierter Verlauf nicht außerhalb ihrer Reichweite.`;
+      case "es":
+        return `La importación aún no está disponible. Los programas que se ejecutan como tú, incluidos los de tu tripulación, todavía pueden preguntar a la app lo mismo que esta ventana, así que el historial importado no quedaría fuera de su alcance.`;
+      case "fr":
+        return `L’import n’est pas encore disponible. Les programmes qui tournent en votre nom, ceux de votre équipage compris, peuvent encore demander à l’app ce que demande cette fenêtre : l’historique importé ne resterait donc pas hors de leur portée.`;
+      case "ja":
+        return `読み込みはまだ使えません。乗組員のものを含め、あなたとして動くプログラムは、このウィンドウと同じことをまだアプリに尋ねられるため、読み込んだ履歴をそれらから守れません。`;
+      case "ko":
+        return `가져오기는 아직 사용할 수 없어요. 선원의 프로그램을 포함해 사용자로서 실행되는 프로그램은 이 창과 같은 것을 아직 앱에 물어볼 수 있어서, 가져온 방문 기록을 그들에게서 지킬 수 없어요.`;
+      case "pt-BR":
+        return `A importação ainda não está disponível. Programas que rodam como você, incluindo os da sua tripulação, ainda podem pedir ao app o mesmo que esta janela pede, então o histórico importado não ficaria fora do alcance deles.`;
+      case "ru":
+        return `Импорт пока недоступен. Программы, работающие от вашего имени, в том числе программы экипажа, всё ещё могут спрашивать у приложения то же, что и это окно, поэтому импортированная история не была бы им недоступна.`;
+      case "vi":
+        return `Chưa thể nhập. Các chương trình chạy với danh nghĩa của bạn, kể cả của thủy thủ đoàn, vẫn có thể hỏi ứng dụng những gì cửa sổ này hỏi, nên lịch sử đã nhập sẽ không nằm ngoài tầm với của chúng.`;
+      case "zh-Hans":
+        return `导入暂不可用。以你的身份运行的程序，包括船员的程序，仍能向应用询问与此窗口相同的内容，因此导入的历史记录无法不被它们读取。`;
+      case "zh-Hant":
+        return `匯入暫不可用。以你的身分執行的程式，包括船員的程式，仍能向應用程式詢問與此視窗相同的內容，因此匯入的瀏覽紀錄無法不被它們讀取。`;
+      case "en-XA":
+        return `[Îɱþöŕţ îšñ'ţ áṽáîļáƀļé ýéţ. Þŕöĝŕáɱš ţĥáţ ŕûñ áš ýöû, ýöûŕ çŕéŵ'š îñçļûðéð, çáñ šţîļļ ášķ ţĥé áþþ ŵĥáţ ţĥîš ŵîñðöŵ ášķš, šö îɱþöŕţéð ĥîšţöŕý ŵöûļð ñöţ šţáý öûţ öƒ ţĥéîŕ ŕéáçĥ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Import isn't available yet. Programs that run as you, your crew's included, can still ask the app what this window asks, so imported history would not stay out of their reach.‬`;
+    }
+    return `Import isn't available yet. Programs that run as you, your crew's included, can still ask the app what this window asks, so imported history would not stay out of their reach.`;
+  }
+  function settingsBrowserImportHistory() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `السجل`;
+      case "de":
+        return `Verlauf`;
+      case "es":
+        return `Historial`;
+      case "fr":
+        return `Historique`;
+      case "ja":
+        return `履歴`;
+      case "ko":
+        return `방문 기록`;
+      case "pt-BR":
+        return `Histórico`;
+      case "ru":
+        return `История`;
+      case "vi":
+        return `Lịch sử`;
+      case "zh-Hans":
+        return `历史记录`;
+      case "zh-Hant":
+        return `瀏覽紀錄`;
+      case "en-XA":
+        return `[Ĥîšţöŕý ~~~]`;
+      case "ar-XB":
+        return `‮History‬`;
+    }
+    return `History`;
+  }
+  function settingsBrowserImportHowChrome() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Chrome، افتح مدير الإشارات المرجعية، ثم اختر تصدير الإشارات المرجعية من قائمة ⋮.`;
+      case "de":
+        return `Öffne in Chrome den Lesezeichen-Manager und wähl im Menü ⋮ „Lesezeichen exportieren“.`;
+      case "es":
+        return `En Chrome, abre el Administrador de marcadores y elige Exportar marcadores en su menú ⋮.`;
+      case "fr":
+        return `Dans Chrome, ouvrez le Gestionnaire de favoris, puis choisissez Exporter les favoris dans son menu ⋮.`;
+      case "ja":
+        return `Chrome でブックマーク マネージャを開き、⋮ メニューから「ブックマークをエクスポート」を選びます。`;
+      case "ko":
+        return `Chrome에서 북마크 관리자를 연 뒤 ⋮ 메뉴에서 북마크 내보내기를 선택하세요.`;
+      case "pt-BR":
+        return `No Chrome, abra o Gerenciador de favoritos e escolha Exportar favoritos no menu ⋮ dele.`;
+      case "ru":
+        return `В Chrome откройте диспетчер закладок и выберите «Экспорт закладок» в его меню ⋮.`;
+      case "vi":
+        return `Trong Chrome, mở Trình quản lý dấu trang, rồi chọn Xuất dấu trang trong menu ⋮ của nó.`;
+      case "zh-Hans":
+        return `在 Chrome 中打开书签管理器，然后从 ⋮ 菜单中选择“导出书签”。`;
+      case "zh-Hant":
+        return `在 Chrome 中開啟書籤管理員，然後從 ⋮ 選單中選擇「匯出書籤」。`;
+      case "en-XA":
+        return `[Îñ Çĥŕöɱé, öþéñ ţĥé Ɓööķɱáŕķ ɱáñáĝéŕ, ţĥéñ çĥööšé Éẋþöŕţ ƀööķɱáŕķš ƒŕöɱ îţš ⋮ ɱéñû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Chrome, open the Bookmark manager, then choose Export bookmarks from its ⋮ menu.‬`;
+    }
+    return `In Chrome, open the Bookmark manager, then choose Export bookmarks from its ⋮ menu.`;
+  }
+  function settingsBrowserImportHowEdge() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Edge، افتح المفضلة، ثم اختر تصدير المفضلة من قائمة ….`;
+      case "de":
+        return `Öffne in Edge die Favoriten und wähl im Menü … „Favoriten exportieren“.`;
+      case "es":
+        return `En Edge, abre Favoritos y elige Exportar favoritos en su menú ….`;
+      case "fr":
+        return `Dans Edge, ouvrez les Favoris, puis choisissez Exporter les favoris dans son menu ….`;
+      case "ja":
+        return `Edge で「お気に入り」を開き、… メニューから「お気に入りのエクスポート」を選びます。`;
+      case "ko":
+        return `Edge에서 즐겨찾기를 연 뒤 … 메뉴에서 즐겨찾기 내보내기를 선택하세요.`;
+      case "pt-BR":
+        return `No Edge, abra Favoritos e escolha Exportar favoritos no menu … dele.`;
+      case "ru":
+        return `В Edge откройте «Избранное» и выберите «Экспорт избранного» в его меню ….`;
+      case "vi":
+        return `Trong Edge, mở Mục yêu thích, rồi chọn Xuất mục yêu thích trong menu … của nó.`;
+      case "zh-Hans":
+        return `在 Edge 中打开“收藏夹”，然后从 … 菜单中选择“导出收藏夹”。`;
+      case "zh-Hant":
+        return `在 Edge 中開啟「我的最愛」，然後從 … 選單中選擇「匯出我的最愛」。`;
+      case "en-XA":
+        return `[Îñ Éðĝé, öþéñ Ƒáṽöŕîţéš, ţĥéñ çĥööšé Éẋþöŕţ ƒáṽöŕîţéš ƒŕöɱ îţš … ɱéñû. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Edge, open Favorites, then choose Export favorites from its … menu.‬`;
+    }
+    return `In Edge, open Favorites, then choose Export favorites from its … menu.`;
+  }
+  function settingsBrowserImportHowFirefox() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Firefox، افتح الإشارات المرجعية › إدارة الإشارات المرجعية، ثم اختر استيراد ونسخ احتياطي › تصدير الإشارات المرجعية إلى HTML.`;
+      case "de":
+        return `Öffne in Firefox „Lesezeichen“ › „Lesezeichen verwalten“ und wähl „Importieren und Sichern“ › „Lesezeichen nach HTML exportieren“.`;
+      case "es":
+        return `En Firefox, abre Marcadores › Administrar marcadores y elige Importar y respaldar › Exportar marcadores a HTML.`;
+      case "fr":
+        return `Dans Firefox, ouvrez Marque-pages › Gérer les marque-pages, puis choisissez Importation et sauvegarde › Exporter des marque-pages au format HTML.`;
+      case "ja":
+        return `Firefox で「ブックマーク」›「ブックマークを管理」を開き、「インポートとバックアップ」›「HTML としてエクスポート」を選びます。`;
+      case "ko":
+        return `Firefox에서 북마크 › 북마크 관리를 연 뒤 가져오기 및 백업 › HTML로 북마크 내보내기를 선택하세요.`;
+      case "pt-BR":
+        return `No Firefox, abra Favoritos › Gerenciar favoritos e escolha Importar e backup › Exportar favoritos para HTML.`;
+      case "ru":
+        return `В Firefox откройте «Закладки» › «Управление закладками» и выберите «Импорт и резервные копии» › «Экспорт закладок в HTML-файл».`;
+      case "vi":
+        return `Trong Firefox, mở Dấu trang › Quản lý dấu trang, rồi chọn Nhập và sao lưu › Xuất dấu trang ra HTML.`;
+      case "zh-Hans":
+        return `在 Firefox 中打开“书签”›“管理书签”，然后选择“导入和备份”›“导出书签到 HTML 文件”。`;
+      case "zh-Hant":
+        return `在 Firefox 中開啟「書籤」›「管理書籤」，然後選擇「匯入及備份」›「匯出書籤為 HTML 檔案」。`;
+      case "en-XA":
+        return `[Îñ Ƒîŕéƒöẋ, öþéñ Ɓööķɱáŕķš › Ṁáñáĝé ƀööķɱáŕķš, ţĥéñ çĥööšé Îɱþöŕţ áñð Ɓáçķûþ › Éẋþöŕţ Ɓööķɱáŕķš ţö ĤŢṀĻ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Firefox, open Bookmarks › Manage bookmarks, then choose Import and Backup › Export Bookmarks to HTML.‬`;
+    }
+    return `In Firefox, open Bookmarks › Manage bookmarks, then choose Import and Backup › Export Bookmarks to HTML.`;
+  }
+  function settingsBrowserImportHowOther() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `صدّر الإشارات المرجعية كملف HTML من مدير الإشارات المرجعية في ذلك المتصفح.`;
+      case "de":
+        return `Exportiere die Lesezeichen im Lesezeichen-Manager dieses Browsers als HTML-Datei.`;
+      case "es":
+        return `Exporta los marcadores como archivo HTML desde el administrador de marcadores de ese navegador.`;
+      case "fr":
+        return `Exportez les signets au format HTML depuis le gestionnaire de signets de ce navigateur.`;
+      case "ja":
+        return `そのブラウザのブックマーク管理画面から、ブックマークを HTML ファイルとして書き出します。`;
+      case "ko":
+        return `그 브라우저의 북마크 관리자에서 북마크를 HTML 파일로 내보내세요.`;
+      case "pt-BR":
+        return `Exporte os favoritos como arquivo HTML pelo gerenciador de favoritos desse navegador.`;
+      case "ru":
+        return `Экспортируйте закладки в HTML-файл из менеджера закладок этого браузера.`;
+      case "vi":
+        return `Xuất dấu trang thành tệp HTML từ trình quản lý dấu trang của trình duyệt đó.`;
+      case "zh-Hans":
+        return `在该浏览器的书签管理器中，把书签导出为 HTML 文件。`;
+      case "zh-Hant":
+        return `在該瀏覽器的書籤管理員中，將書籤匯出為 HTML 檔案。`;
+      case "en-XA":
+        return `[Éẋþöŕţ ţĥé ƀööķɱáŕķš áš áñ ĤŢṀĻ ƒîļé ƒŕöɱ ţĥáţ ƀŕöŵšéŕ'š ƀööķɱáŕķ ɱáñáĝéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Export the bookmarks as an HTML file from that browser's bookmark manager.‬`;
+    }
+    return `Export the bookmarks as an HTML file from that browser's bookmark manager.`;
+  }
+  function settingsBrowserImportHowSafari() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Safari، اختر ملف › تصدير بيانات التصفح إلى ملف، وحدد الإشارات المرجعية والسجل، واحفظ ملف ZIP.`;
+      case "de":
+        return `Wähl in Safari „Ablage“ › „Browserdaten in Datei exportieren“, markiere „Lesezeichen“ und „Verlauf“ und sichere die ZIP-Datei.`;
+      case "es":
+        return `En Safari, elige Archivo › Exportar datos de navegación a un archivo, marca Marcadores e Historial y guarda el archivo ZIP.`;
+      case "fr":
+        return `Dans Safari, choisissez Fichier › Exporter les données de navigation dans un fichier, cochez Signets et Historique, puis enregistrez le fichier ZIP.`;
+      case "ja":
+        return `Safari で「ファイル」›「ブラウズデータをファイルに書き出す」を選び、「ブックマーク」と「履歴」にチェックを入れて ZIP ファイルを保存します。`;
+      case "ko":
+        return `Safari에서 파일 › 브라우징 데이터를 파일로 내보내기를 선택하고, 북마크와 방문 기록을 체크한 뒤 ZIP 파일을 저장하세요.`;
+      case "pt-BR":
+        return `No Safari, escolha Arquivo › Exportar Dados de Navegação para Arquivo, marque Favoritos e Histórico e salve o arquivo ZIP.`;
+      case "ru":
+        return `В Safari выберите «Файл» › «Экспортировать данные просмотра в файл», отметьте «Закладки» и «История» и сохраните ZIP-файл.`;
+      case "vi":
+        return `Trong Safari, chọn Tệp › Xuất dữ liệu duyệt web ra tệp, đánh dấu Dấu trang và Lịch sử, rồi lưu tệp ZIP.`;
+      case "zh-Hans":
+        return `在 Safari 中选择“文件”›“将浏览数据导出到文件”，勾选“书签”和“历史记录”，然后存储 ZIP 文件。`;
+      case "zh-Hant":
+        return `在 Safari 中選擇「檔案」›「將瀏覽資料輸出到檔案」，勾選「書籤」和「瀏覽紀錄」，然後儲存 ZIP 檔案。`;
+      case "en-XA":
+        return `[Îñ Šáƒáŕî, çĥööšé Ƒîļé › Éẋþöŕţ Ɓŕöŵšîñĝ Ðáţá ţö Ƒîļé, ţîçķ Ɓööķɱáŕķš áñð Ĥîšţöŕý, áñð šáṽé ţĥé ŽÎÞ ƒîļé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Safari, choose File › Export Browsing Data to File, tick Bookmarks and History, and save the ZIP file.‬`;
+    }
+    return `In Safari, choose File › Export Browsing Data to File, tick Bookmarks and History, and save the ZIP file.`;
+  }
+  function settingsBrowserImportHowZen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Zen، افتح مكتبة الإشارات المرجعية، ثم اختر استيراد ونسخ احتياطي › تصدير الإشارات المرجعية إلى HTML.`;
+      case "de":
+        return `Öffne in Zen die Lesezeichen-Bibliothek und wähl „Importieren und Sichern“ › „Lesezeichen nach HTML exportieren“.`;
+      case "es":
+        return `En Zen, abre la Biblioteca de marcadores y elige Importar y respaldar › Exportar marcadores a HTML.`;
+      case "fr":
+        return `Dans Zen, ouvrez la Bibliothèque des marque-pages, puis choisissez Importation et sauvegarde › Exporter des marque-pages au format HTML.`;
+      case "ja":
+        return `Zen でブックマークのライブラリを開き、「インポートとバックアップ」›「HTML としてエクスポート」を選びます。`;
+      case "ko":
+        return `Zen에서 북마크 라이브러리를 연 뒤 가져오기 및 백업 › HTML로 북마크 내보내기를 선택하세요.`;
+      case "pt-BR":
+        return `No Zen, abra a Biblioteca de favoritos e escolha Importar e backup › Exportar favoritos para HTML.`;
+      case "ru":
+        return `В Zen откройте библиотеку закладок и выберите «Импорт и резервные копии» › «Экспорт закладок в HTML-файл».`;
+      case "vi":
+        return `Trong Zen, mở Thư viện dấu trang, rồi chọn Nhập và sao lưu › Xuất dấu trang ra HTML.`;
+      case "zh-Hans":
+        return `在 Zen 中打开书签资料库，然后选择“导入和备份”›“导出书签到 HTML 文件”。`;
+      case "zh-Hant":
+        return `在 Zen 中開啟書籤圖書館，然後選擇「匯入及備份」›「匯出書籤為 HTML 檔案」。`;
+      case "en-XA":
+        return `[Îñ Žéñ, öþéñ ţĥé ƀööķɱáŕķš Ļîƀŕáŕý, ţĥéñ çĥööšé Îɱþöŕţ áñð Ɓáçķûþ › Éẋþöŕţ Ɓööķɱáŕķš ţö ĤŢṀĻ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Zen, open the bookmarks Library, then choose Import and Backup › Export Bookmarks to HTML.‬`;
+    }
+    return `In Zen, open the bookmarks Library, then choose Import and Backup › Export Bookmarks to HTML.`;
+  }
+  function settingsBrowserImportImport() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استيراد`;
+      case "de":
+        return `Importieren`;
+      case "es":
+        return `Importar`;
+      case "fr":
+        return `Importer`;
+      case "ja":
+        return `読み込む`;
+      case "ko":
+        return `가져오기`;
+      case "pt-BR":
+        return `Importar`;
+      case "ru":
+        return `Импортировать`;
+      case "vi":
+        return `Nhập`;
+      case "zh-Hans":
+        return `导入`;
+      case "zh-Hant":
+        return `匯入`;
+      case "en-XA":
+        return `[Îɱþöŕţ ~~]`;
+      case "ar-XB":
+        return `‮Import‬`;
+    }
+    return `Import`;
+  }
+  function settingsBrowserImportImported() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المستورد`;
+      case "de":
+        return `Importiert`;
+      case "es":
+        return `Importado`;
+      case "fr":
+        return `Importé`;
+      case "ja":
+        return `読み込んだデータ`;
+      case "ko":
+        return `가져온 데이터`;
+      case "pt-BR":
+        return `Importados`;
+      case "ru":
+        return `Импортировано`;
+      case "vi":
+        return `Đã nhập`;
+      case "zh-Hans":
+        return `已导入`;
+      case "zh-Hant":
+        return `已匯入`;
+      case "en-XA":
+        return `[Îɱþöŕţéð ~~~]`;
+      case "ar-XB":
+        return `‮Imported‬`;
+    }
+    return `Imported`;
+  }
+  function settingsBrowserImportLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انقل الإشارات المرجعية والسجل من ملف التصدير لمتصفح آخر. تقترحها المتصفحات في هذه النافذة أثناء كتابتك عنوانًا. تبقى على هذا الحاسوب، ولا يقرؤها أفراد الطاقم أبدًا.`;
+      case "de":
+        return `Hol Lesezeichen und Verlauf aus der Exportdatei eines anderen Browsers. Browser in diesem Fenster schlagen sie vor, während du eine Adresse tippst. Sie bleiben auf diesem Computer, und Crewmitglieder lesen sie nie.`;
+      case "es":
+        return `Trae marcadores e historial desde el archivo de exportación de otro navegador. Los navegadores de esta ventana los sugieren mientras escribes una dirección. Se quedan en esta computadora y los tripulantes nunca los leen.`;
+      case "fr":
+        return `Récupérez les signets et l’historique depuis le fichier d’export d’un autre navigateur. Les navigateurs de cette fenêtre les suggèrent pendant que vous tapez une adresse. Ils restent sur cet ordinateur, et les équipiers ne les lisent jamais.`;
+      case "ja":
+        return `ほかのブラウザの書き出しファイルからブックマークと履歴を取り込みます。このウインドウのブラウザで、アドレスを入力すると候補として表示されます。このコンピューターに保存され、乗組員が読むことはありません。`;
+      case "ko":
+        return `다른 브라우저의 내보내기 파일에서 북마크와 방문 기록을 가져옵니다. 이 창의 브라우저에서 주소를 입력하면 제안으로 표시됩니다. 이 컴퓨터에만 보관되며 선원은 절대 읽지 않습니다.`;
+      case "pt-BR":
+        return `Traga favoritos e histórico do arquivo de exportação de outro navegador. Os navegadores desta janela os sugerem enquanto você digita um endereço. Eles ficam neste computador, e os tripulantes nunca os leem.`;
+      case "ru":
+        return `Перенесите закладки и историю из файла экспорта другого браузера. Браузеры в этом окне предлагают их, пока вы вводите адрес. Они остаются на этом компьютере, и члены экипажа их никогда не читают.`;
+      case "vi":
+        return `Mang dấu trang và lịch sử từ tệp xuất của một trình duyệt khác sang. Các trình duyệt trong cửa sổ này gợi ý chúng khi bạn gõ địa chỉ. Chúng ở lại trên máy tính này và thủy thủ không bao giờ đọc chúng.`;
+      case "zh-Hans":
+        return `从其他浏览器的导出文件中导入书签和历史记录。在此窗口的浏览器中输入网址时会提示它们。它们只保存在这台电脑上，船员从不读取。`;
+      case "zh-Hant":
+        return `從其他瀏覽器的匯出檔案匯入書籤和瀏覽紀錄。在此視窗的瀏覽器中輸入網址時會建議它們。它們只保存在這台電腦上，船員從不讀取。`;
+      case "en-XA":
+        return `[Ɓŕîñĝ ƀööķɱáŕķš áñð ĥîšţöŕý öṽéŕ ƒŕöɱ áñöţĥéŕ ƀŕöŵšéŕ'š éẋþöŕţ ƒîļé. Ɓŕöŵšéŕš îñ ţĥîš ŵîñðöŵ šûĝĝéšţ ţĥéɱ áš ýöû ţýþé áñ áððŕéšš. Ţĥéý šţáý öñ ţĥîš çöɱþûţéŕ, áñð çŕéŵɱáţéš ñéṽéŕ ŕéáð ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Bring bookmarks and history over from another browser's export file. Browsers in this window suggest them as you type an address. They stay on this computer, and crewmates never read them.‬`;
+    }
+    return `Bring bookmarks and history over from another browser's export file. Browsers in this window suggest them as you type an address. They stay on this computer, and crewmates never read them.`;
+  }
+  function settingsBrowserImportNever() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تُستورد أبدًا`;
+      case "de":
+        return `Wird nie importiert`;
+      case "es":
+        return `Nunca se importan`;
+      case "fr":
+        return `Jamais importés`;
+      case "ja":
+        return `読み込みません`;
+      case "ko":
+        return `가져오지 않음`;
+      case "pt-BR":
+        return `Nunca importados`;
+      case "ru":
+        return `Никогда не импортируются`;
+      case "vi":
+        return `Không bao giờ nhập`;
+      case "zh-Hans":
+        return `从不导入`;
+      case "zh-Hant":
+        return `從不匯入`;
+      case "en-XA":
+        return `[Ñéṽéŕ îɱþöŕţéð ~~~~~]`;
+      case "ar-XB":
+        return `‮Never imported‬`;
+    }
+    return `Never imported`;
+  }
+  function settingsBrowserImportNeverImported() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تُستورد أبدًا كلمات المرور وبطاقات الدفع الموجودة في هذا الملف.`;
+      case "de":
+        return `Passwörter und Zahlungskarten in dieser Datei werden nie importiert.`;
+      case "es":
+        return `Las contraseñas y tarjetas de pago de este archivo nunca se importan.`;
+      case "fr":
+        return `Les mots de passe et cartes de paiement de ce fichier ne sont jamais importés.`;
+      case "ja":
+        return `このファイルのパスワードと支払いカードは読み込みません。`;
+      case "ko":
+        return `이 파일의 암호와 결제 카드는 절대 가져오지 않습니다.`;
+      case "pt-BR":
+        return `Senhas e cartões de pagamento deste arquivo nunca são importados.`;
+      case "ru":
+        return `Пароли и платёжные карты из этого файла никогда не импортируются.`;
+      case "vi":
+        return `Mật khẩu và thẻ thanh toán trong tệp này không bao giờ được nhập.`;
+      case "zh-Hans":
+        return `此文件中的密码和支付卡从不导入。`;
+      case "zh-Hant":
+        return `此檔案中的密碼和付款卡從不匯入。`;
+      case "en-XA":
+        return `[Þáššŵöŕðš áñð þáýɱéñţ çáŕðš îñ ţĥîš ƒîļé áŕé ñéṽéŕ îɱþöŕţéð. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Passwords and payment cards in this file are never imported.‬`;
+    }
+    return `Passwords and payment cards in this file are never imported.`;
+  }
+  function settingsBrowserImportNew(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} جديد`;
+          case "one":
+            return `${count} جديد`;
+          case "two":
+            return `${count} جديدان`;
+          case "few":
+            return `${count} جديدة`;
+          case "many":
+            return `${count} جديدًا`;
+          default:
+            return `${count} جديد`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} neu`;
+          default:
+            return `${count} neu`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} nuevo`;
+          case "many":
+            return `${count} nuevos`;
+          default:
+            return `${count} nuevos`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} nouveau`;
+          case "many":
+            return `${count} nouveaux`;
+          default:
+            return `${count} nouveaux`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `新規 ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `새 항목 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} novo`;
+          case "many":
+            return `${count} novos`;
+          default:
+            return `${count} novos`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} новая`;
+          case "few":
+            return `${count} новые`;
+          case "many":
+            return `${count} новых`;
+          default:
+            return `${count} новой`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} mới`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 条新条目`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個新項目`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ñéŵ ~~]`;
+          default:
+            return `[${count} ñéŵ ~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ new‬`;
+          default:
+            return `${count}‮ new‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} new`;
+      default:
+        return `${count} new`;
+    }
+  }
+  function settingsBrowserImportNoExport(input2) {
+    const browser = input2.browser;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يكتب ${browser} أي ملف تصدير للسجل`;
+      case "de":
+        return `${browser} schreibt keine Exportdatei für den Verlauf`;
+      case "es":
+        return `${browser} no escribe ningún archivo de exportación del historial`;
+      case "fr":
+        return `${browser} n’écrit pas de fichier d’export de l’historique`;
+      case "ja":
+        return `${browser} は履歴の書き出しファイルを作成しません`;
+      case "ko":
+        return `${browser}은(는) 방문 기록 내보내기 파일을 만들지 않습니다`;
+      case "pt-BR":
+        return `${browser} não grava nenhum arquivo de exportação do histórico`;
+      case "ru":
+        return `${browser} не создаёт файл экспорта истории`;
+      case "vi":
+        return `${browser} không ghi tệp xuất lịch sử nào`;
+      case "zh-Hans":
+        return `${browser} 不会生成历史记录导出文件`;
+      case "zh-Hant":
+        return `${browser} 不會產生瀏覽紀錄匯出檔案`;
+      case "en-XA":
+        return `[${browser} ŵŕîţéš ñö ĥîšţöŕý éẋþöŕţ ƒîļé ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${browser}‮ writes no history export file‬`;
+    }
+    return `${browser} writes no history export file`;
+  }
+  function settingsBrowserImportNotSafari() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف على سجل Safari. اختر Safari في الأعلى، ثم اختر الملف مرة أخرى.`;
+      case "de":
+        return `Diese Datei enthält den Verlauf von Safari. Wähl oben Safari und dann die Datei erneut.`;
+      case "es":
+        return `Este archivo contiene el historial de Safari. Elige Safari arriba y luego vuelve a elegir el archivo.`;
+      case "fr":
+        return `Ce fichier contient l’historique de Safari. Choisissez Safari ci-dessus, puis choisissez à nouveau le fichier.`;
+      case "ja":
+        return `このファイルには Safari の履歴が入っています。上で Safari を選んでから、もう一度ファイルを選んでください。`;
+      case "ko":
+        return `이 파일에는 Safari의 방문 기록이 들어 있습니다. 위에서 Safari를 선택한 다음 파일을 다시 선택하세요.`;
+      case "pt-BR":
+        return `Este arquivo contém o histórico do Safari. Escolha Safari acima e depois escolha o arquivo de novo.`;
+      case "ru":
+        return `В этом файле история Safari. Выберите Safari выше, затем снова выберите файл.`;
+      case "vi":
+        return `Tệp này chứa lịch sử của Safari. Hãy chọn Safari ở trên, rồi chọn lại tệp.`;
+      case "zh-Hans":
+        return `此文件包含 Safari 的历史记录。请先在上方选择 Safari，再重新选择该文件。`;
+      case "zh-Hant":
+        return `此檔案包含 Safari 的瀏覽紀錄。請先在上方選擇 Safari，再重新選擇該檔案。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš Šáƒáŕî'š ĥîšţöŕý. Þîçķ Šáƒáŕî áƀöṽé, ţĥéñ çĥööšé ţĥé ƒîļé áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds Safari's history. Pick Safari above, then choose the file again.‬`;
+    }
+    return `This file holds Safari's history. Pick Safari above, then choose the file again.`;
+  }
+  function settingsBrowserImportNotYet() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير متاح بعد`;
+      case "de":
+        return `Noch nicht verfügbar`;
+      case "es":
+        return `Aún no disponible`;
+      case "fr":
+        return `Pas encore disponible`;
+      case "ja":
+        return `まだ利用できません`;
+      case "ko":
+        return `아직 사용할 수 없음`;
+      case "pt-BR":
+        return `Ainda não disponível`;
+      case "ru":
+        return `Пока недоступно`;
+      case "vi":
+        return `Chưa có`;
+      case "zh-Hans":
+        return `暂不可用`;
+      case "zh-Hant":
+        return `尚無法使用`;
+      case "en-XA":
+        return `[Ñöţ áṽáîļáƀļé ýéţ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Not available yet‬`;
+    }
+    return `Not available yet`;
+  }
+  function settingsBrowserImportPasswords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كلمات المرور وبطاقات الدفع`;
+      case "de":
+        return `Passwörter und Zahlungskarten`;
+      case "es":
+        return `Contraseñas y tarjetas de pago`;
+      case "fr":
+        return `Mots de passe et cartes de paiement`;
+      case "ja":
+        return `パスワードと支払いカード`;
+      case "ko":
+        return `암호와 결제 카드`;
+      case "pt-BR":
+        return `Senhas e cartões de pagamento`;
+      case "ru":
+        return `Пароли и платёжные карты`;
+      case "vi":
+        return `Mật khẩu và thẻ thanh toán`;
+      case "zh-Hans":
+        return `密码和支付卡`;
+      case "zh-Hant":
+        return `密碼和付款卡`;
+      case "en-XA":
+        return `[Þáššŵöŕðš áñð þáýɱéñţ çáŕðš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Passwords and payment cards‬`;
+    }
+    return `Passwords and payment cards`;
+  }
+  function settingsBrowserImportPaymentCards() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا ملف بطاقات الدفع في Safari، ولا يُستورد أبدًا. اختر ملف ZIP الخاص بالتصدير بدلًا منه.`;
+      case "de":
+        return `Das ist die Zahlungskarten-Datei von Safari, die nie importiert wird. Wähl stattdessen die ZIP-Datei des Exports.`;
+      case "es":
+        return `Es el archivo de tarjetas de pago de Safari, que nunca se importa. Elige en su lugar el archivo ZIP de la exportación.`;
+      case "fr":
+        return `C’est le fichier des cartes de paiement de Safari, qui n’est jamais importé. Choisissez plutôt le fichier ZIP de l’export.`;
+      case "ja":
+        return `これは Safari の支払いカードのファイルで、読み込むことはありません。代わりに書き出した ZIP ファイルを選んでください。`;
+      case "ko":
+        return `Safari의 결제 카드 파일이며 절대 가져오지 않습니다. 대신 내보낸 ZIP 파일을 선택하세요.`;
+      case "pt-BR":
+        return `Este é o arquivo de cartões de pagamento do Safari, que nunca é importado. Escolha o arquivo ZIP da exportação.`;
+      case "ru":
+        return `Это файл платёжных карт Safari, он никогда не импортируется. Выберите вместо него ZIP-файл экспорта.`;
+      case "vi":
+        return `Đây là tệp thẻ thanh toán của Safari, không bao giờ được nhập. Hãy chọn tệp ZIP của bản xuất.`;
+      case "zh-Hans":
+        return `这是 Safari 的支付卡文件，从不导入。请改选导出的 ZIP 文件。`;
+      case "zh-Hant":
+        return `這是 Safari 的付款卡檔案，從不匯入。請改選匯出的 ZIP 檔案。`;
+      case "en-XA":
+        return `[Ţĥîš îš Šáƒáŕî'š þáýɱéñţ çáŕðš ƒîļé, ŵĥîçĥ îš ñéṽéŕ îɱþöŕţéð. Çĥööšé ţĥé éẋþöŕţ'š ŽÎÞ ƒîļé îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This is Safari's payment cards file, which is never imported. Choose the export's ZIP file instead.‬`;
+    }
+    return `This is Safari's payment cards file, which is never imported. Choose the export's ZIP file instead.`;
+  }
+  function settingsBrowserImportPickSource() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر المتصفح أولًا.`;
+      case "de":
+        return `Wähl zuerst den Browser.`;
+      case "es":
+        return `Elige primero el navegador.`;
+      case "fr":
+        return `Choisissez d’abord le navigateur.`;
+      case "ja":
+        return `先にブラウザを選んでください。`;
+      case "ko":
+        return `먼저 브라우저를 선택하세요.`;
+      case "pt-BR":
+        return `Escolha o navegador primeiro.`;
+      case "ru":
+        return `Сначала выберите браузер.`;
+      case "vi":
+        return `Hãy chọn trình duyệt trước.`;
+      case "zh-Hans":
+        return `请先选择浏览器。`;
+      case "zh-Hant":
+        return `請先選擇瀏覽器。`;
+      case "en-XA":
+        return `[Çĥööšé ţĥé ƀŕöŵšéŕ ƒîŕšţ. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Choose the browser first.‬`;
+    }
+    return `Choose the browser first.`;
+  }
+  function settingsBrowserImportReading(input2) {
+    const file = input2.file;
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ قراءة ${file}…`;
+      case "de":
+        return `${file} wird gelesen …`;
+      case "es":
+        return `Leyendo ${file}…`;
+      case "fr":
+        return `Lecture de ${file}…`;
+      case "ja":
+        return `${file} を読み込み中…`;
+      case "ko":
+        return `${file} 읽는 중…`;
+      case "pt-BR":
+        return `Lendo ${file}…`;
+      case "ru":
+        return `Чтение ${file}…`;
+      case "vi":
+        return `Đang đọc ${file}…`;
+      case "zh-Hans":
+        return `正在读取 ${file}…`;
+      case "zh-Hant":
+        return `正在讀取 ${file}…`;
+      case "en-XA":
+        return `[Ŕéáðîñĝ ${file}… ~~~]`;
+      case "ar-XB":
+        return `‮Reading ‬${file}‮…‬`;
+    }
+    return `Reading ${file}…`;
+  }
+  function settingsBrowserImportRemove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة`;
+      case "de":
+        return `Entfernen`;
+      case "es":
+        return `Quitar`;
+      case "fr":
+        return `Retirer`;
+      case "ja":
+        return `削除`;
+      case "ko":
+        return `제거`;
+      case "pt-BR":
+        return `Remover`;
+      case "ru":
+        return `Удалить`;
+      case "vi":
+        return `Xóa`;
+      case "zh-Hans":
+        return `移除`;
+      case "zh-Hant":
+        return `移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ~~]`;
+      case "ar-XB":
+        return `‮Remove‬`;
+    }
+    return `Remove`;
+  }
+  function settingsBrowserImportRemoveAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة الكل`;
+      case "de":
+        return `Alle entfernen`;
+      case "es":
+        return `Quitar todo`;
+      case "fr":
+        return `Tout retirer`;
+      case "ja":
+        return `すべて削除`;
+      case "ko":
+        return `모두 제거`;
+      case "pt-BR":
+        return `Remover tudo`;
+      case "ru":
+        return `Удалить всё`;
+      case "vi":
+        return `Xóa tất cả`;
+      case "zh-Hans":
+        return `全部移除`;
+      case "zh-Hant":
+        return `全部移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé áļļ ~~~~]`;
+      case "ar-XB":
+        return `‮Remove all‬`;
+    }
+    return `Remove all`;
+  }
+  function settingsBrowserImportRemoveAllHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحذف «إزالة الكل» كل إشارة مرجعية وإدخال سجل مستوردين.`;
+      case "de":
+        return `„Alle entfernen“ löscht jedes importierte Lesezeichen und jeden Verlaufseintrag.`;
+      case "es":
+        return `Quitar todo borra cada marcador y entrada de historial importados.`;
+      case "fr":
+        return `Tout retirer supprime chaque signet et entrée d’historique importés.`;
+      case "ja":
+        return `「すべて削除」は、読み込んだブックマークと履歴をすべて消去します。`;
+      case "ko":
+        return `모두 제거를 누르면 가져온 북마크와 방문 기록이 모두 삭제됩니다.`;
+      case "pt-BR":
+        return `Remover tudo apaga cada favorito e entrada de histórico importados.`;
+      case "ru":
+        return `«Удалить всё» стирает все импортированные закладки и записи истории.`;
+      case "vi":
+        return `Xóa tất cả sẽ xóa mọi dấu trang và mục lịch sử đã nhập.`;
+      case "zh-Hans":
+        return `“全部移除”会删除所有导入的书签和历史记录条目。`;
+      case "zh-Hant":
+        return `「全部移除」會刪除所有匯入的書籤和瀏覽紀錄項目。`;
+      case "en-XA":
+        return `[Ŕéɱöṽé áļļ ðéļéţéš éṽéŕý îɱþöŕţéð ƀööķɱáŕķ áñð ĥîšţöŕý éñţŕý. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Remove all deletes every imported bookmark and history entry.‬`;
+    }
+    return `Remove all deletes every imported bookmark and history entry.`;
+  }
+  function settingsBrowserImportRemoveLabel(input2) {
+    const file = input2.file;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ما استورده ${file}`;
+      case "de":
+        return `Entfernen, was ${file} importiert hat`;
+      case "es":
+        return `Quitar lo que importó ${file}`;
+      case "fr":
+        return `Retirer ce que ${file} a importé`;
+      case "ja":
+        return `${file} で読み込んだものを削除`;
+      case "ko":
+        return `${file}에서 가져온 항목 제거`;
+      case "pt-BR":
+        return `Remover o que ${file} importou`;
+      case "ru":
+        return `Удалить то, что импортировал ${file}`;
+      case "vi":
+        return `Xóa những gì ${file} đã nhập`;
+      case "zh-Hans":
+        return `移除 ${file} 导入的内容`;
+      case "zh-Hant":
+        return `移除 ${file} 匯入的內容`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ŵĥáţ ${file} îɱþöŕţéð ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Remove what ‬${file}‮ imported‬`;
+    }
+    return `Remove what ${file} imported`;
+  }
+  function settingsBrowserImportResult(input2) {
+    const category = input2.category;
+    const counts = input2.counts;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${category}: ${counts}`;
+      case "de":
+        return `${category}: ${counts}`;
+      case "es":
+        return `${category}: ${counts}`;
+      case "fr":
+        return `${category} : ${counts}`;
+      case "ja":
+        return `${category}：${counts}`;
+      case "ko":
+        return `${category}: ${counts}`;
+      case "pt-BR":
+        return `${category}: ${counts}`;
+      case "ru":
+        return `${category}: ${counts}`;
+      case "vi":
+        return `${category}: ${counts}`;
+      case "zh-Hans":
+        return `${category}：${counts}`;
+      case "zh-Hant":
+        return `${category}：${counts}`;
+      case "en-XA":
+        return `[${category}: ${counts} ~]`;
+      case "ar-XB":
+        return `${category}‮: ‬${counts}`;
+    }
+    return `${category}: ${counts}`;
+  }
+  function settingsBrowserImportSamples() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بعض الإدخالات في هذا الملف`;
+      case "de":
+        return `Einige Einträge dieser Datei`;
+      case "es":
+        return `Algunas entradas de este archivo`;
+      case "fr":
+        return `Quelques entrées de ce fichier`;
+      case "ja":
+        return `このファイルの項目の一部`;
+      case "ko":
+        return `이 파일의 일부 항목`;
+      case "pt-BR":
+        return `Algumas entradas deste arquivo`;
+      case "ru":
+        return `Несколько записей из этого файла`;
+      case "vi":
+        return `Một số mục trong tệp này`;
+      case "zh-Hans":
+        return `此文件中的部分条目`;
+      case "zh-Hant":
+        return `此檔案中的部分項目`;
+      case "en-XA":
+        return `[Šöɱé éñţŕîéš îñ ţĥîš ƒîļé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Some entries in this file‬`;
+    }
+    return `Some entries in this file`;
+  }
+  function settingsBrowserImportSaveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر حفظ الاستيراد، لذا لم يتغير شيء. حاول مرة أخرى.`;
+      case "de":
+        return `Der Import konnte nicht gesichert werden, also hat sich nichts geändert. Versuch es noch einmal.`;
+      case "es":
+        return `No se pudo guardar la importación, así que nada cambió. Inténtalo de nuevo.`;
+      case "fr":
+        return `L’importation n’a pas pu être enregistrée, rien n’a donc changé. Réessayez.`;
+      case "ja":
+        return `読み込みを保存できなかったため、何も変わっていません。もう一度試してください。`;
+      case "ko":
+        return `가져오기를 저장하지 못해 아무것도 바뀌지 않았습니다. 다시 시도하세요.`;
+      case "pt-BR":
+        return `Não foi possível salvar a importação, então nada mudou. Tente de novo.`;
+      case "ru":
+        return `Не удалось сохранить импорт, поэтому ничего не изменилось. Попробуйте ещё раз.`;
+      case "vi":
+        return `Không thể lưu lần nhập nên không có gì thay đổi. Hãy thử lại.`;
+      case "zh-Hans":
+        return `无法保存导入，因此没有任何更改。请重试。`;
+      case "zh-Hant":
+        return `無法儲存匯入，因此沒有任何變更。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé îɱþöŕţ çöûļð ñöţ ƀé šáṽéð, šö ñöţĥîñĝ çĥáñĝéð. Ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The import could not be saved, so nothing changed. Try again.‬`;
+    }
+    return `The import could not be saved, so nothing changed. Try again.`;
+  }
+  function settingsBrowserImportSkipped(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} متخطى`;
+          case "one":
+            return `${count} متخطى`;
+          case "two":
+            return `${count} متخطيان`;
+          case "few":
+            return `${count} متخطاة`;
+          case "many":
+            return `${count} متخطى`;
+          default:
+            return `${count} متخطى`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} übersprungen`;
+          default:
+            return `${count} übersprungen`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} omitido`;
+          case "many":
+            return `${count} omitidos`;
+          default:
+            return `${count} omitidos`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ignoré`;
+          case "many":
+            return `${count} ignorés`;
+          default:
+            return `${count} ignorés`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `スキップ ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `건너뜀 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ignorado`;
+          case "many":
+            return `${count} ignorados`;
+          default:
+            return `${count} ignorados`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} пропущена`;
+          case "few":
+            return `${count} пропущены`;
+          case "many":
+            return `${count} пропущено`;
+          default:
+            return `${count} пропущено`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} bị bỏ qua`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 条已跳过`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個已略過`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} šķîþþéð ~~~]`;
+          default:
+            return `[${count} šķîþþéð ~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ skipped‬`;
+          default:
+            return `${count}‮ skipped‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} skipped`;
+      default:
+        return `${count} skipped`;
+    }
+  }
+  function settingsBrowserImportSource() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `من أي متصفح هي؟`;
+      case "de":
+        return `Aus welchem Browser stammen sie?`;
+      case "es":
+        return `¿De qué navegador vienen?`;
+      case "fr":
+        return `De quel navigateur viennent-ils ?`;
+      case "ja":
+        return `どのブラウザのデータですか？`;
+      case "ko":
+        return `어느 브라우저의 데이터인가요?`;
+      case "pt-BR":
+        return `De qual navegador eles vêm?`;
+      case "ru":
+        return `Из какого они браузера?`;
+      case "vi":
+        return `Chúng đến từ trình duyệt nào?`;
+      case "zh-Hans":
+        return `它们来自哪个浏览器？`;
+      case "zh-Hant":
+        return `它們來自哪個瀏覽器？`;
+      case "en-XA":
+        return `[Ŵĥîçĥ ƀŕöŵšéŕ áŕé ţĥéý ƒŕöɱ? ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Which browser are they from?‬`;
+    }
+    return `Which browser are they from?`;
+  }
+  function settingsBrowserImportSourceOther() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متصفح آخر`;
+      case "de":
+        return `Anderer Browser`;
+      case "es":
+        return `Otro navegador`;
+      case "fr":
+        return `Un autre navigateur`;
+      case "ja":
+        return `その他のブラウザ`;
+      case "ko":
+        return `다른 브라우저`;
+      case "pt-BR":
+        return `Outro navegador`;
+      case "ru":
+        return `Другой браузер`;
+      case "vi":
+        return `Trình duyệt khác`;
+      case "zh-Hans":
+        return `其他浏览器`;
+      case "zh-Hant":
+        return `其他瀏覽器`;
+      case "en-XA":
+        return `[Åñöţĥéŕ ƀŕöŵšéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮Another browser‬`;
+    }
+    return `Another browser`;
+  }
+  function settingsBrowserImportTickOne() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدد عنصرًا واحدًا على الأقل لاستيراده.`;
+      case "de":
+        return `Markiere mindestens eins zum Importieren.`;
+      case "es":
+        return `Marca al menos uno para importar.`;
+      case "fr":
+        return `Cochez au moins un élément à importer.`;
+      case "ja":
+        return `読み込むものを1つ以上チェックしてください。`;
+      case "ko":
+        return `가져올 항목을 하나 이상 체크하세요.`;
+      case "pt-BR":
+        return `Marque pelo menos um para importar.`;
+      case "ru":
+        return `Отметьте хотя бы один пункт для импорта.`;
+      case "vi":
+        return `Đánh dấu ít nhất một mục để nhập.`;
+      case "zh-Hans":
+        return `至少勾选一项才能导入。`;
+      case "zh-Hant":
+        return `至少勾選一項才能匯入。`;
+      case "en-XA":
+        return `[Ţîçķ áţ ļéášţ öñé ţö îɱþöŕţ. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tick at least one to import.‬`;
+    }
+    return `Tick at least one to import.`;
+  }
+  function settingsBrowserImportTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاستيراد من متصفح آخر`;
+      case "de":
+        return `Aus einem anderen Browser importieren`;
+      case "es":
+        return `Importar desde otro navegador`;
+      case "fr":
+        return `Importer depuis un autre navigateur`;
+      case "ja":
+        return `ほかのブラウザから読み込む`;
+      case "ko":
+        return `다른 브라우저에서 가져오기`;
+      case "pt-BR":
+        return `Importar de outro navegador`;
+      case "ru":
+        return `Импорт из другого браузера`;
+      case "vi":
+        return `Nhập từ trình duyệt khác`;
+      case "zh-Hans":
+        return `从其他浏览器导入`;
+      case "zh-Hant":
+        return `從其他瀏覽器匯入`;
+      case "en-XA":
+        return `[Îɱþöŕţ ƒŕöɱ áñöţĥéŕ ƀŕöŵšéŕ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Import from another browser‬`;
+    }
+    return `Import from another browser`;
+  }
+  function settingsBrowserImportTooLarge() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف أكبر من أن يُستورد.`;
+      case "de":
+        return `Diese Datei ist zu groß zum Importieren.`;
+      case "es":
+        return `Este archivo es demasiado grande para importarlo.`;
+      case "fr":
+        return `Ce fichier est trop volumineux pour être importé.`;
+      case "ja":
+        return `このファイルは大きすぎて読み込めません。`;
+      case "ko":
+        return `이 파일은 너무 커서 가져올 수 없습니다.`;
+      case "pt-BR":
+        return `Este arquivo é grande demais para importar.`;
+      case "ru":
+        return `Этот файл слишком большой для импорта.`;
+      case "vi":
+        return `Tệp này quá lớn để nhập.`;
+      case "zh-Hans":
+        return `此文件太大，无法导入。`;
+      case "zh-Hant":
+        return `此檔案太大，無法匯入。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé îš ţöö ļáŕĝé ţö îɱþöŕţ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file is too large to import.‬`;
+    }
+    return `This file is too large to import.`;
+  }
+  function settingsBrowserImportTryAgain() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة المحاولة`;
+      case "de":
+        return `Erneut versuchen`;
+      case "es":
+        return `Reintentar`;
+      case "fr":
+        return `Réessayer`;
+      case "ja":
+        return `もう一度試す`;
+      case "ko":
+        return `다시 시도`;
+      case "pt-BR":
+        return `Tentar de novo`;
+      case "ru":
+        return `Повторить`;
+      case "vi":
+        return `Thử lại`;
+      case "zh-Hans":
+        return `重试`;
+      case "zh-Hant":
+        return `再試一次`;
+      case "en-XA":
+        return `[Ţŕý áĝáîñ ~~~]`;
+      case "ar-XB":
+        return `‮Try again‬`;
+    }
+    return `Try again`;
+  }
+  function settingsBrowserImportUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا ليس ملف إشارات مرجعية ولا تصديرًا من Safari. اختر الملف الذي تنشئه الخطوات أعلاه.`;
+      case "de":
+        return `Das ist keine Lesezeichendatei und kein Safari-Export. Wähl die Datei, die die Schritte oben erstellen.`;
+      case "es":
+        return `No es un archivo de marcadores ni una exportación de Safari. Elige el archivo que crean los pasos de arriba.`;
+      case "fr":
+        return `Ce n’est ni un fichier de signets ni un export Safari. Choisissez le fichier créé par les étapes ci-dessus.`;
+      case "ja":
+        return `ブックマークファイルでも Safari の書き出しファイルでもありません。上の手順で作成したファイルを選んでください。`;
+      case "ko":
+        return `북마크 파일이나 Safari 내보내기 파일이 아닙니다. 위 단계에서 만든 파일을 선택하세요.`;
+      case "pt-BR":
+        return `Este não é um arquivo de favoritos nem uma exportação do Safari. Escolha o arquivo que os passos acima criam.`;
+      case "ru":
+        return `Это не файл закладок и не экспорт Safari. Выберите файл, который создают шаги выше.`;
+      case "vi":
+        return `Đây không phải tệp dấu trang hay bản xuất của Safari. Hãy chọn tệp mà các bước ở trên tạo ra.`;
+      case "zh-Hans":
+        return `这不是书签文件，也不是 Safari 导出文件。请选择按上面步骤生成的文件。`;
+      case "zh-Hant":
+        return `這不是書籤檔案，也不是 Safari 匯出檔案。請選擇依照上方步驟產生的檔案。`;
+      case "en-XA":
+        return `[Ţĥîš îš ñöţ á ƀööķɱáŕķš ƒîļé öŕ á Šáƒáŕî éẋþöŕţ. Çĥööšé ţĥé ƒîļé ţĥé šţéþš áƀöṽé ɱáķé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This is not a bookmarks file or a Safari export. Choose the file the steps above make.‬`;
+    }
+    return `This is not a bookmarks file or a Safari export. Choose the file the steps above make.`;
+  }
+  function settingsBrowserImportWhat(input2) {
+    const file = input2.file;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدد ما تريد استيراده من ${file}`;
+      case "de":
+        return `Markiere, was aus ${file} importiert werden soll`;
+      case "es":
+        return `Marca qué importar de ${file}`;
+      case "fr":
+        return `Cochez ce qu’il faut importer de ${file}`;
+      case "ja":
+        return `${file} から読み込むものにチェックを入れてください`;
+      case "ko":
+        return `${file}에서 가져올 항목을 체크하세요`;
+      case "pt-BR":
+        return `Marque o que importar de ${file}`;
+      case "ru":
+        return `Отметьте, что импортировать из ${file}`;
+      case "vi":
+        return `Đánh dấu những gì cần nhập từ ${file}`;
+      case "zh-Hans":
+        return `勾选要从 ${file} 导入的内容`;
+      case "zh-Hant":
+        return `勾選要從 ${file} 匯入的內容`;
+      case "en-XA":
+        return `[Ţîçķ ŵĥáţ ţö îɱþöŕţ ƒŕöɱ ${file} ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tick what to import from ‬${file}`;
+    }
+    return `Tick what to import from ${file}`;
+  }
   function settingsBudgetAllFree() {
     switch (currentLanguage()) {
       case "ar":
@@ -197538,6 +199802,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserReport,
     cardBrowserReturnWordsTooLong,
     cardBrowserStop,
+    cardBrowserSuggestionBookmark,
+    cardBrowserSuggestionHistory,
+    cardBrowserSuggestions,
     cardBrowserSurface,
     cardBrowserTo,
     cardBrowserToCard,
@@ -200085,6 +202352,63 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAutomationZoneNote,
     settingsAutomationZoneNoteThere,
     settingsAutomationZoneThisComputer,
+    settingsBrowserImportAdded,
+    settingsBrowserImportAlready,
+    settingsBrowserImportBatch,
+    settingsBrowserImportBookmarks,
+    settingsBrowserImportCancel,
+    settingsBrowserImportChoose,
+    settingsBrowserImportCookies,
+    settingsBrowserImportCookiesNotYet,
+    settingsBrowserImportDone,
+    settingsBrowserImportEmpty,
+    settingsBrowserImportExtensions,
+    settingsBrowserImportFailed,
+    settingsBrowserImportFinish,
+    settingsBrowserImportFoundCookies,
+    settingsBrowserImportFoundExtensions,
+    settingsBrowserImportFromExport,
+    settingsBrowserImportFull,
+    settingsBrowserImportGone,
+    settingsBrowserImportHeldLocked,
+    settingsBrowserImportHeldNoKey,
+    settingsBrowserImportHeldShared,
+    settingsBrowserImportHistory,
+    settingsBrowserImportHowChrome,
+    settingsBrowserImportHowEdge,
+    settingsBrowserImportHowFirefox,
+    settingsBrowserImportHowOther,
+    settingsBrowserImportHowSafari,
+    settingsBrowserImportHowZen,
+    settingsBrowserImportImport,
+    settingsBrowserImportImported,
+    settingsBrowserImportLead,
+    settingsBrowserImportNever,
+    settingsBrowserImportNeverImported,
+    settingsBrowserImportNew,
+    settingsBrowserImportNoExport,
+    settingsBrowserImportNotSafari,
+    settingsBrowserImportNotYet,
+    settingsBrowserImportPasswords,
+    settingsBrowserImportPaymentCards,
+    settingsBrowserImportPickSource,
+    settingsBrowserImportReading,
+    settingsBrowserImportRemove,
+    settingsBrowserImportRemoveAll,
+    settingsBrowserImportRemoveAllHint,
+    settingsBrowserImportRemoveLabel,
+    settingsBrowserImportResult,
+    settingsBrowserImportSamples,
+    settingsBrowserImportSaveFailed,
+    settingsBrowserImportSkipped,
+    settingsBrowserImportSource,
+    settingsBrowserImportSourceOther,
+    settingsBrowserImportTickOne,
+    settingsBrowserImportTitle,
+    settingsBrowserImportTooLarge,
+    settingsBrowserImportTryAgain,
+    settingsBrowserImportUnreadable,
+    settingsBrowserImportWhat,
     settingsBudgetAllFree,
     settingsBudgetAmount,
     settingsBudgetAmountWrong,
@@ -203193,6 +205517,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserReport": [],
     "cardBrowserReturnWordsTooLong": [],
     "cardBrowserStop": [],
+    "cardBrowserSuggestionBookmark": [],
+    "cardBrowserSuggestionHistory": [],
+    "cardBrowserSuggestions": [],
     "cardBrowserSurface": [],
     "cardBrowserTo": [],
     "cardBrowserToCard": [],
@@ -205740,6 +208067,63 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAutomationZoneNote": [],
     "settingsAutomationZoneNoteThere": ["where"],
     "settingsAutomationZoneThisComputer": ["zone"],
+    "settingsBrowserImportAdded": ["count"],
+    "settingsBrowserImportAlready": ["count"],
+    "settingsBrowserImportBatch": ["count", "source", "when"],
+    "settingsBrowserImportBookmarks": [],
+    "settingsBrowserImportCancel": [],
+    "settingsBrowserImportChoose": [],
+    "settingsBrowserImportCookies": [],
+    "settingsBrowserImportCookiesNotYet": [],
+    "settingsBrowserImportDone": ["file"],
+    "settingsBrowserImportEmpty": [],
+    "settingsBrowserImportExtensions": [],
+    "settingsBrowserImportFailed": [],
+    "settingsBrowserImportFinish": [],
+    "settingsBrowserImportFoundCookies": [],
+    "settingsBrowserImportFoundExtensions": [],
+    "settingsBrowserImportFromExport": [],
+    "settingsBrowserImportFull": [],
+    "settingsBrowserImportGone": [],
+    "settingsBrowserImportHeldLocked": [],
+    "settingsBrowserImportHeldNoKey": [],
+    "settingsBrowserImportHeldShared": [],
+    "settingsBrowserImportHistory": [],
+    "settingsBrowserImportHowChrome": [],
+    "settingsBrowserImportHowEdge": [],
+    "settingsBrowserImportHowFirefox": [],
+    "settingsBrowserImportHowOther": [],
+    "settingsBrowserImportHowSafari": [],
+    "settingsBrowserImportHowZen": [],
+    "settingsBrowserImportImport": [],
+    "settingsBrowserImportImported": [],
+    "settingsBrowserImportLead": [],
+    "settingsBrowserImportNever": [],
+    "settingsBrowserImportNeverImported": [],
+    "settingsBrowserImportNew": ["count"],
+    "settingsBrowserImportNoExport": ["browser"],
+    "settingsBrowserImportNotSafari": [],
+    "settingsBrowserImportNotYet": [],
+    "settingsBrowserImportPasswords": [],
+    "settingsBrowserImportPaymentCards": [],
+    "settingsBrowserImportPickSource": [],
+    "settingsBrowserImportReading": ["file"],
+    "settingsBrowserImportRemove": [],
+    "settingsBrowserImportRemoveAll": [],
+    "settingsBrowserImportRemoveAllHint": [],
+    "settingsBrowserImportRemoveLabel": ["file"],
+    "settingsBrowserImportResult": ["category", "counts"],
+    "settingsBrowserImportSamples": [],
+    "settingsBrowserImportSaveFailed": [],
+    "settingsBrowserImportSkipped": ["count"],
+    "settingsBrowserImportSource": [],
+    "settingsBrowserImportSourceOther": [],
+    "settingsBrowserImportTickOne": [],
+    "settingsBrowserImportTitle": [],
+    "settingsBrowserImportTooLarge": [],
+    "settingsBrowserImportTryAgain": [],
+    "settingsBrowserImportUnreadable": [],
+    "settingsBrowserImportWhat": ["file"],
     "settingsBudgetAllFree": [],
     "settingsBudgetAmount": [],
     "settingsBudgetAmountWrong": [],
@@ -221861,6 +224245,109 @@ ${startersHtml()}`;
   function appBodyOf(saved) {
     return saved.includes(WELCOME_BODY_MARK) ? welcomeBody() : void 0;
   }
+  const BROWSER_IMPORT_CATEGORIES = ["bookmarks", "history", "cookies", "extensions"];
+  const IMPORTABLE = [
+    "bookmarks",
+    "history"
+  ];
+  const importableCategorySchema = _enum(IMPORTABLE);
+  const BROWSER_IMPORT_SOURCES = [
+    "safari",
+    "chrome",
+    "edge",
+    "firefox",
+    "zen",
+    "other"
+  ];
+  const browserImportSourceSchema = _enum(BROWSER_IMPORT_SOURCES);
+  const NEVER_IMPORTED = ["passwords", "payment-cards"];
+  const sampleSchema = strictObject({
+    title: string().max(500),
+    url: string().max(2048)
+  });
+  const previewCategorySchema = strictObject({
+    category: importableCategorySchema,
+    /** Entries this file holds that the import would add. */
+    adds: number().int().nonnegative(),
+    /** Entries already imported, which stay as they are. */
+    already: number().int().nonnegative(),
+    /** Entries that are not web addresses, or that could not be read. */
+    skipped: number().int().nonnegative(),
+    samples: array(sampleSchema).max(5)
+  });
+  const browserImportPreviewSchema = strictObject({
+    id: string().min(1).max(64),
+    source: browserImportSourceSchema,
+    /** The chosen file's own name, without its folder. */
+    file: string().max(255),
+    categories: array(previewCategorySchema),
+    /** Categories the file holds that this build does not import yet. */
+    notYet: array(_enum(BROWSER_IMPORT_CATEGORIES)),
+    /** What the file holds that is never read, such as Safari's saved passwords. */
+    neverImported: array(_enum(NEVER_IMPORTED))
+  });
+  const BROWSER_IMPORT_REFUSALS = [
+    "unreadable",
+    "empty",
+    "too-large",
+    "payment-cards",
+    "not-safari",
+    "held",
+    "cancelled",
+    "gone",
+    "full",
+    "save-failed"
+  ];
+  const refusalSchema = strictObject({
+    ok: literal(false),
+    reason: _enum(BROWSER_IMPORT_REFUSALS)
+  });
+  const browserImportPreviewRequestSchema = strictObject({
+    /** The window's own name for this preview, so Cancel can stop it while the file is read. */
+    id: string().min(1).max(64),
+    source: browserImportSourceSchema,
+    path: string().min(1).max(4096)
+  });
+  union([
+    strictObject({ ok: literal(true), preview: browserImportPreviewSchema }),
+    refusalSchema
+  ]);
+  const browserImportRequestSchema = strictObject({
+    id: string().min(1).max(64),
+    categories: array(importableCategorySchema).min(1).max(IMPORTABLE.length)
+  });
+  const countsSchema = strictObject({
+    added: number().int().nonnegative(),
+    already: number().int().nonnegative(),
+    skipped: number().int().nonnegative()
+  });
+  union([
+    strictObject({
+      ok: literal(true),
+      batch: string().min(1).max(64),
+      counts: partialRecord(importableCategorySchema, countsSchema)
+    }),
+    refusalSchema
+  ]);
+  const batchSchema = strictObject({
+    id: string().min(1).max(64),
+    source: browserImportSourceSchema,
+    file: string().max(255),
+    at: number().int().nonnegative(),
+    added: partialRecord(importableCategorySchema, number().int().nonnegative())
+  });
+  const BROWSER_IMPORT_HOLDS = ["no-key", "shared", "locked"];
+  strictObject({
+    /** False where this computer keeps no task browsers, so nothing could use the entries. */
+    available: boolean(),
+    held: _enum(BROWSER_IMPORT_HOLDS).optional(),
+    batches: array(batchSchema)
+  });
+  strictObject({
+    url: string().max(2048),
+    title: string().max(500),
+    kind: importableCategorySchema
+  });
   en().localeError;
   const planItemStateSchema = _enum(["done", "current", "next", "skipped"]);
   const planItemSchema = strictObject({
@@ -231053,6 +233540,31 @@ ${startersHtml()}`;
     },
     "inf:browser:private-sites:remove": {
       request: tuple([privateSiteSchema])
+    },
+    // The bookmarks and history the captain imports from another browser's
+    // export files (docs/task-browser.md, "Imported bookmarks and history"):
+    // kept at the home and read only by this computer's window, which
+    // suggests them in a browser's address field. A view never asks.
+    "inf:browser:imports": {
+      request: tuple([])
+    },
+    "inf:browser:imports:preview": {
+      request: tuple([browserImportPreviewRequestSchema])
+    },
+    "inf:browser:imports:cancel": {
+      request: tuple([string().min(1).max(64)])
+    },
+    "inf:browser:imports:import": {
+      request: tuple([browserImportRequestSchema])
+    },
+    "inf:browser:imports:remove": {
+      request: tuple([string().min(1).max(64)])
+    },
+    "inf:browser:imports:remove-all": {
+      request: tuple([])
+    },
+    "inf:browser:imports:suggest": {
+      request: tuple([string().max(2048)])
     }
   });
   const PANEL_SETTING_NAMES = [

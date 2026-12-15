@@ -3171,6 +3171,96 @@
       <string>Chaque fois que de nouveaux événements arrivent. Infinitary vérifie toutes les %1$ld minutes.</string>
     </dict>
   </dict>
+  <key>settingsBrowserImportAdded</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld ajouté</string>
+      <key>many</key>
+      <string>%1$ld ajoutés</string>
+      <key>other</key>
+      <string>%1$ld ajoutés</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportAlready</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld déjà présent</string>
+      <key>many</key>
+      <string>%1$ld déjà présents</string>
+      <key>other</key>
+      <string>%1$ld déjà présents</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportBatch</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ · %3$@ · %1$ld entrée</string>
+      <key>many</key>
+      <string>%2$@ · %3$@ · %1$ld entrées</string>
+      <key>other</key>
+      <string>%2$@ · %3$@ · %1$ld entrées</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportNew</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld nouveau</string>
+      <key>many</key>
+      <string>%1$ld nouveaux</string>
+      <key>other</key>
+      <string>%1$ld nouveaux</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportSkipped</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld ignoré</string>
+      <key>many</key>
+      <string>%1$ld ignorés</string>
+      <key>other</key>
+      <string>%1$ld ignorés</string>
+    </dict>
+  </dict>
   <key>settingsDevicesCarryAsk</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

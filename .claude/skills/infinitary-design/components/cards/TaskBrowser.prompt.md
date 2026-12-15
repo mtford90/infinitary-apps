@@ -55,7 +55,7 @@ Hide sits in that corner on every tab of the task's card, in every state of the 
     It is one line and never wraps: the action gives way first with an ellipsis, then the rest of the address; the host never does.
     While the captain watches, the field is read-only, its label on rest saying why (`Address · the crewmate is driving`), and a click selects the whole address for copying.
     While the captain holds the page, a click or ⌥⌘L focuses it with the whole address selected in mono `--fg-1`; Enter opens what it holds, Escape puts the page's address back and gives the keys back to the page.
-    No suggestions or history.
+    In this computer's own window, while the captain types and the import is not held, the imported bookmarks and history that match list under the field ("Imported bookmarks and history" below); otherwise it offers no suggestions and keeps no history.
     An address that does not open says why on the line under the row, in the same size and colour as a blocked page's line: `Type a web address, such as example.com or localhost:5173.` for words, or `Infinitary did not open 192.168.1.1, an address on a private network. …`, naming the host alone.
     A public website the field read as https that did not answer there reads `example.com did not answer over https. Over plain http, anyone on the network between can read or change the page.` with the same `Open over http` Button.
 - Point at, an IconButton after the address field, the card's own control and key (`PointAtButton`, the same arrow glyph, ⇧⌘A), offered where a note has somewhere to leave from: a card docked beside the page or the Crewmate column.
@@ -137,6 +137,23 @@ While the crewmate drives, nothing shows: every ask is answered no.
 **A move the browser refused.**
 The browser never sends a form twice, so Reload on a page that answers a form that was sent - a payment's confirmation or its error - is refused rather than sent again.
 The refusal says why in one line under the foot line, `--space-2` by `--space-3`, `--text-sm` `--fg-2`, as a status: `This page is the answer to a form that was sent, so reloading it would send the form again. The browser never sends a form twice: use the site's own links to see what became of it.` The line goes when the page moves, when the captain presses another of Back, Forward and Reload, or when control changes hands.
+
+**Imported bookmarks and history.**
+Settings → General holds `Import from another browser` after Trusted web addresses, only in this computer's own window, with the section's micro label and, while the import is not held, one `--text-sm --fg-2` lead line.
+One box (`--bg-1`, `--line-1` hairline, `--radius-m`, `14px` by `--space-4` padding) holds the current step:
+- the start: the legend `Which browser are they from?` in `--text-sm` weight 500 `--fg-1`, then a row of radio buttons, Safari, Chrome, Edge, Firefox, Zen and Another browser, none picked.
+  Once one is picked, a `--text-sm --fg-2` line says how that browser writes its export file in its own menu names, then a list of what it brings: Bookmarks, History, Cookies and site sign-ins, Extensions, and Passwords and payment cards, each name in `--fg-1` beside where it comes from (`From its export file`) or, in `--fg-3`, why not (`Chrome writes no history export file`, `Not available yet`, `Never imported`).
+  A primary small Button `Choose export file…` follows, marked off with `Choose the browser first.` until a browser is picked; a file it cannot read leaves a `--danger` line above it;
+- held: where no key only the app reads can be kept, or where other programs of the person reach the import as the window does, the box holds one `role="status"` `--text-sm --fg-2` line in place of the flow saying import is not available and why, or, on a Mac whose Keychain is locked, to unlock it, and nothing else shows, the lead line included;
+- reading: `Reading Safari Export.zip…` with a secondary `Cancel`;
+- the preview: the legend `Tick what to import from <file>`, a checkbox per category the file holds, none ticked, its name in `--fg-1` and its counts in `--fg-3` (`3 new · 1 already here · 1 skipped`), with up to five of its entries under it, the title in `--fg-2` and the address in mono `--text-xs --fg-3`; then a `--text-sm --fg-2` line for extensions the file lists and for passwords and payment cards it holds, which are never imported; then a primary `Import`, marked off with `Tick at least one to import.` until a tick, and a ghost `Cancel`.
+  A failed save shows its `--danger` line above them, and `Import` reads `Try again`;
+- the result: `Imported from <file>`, a line per category (`Bookmarks: 3 added · 1 already here`), and a secondary `Done`.
+  Each step puts the keys on its first control with the focus ring.
+  Under the box, a `--text-sm` weight 500 `Imported` label and the private sites list's box: a row per import, its file in mono `--text-sm --fg-1` over `Safari · Dec 15 · 7 entries` in `--fg-3`, and a small secondary `Remove`; under the box a `--text-xs --fg-3` line `Remove all deletes every imported bookmark and history entry.` beside a small secondary `Remove all`.
+
+In the address field, the matches list under it in a `--bg-2` panel with a `--line-2` border, `--radius-m` corners and `--shadow-2`, at most six rows, each the title in `--text-sm --fg-1`, the address in mono `--text-xs --fg-3`, and `Bookmark` or `History` in `--text-xs --fg-3` at its end; the marked row takes `--bg-3`.
+The field keeps the keys: ArrowDown and ArrowUp mark a row, Enter opens it as typed, and Escape closes the list before it gives the keys back to the page.
 
 **Signed-in sites.**
 Each computer keeps the captain's website sign-ins in one browser profile of its own, the kept profile; nothing copies a sign-in to a file or to another computer.

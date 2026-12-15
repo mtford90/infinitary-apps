@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "97b90e667dc27fff"
+    "04f001d4e9133947"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -78,6 +78,9 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 - **Địa chỉ web tin cậy** liệt kê các địa chỉ http:// mà liên kết trên thẻ được mở trong trình duyệt của máy tính này, chẳng hạn một trang do máy tính khác trong mạng của bạn cung cấp.
   Nhấn **Địa chỉ**, nhập địa chỉ rồi nhấn **Thêm**.
   Chỉ đúng tên và cổng đó được mở, không dùng ký tự đại diện; danh sách ban đầu trống và chỉ lưu trên máy tính này.
+- **Nhập từ trình duyệt khác**: chưa thể dùng, vì các chương trình khác bạn chạy, kể cả của thủy thủ đoàn, có thể chạm tới những gì nó lưu.
+  Khi có thể dùng, mục này sẽ đưa dấu trang và lịch sử của bạn từ một trình duyệt khác sang, để thanh địa chỉ của trình duyệt ở đây gợi ý chúng khi bạn gõ.
+  Xem [Trình duyệt của thủy thủ đoàn](/vi/the-crews-browser/#import-your-bookmarks-and-history).
 - **Chia sẻ** chứa công tắc **Chẩn đoán**, một dòng về những gì lần kiểm tra cập nhật cho chúng tôi biết bất kể công tắc đó ở trạng thái nào, và **Những gì sẽ rời khỏi máy tính này**.
   **Chính sách quyền riêng tư** mở chính sách quyền riêng tư của chúng tôi, bằng tiếng Anh, trong trình duyệt của bạn; Cài đặt → **Chung** trên điện thoại cũng có mục này.
   Xem [Những gì rời khỏi máy tính của bạn](/vi/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

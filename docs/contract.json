@@ -89010,6 +89010,657 @@
         ]
       }
     },
+    "inf:browser:imports": {
+      "effect": "read",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "held": {
+            "type": "string",
+            "enum": [
+              "no-key",
+              "shared",
+              "locked"
+            ]
+          },
+          "batches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "safari",
+                    "chrome",
+                    "edge",
+                    "firefox",
+                    "zen",
+                    "other"
+                  ]
+                },
+                "file": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "added": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "enum": [
+                      "bookmarks",
+                      "history"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "source",
+                "file",
+                "at",
+                "added"
+              ]
+            }
+          }
+        },
+        "required": [
+          "available",
+          "batches"
+        ]
+      }
+    },
+    "inf:browser:imports:preview": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "safari",
+                  "chrome",
+                  "edge",
+                  "firefox",
+                  "zen",
+                  "other"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              }
+            },
+            "required": [
+              "id",
+              "source",
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": true
+              },
+              "preview": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "safari",
+                      "chrome",
+                      "edge",
+                      "firefox",
+                      "zen",
+                      "other"
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "categories": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "bookmarks",
+                            "history"
+                          ]
+                        },
+                        "adds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "already": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "skipped": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "samples": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 2048
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "url"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "category",
+                        "adds",
+                        "already",
+                        "skipped",
+                        "samples"
+                      ]
+                    }
+                  },
+                  "notYet": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "bookmarks",
+                        "history",
+                        "cookies",
+                        "extensions"
+                      ]
+                    }
+                  },
+                  "neverImported": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "passwords",
+                        "payment-cards"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "source",
+                  "file",
+                  "categories",
+                  "notYet",
+                  "neverImported"
+                ]
+              }
+            },
+            "required": [
+              "ok",
+              "preview"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": false
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "unreadable",
+                  "empty",
+                  "too-large",
+                  "payment-cards",
+                  "not-safari",
+                  "held",
+                  "cancelled",
+                  "gone",
+                  "full",
+                  "save-failed"
+                ]
+              }
+            },
+            "required": [
+              "ok",
+              "reason"
+            ]
+          }
+        ]
+      }
+    },
+    "inf:browser:imports:cancel": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "null"
+      }
+    },
+    "inf:browser:imports:import": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "categories": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "bookmarks",
+                    "history"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "categories"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": true
+              },
+              "batch": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "counts": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "enum": [
+                    "bookmarks",
+                    "history"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "already": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "skipped": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "already",
+                    "skipped"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "batch",
+              "counts"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": false
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "unreadable",
+                  "empty",
+                  "too-large",
+                  "payment-cards",
+                  "not-safari",
+                  "held",
+                  "cancelled",
+                  "gone",
+                  "full",
+                  "save-failed"
+                ]
+              }
+            },
+            "required": [
+              "ok",
+              "reason"
+            ]
+          }
+        ]
+      }
+    },
+    "inf:browser:imports:remove": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "held": {
+            "type": "string",
+            "enum": [
+              "no-key",
+              "shared",
+              "locked"
+            ]
+          },
+          "batches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "safari",
+                    "chrome",
+                    "edge",
+                    "firefox",
+                    "zen",
+                    "other"
+                  ]
+                },
+                "file": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "added": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "enum": [
+                      "bookmarks",
+                      "history"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "source",
+                "file",
+                "at",
+                "added"
+              ]
+            }
+          }
+        },
+        "required": [
+          "available",
+          "batches"
+        ]
+      }
+    },
+    "inf:browser:imports:remove-all": {
+      "effect": "change",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "held": {
+            "type": "string",
+            "enum": [
+              "no-key",
+              "shared",
+              "locked"
+            ]
+          },
+          "batches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "safari",
+                    "chrome",
+                    "edge",
+                    "firefox",
+                    "zen",
+                    "other"
+                  ]
+                },
+                "file": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "added": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "enum": [
+                      "bookmarks",
+                      "history"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "source",
+                "file",
+                "at",
+                "added"
+              ]
+            }
+          }
+        },
+        "required": [
+          "available",
+          "batches"
+        ]
+      }
+    },
+    "inf:browser:imports:suggest": {
+      "effect": "read",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "maxLength": 2048
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "bookmarks",
+                "history"
+              ]
+            }
+          },
+          "required": [
+            "url",
+            "title",
+            "kind"
+          ]
+        }
+      }
+    },
     "inf:policy:get": {
       "effect": "read",
       "reach": "views",

@@ -712,6 +712,9 @@ public enum PhoneMessages {
     public static func `cardBrowserReport`() -> String { PhoneWords.format("cardBrowserReport", []) }
     public static func `cardBrowserReturnWordsTooLong`() -> String { PhoneWords.format("cardBrowserReturnWordsTooLong", []) }
     public static func `cardBrowserStop`() -> String { PhoneWords.format("cardBrowserStop", []) }
+    public static func `cardBrowserSuggestionBookmark`() -> String { PhoneWords.format("cardBrowserSuggestionBookmark", []) }
+    public static func `cardBrowserSuggestionHistory`() -> String { PhoneWords.format("cardBrowserSuggestionHistory", []) }
+    public static func `cardBrowserSuggestions`() -> String { PhoneWords.format("cardBrowserSuggestions", []) }
     public static func `cardBrowserSurface`() -> String { PhoneWords.format("cardBrowserSurface", []) }
     public static func `cardBrowserTo`() -> String { PhoneWords.format("cardBrowserTo", []) }
     public static func `cardBrowserToCard`() -> String { PhoneWords.format("cardBrowserToCard", []) }
@@ -4429,6 +4432,63 @@ public enum PhoneMessages {
     public static func `settingsAutomationZoneNote`() -> String { PhoneWords.format("settingsAutomationZoneNote", []) }
     public static func `settingsAutomationZoneNoteThere`(`where`: String) -> String { PhoneWords.format("settingsAutomationZoneNoteThere", [`where`]) }
     public static func `settingsAutomationZoneThisComputer`(`zone`: String) -> String { PhoneWords.format("settingsAutomationZoneThisComputer", [`zone`]) }
+    public static func `settingsBrowserImportAdded`(`count`: Int) -> String { PhoneWords.format("settingsBrowserImportAdded", [`count`]) }
+    public static func `settingsBrowserImportAlready`(`count`: Int) -> String { PhoneWords.format("settingsBrowserImportAlready", [`count`]) }
+    public static func `settingsBrowserImportBatch`(`count`: Int, `source`: String, `when`: String) -> String { PhoneWords.format("settingsBrowserImportBatch", [`count`, `source`, `when`]) }
+    public static func `settingsBrowserImportBookmarks`() -> String { PhoneWords.format("settingsBrowserImportBookmarks", []) }
+    public static func `settingsBrowserImportCancel`() -> String { PhoneWords.format("settingsBrowserImportCancel", []) }
+    public static func `settingsBrowserImportChoose`() -> String { PhoneWords.format("settingsBrowserImportChoose", []) }
+    public static func `settingsBrowserImportCookies`() -> String { PhoneWords.format("settingsBrowserImportCookies", []) }
+    public static func `settingsBrowserImportCookiesNotYet`() -> String { PhoneWords.format("settingsBrowserImportCookiesNotYet", []) }
+    public static func `settingsBrowserImportDone`(`file`: String) -> String { PhoneWords.format("settingsBrowserImportDone", [`file`]) }
+    public static func `settingsBrowserImportEmpty`() -> String { PhoneWords.format("settingsBrowserImportEmpty", []) }
+    public static func `settingsBrowserImportExtensions`() -> String { PhoneWords.format("settingsBrowserImportExtensions", []) }
+    public static func `settingsBrowserImportFailed`() -> String { PhoneWords.format("settingsBrowserImportFailed", []) }
+    public static func `settingsBrowserImportFinish`() -> String { PhoneWords.format("settingsBrowserImportFinish", []) }
+    public static func `settingsBrowserImportFoundCookies`() -> String { PhoneWords.format("settingsBrowserImportFoundCookies", []) }
+    public static func `settingsBrowserImportFoundExtensions`() -> String { PhoneWords.format("settingsBrowserImportFoundExtensions", []) }
+    public static func `settingsBrowserImportFromExport`() -> String { PhoneWords.format("settingsBrowserImportFromExport", []) }
+    public static func `settingsBrowserImportFull`() -> String { PhoneWords.format("settingsBrowserImportFull", []) }
+    public static func `settingsBrowserImportGone`() -> String { PhoneWords.format("settingsBrowserImportGone", []) }
+    public static func `settingsBrowserImportHeldLocked`() -> String { PhoneWords.format("settingsBrowserImportHeldLocked", []) }
+    public static func `settingsBrowserImportHeldNoKey`() -> String { PhoneWords.format("settingsBrowserImportHeldNoKey", []) }
+    public static func `settingsBrowserImportHeldShared`() -> String { PhoneWords.format("settingsBrowserImportHeldShared", []) }
+    public static func `settingsBrowserImportHistory`() -> String { PhoneWords.format("settingsBrowserImportHistory", []) }
+    public static func `settingsBrowserImportHowChrome`() -> String { PhoneWords.format("settingsBrowserImportHowChrome", []) }
+    public static func `settingsBrowserImportHowEdge`() -> String { PhoneWords.format("settingsBrowserImportHowEdge", []) }
+    public static func `settingsBrowserImportHowFirefox`() -> String { PhoneWords.format("settingsBrowserImportHowFirefox", []) }
+    public static func `settingsBrowserImportHowOther`() -> String { PhoneWords.format("settingsBrowserImportHowOther", []) }
+    public static func `settingsBrowserImportHowSafari`() -> String { PhoneWords.format("settingsBrowserImportHowSafari", []) }
+    public static func `settingsBrowserImportHowZen`() -> String { PhoneWords.format("settingsBrowserImportHowZen", []) }
+    public static func `settingsBrowserImportImport`() -> String { PhoneWords.format("settingsBrowserImportImport", []) }
+    public static func `settingsBrowserImportImported`() -> String { PhoneWords.format("settingsBrowserImportImported", []) }
+    public static func `settingsBrowserImportLead`() -> String { PhoneWords.format("settingsBrowserImportLead", []) }
+    public static func `settingsBrowserImportNever`() -> String { PhoneWords.format("settingsBrowserImportNever", []) }
+    public static func `settingsBrowserImportNeverImported`() -> String { PhoneWords.format("settingsBrowserImportNeverImported", []) }
+    public static func `settingsBrowserImportNew`(`count`: Int) -> String { PhoneWords.format("settingsBrowserImportNew", [`count`]) }
+    public static func `settingsBrowserImportNoExport`(`browser`: String) -> String { PhoneWords.format("settingsBrowserImportNoExport", [`browser`]) }
+    public static func `settingsBrowserImportNotSafari`() -> String { PhoneWords.format("settingsBrowserImportNotSafari", []) }
+    public static func `settingsBrowserImportNotYet`() -> String { PhoneWords.format("settingsBrowserImportNotYet", []) }
+    public static func `settingsBrowserImportPasswords`() -> String { PhoneWords.format("settingsBrowserImportPasswords", []) }
+    public static func `settingsBrowserImportPaymentCards`() -> String { PhoneWords.format("settingsBrowserImportPaymentCards", []) }
+    public static func `settingsBrowserImportPickSource`() -> String { PhoneWords.format("settingsBrowserImportPickSource", []) }
+    public static func `settingsBrowserImportReading`(`file`: String) -> String { PhoneWords.format("settingsBrowserImportReading", [`file`]) }
+    public static func `settingsBrowserImportRemove`() -> String { PhoneWords.format("settingsBrowserImportRemove", []) }
+    public static func `settingsBrowserImportRemoveAll`() -> String { PhoneWords.format("settingsBrowserImportRemoveAll", []) }
+    public static func `settingsBrowserImportRemoveAllHint`() -> String { PhoneWords.format("settingsBrowserImportRemoveAllHint", []) }
+    public static func `settingsBrowserImportRemoveLabel`(`file`: String) -> String { PhoneWords.format("settingsBrowserImportRemoveLabel", [`file`]) }
+    public static func `settingsBrowserImportResult`(`category`: String, `counts`: String) -> String { PhoneWords.format("settingsBrowserImportResult", [`category`, `counts`]) }
+    public static func `settingsBrowserImportSamples`() -> String { PhoneWords.format("settingsBrowserImportSamples", []) }
+    public static func `settingsBrowserImportSaveFailed`() -> String { PhoneWords.format("settingsBrowserImportSaveFailed", []) }
+    public static func `settingsBrowserImportSkipped`(`count`: Int) -> String { PhoneWords.format("settingsBrowserImportSkipped", [`count`]) }
+    public static func `settingsBrowserImportSource`() -> String { PhoneWords.format("settingsBrowserImportSource", []) }
+    public static func `settingsBrowserImportSourceOther`() -> String { PhoneWords.format("settingsBrowserImportSourceOther", []) }
+    public static func `settingsBrowserImportTickOne`() -> String { PhoneWords.format("settingsBrowserImportTickOne", []) }
+    public static func `settingsBrowserImportTitle`() -> String { PhoneWords.format("settingsBrowserImportTitle", []) }
+    public static func `settingsBrowserImportTooLarge`() -> String { PhoneWords.format("settingsBrowserImportTooLarge", []) }
+    public static func `settingsBrowserImportTryAgain`() -> String { PhoneWords.format("settingsBrowserImportTryAgain", []) }
+    public static func `settingsBrowserImportUnreadable`() -> String { PhoneWords.format("settingsBrowserImportUnreadable", []) }
+    public static func `settingsBrowserImportWhat`(`file`: String) -> String { PhoneWords.format("settingsBrowserImportWhat", [`file`]) }
     public static func `settingsBudgetAllFree`() -> String { PhoneWords.format("settingsBudgetAllFree", []) }
     public static func `settingsBudgetAmount`() -> String { PhoneWords.format("settingsBudgetAmount", []) }
     public static func `settingsBudgetAmountWrong`() -> String { PhoneWords.format("settingsBudgetAmountWrong", []) }
@@ -7684,6 +7744,9 @@ extension PhoneWords {
         "cardBrowserReport": [],
         "cardBrowserReturnWordsTooLong": [],
         "cardBrowserStop": [],
+        "cardBrowserSuggestionBookmark": [],
+        "cardBrowserSuggestionHistory": [],
+        "cardBrowserSuggestions": [],
         "cardBrowserSurface": [],
         "cardBrowserTo": [],
         "cardBrowserToCard": [],
@@ -11401,6 +11464,63 @@ extension PhoneWords {
         "settingsAutomationZoneNote": [],
         "settingsAutomationZoneNoteThere": ["where"],
         "settingsAutomationZoneThisComputer": ["zone"],
+        "settingsBrowserImportAdded": ["count"],
+        "settingsBrowserImportAlready": ["count"],
+        "settingsBrowserImportBatch": ["count", "source", "when"],
+        "settingsBrowserImportBookmarks": [],
+        "settingsBrowserImportCancel": [],
+        "settingsBrowserImportChoose": [],
+        "settingsBrowserImportCookies": [],
+        "settingsBrowserImportCookiesNotYet": [],
+        "settingsBrowserImportDone": ["file"],
+        "settingsBrowserImportEmpty": [],
+        "settingsBrowserImportExtensions": [],
+        "settingsBrowserImportFailed": [],
+        "settingsBrowserImportFinish": [],
+        "settingsBrowserImportFoundCookies": [],
+        "settingsBrowserImportFoundExtensions": [],
+        "settingsBrowserImportFromExport": [],
+        "settingsBrowserImportFull": [],
+        "settingsBrowserImportGone": [],
+        "settingsBrowserImportHeldLocked": [],
+        "settingsBrowserImportHeldNoKey": [],
+        "settingsBrowserImportHeldShared": [],
+        "settingsBrowserImportHistory": [],
+        "settingsBrowserImportHowChrome": [],
+        "settingsBrowserImportHowEdge": [],
+        "settingsBrowserImportHowFirefox": [],
+        "settingsBrowserImportHowOther": [],
+        "settingsBrowserImportHowSafari": [],
+        "settingsBrowserImportHowZen": [],
+        "settingsBrowserImportImport": [],
+        "settingsBrowserImportImported": [],
+        "settingsBrowserImportLead": [],
+        "settingsBrowserImportNever": [],
+        "settingsBrowserImportNeverImported": [],
+        "settingsBrowserImportNew": ["count"],
+        "settingsBrowserImportNoExport": ["browser"],
+        "settingsBrowserImportNotSafari": [],
+        "settingsBrowserImportNotYet": [],
+        "settingsBrowserImportPasswords": [],
+        "settingsBrowserImportPaymentCards": [],
+        "settingsBrowserImportPickSource": [],
+        "settingsBrowserImportReading": ["file"],
+        "settingsBrowserImportRemove": [],
+        "settingsBrowserImportRemoveAll": [],
+        "settingsBrowserImportRemoveAllHint": [],
+        "settingsBrowserImportRemoveLabel": ["file"],
+        "settingsBrowserImportResult": ["category", "counts"],
+        "settingsBrowserImportSamples": [],
+        "settingsBrowserImportSaveFailed": [],
+        "settingsBrowserImportSkipped": ["count"],
+        "settingsBrowserImportSource": [],
+        "settingsBrowserImportSourceOther": [],
+        "settingsBrowserImportTickOne": [],
+        "settingsBrowserImportTitle": [],
+        "settingsBrowserImportTooLarge": [],
+        "settingsBrowserImportTryAgain": [],
+        "settingsBrowserImportUnreadable": [],
+        "settingsBrowserImportWhat": ["file"],
         "settingsBudgetAllFree": [],
         "settingsBudgetAmount": [],
         "settingsBudgetAmountWrong": [],
@@ -14123,6 +14243,11 @@ extension PhoneWords {
         "settingsAutomationRunCatchingUpMissed": "count",
         "settingsAutomationRunEvents": "count",
         "settingsAutomationRunsEachTimeLooks": "count",
+        "settingsBrowserImportAdded": "count",
+        "settingsBrowserImportAlready": "count",
+        "settingsBrowserImportBatch": "count",
+        "settingsBrowserImportNew": "count",
+        "settingsBrowserImportSkipped": "count",
         "settingsDevicesCarryAsk": "count",
         "settingsDevicesCarryEarlier": "count",
         "settingsDevicesRemoveRunsAfter": "count",

@@ -57,7 +57,11 @@ export { FileRefusal } from "./setAside";
  */
 const QUIET_COPY_MS = 10 * 60 * 1000;
 
-/** The folders and files inside an app data folder that hold its sign-ins and keys. */
+/**
+ * The folders and files inside an app data folder that hold its sign-ins and
+ * keys, and the bookmarks and history the person imported, which only their
+ * own window reads (docs/task-browser.md, "Imported bookmarks and history").
+ */
 const APP_SECRET_PLACES = [
   "auth",
   "accounts",
@@ -71,6 +75,7 @@ const APP_SECRET_PLACES = [
   "pi-agent",
   "joined",
   "decisions",
+  "browser-imports",
 ];
 
 /** The same inside the folder a computer that runs work keeps (docs/helper.md, "Where it keeps its data"). */

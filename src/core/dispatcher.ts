@@ -30,6 +30,7 @@ import { resolveTakingWork } from "@shared/workComputer";
 import { WORK_SETUP_ONLY } from "@shared/workSetup";
 import { asAView, askedFromAView, askingView, askingViewLists } from "./askedFromAView";
 import { batchesViewOf } from "./batches/viewSources";
+import { browserImportChannels } from "./browser/browserImports";
 import { browserPolicyResult, withoutBrowserAttachment } from "./browser/browserPolicy";
 import { type BrowserViewer, BrowserViews } from "./browser/browserViews";
 import { privateSiteChannels } from "./browser/privateSites";
@@ -1093,6 +1094,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:browser:sign-ins:remove-all": async (deviceId) =>
       readBrowserData()?.removeAllSavedSignIns(deviceId) ?? { ok: false, text: NO_TASK_BROWSERS },
     ...privateSiteChannels(() => readBrowserData()?.privateSites, NO_TASK_BROWSERS),
+    ...browserImportChannels(() => readBrowserData()?.imports),
     "inf:browser:private-sites:add": (site) =>
       services.policy.current().effective.disableBrowser
         ? browserPolicyResult()

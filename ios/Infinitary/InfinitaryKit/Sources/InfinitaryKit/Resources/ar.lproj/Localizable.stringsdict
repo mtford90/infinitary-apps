@@ -4227,6 +4227,126 @@
       <string>في كل مرة تصل فيها أحداث جديدة. يتحقق Infinitary كل %1$ld دقيقة.</string>
     </dict>
   </dict>
+  <key>settingsBrowserImportAdded</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld مضاف</string>
+      <key>one</key>
+      <string>%1$ld مضاف</string>
+      <key>two</key>
+      <string>%1$ld مضافان</string>
+      <key>few</key>
+      <string>%1$ld مضافة</string>
+      <key>many</key>
+      <string>%1$ld مضافًا</string>
+      <key>other</key>
+      <string>%1$ld مضاف</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportAlready</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld موجود مسبقًا</string>
+      <key>one</key>
+      <string>%1$ld موجود مسبقًا</string>
+      <key>two</key>
+      <string>%1$ld موجودان مسبقًا</string>
+      <key>few</key>
+      <string>%1$ld موجودة مسبقًا</string>
+      <key>many</key>
+      <string>%1$ld موجودًا مسبقًا</string>
+      <key>other</key>
+      <string>%1$ld موجود مسبقًا</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportBatch</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%2$@ · %3$@ · %1$ld إدخال</string>
+      <key>one</key>
+      <string>%2$@ · %3$@ · %1$ld إدخال</string>
+      <key>two</key>
+      <string>%2$@ · %3$@ · %1$ld إدخالان</string>
+      <key>few</key>
+      <string>%2$@ · %3$@ · %1$ld إدخالات</string>
+      <key>many</key>
+      <string>%2$@ · %3$@ · %1$ld إدخالًا</string>
+      <key>other</key>
+      <string>%2$@ · %3$@ · %1$ld إدخال</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportNew</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld جديد</string>
+      <key>one</key>
+      <string>%1$ld جديد</string>
+      <key>two</key>
+      <string>%1$ld جديدان</string>
+      <key>few</key>
+      <string>%1$ld جديدة</string>
+      <key>many</key>
+      <string>%1$ld جديدًا</string>
+      <key>other</key>
+      <string>%1$ld جديد</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportSkipped</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld متخطى</string>
+      <key>one</key>
+      <string>%1$ld متخطى</string>
+      <key>two</key>
+      <string>%1$ld متخطيان</string>
+      <key>few</key>
+      <string>%1$ld متخطاة</string>
+      <key>many</key>
+      <string>%1$ld متخطى</string>
+      <key>other</key>
+      <string>%1$ld متخطى</string>
+    </dict>
+  </dict>
   <key>settingsDevicesCarryAsk</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

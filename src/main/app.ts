@@ -82,6 +82,7 @@ import { installedForkUpdateDriver } from "./host/forkStaging";
 import {
   approverCustodyForMoves,
   nativeApproverForView,
+  nativeBrowserImportKey,
   nativeSecrets,
   nativeStandbyLock,
 } from "./host/nativeSecrets";
@@ -243,7 +244,10 @@ const RUN_START_STOPPED = "stop asked before start";
 export async function startApp(
   mainDir: string,
   run: RunStart | null = null,
-  capabilities: Pick<ElectronHostOptions, "secrets" | "forkUpdates"> & {
+  capabilities: Pick<
+    ElectronHostOptions,
+    "secrets" | "forkUpdates" | "browserImportKey" | "browserImportWindowOnly"
+  > & {
     started?: (core: Core) => void;
     /** The trial launcher verifies the package and profile before handing over this gate. */
     forkTrial?: () => Promise<void>;
@@ -868,6 +872,9 @@ export async function startApp(
           : undefined;
       if (installedFork) app.once("will-quit", () => stopForkStaging.abort());
       const forkUpdates = capabilities.forkUpdates ?? installedFork;
+      const browserImportKey =
+        capabilities.browserImportKey ??
+        nativeBrowserImportKey({ platform: hostPlatform(), choice: userDataChoice });
       const host = createElectronHost({
         resetForController: resets.forController,
         ...(installedFork ? { forkWorkerSource: installedFork.workerSource } : {}),
@@ -940,6 +947,10 @@ export async function startApp(
         // one), else this platform's native custody on the person's own data
         // folder only (./host/nativeSecrets.ts, docs/secrets.md).
         ...(secrets ? { secrets } : {}),
+        // The browser import's key: a Mac's Keychain on the person's own data
+        // folder, or a journey's stand-in; elsewhere import is held.
+        ...(browserImportKey ? { browserImportKey } : {}),
+        ...(capabilities.browserImportWindowOnly ? { browserImportWindowOnly: true as const } : {}),
         isolatedUserDataDir,
         ...(userDataChoice.kind === "flavor"
           ? { autostartName: basename(userDataChoice.dir) }
@@ -955,6 +966,7 @@ export async function startApp(
         programProcessPath: join(mainDir, "programProcess.js"),
         panelProcessPath: join(mainDir, "panelProcess.js"),
         setAsideProcessPath: join(mainDir, "setAsideProcess.js"),
+        importReaderProcessPath: join(mainDir, "importReaderProcess.js"),
         ...(desktop.closeToIcon ? { openWindow: () => reopen() } : {}),
       });
       // Voice models live in the data folder, which the window beside a run reads too.
