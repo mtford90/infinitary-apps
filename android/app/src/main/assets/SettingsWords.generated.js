@@ -19488,7 +19488,12 @@ ${events}` : prompt;
     /** The commit the build was made from: a release's source index's, or a source run's. */
     commit: string().regex(/^[a-f0-9]{40,64}$/).optional(),
     /** True for a run from source: absent for an installed release. */
-    source: literal(true).optional()
+    source: literal(true).optional(),
+    /** A packaged fork's dedicated signing team and bundle identity. */
+    forkPublisher: object({
+      teamId: string().regex(/^[A-Z0-9]{10}$/),
+      bundleId: string().regex(/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/)
+    }).optional()
   });
   function shortCommit(commit) {
     return commit.slice(0, 7);
@@ -19598,12 +19603,21 @@ ${events}` : prompt;
     until: number().optional()
   });
   const updateLetGoSchema = object({ tasks: array(string()) });
-  strictObject({ now: literal(true).optional() });
+  const updateInstallOptionsSchema = strictObject({ now: literal(true).optional() });
+  const preparedUpdateSchema = string().regex(/^[a-f0-9]{64}$/);
+  const restartWorkersSchema = array(string());
+  updateInstallOptionsSchema.extend({
+    prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional()
+  });
   object({
     currentVersion: string(),
     /** The subscription the status was read for. */
     channel: updateChannelSchema,
     latestVersion: string().nullable(),
+    /** Binds the verified artifact and displayed restart scope for this window; never a follow target. */
+    prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional(),
     updateAvailable: boolean(),
     releaseUrl: string().nullable(),
     /**
@@ -20222,6 +20236,10 @@ ${events}` : prompt;
      * it is out of reach, when the home cannot tell.
      */
     otherVersion: deviceOtherVersionSchema.optional(),
+    /** Connected remote Mac needs the fork's own update, not a release Match. */
+    forkBuildMismatch: literal(true).optional(),
+    /** One explicit worker restart against the exact archive the home has already installed. */
+    forkCatchUp: object({ token: string().regex(/^[a-f0-9]{64}$/), version: string() }).optional(),
     /**
      * The version of Infinitary its work runs, while connected on this
      * computer's version; one on another version says it in `otherVersion`.
@@ -22712,6 +22730,8 @@ ${events}` : prompt;
     lineUbuntu: literal(true).optional()
   });
   strictObject({
+    /** Exact fork catch-up shown beside this paired computer, never a stock update option. */
+    forkCatchUp: string().regex(/^[a-f0-9]{64}$/).optional(),
     password: string().min(1).max(1024).optional(),
     address: remoteLoginAddressSchema.optional(),
     confirm: string().min(1).max(160).optional(),

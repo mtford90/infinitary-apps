@@ -1759,6 +1759,8 @@
     <string name="devicesFirstMatesSwitch">Trocar de imediato</string>
     <string name="devicesFirstMatesSwitchNamed">Trocar de imediato; exibindo %1$s</string>
     <string name="devicesFirstMatesThisComputer">Neste computador</string>
+    <string name="devicesForkBuildMismatch">Este Mac executa uma compilação diferente do Infinitary. Ele não aceitará novos trabalhos até executar a compilação correspondente do fork.</string>
+    <string name="devicesForkCatchUpRestart">Atualizar para %1$s e reiniciar</string>
     <string name="devicesHomeAccountAsk">Criar lá uma conta chamada infinitary para o seu imediato?</string>
     <string name="devicesHomeAccountMake">Criar</string>
     <string name="devicesHomeAddressHead">Me configure em outro computador</string>
@@ -7727,6 +7729,7 @@
     <string name="updateDownloadRefused">O download não começou (o servidor respondeu %1$s). Tente de novo mais tarde.</string>
     <string name="updateDownloadStopped">O download parou antes de terminar. Tente de novo.</string>
     <string name="updateDownloadUnreachable">O Infinitary não conseguiu acessar o download. Verifique sua conexão e tente de novo.</string>
+    <string name="updateForkRestartWorkers">Isso também permite reiniciar o aplicativo em %1$s depois de salvar o trabalho nesses computadores.</string>
     <string name="updateInstallerNoStart">O instalador não conseguiu iniciar, então nada foi instalado.</string>
     <string name="updateLetGoFeed">O Infinitary não foi atualizado: %2$s ainda rodava depois de %1$s minutos. Seu trabalho continua, e Atualizar agora no painel de atualização atualiza sem esperar.</string>
     <string name="updateLetGoFeedUnnamed">O Infinitary não foi atualizado: havia trabalho rodando depois de %1$s minutos. Seu trabalho continua, e Atualizar agora no painel de atualização atualiza sem esperar.</string>

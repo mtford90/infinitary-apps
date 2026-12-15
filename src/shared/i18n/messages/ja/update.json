@@ -5,6 +5,7 @@
   "updateDownloadRefused": "ダウンロードを開始できませんでした（サーバーの応答: {status}）。しばらくしてからもう一度お試しください。",
   "updateDownloadStopped": "ダウンロードが途中で止まりました。もう一度お試しください。",
   "updateDownloadUnreachable": "Infinitary がダウンロード先に接続できませんでした。接続を確認して、もう一度お試しください。",
+  "updateForkRestartWorkers": "これにより、{workers} でも作業の保存後にアプリを再起動できます。",
   "updateInstallerNoStart": "インストーラーを起動できなかったため、何もインストールしませんでした。",
   "updateLetGoFeed": "Infinitary はアップデートされませんでした。{minutes} 分たっても {tasks} が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。",
   "updateLetGoFeedUnnamed": "Infinitary はアップデートされませんでした。{minutes} 分たっても作業が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。",

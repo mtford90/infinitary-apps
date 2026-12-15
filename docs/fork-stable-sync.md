@@ -45,8 +45,42 @@ A confirmed update or confirmed no-op with the unchanged tag pin and verified an
 The successful `--merge-candidate` command emits one JSON result on stdout, and `scripts/fork-stable-sync-output.schema.json` defines its source-handoff fields.
 Update preparation accepts only a result with `source_handoff_eligible: true`, then reads `landed_stable_sha`, `tag`, `tag_sha`, `tag_ref_matches`, and `tag_ancestry_verified`; both provenance fields must be true, and the updater must not resolve a later `stable` tip.
 This result identifies a source commit only; signed-artifact and startup-health checks still gate deployment-pointer changes, and this workflow never creates a public release artifact.
-The local fixture checks the producer's JSON contract; it does not run the actual updater or prove that it consumes the recorded SHA after `stable` advances.
-The downstream update work must validate its real update-preparation entry point against a later disposable stable tip before staging or deployment.
+The fork update source-preparation command is `node scripts/prepare-fork-update.ts HANDOFF_JSON LOCAL_MIRROR SCRATCH_PARENT`.
+It takes the saved successful producer output and a trusted local Git mirror, never a branch name or a remote URL.
+It fetches only the recorded commit and checks that the tag name, stable base and peeled tag commit match the producer's provenance in that commit.
+It verifies the stable base and peeled tag commit are its parents, then returns the detached scratch checkout and source pins as JSON.
+If validation or checkout fails, it removes any incomplete checkout and returns no build source; the caller removes a successful checkout when finished.
+The preparation command neither verifies a signed app nor stages or deploys one.
+The packaged verifier is a separate consumer of the private artifact and its pinned version, digest and commit.
+It stages an archive outside the running app, checks its digest, Developer ID team and bundle identifier, notarization, embedded source commit and universal executable, and discards a failed stage.
+A packaged Mac fork reads its publisher from its own app metadata and its exact commit from the embedded source index.
+The home and work processes both identify the fork by that publisher and commit, independently of the folder flavor.
+A stamped fork never checks or offers the ordinary Mac release feed, even before its private driver or source identity is available.
+It enables its private driver only after reading a valid embedded commit.
+The fork checker offers Restart only after preparation and binds the verified artifact to the paired Mac identities and names shown beside it.
+The local control echoes that token and the displayed names without refreshing the offer at the click; a stale pairing or changed list requires a new click.
+A safe-save cancellation or timeout does not enter the activation trial; unlike an ordinary release, the fork checker never offers to cut running work to restart.
+The status poll refreshes a fork offer on the installed update interval and keeps the version visible if a newer check fails.
+A window beside a command saves and hands over that command's work only if the same service manager can restart the command.
+If the owner stopped but the handoff failed, the driver disarms the trial before restarting that owner.
+The packaged trial checks the exact bundle, version, embedded commit and profile format before running app startup.
+It refuses a profile that already has an owner rather than launching beside that owner or restarting it.
+The desktop trial holds boot work until the home connection opens and the launcher acknowledges a synced activation pointer.
+The supervisor needs both the owner's exact release message and proof of exit before starting the trial; closing the release channel without that message cancels the trial.
+The private artifact reader expects an owner-only `offer.json` with the version, commit and SHA-256 in the fork's update inbox.
+The delivery side places the complete archive as an owner-only regular file named `<sha256>.zip` before renaming the receipt into place.
+Only after durable home activation can the healthy home send those exact bytes to the paired Macs approved by the Restart click, even if a newer offer arrives.
+An eligible Mac that missed that click can separately approve the retained build and its own restart in Devices; that approval never restarts the home or another Mac.
+It does not publish the archive to a public feed or look up a newer source commit.
+The installed fork starts the supervisor only after the verified Restart offer is accepted and work has saved.
+Ordinary starts follow only the acknowledged bundle and recheck its signature and build identity before redirecting.
+A pending trial holds ordinary starts while a recorded owner can still open or write the profile.
+The launcher matches each owner's PID and kernel process birth time, so a later process using the same PID is not an owner.
+After an abandoned trial, ordinary starts select the acknowledged bundle or use the hand-installed copy if no bundle was acknowledged.
+The next profile owner replaces an abandoned ticket when arming another trial.
+The packaged driver retains the acknowledged bundle and its immediate fallback and sweeps older stages when no trial is pending.
+The disposable producer-to-preparation check advances local `stable` after saving the real merge command’s stdout and verifies the prepared checkout still contains the saved commit.
+That check proves the local consumer contract, not live forge provenance or readiness to deploy.
 
 No workflow changes branch protection or merge rules, and no automatic merge or upstream write is available; other stable updates retain the fork's existing host rules.
 

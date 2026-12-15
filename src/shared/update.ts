@@ -40,11 +40,22 @@ export type UpdateLetGo = z.infer<typeof updateLetGoSchema>;
 export const updateInstallOptionsSchema = z.strictObject({ now: z.literal(true).optional() });
 export type UpdateInstallOptions = z.infer<typeof updateInstallOptionsSchema>;
 
+const preparedUpdateSchema = z.string().regex(/^[a-f0-9]{64}$/);
+const restartWorkersSchema = z.array(z.string());
+export const localUpdateInstallOptionsSchema = updateInstallOptionsSchema.extend({
+  prepared: preparedUpdateSchema.optional(),
+  restartWorkers: restartWorkersSchema.optional(),
+});
+export type LocalUpdateInstallOptions = z.infer<typeof localUpdateInstallOptionsSchema>;
+
 export const updateStatusSchema = z.object({
   currentVersion: z.string(),
   /** The subscription the status was read for. */
   channel: updateChannelSchema,
   latestVersion: z.string().nullable(),
+  /** Binds the verified artifact and displayed restart scope for this window; never a follow target. */
+  prepared: preparedUpdateSchema.optional(),
+  restartWorkers: restartWorkersSchema.optional(),
   updateAvailable: z.boolean(),
   releaseUrl: z.string().nullable(),
   /**

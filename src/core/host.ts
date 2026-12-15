@@ -1,15 +1,18 @@
+import type { BuildIdentity } from "@shared/buildIdentity";
 import type { KeymapSnapshot } from "@shared/keymap";
 import type { FrameLibPins } from "@shared/plugins/frameLib";
 import type { ResourceMemory } from "@shared/resources";
 import type { TaskBrowserInput } from "@shared/taskBrowser";
 import type { BuildFlavor } from "@shared/userDataFolders";
 import type { VoiceDownloadProgress } from "@shared/voice";
+import type { ForkWorkerTarget } from "@shared/workUpdate";
 import type { BrowserKey } from "./browser/keys";
 import type { BrowserNode } from "./browser/outline";
 import type { PageSnapshot } from "./browser/reading";
 import type { MediaProbe, TypefaceProbe } from "./pi/cardImages";
 import type { FreshAuthentication } from "./secrets/approvals";
 import type { SecretCustody } from "./secrets/custody";
+import type { ForkUpdateDriver } from "./update/forkUpdates";
 import type { MacUpdateDriver } from "./update/macUpdates";
 /**
  * The host seam (daemon study D0, data/fm3000-daemon-process-study-s1
@@ -34,6 +37,8 @@ import type { MacUpdateDriver } from "./update/macUpdates";
 export type HostAppInfo = {
   /** The shipped app version, reported over the protocol. */
   readonly version: string;
+  /** The publisher and embedded commit of a packaged fork, when stamped. */
+  readonly forkBuild?: BuildIdentity;
   /** `process.platform` of the host process. */
   readonly platform: string;
   /** False for dev and e2e runs; gates dev-only affordances. */
@@ -736,6 +741,10 @@ export type HostCapabilities = {
   resetForController?: () => Promise<void>;
   /** Signed Mac update effects; absent outside an installed release. */
   macUpdates?: MacUpdateDriver;
+  /** Private fork preparation and activation; mutually exclusive with the ordinary Mac driver. */
+  forkUpdates?: ForkUpdateDriver;
+  /** The private archive of the exact acknowledged home, never the next inbox offer. */
+  forkWorkerSource?: () => (ForkWorkerTarget & { archive: string }) | null;
   readonly notifications: HostNotifications;
   readonly presence: HostPresence;
   /** Desktop-served voice model; absent on hosts without voice capture. */

@@ -1948,6 +1948,8 @@
     <string name="devicesFirstMatesSwitch">تبديل نائب القبطان</string>
     <string name="devicesFirstMatesSwitchNamed">تبديل نائب القبطان، المعروض الآن %1$s</string>
     <string name="devicesFirstMatesThisComputer">على هذا الكمبيوتر</string>
+    <string name="devicesForkBuildMismatch">يعمل هذا الـ Mac بإصدار بناء مختلف من نسخة Infinitary المتفرعة. لن يتلقى مهام جديدة حتى يعمل بالبناء المطابق.</string>
+    <string name="devicesForkCatchUpRestart">التحديث إلى %1$s وإعادة التشغيل</string>
     <string name="devicesHomeAccountAsk">أأنشئ هناك حسابًا باسم infinitary لنائب القبطان؟</string>
     <string name="devicesHomeAccountMake">أنشئه</string>
     <string name="devicesHomeAddressHead">أعدّني على حاسوب آخر</string>
@@ -8417,6 +8419,7 @@
     <string name="updateDownloadRefused">لم يبدأ التنزيل (أجاب الخادم بـ %1$s). حاول مرة أخرى لاحقًا.</string>
     <string name="updateDownloadStopped">توقّف التنزيل قبل أن يكتمل. حاول مرة أخرى.</string>
     <string name="updateDownloadUnreachable">تعذّر على Infinitary الوصول إلى التنزيل. تحقّق من اتصالك وحاول مرة أخرى.</string>
+    <string name="updateForkRestartWorkers">يسمح هذا أيضًا بإعادة تشغيل التطبيق على %1$s بعد حفظ العمل هناك.</string>
     <string name="updateInstallerNoStart">تعذّر بدء المثبّت، لذا لم يُثبَّت شيء.</string>
     <string name="updateLetGoFeed">لم يُحدَّث Infinitary: كانت %2$s لا تزال تعمل بعد %1$s دقيقة. يستمر عملك، ويحدّث «التحديث الآن» في لوحة التحديث دون انتظار.</string>
     <string name="updateLetGoFeedUnnamed">لم يُحدَّث Infinitary: كان عمل لا يزال يعمل بعد %1$s دقيقة. يستمر عملك، ويحدّث «التحديث الآن» في لوحة التحديث دون انتظار.</string>

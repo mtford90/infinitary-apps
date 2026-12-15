@@ -98,8 +98,9 @@ export class ComputerWorkSaves {
     lost?: () => never,
     how: {
       limitMs?: number;
-      atLimit?: "go-on" | "let-go";
+      atLimit?: "go-on" | "let-go" | "leave-running";
       now?: boolean;
+      forkTrial?: boolean;
       caughtUp?: () => boolean;
       /** What this update brings the computer to: a let-go offers Update now for it alone. */
       target?: string | undefined;
@@ -153,6 +154,7 @@ export class ComputerWorkSaves {
           this.host.changed();
         },
         ...(cut ? { now: true } : {}),
+        ...(how.forkTrial ? { forkTrial: true } : {}),
       });
       const outcome = await Promise.race([saving, limit]);
       if (outcome === "saved") return "saved";
@@ -160,7 +162,7 @@ export class ComputerWorkSaves {
       saving.catch(() => {});
       if (how.atLimit === "go-on") return "saved";
       const tasks = [...own.tasks];
-      this.letGo.set(device.id, { tasks, target: how.target });
+      if (how.atLimit !== "leave-running") this.letGo.set(device.id, { tasks, target: how.target });
       return { letGo: tasks };
     } catch (caught) {
       console.warn(`[devices] could not save the work on ${deviceLabel(device)}:`, caught);

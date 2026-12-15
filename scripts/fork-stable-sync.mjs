@@ -176,7 +176,7 @@ function parseCandidateMarker(body) {
   };
 }
 
-function parseCandidateCommitMessage(message) {
+export function parseCandidateCommitMessage(message) {
   const matches = [...String(message ?? "").matchAll(/(?:^|\n)Upstream stable tag: (v\d+\.\d+\.\d+)\r?\nUpstream tag commit: ([0-9a-f]{40})\r?\nFork stable base: ([0-9a-f]{40})(?:\r?\n|$)/g)];
   if (matches.length !== 1 || !parseStableVersion(matches[0][1])) return null;
   const match = matches[0];

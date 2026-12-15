@@ -1442,6 +1442,8 @@
 "devicesFirstMatesSwitch" = "一等航海士を切り替える";
 "devicesFirstMatesSwitchNamed" = "一等航海士を切り替える（表示中：%1$@）";
 "devicesFirstMatesThisComputer" = "このコンピュータ上";
+"devicesForkBuildMismatch" = "このMacでは別のInfinitaryビルドが動作しています。該当するフォークのビルドが動作するまで、新しい作業は引き受けません。";
+"devicesForkCatchUpRestart" = "%1$@ にアップデートして再起動";
 "devicesHomeAccountAsk" = "一等航海士用に、そちらに infinitary という名前のアカウントを作りますか？";
 "devicesHomeAccountMake" = "作成する";
 "devicesHomeAddressHead" = "別のコンピューターに私を準備する";
@@ -6575,6 +6577,7 @@
 "updateDownloadRefused" = "ダウンロードを開始できませんでした（サーバーの応答: %1$@）。しばらくしてからもう一度お試しください。";
 "updateDownloadStopped" = "ダウンロードが途中で止まりました。もう一度お試しください。";
 "updateDownloadUnreachable" = "Infinitary がダウンロード先に接続できませんでした。接続を確認して、もう一度お試しください。";
+"updateForkRestartWorkers" = "これにより、%1$@ でも作業の保存後にアプリを再起動できます。";
 "updateInstallerNoStart" = "インストーラーを起動できなかったため、何もインストールしませんでした。";
 "updateLetGoFeed" = "Infinitary はアップデートされませんでした。%1$@ 分たっても %2$@ が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。";
 "updateLetGoFeedUnnamed" = "Infinitary はアップデートされませんでした。%1$@ 分たっても作業が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。";

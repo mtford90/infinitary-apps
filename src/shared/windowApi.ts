@@ -225,6 +225,7 @@ import type {
   TaskDetail,
 } from "./tasks";
 import type {
+  LocalUpdateInstallOptions,
   PresenceSettings,
   UpdateChannel,
   UpdateInstallOptions,
@@ -1155,7 +1156,7 @@ export type FirstmateApi = {
     setChannel: (channel: UpdateChannel) => Promise<UpdateStatus>;
     openReleasePage: () => Promise<{ ok: true }>;
     /** `now`, Update now: running work is cut rather than waited for. */
-    install: (options?: UpdateInstallOptions) => Promise<UpdateInstallResult>;
+    install: (options?: LocalUpdateInstallOptions) => Promise<UpdateInstallResult>;
     /** Update later: lets an update go while it saves the crew's work. */
     later: () => Promise<UpdateStatus>;
     /** A paired view started this computer's update (`inf:update:asked`): its name. */

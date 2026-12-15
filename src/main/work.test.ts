@@ -52,7 +52,10 @@ vi.mock("./host/axiProcess", () => ({ createAxiProcessSpawner: vi.fn() }));
 vi.mock("./host/setAsideProcess", () => ({ createSetAsideProcessSpawner: vi.fn() }));
 vi.mock("./host/resourceMemory", () => ({ readResourceMemory: vi.fn() }));
 vi.mock("./host/nativeSecrets", () => ({ nativeStandbyLock: vi.fn() }));
-vi.mock("./userDataDir", () => ({ packagedFlavor: vi.fn(), readPackageJsonAt: vi.fn() }));
+vi.mock("./userDataDir", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./userDataDir")>()),
+  readPackageJsonAt: () => () => '{"name":"infinitary","version":"0.8.19"}',
+}));
 vi.mock("./ownDisplay", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./ownDisplay")>()),
   startOwnDisplay: vi.fn(),

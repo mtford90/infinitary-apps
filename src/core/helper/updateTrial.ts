@@ -1,21 +1,29 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import {
+  closeSync,
   cpSync,
   existsSync,
+  fsyncSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { UPDATE_RETURN_MS } from "@shared/workUpdate";
+import { promisify } from "node:util";
+import { type ForkWorkerOffer, forkWorkerOfferSchema, UPDATE_RETURN_MS } from "@shared/workUpdate";
 import { z } from "zod";
 import { writePrivate } from "../devices/identity";
 import { shellWord } from "../devices/shellWord";
 import { hostEnv } from "../hostEnv";
 import type { BackgroundContext, Service } from "./background";
+import { predatesBoot } from "./lock";
+import { agentPlist, launchdLifecycle } from "./serviceLifecycle";
 
 /**
  * A copy that does not start (docs/helper.md, "A copy that does not start").
@@ -49,6 +57,8 @@ const trialSchema = z.strictObject({
   version: z.literal(1),
   id: z.uuid().optional(),
   packageInstaller: z.number().int().positive().optional(),
+  fork: forkWorkerOfferSchema.optional(),
+  forkWriter: z.number().int().positive().optional(),
   /** The copy the background starts: the new one while the trial lasts. */
   app: z.string().min(1),
   /** The copy it replaced, kept until the new one reached the home. */
@@ -91,9 +101,30 @@ export function beginTrial(
   app: string,
   previous = previousOf(app),
   packageInstaller?: number,
+  fork?: ForkWorkerOffer,
 ): void {
   if (trialInProgress(dataDir)) throw new Error("An update is already on trial.");
-  const trial: Trial = { version: 1, id: randomUUID(), app, previous, packageInstaller };
+  writeTrial(dataDir, newTrial(app, previous, packageInstaller, fork));
+}
+
+function newTrial(
+  app: string,
+  previous: string,
+  packageInstaller?: number,
+  fork?: ForkWorkerOffer,
+): Trial {
+  return {
+    version: 1,
+    id: randomUUID(),
+    app,
+    previous,
+    packageInstaller,
+    fork,
+    ...(fork ? { forkWriter: process.pid } : {}),
+  };
+}
+
+function writeTrial(dataDir: string, trial: Trial): void {
   const path = trialPath(dataDir);
   const claim = claimPath(path, trial);
   const text = `${JSON.stringify(trial, null, 2)}\n`;
@@ -120,6 +151,7 @@ function takeTrial(
   finish?: (trial: Trial) => void,
   ownsSwitch = false,
   abandonedRollback = false,
+  accepts?: (trial: Trial | null) => boolean,
 ): "ended" | "restoring" | "none" {
   const path = trialPath(dataDir);
   const record = existsSync(path) ? path : `${path}.ending`;
@@ -130,13 +162,14 @@ function takeTrial(
   } catch {
     // A record that predates the claim, or is unreadable, uses the record itself.
   }
+  if (accepts && !accepts(trial)) return "none";
   const claim = claimPath(path, trial);
   const ending = `${claim}.ending`;
   try {
     renameSync(claim, ending);
   } catch {
     if (!existsSync(ending)) {
-      if (!ownsSwitch || !trial?.packageInstaller) return "restoring";
+      if (!ownsSwitch || !(trial?.packageInstaller ?? trial?.forkWriter)) return "restoring";
       try {
         renameSync(`${claim}.switching`, ending);
       } catch {
@@ -149,6 +182,7 @@ function takeTrial(
       }
     }
   }
+  if (trial?.fork) syncPath(dirname(path));
   if (trial) finish?.(trial);
   rmSync(path, { force: true });
   rmSync(ending, { force: true });
@@ -201,8 +235,22 @@ export function recoverPackageTrial(
   );
 }
 
-export function endTrial(dataDir: string): boolean {
-  if (takeTrial(dataDir, discardBackup) !== "ended") return false;
+export function endTrial(dataDir: string, accepted?: ForkWorkerOffer): boolean {
+  const matches = (trial: Trial | null) => {
+    const fork = trial?.fork;
+    if (!fork) return accepted === undefined;
+    return (
+      accepted !== undefined &&
+      !predatesBoot(trialPath(dataDir)) &&
+      accepted.attempt === fork.attempt &&
+      accepted.version === fork.version &&
+      accepted.commit === fork.commit &&
+      accepted.digest === fork.digest &&
+      accepted.publisher.teamId === fork.publisher.teamId &&
+      accepted.publisher.bundleId === fork.publisher.bundleId
+    );
+  };
+  if (takeTrial(dataDir, discardBackup, false, false, matches) !== "ended") return false;
   forgetWentBack(dataDir);
   return true;
 }
@@ -261,6 +309,7 @@ export function watcherScript(
     seconds: number;
     packageInstaller?: number;
     lostWatcher?: true;
+    persistentFork?: { writerStart: string; deadline: number; reload?: true };
   },
   restore: TrialRestore,
 ): string {
@@ -269,27 +318,45 @@ export function watcherScript(
   const claim = q(at.claim);
   const going = q(`${at.claim}.going`);
   const switching = q(`${at.claim}.switching`);
+  const ending = q(`${at.claim}.ending`);
   // i18n-exempt: shell condition; the second claim check covers a switch that just released it.
   const pending = at.packageInstaller
     ? `{ [ -e ${claim} ] || [ -e ${switching} ] || [ -e ${claim} ]; }`
     : `[ -e ${claim} ]`;
   // i18n-exempt: a shell script for the system's own shell, never words a person reads.
   const lines = [
-    "i=0",
-    `while ${pending} && [ "$i" -lt ${Math.max(0, Math.floor(at.seconds))} ]; do sleep 1; i=$((i+1)); done`,
-    ...(at.lostWatcher
+    ...(at.persistentFork
       ? [
-          `[ -e ${going} ] || mv ${claim} ${going} 2>/dev/null || mv ${switching} ${going} 2>/dev/null || exit 0`,
+          `while ${pending} && [ "$(/bin/date +%s)" -lt ${at.persistentFork.deadline} ]; do sleep 1; done`,
         ]
-      : at.packageInstaller
+      : [
+          "i=0",
+          `while ${pending} && [ "$i" -lt ${Math.max(0, Math.floor(at.seconds))} ]; do sleep 1; i=$((i+1)); done`,
+        ]),
+    ...(at.persistentFork && at.packageInstaller
+      ? [
+          `while [ ! -e ${going} ] && ! mv ${claim} ${going} 2>/dev/null; do`,
+          `  if [ -e ${ending} ]; then rm -rf ${q(at.previous)} && rm -f ${trial} ${ending}; exit $?; fi`,
+          `  if [ ! -e ${switching} ]; then`,
+          `    mv ${claim} ${going} 2>/dev/null || exit 0; break`,
+          "  fi",
+          `  if [ "$(LC_ALL=C TZ=UTC /bin/ps -o lstart= -p ${at.packageInstaller})" != ${q(at.persistentFork.writerStart)} ]; then mv ${switching} ${going} 2>/dev/null || exit 1; break; fi`,
+          "  sleep 1",
+          "done",
+        ]
+      : at.lostWatcher
         ? [
-            `while ! mv ${claim} ${going} 2>/dev/null; do`,
-            `  if [ ! -e ${switching} ]; then mv ${claim} ${going} 2>/dev/null || exit 0; break; fi`,
-            `  if ! kill -0 ${at.packageInstaller} 2>/dev/null; then mv ${switching} ${going} 2>/dev/null || exit 0; break; fi`,
-            "  sleep 1",
-            "done",
+            `[ -e ${going} ] || mv ${claim} ${going} 2>/dev/null || mv ${switching} ${going} 2>/dev/null || exit 0`,
           ]
-        : [`mv ${claim} ${going} 2>/dev/null || exit 0`]),
+        : at.packageInstaller
+          ? [
+              `while ! mv ${claim} ${going} 2>/dev/null; do`,
+              `  if [ ! -e ${switching} ]; then mv ${claim} ${going} 2>/dev/null || exit 0; break; fi`,
+              `  if ! kill -0 ${at.packageInstaller} 2>/dev/null; then mv ${switching} ${going} 2>/dev/null || exit 0; break; fi`,
+              "  sleep 1",
+              "done",
+            ]
+          : [`mv ${claim} ${going} 2>/dev/null || exit 0`]),
     ...(at.packageInstaller || at.lostWatcher
       ? []
       : [
@@ -314,21 +381,41 @@ export function watcherScript(
       `if [ -e ${q(from)} ]; then`,
       `  rm -rf ${failed}`,
       `  if [ -e ${q(to)} ]; then mv ${q(to)} ${failed} || exit 1; fi`,
-      `  mv ${q(from)} ${q(to)} || { mv ${failed} ${q(to)}; rm -f ${going}; exit 1; }`,
-      `  rm -rf ${failed}`,
+      ...(at.persistentFork
+        ? [`  mv ${q(from)} ${q(to)} || exit 1`]
+        : [
+            `  mv ${q(from)} ${q(to)} || { mv ${failed} ${q(to)}; rm -f ${going}; exit 1; }`,
+            `  rm -rf ${failed}`,
+          ]),
       "fi",
+      ...(at.persistentFork ? [`rm -rf ${failed}`] : []),
     );
   }
   // i18n-exempt: shell lines.
   for (const path of restore.remove) lines.push(`rm -rf ${q(path)}`);
+  // A persistent rollback must keep its copies until the restored launch files are durable.
+  if (at.persistentFork) {
+    const restored = restore.restore.flatMap(({ to, copy }) =>
+      copy ? [to, dirname(to)] : [dirname(to)],
+    );
+    lines.push(syncFromShell([...new Set([...restored, ...restore.remove.map(dirname)])]));
+  }
   // i18n-exempt: shell lines.
   lines.push(
-    `rm -rf ${q(at.previous)}`,
-    `rm -f ${trial}`,
-    `mv ${going} ${q(at.back)}`,
+    ...(at.persistentFork
+      ? [`cp -p ${going} ${q(at.back)} || exit 1`, syncFromShell([at.back, dirname(at.back)])]
+      : [`rm -rf ${q(at.previous)}`, `rm -f ${trial}`, `mv ${going} ${q(at.back)}`]),
     "trap - EXIT",
   );
-  for (const command of restore.commands) lines.push(command.map(q).join(" "));
+  for (const [index, command] of restore.commands.entries()) {
+    const line = command.map(q).join(" ");
+    // i18n-exempt: bootout may have already succeeded before interruption; bootstrap still must succeed.
+    if (at.persistentFork?.reload && index === 0) lines.push(`${line} >/dev/null 2>&1 || :`);
+    // i18n-exempt: a failed restart keeps the recovery job and its ticket for another attempt.
+    else lines.push(at.persistentFork ? `${line} || exit $?` : line);
+  }
+  // i18n-exempt: the recovery agent retires the ticket only after the service manager accepts the restart.
+  if (at.persistentFork) lines.push(`rm -rf ${q(at.previous)} && rm -f ${trial} ${going}`);
   return lines.join("\n");
 }
 
@@ -425,6 +512,169 @@ export function packageTrialWatch(
  * wrapped one (`systemd-run`) is waited for until its transient service
  * started, since the run's own service stop takes the wrapper with it.
  */
+function syncPath(path: string): void {
+  const fd = openSync(path, "r");
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function syncFromShell(paths: readonly string[]): string {
+  // i18n-exempt: fsync in the system interpreter, independent of either app and its service.
+  const perl =
+    'for my $p (@ARGV) { sysopen(my $f, $p, O_RDONLY) or die "$p: $!"; $f->sync or die "$p: $!"; }';
+  return `/usr/bin/perl -MIO::Handle -MFcntl=O_RDONLY -e ${shellWord(perl)} -- ${paths.map(shellWord).join(" ")} || exit $?`;
+}
+
+function syncTree(root: string): void {
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) syncTree(path);
+    else if (entry.isFile()) syncPath(path);
+  }
+  syncPath(root);
+}
+
+/** Flush the new app before a first-copy service can point to it. */
+export function syncForkWorkerApp(app: string): void {
+  syncTree(app);
+  syncPath(dirname(app));
+}
+
+/** The independent recovery claim cannot be retired while either launch record is dirty. */
+export function syncForkWorkerService(
+  service: string,
+  record: string,
+  removedAppParent?: string,
+): void {
+  for (const path of [service, record, dirname(service), dirname(record)]) syncPath(path);
+  if (removedAppParent) syncPath(removedAppParent);
+}
+
+/** Enroll independent recovery before a Mac fork writer can remove either launch target. */
+export async function watchForkTrial(
+  context: BackgroundContext,
+  service: Service,
+  replacement: {
+    app: string;
+    previous: string;
+    offer: ForkWorkerOffer;
+    reload?: Omit<TrialRestore, "commands">;
+  },
+  seconds = Math.ceil(UPDATE_RETURN_MS / 1000),
+): Promise<void> {
+  const { dataDir } = context;
+  if (trialInProgress(dataDir)) throw new Error("An update is already on trial.");
+  const path = trialPath(dataDir);
+  const trial = newTrial(replacement.app, replacement.previous, undefined, replacement.offer);
+  if (
+    !("launchctl" in context) ||
+    !trial.id ||
+    !trial.fork ||
+    trial.forkWriter !== process.pid ||
+    !context.launchctl.program
+  )
+    throw new Error("fork-worker-recovery-unavailable");
+  const q = shellWord;
+  const watch = trialWatchOf(context, service);
+  if (!watch) throw new Error("fork-worker-recovery-unavailable");
+  const writer = await promisify(execFile)(
+    "/bin/ps",
+    ["-o", "lstart=", "-p", String(process.pid)],
+    {
+      env: { ...hostEnv(), LC_ALL: "C", TZ: "UTC" },
+    },
+  );
+  const writerStart = writer.stdout.replace(/\n+$/, "");
+  if (!writerStart.trim()) throw new Error("fork-worker-writer-unknown");
+  const claim = claimPath(path, trial);
+  const label = `${service.label}.rollback-${trial.id}`;
+  // i18n-exempt: launchd discovers login agents in this system directory.
+  const agent = { label, file: join(context.homeDir, "Library", "LaunchAgents", `${label}.plist`) };
+  const recovery = join(dirname(path), `${trial.id}.rollback.sh`);
+  const commands = watcherScript(
+    {
+      trial: path,
+      claim,
+      previous: trial.previous,
+      back: wentBackPath(dataDir),
+      seconds,
+      packageInstaller: trial.forkWriter,
+      persistentFork: {
+        writerStart,
+        deadline: Math.ceil(Date.now() / 1000 + seconds),
+        ...(replacement.reload ? { reload: true } : {}),
+      },
+    },
+    replacement.reload
+      ? { ...replacement.reload, commands: watch.reload(service) }
+      : {
+          restore: [{ from: trial.previous, to: trial.app }],
+          remove: [`${trial.app}.next`],
+          commands: [watch.restart],
+        },
+  );
+  const launchd = launchdLifecycle(context.launchctl, context.uid);
+  if ((await launchd.state(service.label)) !== "running")
+    throw new Error("fork-worker-not-restartable");
+  // Run the recovery in a subshell: its early exits still let the parent retire this one-shot job.
+  writePrivate(
+    recovery,
+    [
+      "(",
+      // i18n-exempt: RunAtLoad can start the recovery agent before its writer publishes the ticket.
+      `while [ ! -e ${q(path)} ] && [ "$(LC_ALL=C TZ=UTC /bin/ps -o lstart= -p ${trial.forkWriter})" = ${q(writerStart)} ]; do sleep 1; done`,
+      // i18n-exempt: the job can retire without changing either app if its writer stopped before publishing.
+      `[ -e ${q(path)} ] || exit 0`,
+      commands,
+      ") || exit $?",
+      // i18n-exempt: shell commands for the recovery agent, not displayed messages.
+      `rm -f ${q(agent.file)} ${q(recovery)}`,
+      // i18n-exempt: unloads the recovered trial's own login agent.
+      `${q(context.launchctl.program)} bootout ${q(`gui/${context.uid}/${label}`)} >/dev/null 2>&1 || :`,
+    ].join("\n"),
+  );
+  let enrolled = false;
+  try {
+    launchd.write(
+      agent,
+      agentPlist({
+        label,
+        launcher: { executable: "/bin/sh", args: [recovery] },
+        command: [],
+        keepAlive: { whilePresent: [path] },
+        interactive: false,
+        log: "/dev/null",
+        env: {},
+      }),
+    );
+    for (const saved of [
+      ...(replacement.reload
+        ? [...replacement.reload.restore.map(({ from }) => from), trial.previous]
+        : []),
+      recovery,
+      dirname(path),
+      agent.file,
+      dirname(agent.file),
+    ])
+      syncPath(saved);
+    if (!(await launchd.bootstrap(agent))) throw new Error("fork-worker-recovery-not-enrolled");
+    enrolled = true;
+    writeTrial(dataDir, trial);
+    for (const saved of [path, claim, dirname(path)]) syncPath(saved);
+  } catch (error) {
+    if (enrolled) {
+      if (existsSync(path) && readTrial(path).id === trial.id) disarmTrial(dataDir);
+      await launchd.stop(agent.label);
+    }
+    rmSync(agent.file, { force: true });
+    rmSync(recovery, { force: true });
+    throw error;
+  }
+}
+
 export async function watchTrial(
   dataDir: string,
   watch: TrialWatch,
@@ -451,7 +701,7 @@ export async function watchTrial(
       previous: trial.previous,
       back: wentBackPath(dataDir),
       seconds,
-      packageInstaller: trial.packageInstaller,
+      packageInstaller: trial.packageInstaller ?? trial.forkWriter,
     },
     restore,
   );
@@ -459,6 +709,7 @@ export async function watchTrial(
   const [program, ...rest] = [...watch.wrap, ...args] as [string, ...string[]];
   const child = spawn(program, rest, { detached: true, stdio: "ignore", env: hostEnv() });
   if (watch.wrap.length === 0) {
+    if (options.required) await once(child, "spawn");
     child.unref();
     return;
   }
@@ -515,7 +766,7 @@ function savedFiles(previous: string, paths: readonly string[]): RestorePair[] {
 }
 
 /** Puts back at once what `setAside` set aside, for an update that stopped before its trial began. */
-export function putBack(pairs: readonly RestorePair[], previous: string): void {
+export function putBack(pairs: readonly RestorePair[], previous: string, keepBackup = false): void {
   for (const { from, to, copy } of pairs) {
     if (!existsSync(from)) continue;
     if (copy) {
@@ -532,5 +783,5 @@ export function putBack(pairs: readonly RestorePair[], previous: string): void {
       renameSync(from, to);
     }
   }
-  rmSync(previous, { recursive: true, force: true });
+  if (!keepBackup) rmSync(previous, { recursive: true, force: true });
 }

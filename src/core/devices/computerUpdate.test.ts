@@ -27,6 +27,7 @@ import {
   beforeUpdates,
   bundle,
   HOME_APP,
+  standInBackground,
   stops,
   world,
 } from "../../../tests/helpers/computerUpdateWorld";
@@ -39,7 +40,6 @@ import type { CoreDispatch } from "../dispatcher";
 import { CoreEventBus } from "../events";
 import {
   type BackgroundContext,
-  launchctlAt,
   readInstalled,
   startInBackground,
   writeInstalled,
@@ -1428,29 +1428,6 @@ describe("a computer that reaches its home through the home's SSH connection", (
  * launchd, starting each copy the agent names.
  */
 describe("a computer whose update brought a copy that does not start", () => {
-  /** A background whose launchctl is a stand-in program of the test's, writing down each ask. */
-  function standInBackground(dataDir: string) {
-    const dir = scratchDir("infinitary-update-launchctl-");
-    const log = join(dir, "asked.log");
-    const program = join(dir, "launchctl");
-    // Once `loggedOut` runs, launchd knows no session there: agents start at the next login.
-    const away = join(dir, "logged-out");
-    writeFileSync(
-      program,
-      `#!/bin/sh\necho "$*" >> "${log}"\nif [ -e "${away}" ]; then case "$1" in bootstrap|print) exit 113;; esac; fi\n`,
-      { mode: 0o755 },
-    );
-    const context: BackgroundContext = {
-      flavor: "release",
-      dataDir,
-      homeDir: scratchDir("infinitary-update-agents-"),
-      uid: 502,
-      launchctl: launchctlAt(program),
-    };
-    const asked = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []);
-    return { context, asked, loggedOut: () => writeFileSync(away, "") };
-  }
-
   it("goes back to the copy it kept when the new one exits at start, and this Mac names that version and does not send it again", async () => {
     const at = await world({
       kept: true,

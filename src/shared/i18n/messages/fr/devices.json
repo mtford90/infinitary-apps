@@ -72,6 +72,8 @@
   "devicesFirstMatesSwitch": "Changer de second",
   "devicesFirstMatesSwitchNamed": "Changer de second, {name} affiché",
   "devicesFirstMatesThisComputer": "Sur cet ordinateur",
+  "devicesForkBuildMismatch": "Ce Mac exécute une autre version compilée d’Infinitary. Il n’acceptera pas de nouvelles tâches tant qu’il n’exécutera pas la version correspondante de la branche dérivée.",
+  "devicesForkCatchUpRestart": "Mettre à jour vers {version} et redémarrer",
   "devicesHomeAccountAsk": "Créer là-bas un compte nommé infinitary pour votre second ?",
   "devicesHomeAccountMake": "Le créer",
   "devicesHomeAddressHead": "Installez-moi sur un autre ordinateur",

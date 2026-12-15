@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   chooseUserDataDir,
   folderSpellingFor,
+  packagedForkPublisher,
   runFlavor,
   sourceRunIsolated,
   type UserDataInput,
@@ -117,6 +118,40 @@ describe("chooseUserDataDir", () => {
     expect(folderSpellingFor({ packaged: false, env: { FM3000_FOLDER_SPELLING: "x" } })).toBe(
       "inf",
     );
+  });
+});
+
+describe("packagedForkPublisher", () => {
+  // INFI-20: the installed updater must identify the INFI-158 fork without sharing its live profile.
+  it("reads the publisher stamp without changing the fork's separate data folder", () => {
+    const readAppPackageJson = () =>
+      JSON.stringify({
+        ...JSON.parse(devBundlePackageJson()),
+        infinitaryForkPublisher: {
+          teamId: "B6MNS4NM69",
+          bundleId: "com.getinfinitary.infinitary.dev",
+        },
+      });
+    expect(packagedForkPublisher(readAppPackageJson)).toEqual({
+      teamId: "B6MNS4NM69",
+      bundleId: "com.getinfinitary.infinitary.dev",
+    });
+    expect(chooseUserDataDir(input({ packaged: true, readAppPackageJson }))).toEqual({
+      kind: "flavor",
+      flavor: "dev",
+      dir: `${appData}/infinitary-dev`,
+    });
+  });
+
+  it("does not treat release, local dev, or a bundle with an incomplete stamp as a fork", () => {
+    expect(packagedForkPublisher(releasePackageJson)).toBeUndefined();
+    expect(packagedForkPublisher(devBundlePackageJson)).toBeUndefined();
+    const incomplete = () =>
+      JSON.stringify({
+        ...JSON.parse(devBundlePackageJson()),
+        infinitaryForkPublisher: { bundleId: "com.getinfinitary.infinitary.dev" },
+      });
+    expect(packagedForkPublisher(incomplete)).toBeUndefined();
   });
 });
 

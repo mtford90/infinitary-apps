@@ -45,6 +45,8 @@ export type ViewMode = { kind: "view"; id: string; view: ViewBackend };
 export type BesideMode = { kind: "beside"; beside: BesideWindow };
 
 export type ShellOptions = {
+  /** A fork trial holds recovery until the home has opened its own connection. */
+  beforeHomeRecovery?: () => Promise<void>;
   joined: JoinedHome;
   /** This computer's key reminder, once the window's profile has one (`./keyReminders.ts`). */
   keyReminders?: () => WindowKeyReminders | null;

@@ -70,6 +70,8 @@
   "devicesFirstMatesSwitch": "Chuyển thuyền phó",
   "devicesFirstMatesSwitchNamed": "Chuyển thuyền phó, đang hiện {name}",
   "devicesFirstMatesThisComputer": "Trên máy tính này",
+  "devicesForkBuildMismatch": "Máy Mac này đang chạy một bản dựng Infinitary khác. Máy sẽ không nhận công việc mới cho đến khi chạy đúng bản dựng của nhánh phân tách.",
+  "devicesForkCatchUpRestart": "Cập nhật lên {version} và khởi động lại",
   "devicesHomeAccountAsk": "Tạo một tài khoản tên infinitary ở đó cho thuyền phó của bạn?",
   "devicesHomeAccountMake": "Tạo tài khoản",
   "devicesHomeAddressHead": "Thiết lập tôi trên một máy tính khác",

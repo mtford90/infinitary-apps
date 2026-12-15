@@ -1633,6 +1633,8 @@
     <string name="devicesFirstMatesSwitch">Chuyển thuyền phó</string>
     <string name="devicesFirstMatesSwitchNamed">Chuyển thuyền phó, đang hiện %1$s</string>
     <string name="devicesFirstMatesThisComputer">Trên máy tính này</string>
+    <string name="devicesForkBuildMismatch">Máy Mac này đang chạy một bản dựng Infinitary khác. Máy sẽ không nhận công việc mới cho đến khi chạy đúng bản dựng của nhánh phân tách.</string>
+    <string name="devicesForkCatchUpRestart">Cập nhật lên %1$s và khởi động lại</string>
     <string name="devicesHomeAccountAsk">Tạo một tài khoản tên infinitary ở đó cho thuyền phó của bạn?</string>
     <string name="devicesHomeAccountMake">Tạo tài khoản</string>
     <string name="devicesHomeAddressHead">Thiết lập tôi trên một máy tính khác</string>
@@ -7267,6 +7269,7 @@
     <string name="updateDownloadRefused">Bản tải xuống không bắt đầu (máy chủ trả lời %1$s). Hãy thử lại sau.</string>
     <string name="updateDownloadStopped">Bản tải xuống đã dừng trước khi hoàn tất. Hãy thử lại.</string>
     <string name="updateDownloadUnreachable">Infinitary không thể liên lạc với bản tải xuống. Hãy kiểm tra kết nối của bạn rồi thử lại.</string>
+    <string name="updateForkRestartWorkers">Thao tác này cũng cho phép khởi động lại ứng dụng trên %1$s sau khi lưu công việc ở đó.</string>
     <string name="updateInstallerNoStart">Trình cài đặt không thể khởi chạy, nên chưa có gì được cài đặt.</string>
     <string name="updateLetGoFeed">Infinitary chưa được cập nhật: %2$s vẫn đang chạy sau %1$s phút. Công việc của bạn vẫn tiếp tục, và nút Cập nhật ngay trong bảng cập nhật sẽ cập nhật mà không chờ.</string>
     <string name="updateLetGoFeedUnnamed">Infinitary chưa được cập nhật: công việc vẫn đang chạy sau %1$s phút. Công việc của bạn vẫn tiếp tục, và nút Cập nhật ngay trong bảng cập nhật sẽ cập nhật mà không chờ.</string>

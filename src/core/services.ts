@@ -157,8 +157,19 @@ export async function createServices(
   emit: CoreEventSink,
   // `paused`: a home stopped mid-move starts no timer, recovery or quota reading (docs/devices.md, "The stop").
   // `accepted`: told once the saved data is accepted, before anything starts; it may throw to start nothing.
-  options: { computerLanguage?: string; paused?: boolean; accepted?: () => void } = {},
+  options: {
+    computerLanguage?: string;
+    paused?: boolean;
+    accepted?: () => void;
+    holdBootWork?: (release: () => void) => void;
+  } = {},
 ): Promise<CoreServices> {
+  let bootHeld = Boolean(options.holdBootWork);
+  const bootWork: Array<() => void> = [];
+  const runAtBoot = (run: () => void) => {
+    if (bootHeld) bootWork.push(run);
+    else run();
+  };
   const startTimings = new StartTimings();
   const paths = appPathsFor(host.app.userDataDir);
   // Refuse before account warming, shell probes, counters or any service writes.
@@ -567,7 +578,11 @@ export async function createServices(
     scheduleWorkPresentation: () => scheduleWorkPresentation("devices"),
     step,
     // The build this Mac runs, which each computer is matched to (docs/devices.md, "Matching the home's build").
-    ...(starter ? { homeBuild: starterBuild(starter) } : {}),
+    ...(host.app.forkBuild
+      ? { homeBuild: host.app.forkBuild }
+      : starter
+        ? { homeBuild: starterBuild(starter) }
+        : {}),
   });
   startTimings.mark("devices");
   const {
@@ -1110,11 +1125,11 @@ export async function createServices(
     repos,
     ticker,
   });
-  // The boot sweep (R1): overdue parked decisions return, and time gates
-  // that passed while the app was closed dispatch once, now.
-  void supervisor.watch.sweepGates(ticker.now());
-  // A hold that waited for this Mac's app update ends once it is installed (INF-5578).
-  supervisor.holdRules.appRan(null, host.app.version);
+  runAtBoot(() => {
+    // Overdue parked decisions return and lapsed time gates dispatch once (R1).
+    void supervisor.watch.sweepGates(ticker.now());
+    supervisor.holdRules.appRan(null, host.app.version);
+  });
   // Fleet hygiene (interaction P0, WI-7): closed rows still holding a
   // worktree, and worktree directories no record explains, retire it with
   // their unlanded work saved first; leftover task branches are reported
@@ -1202,6 +1217,7 @@ export async function createServices(
   const tagging = startTaskTagger({ ...decisionUses, broadcastEvent });
   const firstmate = startHomeFirstmate({
     step,
+    canDrainInbox: () => !bootHeld,
     corrections,
     workDevices,
     computers,
@@ -1293,10 +1309,11 @@ export async function createServices(
     taskWrites: () => taskWriteCount,
   });
   holdSeat = (accountId) => firstmate.holdSeatFor(accountId);
-  if (!options.paused) {
-    scheduler.start(ticker);
-    projectFiles.start(ticker);
-  }
+  if (!options.paused)
+    runAtBoot(() => {
+      scheduler.start(ticker);
+      projectFiles.start(ticker);
+    });
   const savedOutsideData = startHomeSavedOutsideData({
     paths,
     outsideReads,
@@ -1340,7 +1357,7 @@ export async function createServices(
       policies: saidPolicies,
     },
   );
-  if (!options.paused) ticker.start();
+  if (!options.paused) runAtBoot(() => ticker.start());
   // R2 wakes: the agent through its inbox (origin the `agent` stamp), a crewmate's next turn.
   tellJobEnd = (end) =>
     end.ownerId === "firstmate"
@@ -1353,13 +1370,15 @@ export async function createServices(
   // Boot recovery (bootRecovery.ts): safe mode once, each job end the last run left, then the
   // cut-off, inbox and idle sweeps, and supervision-lane wakes go to the first mate.
   if (!options.paused)
-    recoverAtBoot({
-      enteredSafeMode,
-      jobs: jobEnds,
-      supervisor,
-      inbox,
-      now: ticker.now,
-      broadcastEvent,
+    runAtBoot(() => {
+      recoverAtBoot({
+        enteredSafeMode,
+        jobs: jobEnds,
+        supervisor,
+        inbox,
+        now: ticker.now,
+        broadcastEvent,
+      });
     });
   const { claudeCards, syncClaudeCards, syncSignInAgain } = startHomeAccountCards({
     deviceSignIns,
@@ -1381,22 +1400,23 @@ export async function createServices(
   // setup card reads them too, and a task waiting for a sign-in there
   // starts now rather than at the next tick.
   homeDevices.attachSignIns(
-    (deviceId) => {
-      const reading = deviceSignIns.lastSaid(deviceId)?.quota;
-      if (reading) placedWork.observe(deviceId, reading);
-      onDeviceCredits(deviceId);
-      scheduleWorkPresentation("device-sign-ins");
-      supervisor.reconcileCutOffs();
-      deviceSetup.signInsChanged(deviceId);
-      supervisor.placement.deviceSignInsChanged(deviceId);
-      // A start that computer's spent allowance stopped may route there again.
-      void supervisor.starts.spent.allowanceRead(deviceId);
-      syncClaudeCards();
-      syncSignInAgain();
-    },
+    (deviceId) =>
+      runAtBoot(() => {
+        const reading = deviceSignIns.lastSaid(deviceId)?.quota;
+        if (reading) placedWork.observe(deviceId, reading);
+        onDeviceCredits(deviceId);
+        scheduleWorkPresentation("device-sign-ins");
+        supervisor.reconcileCutOffs();
+        deviceSetup.signInsChanged(deviceId);
+        supervisor.placement.deviceSignInsChanged(deviceId);
+        // A start that computer's spent allowance stopped may route there again.
+        void supervisor.starts.spent.allowanceRead(deviceId);
+        syncClaudeCards();
+        syncSignInAgain();
+      }),
     (deviceId, accountId) => claudeCards.signInEnded(accountKey(deviceId, accountId)),
   );
-  firstmate.startDeliveryAtBoot();
+  runAtBoot(() => firstmate.startDeliveryAtBoot());
   // Models a read brought in or took away, seeded and said once each (modelNews.ts).
   const reconcileActivation = () =>
     reconcileModelNews({
@@ -1426,6 +1446,7 @@ export async function createServices(
   savedResetsSpent = credits.savedResetsSpent;
   onDeviceCredits = credits.onDeviceCredits;
   onQuotaRefreshed = () => {
+    if (bootHeld) return;
     const snapshot = quota.latest();
     syncSignInAgain();
     creditsCards.readHere(snapshot);
@@ -1492,7 +1513,7 @@ export async function createServices(
   onCardPlaced = (card) => firstLaunch.cardPlaced(card);
   onCaptainTurnAccepted = () => firstLaunch.captainTurnAccepted();
   eventSeam.attachFirstLaunch((taskId) => firstLaunch.crewmateStarted(taskId));
-  firstLaunch.begin();
+  runAtBoot(() => firstLaunch.begin());
   const livenessInterval = setInterval(
     () => {
       void step("account-liveness", () =>
@@ -1532,13 +1553,20 @@ export async function createServices(
     cardThreads: (sessionId) => supervisor.cards.observeThreads(sessionId),
   });
   eventSeam.attachObserve((event) => observe.onEvent(event));
-  if (!options.paused) {
-    quota.start();
-    // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
-    notifier.start();
-  }
+  if (!options.paused)
+    runAtBoot(() => {
+      quota.start();
+      // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
+      notifier.start();
+    });
   const updateChecker = createInstalledUpdateChecker({
     app: host.app,
+    ...(host.forkUpdates
+      ? {
+          forkDriver: host.forkUpdates,
+          forkWorkersFor: (candidate) => computers.forkRestartWorkers(candidate),
+        }
+      : {}),
     ...(host.macUpdates ? { macDriver: host.macUpdates } : {}),
     openExternal: (url) => host.openExternal(url),
     ...(host.relaunch ? { relaunch: host.relaunch } : {}),
@@ -1548,6 +1576,10 @@ export async function createServices(
     work: crewWorkFor(supervisor.updates, (fact) =>
       broadcastEvent({ type: "firstmate_note", ...saidLine(fact) }),
     ),
+  });
+  options.holdBootWork?.(() => {
+    bootHeld = false;
+    for (const run of bootWork.splice(0)) run();
   });
   startTimings.mark("firstmate-wiring");
   startTimings.finish();

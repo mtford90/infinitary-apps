@@ -70,6 +70,8 @@ export type CoreOptions = {
    * one already stopping throws, so the core starts nothing.
    */
   accepted?: () => void;
+  /** Receives the boot-release function when a fork trial holds recovery. */
+  holdBootWork?: (release: () => void) => void;
 };
 
 export async function startCore(given: HostCapabilities, options: CoreOptions = {}): Promise<Core> {
@@ -128,10 +130,18 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // keeps its first mate stopped and asks again (docs/devices.md, "The stop").
   const paused =
     options.onHomeMoved !== undefined && movePending(homeMoveStaging(host.app.userDataDir));
+  let bootHeld = Boolean(options.holdBootWork);
   const services = await createServices(host, events.emit, {
     ...(options.computerLanguage ? { computerLanguage: options.computerLanguage } : {}),
     ...(paused ? { paused } : {}),
     ...(options.accepted ? { accepted: options.accepted } : {}),
+    ...(options.holdBootWork && {
+      holdBootWork: (release: () => void) =>
+        options.holdBootWork?.(() => {
+          bootHeld = false;
+          release();
+        }),
+    }),
   });
   let standbys: Standbys | undefined;
   const homeMove = options.onHomeMoved
@@ -192,9 +202,16 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // here, and a queued request's handler as `handler:` in `catalogDispatch`.
   const step = services.step ?? unstepped;
   const dispatch = ((channel, rawArgs, actor, viewer) =>
-    step(`message:${channel}`, () => answer(channel, rawArgs, actor, viewer), {
-      tally: true,
-    })) as CoreDispatch;
+    step(
+      `message:${channel}`,
+      () => {
+        if (bootHeld) throw new Error("fork-trial-recovery-held");
+        return answer(channel, rawArgs, actor, viewer);
+      },
+      {
+        tally: true,
+      },
+    )) as CoreDispatch;
   services.firstmate.bindAppDispatch(dispatch);
   const stopAppPanels = watchAppPanels({
     subscribe: (sink) => events.subscribe(sink),

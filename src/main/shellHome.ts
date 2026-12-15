@@ -123,6 +123,20 @@ export class ShellHome {
       direct?.();
       direct = null;
     };
+    if (this.options.beforeHomeRecovery) {
+      await connection.settled();
+      try {
+        if (!connection.localDoor() || (door && !window))
+          throw new Error("fork-trial-home-connection-unready");
+        await this.options.beforeHomeRecovery();
+      } catch (error) {
+        window?.close();
+        detach();
+        await connection.close();
+        await core.dispose();
+        throw error;
+      }
+    }
     // The core reaches the computers that run work through it (docs/helper.md),
     // each one the connection welcomed while the window opened included.
     const unreach = core.services.workDevices.attach(connection);

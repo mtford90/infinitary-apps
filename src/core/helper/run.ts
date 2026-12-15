@@ -2,9 +2,10 @@ import { appendFileSync, existsSync } from "node:fs";
 import type { Socket } from "node:net";
 import { homedir, type NetworkInterfaceInfo } from "node:os";
 import { dirname, join } from "node:path";
+import type { Writable } from "node:stream";
 import type { MachineLoginOutcome } from "@shared/accounts";
 import type { BuildIdentity } from "@shared/buildIdentity";
-import { CONNECTION_PORT } from "@shared/connection";
+import { CONNECTION_PORT, FETCH_FORK_PATH } from "@shared/connection";
 import { type DeviceGrant, type HomeFirewall, PAIRING_LINK_ALSO_MAX } from "@shared/devices";
 import { isFileOrderChannel } from "@shared/files";
 import { isHomeMoveOrderChannel } from "@shared/homeMove";
@@ -25,6 +26,7 @@ import {
   type ResourceMemory,
   resourceOrders,
 } from "@shared/resources";
+import { isNewerVersion } from "@shared/semver";
 import { isSignInOrderChannel } from "@shared/signIns";
 import {
   HOME_GOODBYE_LIVE,
@@ -52,6 +54,10 @@ import { placedTaskFolders, worktreesDirOf } from "@shared/work";
 import { browserOrders, isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
   downloadOrders,
+  FORK_WORKER_ACCEPT_ORDER,
+  FORK_WORKER_TRY_ORDER,
+  type ForkWorkerOffer,
+  forkWorkerOrders,
   packageCopyCheck,
   packageOrders,
   restartOrders,
@@ -77,7 +83,7 @@ import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { offeredAddresses } from "../connection/addresses";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import { computerName } from "../devices/computerName";
-import { dialHome } from "../devices/dial";
+import { dialHome, fetchFromHome } from "../devices/dial";
 import { ownFirewallLook } from "../devices/firewall";
 import { HomeLink, type HomeLinkOptions, type HomeLinkState } from "../devices/homeLink";
 import { JoinedHome } from "../devices/joinedHome";
@@ -150,6 +156,7 @@ import {
   canRestart,
   type DownloadedHere,
   downloadHere,
+  keepForkWorker,
   runsSystemPackage,
   type UpdatedHere,
   updateHere,
@@ -160,6 +167,7 @@ import {
   packageRollbackWatcher,
   readWentBack,
   recoverPackageTrial,
+  trialInProgress,
 } from "./updateTrial";
 import { helperWords, homeLabel } from "./words";
 
@@ -208,6 +216,15 @@ export type StartHelperOptions = {
   source?: import("../selfSource/resolve").SelfSourceReader;
   dataDir: string;
   say: (lines: readonly string[]) => void;
+  forkArchive?: (
+    dataDir: string,
+    offer: ForkWorkerOffer,
+    signal: AbortSignal,
+    fetch: (into: Writable, signal: AbortSignal) => Promise<void>,
+  ) => Promise<{
+    bundle: string;
+    drop: () => Promise<void>;
+  }>;
   /** Whether it runs from a packaged app; the dev and test endpoint overrides are read only off one. */
   packaged?: boolean;
   /**
@@ -1191,6 +1208,18 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // On the home's own Mac the home is always at loopback (`homeDialOptions`):
   // no other route or announcement is a way to it, and none is kept.
   const routesFor = (dialing: DeviceGrant) => !homePlace(dialing, options.interfaces).thisMac;
+  const pairedRoute = (grant: DeviceGrant) => {
+    const remote = routesFor(grant);
+    return {
+      grant: remote ? withWindowKept(grant, joinedHome.read()?.grant) : { ...grant, also: [] },
+      options: {
+        ...homeDialOptions(dataDir, grant, options.now),
+        ...(findHome && remote ? { find: findHome } : {}),
+        ...(options.dialTailscale && remote ? { dialTailscale: options.dialTailscale } : {}),
+      },
+    };
+  };
+  const forkTrialPending = () => !!options.build?.forkPublisher && trialInProgress(dataDir);
   const link: HomeLink = new HomeLink({
     grant,
     // A Mac that also controls its home says this connection is its work.
@@ -1204,6 +1233,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     // A copy an update brought that did not reach the home, which this one
     // went back from, said until the home has heard it.
     failedUpdate: () => readWentBack(dataDir),
+    forkTrialPending,
     systemPackage: () =>
       options.systemPackage ??
       runsSystemPackage({
@@ -1221,20 +1251,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     // announcement on the local network.
     dial:
       options.dial ??
-      ((grant, reached) =>
-        dialHome(
-          routesFor(grant)
-            ? withWindowKept(grant, joinedHome.read()?.grant)
-            : { ...grant, also: [] },
-          {
-            ...homeDialOptions(dataDir, grant, options.now),
-            reached,
-            ...(findHome && routesFor(grant) ? { find: findHome } : {}),
-            ...(options.dialTailscale && routesFor(grant)
-              ? { dialTailscale: options.dialTailscale }
-              : {}),
-          },
-        )),
+      ((grant, reached) => {
+        const route = pairedRoute(grant);
+        return dialHome(route.grant, { ...route.options, reached });
+      }),
     // Every address the home offers, kept for this computer's next run.
     onRoutes: (routes) => {
       const kept = joinedHome.read()?.grant;
@@ -1284,6 +1304,97 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     },
     onInvoke: async (channel, args) => {
       if (stopped) throw new Error("This computer is stopping.");
+      if (channel === FORK_WORKER_TRY_ORDER) {
+        const [offer] = forkWorkerOrders[FORK_WORKER_TRY_ORDER].request.parse(args);
+        const { build, appVersion, forkArchive } = options;
+        const publisher = build?.forkPublisher;
+        if (
+          onHomeMac !== false ||
+          updating ||
+          downloading ||
+          building ||
+          !forkArchive ||
+          forkTrialPending() ||
+          build?.source ||
+          !build?.commit ||
+          !appVersion ||
+          !isNewerVersion(offer.version, appVersion) ||
+          publisher?.teamId !== offer.publisher.teamId ||
+          publisher?.bundleId !== offer.publisher.bundleId
+        )
+          throw new Error(m.refuseNoUpdateIsAvailable());
+        updating = (async () => {
+          const signal = stopUpdating.signal;
+          const staged = await forkArchive(dataDir, offer, signal, (sink, fetchSignal) => {
+            const route = pairedRoute(dialing);
+            return fetchFromHome(
+              route.grant,
+              sink,
+              { ...route.options, signal: fetchSignal },
+              {
+                path: FETCH_FORK_PATH,
+                body: offer,
+              },
+            );
+          });
+          try {
+            stopUpdating.signal.throwIfAborted();
+            afterUpdate = await keepForkWorker(
+              { dataDir, background: options.background, trialSeconds: options.trialSeconds },
+              offer,
+              staged.bundle,
+            );
+          } finally {
+            await staged.drop().catch((error: unknown) => {
+              // i18n-exempt: a local worker diagnostic, not an update status.
+              log(`could not retire the staged fork archive: ${String(error)}`);
+            });
+          }
+          return { restarts: true };
+        })();
+        try {
+          const answer = await updating;
+          setImmediate(() => void end("updated"));
+          return answer;
+        } catch (error) {
+          updating = undefined;
+          throw error;
+        }
+      }
+      if (channel === FORK_WORKER_ACCEPT_ORDER) {
+        const [accepted] = forkWorkerOrders[FORK_WORKER_ACCEPT_ORDER].request.parse(args);
+        const build = options.build;
+        if (
+          onHomeMac !== false ||
+          updating ||
+          downloading ||
+          building ||
+          build?.source ||
+          options.appVersion !== accepted.version ||
+          build?.commit !== accepted.commit ||
+          build.forkPublisher?.teamId !== accepted.publisher.teamId ||
+          build.forkPublisher?.bundleId !== accepted.publisher.bundleId
+        )
+          return { accepted: false };
+        return { accepted: endTrial(dataDir, accepted) };
+      }
+      if (
+        (updating || forkTrialPending()) &&
+        options.build?.forkPublisher &&
+        (channel === "inf:session:open" ||
+          channel === "inf:session:prompt" ||
+          channel === WORK_RESTART_ORDER)
+      )
+        throw new Error(m.devicesForkBuildMismatch());
+      if (
+        options.build?.forkPublisher &&
+        onHomeMac !== true &&
+        (channel === WORK_UPDATE_ORDER ||
+          channel === WORK_DOWNLOAD_ORDER ||
+          channel === WORK_SOURCE_ORDER ||
+          channel === WORK_PACKAGE_ORDER)
+      )
+        throw new Error(m.refuseNoUpdateIsAvailable());
       // Its home is still there: a saved update's wait for it starts over.
       void conversations?.then((held) => held.host.homeAsked()).catch(() => undefined);
       if (channel === WORK_PACKAGE_COPY_CHECK) {

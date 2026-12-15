@@ -1633,6 +1633,8 @@
     <string name="devicesFirstMatesSwitch">切換大副</string>
     <string name="devicesFirstMatesSwitchNamed">切換大副，正在顯示 %1$s</string>
     <string name="devicesFirstMatesThisComputer">在這台電腦上</string>
+    <string name="devicesForkBuildMismatch">這部 Mac 正在執行不同的 Infinitary 組建。在執行相符的分支組建前，它不會接收新工作。</string>
+    <string name="devicesForkCatchUpRestart">更新至 %1$s 並重新啟動</string>
     <string name="devicesHomeAccountAsk">要在那裡為你的大副建立一個名為 infinitary 的帳號嗎？</string>
     <string name="devicesHomeAccountMake">建立</string>
     <string name="devicesHomeAddressHead">把我設定在另一台電腦上</string>
@@ -7267,6 +7269,7 @@
     <string name="updateDownloadRefused">下載未能開始（伺服器回應 %1$s）。請稍後再試。</string>
     <string name="updateDownloadStopped">下載在完成前中斷。請再試一次。</string>
     <string name="updateDownloadUnreachable">Infinitary 無法連線到下載位址。請檢查網路連線後再試一次。</string>
+    <string name="updateForkRestartWorkers">這也允許在儲存 %1$s 上的工作後重新啟動這些電腦上的應用程式。</string>
     <string name="updateInstallerNoStart">安裝程式無法啟動，因此未安裝任何內容。</string>
     <string name="updateLetGoFeed">Infinitary 沒有更新：%1$s 分鐘後 %2$s 仍在執行。你的工作會繼續，更新面板裡的「立即更新」可以不等待直接更新。</string>
     <string name="updateLetGoFeedUnnamed">Infinitary 沒有更新：%1$s 分鐘後仍有工作在執行。你的工作會繼續，更新面板裡的「立即更新」可以不等待直接更新。</string>

@@ -213,6 +213,7 @@ export type HomeLinkOptions = {
    * Unsaid when it answers false.
    */
   failedUpdate?: () => boolean;
+  forkTrialPending?: () => boolean;
   /**
    * A Linux computer that runs work with no copy of its own for an update to
    * replace, as on Ubuntu's system package (`system-package-hello`): read at each
@@ -672,6 +673,7 @@ export class HomeLink {
             protocolVersion: this.protocolVersion,
             ...(this.options.appVersion ? { appVersion: this.options.appVersion } : {}),
             ...failedUpdateOf(this.options.failedUpdate),
+            ...(this.options.forkTrialPending?.() ? { forkTrialPending: true } : {}),
             ...systemPackageSaid(this.options),
             ...(canKeepCopy ? { canKeepCopy: true } : {}),
             ...(this.options.keepsOwnCopy?.() ? { keepsOwnCopy: true } : {}),

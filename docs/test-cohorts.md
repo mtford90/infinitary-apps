@@ -149,6 +149,8 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/browser-fresh-home.test.ts` | the browser layer's fresh and seeded homes: a real core booted twice on throwaway folders, which asks a login shell for its search path and runs git | 5 s default (Linux check slowest case 0.40 s, Mac fastest per case 0.77 s) |
 | `tests/frame-lib.test.ts` | a Vite build of the frame realm's library under `NODE_ENV=development`, as `pnpm dev` starts it | 10 s (Mac fastest 2.0 s) |
 | `tests/dev-starter.test.ts` | real git in a throwaway copy that `pnpm dev`'s starter moves forward and back | 5 s default (Mac slowest case 0.15 s) |
+| `tests/fork-update-source.test.ts` | the stable-sync producer and fork update preparer CLIs, local bare Git repositories, and a loopback forge stand-in with no workflow dispatch | 25 s |
+| `src/main/host/forkActivation.integration.test.ts` | disposable activation records, file notifications, and an owned child process exiting before it reports health | 5 s (default) |
 | `src/core/update/sourceUpdates.test.ts` | real git: a throwaway project where it lives and a clone of it, at the run's own priority | 5 s default (Mac slowest case 0.32 s) |
 | `src/core/tasks/firstTag.integration.test.ts` | real git: a throwaway project with tags, at the run's own priority | 5 s default (Mac slowest case 0.66 s) |
 | `src/core/workspace/projectTags.integration.test.ts` | real git: throwaway folders, a clone and a shallow clone, whose ancestry answers a tag look keeps, at the run's own priority | 5 s default (Mac slowest case 0.19 s) |
@@ -461,7 +463,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/devices/relay.test.ts` | a stand-in relay on Node, and on macOS `/usr/bin/nc`, carrying the real connection on loopback | 5 s default |
 | `src/core/devices/dnsSd.test.ts` | a stand-in for macOS's dns-sd, a shell script per run (`tests/helpers/dnsSdStandIn.ts`); the held run (`runDnsSdHeld`) waits out a one-second `-t`, 1.4 s the slowest | 5 s default |
 | `src/core/helper/fromHome.test.ts` | a folder held by a live process, waited for on the real clock | 5 s default |
-| `src/core/devices/computerUpdate.test.ts`, `packageWorkerUpdate.test.ts`, `computerUpdateLimit.test.ts` | real TLS on loopback and the Mac's own tar, a computer's run started again on the real clock; on a Mac, a download from a local HTTPS release with curl, shasum, ditto and a stand-in codesign; an update's watcher in the system's shell with a stand-in launchctl | 10 s |
+| `src/core/devices/computerUpdate.test.ts`, `forkWorkerUpdate.test.ts`, `packageWorkerUpdate.test.ts`, `computerUpdateLimit.test.ts` | real TLS on loopback and the Mac's own tar, a computer's run started again on the real clock; on a Mac, a download from a local HTTPS release with curl, shasum, ditto and a stand-in codesign; an update's watcher in the system's shell with a stand-in launchctl | 10 s |
 | `src/core/devices/packageKeptCopy.test.ts` | real TLS AppImage transfer and watcher shell with a stand-in systemd user manager and eligibility probe | 10 s |
 | `src/core/devices/packageConnectionUpdate.test.ts` | real TLS on loopback, a computer's run started again on the real clock, `/bin/sh` running root's staging step under a stand-in `sudo` with stand-in `apt-get`, `loginctl` and `mktemp`, and `ar` and `tar` making a small package | 20 s |
 | `src/core/devices/farSystems.test.ts` | `/bin/sh` running the look, the removal and the controller a home sends, with the system's own tools the look asks | 30 s |

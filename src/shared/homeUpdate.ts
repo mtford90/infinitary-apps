@@ -15,11 +15,15 @@ import { UPDATE_PROBLEMS } from "./updateWords";
 /** The contract change that adds the home's update requests (`home-update.md`). */
 export const HOME_UPDATE = "home-update";
 
+/** No verified fork update is available from this view, and the running version is not a follow target. */
+export const FORK_UPDATE_UNAVAILABLE = "fork-unavailable";
+
 /**
  * Where the home's update stands, an open list: a view that meets a word it
  * does not know shows the version alone and offers nothing.
  * - `current`: nothing newer to install.
  * - `offered`: `offered` names a newer version, and Update starts it.
+ * - `fork-unavailable`: this Mac view gets neither a verified update nor an ordinary release follow target.
  * - `elsewhere`: a newer version is out, and the home installs it only at
  *   that computer (Homebrew, a password, an unconfirmed copy); `problem` says why.
  * - `starting`: the update was started and the updater has not moved yet, or the home opens its window to install it.
@@ -35,6 +39,7 @@ export const HOME_UPDATE = "home-update";
 export const HOME_UPDATE_STEPS = [
   "current",
   "offered",
+  FORK_UPDATE_UNAVAILABLE,
   "elsewhere",
   "starting",
   "downloading",
