@@ -61,6 +61,7 @@ import {
   setAsidePath,
   trialInProgress,
   trialWatchOf,
+  watchForkTrial,
   watchTrial,
 } from "./updateTrial";
 
@@ -398,19 +399,23 @@ export async function keepForkWorker(
 ): Promise<void> {
   const { dataDir, background } = options;
   const { app, service } = readInstalled(dataDir);
-  const watch =
-    service &&
-    background &&
-    "launchctl" in background.context &&
-    trialWatchOf(background.context, service);
-  if (!app?.endsWith(".app") || !existsSync(app) || !watch || basename(app) !== basename(bundle))
+  const context = background?.context;
+  if (
+    !app?.endsWith(".app") ||
+    !existsSync(app) ||
+    !context ||
+    !service ||
+    !("launchctl" in context) ||
+    context.dataDir !== dataDir ||
+    app !== join(dataDir, "app", basename(bundle))
+  )
     throw new Error("fork-worker-not-restartable");
   const previous = previousOf(app);
   if (existsSync(previous)) throw new Error("fork-worker-backup-already-exists");
   beginTrial(dataDir, app, previous, undefined, offer);
   try {
     const releaseSwitch = reservePackageSwitch(dataDir);
-    await watchTrial(dataDir, watch, { seconds: options.trialSeconds, required: true });
+    await watchForkTrial(context, service, options.trialSeconds);
     keepApp(bundle, dataDir, { previous });
     releaseSwitch();
   } catch (error) {

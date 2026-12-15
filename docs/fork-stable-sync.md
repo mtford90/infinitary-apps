@@ -72,7 +72,8 @@ It keeps that archive available after activation so the healthy home can send th
 It does not publish the archive to a public feed or look up a newer source commit.
 The installed fork starts the supervisor only after the verified Restart offer is accepted and work has saved.
 Ordinary starts follow only the acknowledged bundle and recheck its signature and build identity before redirecting.
-A pending trial holds ordinary starts while an owner can still open or write the profile.
+A pending trial holds ordinary starts while a recorded owner can still open or write the profile.
+The launcher matches each owner's PID and kernel process birth time, so a later process using the same PID is not an owner.
 After an abandoned trial, ordinary starts select the acknowledged bundle or use the hand-installed copy if no bundle was acknowledged.
 The next profile owner replaces an abandoned ticket when arming another trial.
 The packaged driver retains the acknowledged bundle and its immediate fallback and sweeps older stages when no trial is pending.

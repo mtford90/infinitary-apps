@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import {
@@ -15,13 +15,39 @@ import { mkdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
-import { holderAlive, processAlive } from "@core/helper/lock";
+import { promisify } from "node:util";
+import { predatesBoot } from "@core/helper/lock";
 import { hostEnv } from "@core/hostEnv";
 import { DATABASE_VERSION } from "@core/storage/db";
 import { PERSISTED_FORMAT_REVISION } from "@core/storage/savedDataCompatibility";
 import type { PreparedForkUpdate } from "@core/update/forkUpdates";
 import { UPDATE_RETURN_MS } from "@shared/workUpdate";
 import { z } from "zod";
+
+const ownerSchema = z.strictObject({
+  pid: z.number().int().positive(),
+  birth: z.string().regex(/^\d+:\d+$/),
+});
+type Owner = z.infer<typeof ownerSchema>;
+type ReadBirth = (pid: number) => Promise<string | null>;
+
+const exec = promisify(execFile);
+async function readBirthOf(pid: number): Promise<string | null> {
+  try {
+    const { stdout } = await exec(process.execPath, ["fork-process-instance", String(pid)], {
+      env: hostEnv(),
+      timeout: 2000,
+    });
+    return ownerSchema.shape.birth.parse(stdout.trim());
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 2) return null;
+    throw error;
+  }
+}
+
+async function readOwner(pid: number, readBirth: ReadBirth): Promise<Owner> {
+  return ownerSchema.parse({ pid, birth: await readBirth(pid) });
+}
 
 const trialSchema = z.strictObject({
   id: z.uuid(),
@@ -34,9 +60,9 @@ const trialSchema = z.strictObject({
   fallbackBundle: z.string().min(1).optional(),
   owners: z
     .strictObject({
-      previous: z.number().int().positive(),
-      coordinator: z.number().int().positive().optional(),
-      candidate: z.number().int().positive().optional(),
+      previous: ownerSchema,
+      coordinator: ownerSchema.optional(),
+      candidate: ownerSchema.optional(),
     })
     .optional(),
 });
@@ -48,13 +74,9 @@ export function forkUpdateRoot(dataDir: string): string {
 
 /** A booting home and a hand-installed fallback cannot offer an update to workers. */
 export function committedForkForWorkers(root: string, runningBundle: string) {
-  const pending = join(root, "pending.json");
+  const trial = readTrial(join(root, "pending.json"));
   const committed = readTrial(join(root, "committed.json"));
-  if (
-    !committed ||
-    committed.bundle !== runningBundle ||
-    pendingBlocks(pending, readTrial(pending), committed)
-  )
+  if (!committed || committed.bundle !== runningBundle || (trial && !sameTrial(trial, committed)))
     return null;
   return { digest: committed.digest, commit: committed.commit, version: committed.version };
 }
@@ -82,17 +104,26 @@ function sameTrial(observed: Trial | null, trial: Trial): boolean {
   );
 }
 
-function pendingBlocks(path: string, pending: Trial | null, committed: Trial | null): boolean {
+async function pendingBlocks(
+  path: string,
+  pending: Trial | null,
+  committed: Trial | null,
+  readBirth: ReadBirth,
+): Promise<boolean> {
   if (!pending) return false;
   const owners = pending.owners;
   if (!owners) return true;
-  return (
-    holderAlive(path, owners.previous) ||
-    (owners.coordinator !== undefined && holderAlive(path, owners.coordinator)) ||
-    (!sameTrial(committed, pending) &&
-      owners.candidate !== undefined &&
-      holderAlive(path, owners.candidate))
-  );
+  if (predatesBoot(path)) return false;
+  for (const owner of [
+    owners.previous,
+    owners.coordinator,
+    ...(sameTrial(committed, pending) ? [] : [owners.candidate]),
+  ]) {
+    if (owner && (await readBirth(owner.pid)) === owner.birth) return true;
+  }
+  // Enrollment can advance while the native reader checks an earlier process.
+  const current = readTrial(path);
+  return current !== null && JSON.stringify(current) !== JSON.stringify(pending);
 }
 
 function writeTrial(path: string, trial: Trial): void {
@@ -123,7 +154,7 @@ function syncDirectory(root: string): void {
 
 async function waitForForkRecord(
   root: string,
-  matches: () => boolean,
+  matches: () => boolean | Promise<boolean>,
   signal: AbortSignal,
 ): Promise<void> {
   signal.throwIfAborted();
@@ -136,11 +167,11 @@ async function waitForForkRecord(
     };
     const abort = () => done(signal.reason);
     const inspect = () => {
-      try {
-        if (matches()) done();
-      } catch (error) {
-        done(error);
-      }
+      void Promise.resolve()
+        .then(matches)
+        .then((matched) => {
+          if (matched && !signal.aborted) done();
+        }, done);
     };
     // Register before reading so a commit concurrent with the first read is not lost.
     const watcher = watch(root, inspect);
@@ -193,27 +224,29 @@ export async function armForkActivation(
   root: string,
   candidate: PreparedForkUpdate,
   owner?: number,
+  readBirth: ReadBirth = readBirthOf,
 ) {
   await mkdir(root, { recursive: true, mode: 0o700 });
   const prior = readTrial(join(root, "committed.json"));
   const pending = join(root, "pending.json");
   const abandoned = readTrial(pending);
   // Only the current profile owner replaces an abandoned ticket. Ordinary launches just read it.
-  if (pendingBlocks(pending, abandoned, prior)) throw new Error("fork-trial-already-pending");
+  if (await pendingBlocks(pending, abandoned, prior, readBirth))
+    throw new Error("fork-trial-already-pending");
   const trial = trialSchema.parse({
     ...candidate,
     id: randomUUID(),
     database: DATABASE_VERSION,
     persisted: PERSISTED_FORMAT_REVISION,
     ...(prior ? { fallbackBundle: prior.bundle } : {}),
-    ...(owner !== undefined ? { owners: { previous: owner } } : {}),
+    ...(owner !== undefined ? { owners: { previous: await readOwner(owner, readBirth) } } : {}),
   });
   if (abandoned) rmSync(join(root, `${abandoned.id}.health.json`), { force: true });
   writeTrial(pending, trial);
   return trial.id;
 }
 
-function forkActivationTrial(root: string, id: string) {
+function forkActivationTrial(root: string, id: string, readBirth: ReadBirth = readBirthOf) {
   const pending = join(root, "pending.json");
   const trial = readTrial(pending);
   if (!trial || trial.id !== id) throw new Error("fork-trial-no-longer-pending");
@@ -227,10 +260,11 @@ function forkActivationTrial(root: string, id: string) {
   return {
     id: trial.id,
     bundle: trial.bundle,
-    keepCandidateOwner: (pid: number | undefined) => {
+    keepCandidateOwner: async (pid: number | undefined) => {
       if (!trial.owners) return;
       if (pid === undefined) throw new Error("fork-trial-candidate-not-started");
-      writeTrial(pending, { ...trial, owners: { ...trial.owners, candidate: pid } });
+      const candidate = await readOwner(pid, readBirth);
+      writeTrial(pending, { ...trial, owners: { ...trial.owners, candidate } });
     },
     waitForHealth: (signal: AbortSignal) => waitForTrial(root, receipt, trial, signal),
     commit: () => {
@@ -278,9 +312,10 @@ async function runForkActivationOnRelease(options: {
   waitForOwnerExit: () => Promise<void>;
   startCandidate: (bundle: string) => ChildProcess;
   restartPrior: () => Promise<void>;
+  readBirth: ReadBirth;
 }): Promise<"activated" | "restored" | "cancelled"> {
   const { root, id } = options;
-  const trial = forkActivationTrial(root, id);
+  const trial = forkActivationTrial(root, id, options.readBirth);
   if (trial.acknowledged()) throw new Error("fork-trial-already-acknowledged");
   let ownerExited = false;
   try {
@@ -302,6 +337,8 @@ async function runForkActivationOnRelease(options: {
     id,
     () => options.startCandidate(trial.bundle),
     options.restartPrior,
+    undefined,
+    options.readBirth,
   );
 }
 
@@ -382,20 +419,27 @@ export async function coordinateForkActivation(options: {
   profileArgs: readonly string[];
   input?: Readable;
   announce?: (ready: string) => Promise<void>;
+  readBirth?: ReadBirth;
 }): Promise<void> {
-  const { owner, id, priorExecutable, dataDir, profileArgs } = options;
+  const { owner, id, priorExecutable, dataDir, profileArgs, readBirth = readBirthOf } = options;
   const root = forkUpdateRoot(dataDir);
   const pending = join(root, "pending.json");
   const armed = readTrial(pending);
   if (
     !armed?.owners ||
     armed.id !== id ||
-    armed.owners.previous !== owner ||
+    armed.owners.previous.pid !== owner ||
     armed.owners.coordinator !== undefined ||
-    !holderAlive(pending, owner)
+    predatesBoot(pending) ||
+    (await readBirth(owner)) !== armed.owners.previous.birth
   )
     throw new Error("fork-supervisor-owner-mismatch");
-  writeTrial(pending, { ...armed, owners: { previous: owner, coordinator: process.pid } });
+  const previous = armed.owners.previous;
+  const coordinator = await readOwner(process.pid, readBirth);
+  const current = readTrial(pending);
+  if (!sameTrial(current, armed) || current?.owners?.coordinator)
+    throw new Error("fork-supervisor-owner-mismatch");
+  writeTrial(pending, { ...armed, owners: { previous, coordinator } });
   const start = (executable: string, args: readonly string[]) =>
     spawn(executable, args, { env: hostEnv(), stdio: "ignore", detached: true });
   await runForkActivationOnRelease({
@@ -408,9 +452,12 @@ export async function coordinateForkActivation(options: {
         new Promise<void>((resolve, reject) => {
           process.stdout.write(ready, (error) => (error ? reject(error) : resolve()));
         })),
+    readBirth,
     waitForOwnerExit: async () => {
       const deadline = AbortSignal.timeout(UPDATE_RETURN_MS);
-      while (processAlive(owner)) await delay(100, undefined, { signal: deadline });
+      while ((await readBirth(owner)) === previous.birth) {
+        await delay(100, undefined, { signal: deadline });
+      }
     },
     startCandidate: (bundle) =>
       start(join(bundle, "Contents", "MacOS", basename(priorExecutable)), [
@@ -432,8 +479,9 @@ export async function runForkActivation(
   startCandidate: () => ChildProcess,
   restartPrior: () => Promise<void>,
   signal?: AbortSignal,
+  readBirth: ReadBirth = readBirthOf,
 ): Promise<"activated" | "restored"> {
-  const trial = forkActivationTrial(root, id);
+  const trial = forkActivationTrial(root, id, readBirth);
   if (trial.acknowledged()) {
     trial.finish();
     return "activated";
@@ -454,7 +502,7 @@ export async function runForkActivation(
         if (candidate.pid !== undefined) reject(error);
       });
     });
-    trial.keepCandidateOwner(candidate.pid);
+    await trial.keepCandidateOwner(candidate.pid);
     await Promise.race([
       trial.waitForHealth(AbortSignal.any([deadline, watch.signal])),
       exited.then(() => {
@@ -506,11 +554,11 @@ export async function runForkActivation(
 }
 
 /** A stage sweep waits for the supervisor whenever an activation could still use extra bundles. */
-export function retainedForkStages(root: string): readonly string[] | null {
+export async function retainedForkStages(root: string): Promise<readonly string[] | null> {
   const pending = join(root, "pending.json");
   const trial = readTrial(pending);
   const committed = readTrial(join(root, "committed.json"));
-  if (pendingBlocks(pending, trial, committed)) return null;
+  if (await pendingBlocks(pending, trial, committed, readBirthOf)) return null;
   if (!committed) return [];
   return committed.fallbackBundle
     ? [committed.bundle, committed.fallbackBundle]
@@ -518,18 +566,20 @@ export function retainedForkStages(root: string): readonly string[] | null {
 }
 
 /** Ordinary launches never recover work through a pending or merely visible activation. */
-export function forkReopenTarget(
+export async function forkReopenTarget(
   root: string,
   runningBundle: string,
   anchorBundle: string,
-):
+  readBirth: ReadBirth = readBirthOf,
+): Promise<
   | { kind: "hold" }
   | { kind: "here" }
-  | { kind: "committed"; bundle: string; commit: string; version: string } {
+  | { kind: "committed"; bundle: string; commit: string; version: string }
+> {
   const pending = join(root, "pending.json");
   const trial = readTrial(pending);
   const committed = readTrial(join(root, "committed.json"));
-  if (pendingBlocks(pending, trial, committed)) return { kind: "hold" };
+  if (await pendingBlocks(pending, trial, committed, readBirth)) return { kind: "hold" };
   if (!committed) return { kind: runningBundle === anchorBundle ? "here" : "hold" };
   if (committed.bundle === runningBundle) return { kind: "here" };
   return {
@@ -543,17 +593,26 @@ export function forkReopenTarget(
 /** A candidate never opens the profile before its live coordinator records its process. */
 export async function waitForForkCandidate(root: string, id: string): Promise<void> {
   const pending = join(root, "pending.json");
+  const self = await readOwner(process.pid, readBirthOf);
   await waitForForkRecord(
     root,
-    () => {
+    async () => {
       const trial = readTrial(pending);
+      const coordinator = trial?.owners?.coordinator;
       if (
-        !trial?.owners?.coordinator ||
+        !trial ||
         trial.id !== id ||
-        !holderAlive(pending, trial.owners.coordinator)
+        !coordinator ||
+        predatesBoot(pending) ||
+        (await readBirthOf(coordinator.pid)) !== coordinator.birth
       )
         throw new Error("fork-trial-coordinator-gone");
-      return trial.owners.candidate === process.pid;
+      const latest = readTrial(pending);
+      return (
+        latest?.id === id &&
+        latest.owners?.candidate?.pid === self.pid &&
+        latest.owners.candidate.birth === self.birth
+      );
     },
     AbortSignal.timeout(UPDATE_RETURN_MS),
   );

@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
-import * as processLocks from "@core/helper/lock";
+import { processAlive } from "@core/helper/lock";
 import { hostEnv } from "@core/hostEnv";
 import { expect, it, vi } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
@@ -74,7 +74,7 @@ it.each([0, 1])(
     const completeStartup = forkActivationGate(root, id, build);
     // A visible pointer without the post-sync receipt is not activation authority.
     writeFileSync(active, readFileSync(join(root, "pending.json")));
-    expect(forkReopenTarget(root, installer, installer)).toEqual({ kind: "hold" });
+    expect(await forkReopenTarget(root, installer, installer)).toEqual({ kind: "hold" });
     expect(workerSource()).toBeNull();
     const recovery = completeStartup();
     let released = false;
@@ -110,13 +110,13 @@ it.each([0, 1])(
     expect(released).toBe(true);
     expect(acknowledgmentFault.remaining).toBe(0);
     expect(existsSync(join(root, "pending.json"))).toBe(false);
-    expect(forkReopenTarget(root, installer, installer)).toEqual({
+    expect(await forkReopenTarget(root, installer, installer)).toEqual({
       kind: "committed",
       bundle: build.bundle,
       commit: build.commit,
       version: build.version,
     });
-    expect(forkReopenTarget(root, build.bundle, installer)).toEqual({ kind: "here" });
+    expect(await forkReopenTarget(root, build.bundle, installer)).toEqual({ kind: "here" });
     expect(workerSource()).toEqual({
       publisher,
       digest: build.digest,
@@ -212,19 +212,19 @@ it.each([true, false])(
     const ownerExited = once(owner, "close");
     const input = new PassThrough();
     const watchingLiveOwner = deferred<"waiting">();
-    const processAlive = processLocks.processAlive;
     let releaseClosed = false;
-    const alive = vi.spyOn(processLocks, "processAlive").mockImplementation((pid) => {
+    const readBirth = async (pid: number) => {
       const observed = processAlive(pid);
       if (releaseClosed && pid === owner.pid && observed) watchingLiveOwner.resolve("waiting");
-      return observed;
-    });
+      if (pid === owner.pid) return observed ? `${pid}:1` : `${pid}:2`;
+      return `${pid}:1`;
+    };
     const executable = join(bundle, "Contents/MacOS/true");
     const launchRecord = `${executable}.launched`;
     try {
       await once(owner, "spawn");
       if (owner.pid === undefined) throw new Error("missing-test-owner-pid");
-      const id = await armForkActivation(root, { ...build, bundle }, owner.pid);
+      const id = await armForkActivation(root, { ...build, bundle }, owner.pid, readBirth);
       mkdirSync(join(bundle, "Contents/MacOS"), { recursive: true });
       writeFileSync(
         executable,
@@ -236,6 +236,7 @@ it.each([true, false])(
         id,
         owner: owner.pid,
         priorExecutable: "/usr/bin/true",
+        readBirth,
         profileArgs: [],
         input,
         announce: async (ready) => {
@@ -260,7 +261,6 @@ it.each([true, false])(
     } finally {
       owner.stdin.end();
       await ownerExited;
-      alive.mockRestore();
     }
   },
 );
@@ -275,19 +275,27 @@ it.each([false, true])("reconciles an abandoned trial (acknowledged: %s)", async
   });
   const ownerExited = once(owner, "close");
   let abandoned: string;
+  let ownerBirth = 1;
+  const readBirth = async (pid: number) =>
+    pid === owner.pid ? `${pid}:${ownerBirth}` : `${pid}:1`;
   try {
     await once(owner, "spawn");
     if (owner.pid === undefined) throw new Error("missing-test-owner-pid");
-    abandoned = await armForkActivation(root, build, owner.pid);
+    abandoned = await armForkActivation(root, build, owner.pid, readBirth);
     const record = readFileSync(join(root, "pending.json"));
     writeFileSync(join(root, "active.json"), record);
     if (committed) writeFileSync(join(root, "committed.json"), record);
-    expect(forkReopenTarget(root, installed, installed)).toEqual({ kind: "hold" });
+    expect(await forkReopenTarget(root, installed, installed, readBirth)).toEqual({ kind: "hold" });
+    // The same PID may now name an unrelated process even without a reboot.
+    ownerBirth = 2;
+    expect(await forkReopenTarget(root, installed, installed, readBirth)).toMatchObject({
+      kind: committed ? "committed" : "here",
+    });
   } finally {
     owner.stdin.end();
     await ownerExited;
   }
-  expect(forkReopenTarget(root, installed, installed)).toEqual(
+  expect(await forkReopenTarget(root, installed, installed, readBirth)).toEqual(
     committed
       ? {
           kind: "committed",
@@ -297,12 +305,17 @@ it.each([false, true])("reconciles an abandoned trial (acknowledged: %s)", async
         }
       : { kind: "here" },
   );
-  expect(forkReopenTarget(root, build.bundle, installed)).toEqual({
+  expect(await forkReopenTarget(root, build.bundle, installed, readBirth)).toEqual({
     kind: committed ? "here" : "hold",
   });
-  const next = await armForkActivation(root, { ...build, version: "0.8.20" }, process.pid);
+  const next = await armForkActivation(
+    root,
+    { ...build, version: "0.8.20" },
+    process.pid,
+    readBirth,
+  );
   expect(next).not.toBe(abandoned);
-  expect(forkReopenTarget(root, installed, installed)).toEqual({ kind: "hold" });
+  expect(await forkReopenTarget(root, installed, installed, readBirth)).toEqual({ kind: "hold" });
 });
 
 // INFI-14: an incompatible migration may prevent rollback and must be refused before opening the profile.
@@ -348,8 +361,8 @@ it("starts the prior app only after the candidate process closes without reporti
   ).resolves.toBe("restored");
   expect(priorStarts).toBe(1);
   const installer = "/Applications/Infinitary Fork.app";
-  expect(forkReopenTarget(root, installer, installer)).toEqual({ kind: "here" });
-  expect(forkReopenTarget(root, build.bundle, installer)).toEqual({ kind: "hold" });
+  expect(await forkReopenTarget(root, installer, installer)).toEqual({ kind: "here" });
+  expect(await forkReopenTarget(root, build.bundle, installer)).toEqual({ kind: "hold" });
   expect(existsSync(join(root, "active.json"))).toBe(false);
   expect(existsSync(join(root, "pending.json"))).toBe(false);
 });

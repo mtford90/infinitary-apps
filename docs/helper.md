@@ -532,7 +532,9 @@ It applies where the update keeps the home's copy in place of one of the same na
 Three more routes keep a trial (below); anywhere else the replaced copy goes at once, as before.
 
 1. Keeping the new copy, the update moves the one it replaces beside it (`<app>.previous`) and writes a trial (`app/trial.json`) naming both.
-2. Once the run let the folder go, it leaves a watcher behind in the system's own shell, outside the run: in a session of its own on a Mac, and as a transient service of the user's own systemd on Linux, since the service's stop takes every process it started with it; the run waits until `systemd-run` started that service.
+2. An ordinary trial leaves a watcher in the system's own shell outside the run: in a session of its own on a Mac, or as a transient service of the user's own systemd on Linux.
+   A fork worker instead enrolls a separate login agent before switching its app.
+   The agent can finish rollback after a reboot or interruption even if the worker's launch target is missing.
 3. For ordinary updates the new copy ends the trial the first time it reaches the home, on any major; the old run, which kept the copy or is stopping, never does.
    A signed fork instead needs the home's acknowledgment of the exact attempt, publisher, version, commit, and archive digest after a fresh authenticated reconnect.
    Until it gets that acknowledgment the previous copy stays, and the worker takes no new work.

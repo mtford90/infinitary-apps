@@ -97,7 +97,11 @@ export async function followCommittedFork(options: {
       fromStage !== ""
     );
   };
-  const target = forkReopenTarget(root, runningBundle, inStage(runningBundle) ? "" : runningBundle);
+  const target = await forkReopenTarget(
+    root,
+    runningBundle,
+    inStage(runningBundle) ? "" : runningBundle,
+  );
   if (target.kind !== "committed") return target.kind;
   const bundle = await realpath(target.bundle);
   if (!inStage(bundle) || !bundle.endsWith(".app")) throw new Error("fork-reopen-outside-stage");
@@ -130,7 +134,7 @@ const forkInboxReceipt = z.strictObject({
 async function retireUnusedStages(root: string, installedExecutable: string): Promise<void> {
   const running = bundleOf(installedExecutable);
   if (!running) return;
-  const kept = retainedForkStages(root);
+  const kept = await retainedForkStages(root);
   if (!kept) return;
   const staging = join(root, "staged");
   const dir = await lstat(staging).catch((error: NodeJS.ErrnoException) => {

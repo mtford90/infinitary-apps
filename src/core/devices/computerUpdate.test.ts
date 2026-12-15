@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -60,6 +61,7 @@ import { HomeRoute } from "../helper/route";
 import { updateHere } from "../helper/update";
 import { beginTrial, previousOf, setAsidePath, trialInProgress } from "../helper/updateTrial";
 import { helperWords } from "../helper/words";
+import { hostEnv } from "../hostEnv";
 import * as platform from "../platform";
 import type { DeviceUpdateEvent } from "./computers";
 import { DeviceUpdateNudge } from "./deviceUpdateNudge";
@@ -1559,34 +1561,42 @@ describe("a computer whose update brought a copy that does not start", () => {
     const { app } = readInstalled(at.dataDir);
     assert(app);
     let armed: ForkWorkerOffer | undefined;
+    const archived = deferred<void>();
     const old = at.start(
       {
         appVersion: "0.8.18",
         build: { ...build, commit: "eee45086e79c04e3539841738fba8ba969dc4de6" },
         forkArchive: async (_folder, offer, signal, fetch) => {
-          expect(at.crew).toEqual([`paused ${at.deviceId}`]);
-          expect(offer).toMatchObject(target);
-          armed = offer;
-          await expect(fetchOffer(other, offer)).rejects.toThrow("404");
-          await expect(fetchOffer(at.grant, { ...offer, attempt: randomUUID() })).rejects.toThrow(
-            "404",
-          );
-          const parts: Buffer[] = [];
-          await fetch(
-            new Writable({
-              write: (piece: Buffer, _encoding, done) => {
-                parts.push(piece);
-                done();
-              },
-            }),
-            signal,
-          );
-          expect(Buffer.concat(parts)).toEqual(bytes);
-          return { bundle: staged, drop: async () => {} };
+          try {
+            expect(at.crew).toEqual([`paused ${at.deviceId}`]);
+            expect(offer).toMatchObject(target);
+            armed = offer;
+            await expect(fetchOffer(other, offer)).rejects.toThrow("404");
+            await expect(fetchOffer(at.grant, { ...offer, attempt: randomUUID() })).rejects.toThrow(
+              "404",
+            );
+            const parts: Buffer[] = [];
+            await fetch(
+              new Writable({
+                write: (piece: Buffer, _encoding, done) => {
+                  parts.push(piece);
+                  done();
+                },
+              }),
+              signal,
+            );
+            expect(Buffer.concat(parts)).toEqual(bytes);
+            archived.resolve();
+            return { bundle: staged, drop: async () => {} };
+          } catch (error) {
+            archived.reject(error as Error);
+            throw error;
+          }
         },
       },
       context,
     );
+    await archived.promise;
     expect(await old.ended).toBe("updated");
     expect(existsSync(previousOf(app))).toBe(true);
     at.start({ appVersion: target.version, build }, context);
@@ -1599,53 +1609,74 @@ describe("a computer whose update brought a copy that does not start", () => {
   });
 
   // INFI-20: an unacknowledged fork worker restores only its own saved app.
-  it("keeps the prior fork worker on trial and rolls it back when the exact copy does not return", async () => {
-    const staged = bundle("the verified fork candidate");
-    const offer = {
-      attempt: randomUUID(),
-      publisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
-      commit: "5def3db5804c34e5a155f2b032475b2b732c58c2",
-      version: "0.8.19",
-      digest: createHash("sha256")
-        .update(readFileSync(join(staged, "Contents", "Resources", "marker")))
-        .digest("hex"),
-    };
-    const at = await world({ kept: true, fromAnotherMac: true });
-    const { context, asked } = standInBackground(at.dataDir);
-    const { app } = readInstalled(at.dataDir);
-    assert(app);
-    const before = at.start(
-      {
-        appVersion: "0.8.18",
-        build: {
-          commit: "eee45086e79c04e3539841738fba8ba969dc4de6",
-          forkPublisher: offer.publisher,
+  it.each([false, true])(
+    "keeps the prior fork worker and recovers it without the replacement (interrupted restore: %s)",
+    async (interrupted) => {
+      const staged = bundle("the verified fork candidate");
+      const offer = {
+        attempt: randomUUID(),
+        publisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
+        commit: "5def3db5804c34e5a155f2b032475b2b732c58c2",
+        version: "0.8.19",
+        digest: createHash("sha256")
+          .update(readFileSync(join(staged, "Contents", "Resources", "marker")))
+          .digest("hex"),
+      };
+      const at = await world({ kept: true, fromAnotherMac: true });
+      const { context, asked } = standInBackground(at.dataDir);
+      const { app } = readInstalled(at.dataDir);
+      assert(app);
+      const before = at.start(
+        {
+          appVersion: "0.8.18",
+          build: {
+            commit: "eee45086e79c04e3539841738fba8ba969dc4de6",
+            forkPublisher: offer.publisher,
+          },
+          trialSeconds: 2,
+          forkArchive: async (folder, pinned, signal) => {
+            expect(folder).toBe(at.dataDir);
+            expect(pinned).toEqual(offer);
+            signal.throwIfAborted();
+            return { bundle: staged, drop: async () => {} };
+          },
         },
-        trialSeconds: 2,
-        forkArchive: async (folder, pinned, signal) => {
-          expect(folder).toBe(at.dataDir);
-          expect(pinned).toEqual(offer);
-          signal.throwIfAborted();
-          return { bundle: staged, drop: async () => {} };
-        },
-      },
-      context,
-    );
-    await expect.poll(() => at.view()?.inReach).toBe(true);
-    await expect(at.work.ask(at.deviceId, FORK_WORKER_TRY_ORDER, [offer])).resolves.toEqual({
-      restarts: true,
-    });
-    expect(await before.ended).toBe("updated");
-    expect(at.kept()).toBe("the verified fork candidate");
-    expect(readFileSync(join(previousOf(app), "Contents/Resources/marker"), "utf8").trim()).toBe(
-      "the copy it kept",
-    );
-    await expect
-      .poll(asked)
-      .toContain(`kickstart -k gui/${context.uid}/${readInstalled(at.dataDir).service?.label}`);
-    expect(at.kept()).toBe("the copy it kept");
-    expect(trialInProgress(at.dataDir)).toBe(false);
-  });
+        context,
+      );
+      await expect.poll(() => at.view()?.inReach).toBe(true);
+      await expect(at.work.ask(at.deviceId, FORK_WORKER_TRY_ORDER, [offer])).resolves.toEqual({
+        restarts: true,
+      });
+      expect(await before.ended).toBe("updated");
+      expect(at.kept()).toBe("the verified fork candidate");
+      expect(readFileSync(join(previousOf(app), "Contents/Resources/marker"), "utf8").trim()).toBe(
+        "the copy it kept",
+      );
+      const appDir = join(at.dataDir, "app");
+      const agents = join(context.homeDir, "Library", "LaunchAgents");
+      const trial = JSON.parse(readFileSync(join(appDir, "trial.json"), "utf8")) as { id: string };
+      const service = readInstalled(at.dataDir).service;
+      assert(service);
+      const recovery = join(appDir, `${trial.id}.rollback.sh`);
+      const plist = join(agents, `${service.label}.rollback-${trial.id}.plist`);
+      expect(asked()).toContain(`bootstrap gui/${context.uid} ${plist}`);
+      expect(existsSync(plist)).toBe(true);
+      if (interrupted) {
+        const claim = join(appDir, `trial.json.${trial.id}`);
+        renameSync(claim, `${claim}.going`);
+        renameSync(app, `${app}.failed`);
+      }
+      // A fresh login starts the saved recovery agent without the retiring worker or the candidate.
+      const recovered = spawnSync("/bin/sh", [recovery], { encoding: "utf8", env: hostEnv() });
+      expect(recovered.stderr).toBe("");
+      expect(recovered.status).toBe(0);
+      expect(asked()).toContain(`kickstart -k gui/${context.uid}/${service.label}`);
+      expect(at.kept()).toBe("the copy it kept");
+      expect(trialInProgress(at.dataDir)).toBe(false);
+      expect(existsSync(plist)).toBe(false);
+      expect(existsSync(`${app}.failed`)).toBe(false);
+    },
+  );
 
   it("goes back to the copy it kept when the new one exits at start, and this Mac names that version and does not send it again", async () => {
     const at = await world({

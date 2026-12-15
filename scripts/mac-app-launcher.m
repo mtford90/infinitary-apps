@@ -32,8 +32,11 @@
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 #include <errno.h>
+#include <inttypes.h>
+#include <libproc.h>
 #include <limits.h>
 #include <mach-o/dyld.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -166,7 +169,24 @@ static void run_from_own_file(int argc, char *argv[]) {
   unsetenv(HANDED_BACK);
 }
 
+// A numeric PID can outlive its owner in a saved fork trial. Read the
+// kernel's process birth time before loading Electron or opening a profile.
+static int fork_process_instance(const char *text) {
+  char *end = NULL;
+  errno = 0;
+  long pid = strtol(text, &end, 10);
+  if (errno != 0 || *end != '\0' || pid <= 0 || pid > INT_MAX) return 1;
+  struct proc_bsdinfo info = {0};
+  if (proc_pidinfo((int)pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != (int)sizeof(info)) {
+    if (kill((pid_t)pid, 0) == -1 && errno == ESRCH) return 2;
+    return 1;
+  }
+  return printf("%" PRIu64 ":%" PRIu64 "\n", info.pbi_start_tvsec, info.pbi_start_tvusec) < 0;
+}
+
 int main(int argc, char *argv[]) {
+  if (argc == 3 && strcmp(argv[1], "fork-process-instance") == 0)
+    return fork_process_instance(argv[2]);
   steady_standard_streams();
   run_from_own_file(argc, argv);
 
