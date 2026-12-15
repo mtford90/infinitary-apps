@@ -499,6 +499,7 @@ export type HostBrowserPage = {
    * click was left to the browser, which shows no menu of its own.
    */
   refreshDisplay?: () => void;
+  cancelPointer?: (current?: () => boolean) => Promise<void>;
   input: (
     input: HostBrowserInput,
     options?: { carry?: boolean; current?: () => boolean; dispatched?: (effects: boolean) => void },
@@ -618,7 +619,7 @@ export type HostPageStorage = {
 /** The captain's input as the host sends it to a page: the shared shape, less navigation and page picks. */
 export type HostBrowserInput = Exclude<
   TaskBrowserInput,
-  { kind: "go" | "page" | "open" | "http" | "effects" }
+  { kind: "go" | "page" | "open" | "http" | "effects" | "cancel-pointer" }
 >;
 
 /** What the captain's input did that his view acts on (`HostBrowserPage.input`). */

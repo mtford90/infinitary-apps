@@ -552,6 +552,11 @@ const PICK_PAGE = `<!doctype html><title>Sign up</title>
 <script>document.getElementById("name").addEventListener("input", (event) => {
   fetch("/typed", { method: "POST", body: event.target.value });
 });
+const send = document.getElementById("send");
+send.addEventListener("pointerdown", event => send.setPointerCapture(event.pointerId));
+for (const event of ["gotpointercapture", "lostpointercapture", "pointerup", "click"]) {
+  send.addEventListener(event, () => fetch("/press/" + event, { method: "POST" }));
+}
 setInterval(async () => {
   document.getElementById("ready").textContent = await (await fetch("/ready")).text();
 }, 200);</script>`;
@@ -622,8 +627,14 @@ test("a part of a page picked from the home in a task's built-in browser on a co
     log: () => {},
   });
   let typed = "";
+  const press: string[] = [];
   let agent = "";
   const server = createServer((request, response) => {
+    if (request.url?.startsWith("/press/")) {
+      press.push(request.url.slice("/press/".length));
+      response.end();
+      return;
+    }
     if (request.url === "/typed") {
       let body = "";
       request.on("data", (chunk) => {
@@ -756,6 +767,21 @@ test("a part of a page picked from the home in a task's built-in browser on a co
         await expect.poll(() => frame?.viewScope).not.toEqual(previous);
         const taken = frame?.viewScope;
         expect(taken).toEqual(expect.any(String));
+        const drag = {
+          kind: "pointer",
+          button: "left",
+          x: 100,
+          y: 120,
+          clickCount: 1,
+          modifiers: 0,
+        } as const;
+        expect(
+          await placed.captainInput(task, { ...drag, type: "down", viewScope: taken }),
+        ).toMatchObject({ ok: true });
+        expect(
+          await placed.captainInput(task, { ...drag, x: 102, type: "move", viewScope: taken }),
+        ).toMatchObject({ ok: true });
+        await expect.poll(() => press).toEqual(["gotpointercapture"]);
         const room = { width: 960, height: 600 };
         placed.sizeView(task, receive, room);
         await expect
@@ -764,6 +790,11 @@ test("a part of a page picked from the home in a task's built-in browser on a co
         const viewScope = frame?.viewScope;
         expect(viewScope).toEqual(expect.any(String));
         expect(viewScope).not.toEqual(taken);
+        expect(
+          await placed.captainInput(task, { ...drag, type: "up", viewScope: taken }),
+        ).toMatchObject({ ok: false });
+        await expect.poll(() => press).toEqual(["gotpointercapture", "lostpointercapture"]);
+
         const pointer = {
           kind: "pointer",
           button: "left",
@@ -795,6 +826,7 @@ test("a part of a page picked from the home in a task's built-in browser on a co
             }),
           ).toMatchObject({ ok: true });
         await expect.poll(() => typed).toBe(`${TYPED_NAME}7`);
+        expect(press).toEqual(["gotpointercapture", "lostpointercapture"]);
       } finally {
         unwatch();
       }

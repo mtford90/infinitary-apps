@@ -446,6 +446,7 @@ export const taskBrowserInputSchema = z.discriminatedUnion("kind", [
     clipboard: z.string().max(TASK_BROWSER_PASTE_MAX).optional(),
   }),
   z.object({ kind: z.literal("effects"), viewScope: z.uuid(), receipt: z.uuid() }),
+  z.object({ kind: z.literal("cancel-pointer"), viewScope: z.uuid() }),
   z.object({
     kind: z.literal("go"),
     viewScope: z.uuid().optional(),

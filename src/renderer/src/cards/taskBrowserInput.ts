@@ -246,8 +246,13 @@ export function useCaptainInput(
     pendingMove.current = null;
     pendingPaste.current = null;
     keysDown.current.clear();
+    if (current.viewScope) {
+      void window.infinitary.browser
+        .input(taskId, { kind: "cancel-pointer", viewScope: current.viewScope })
+        .catch(() => undefined);
+    }
     buttonsDown.current.clear();
-  }, [marking]);
+  }, [marking, taskId]);
 
   const send = useCallback(
     (...inputs: Gesture[]): boolean => {

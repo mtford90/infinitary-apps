@@ -39,6 +39,7 @@ const CONTENT = { width: 640, height: 800 };
 function engine(scrollY: number) {
   const calls: string[] = [];
   const watched: HostBrowserFrame[] = [];
+  const mouse: Record<string, unknown>[] = [];
   let scroll = scrollY;
   let laidOut = { ...OWN };
   let session = 0;
@@ -58,6 +59,7 @@ function engine(scrollY: number) {
     sendTo: async <T>(method: string, params: Record<string, unknown> = {}) => {
       if (method === "Page.screencastFrameAck") return {} as T;
       if (method === "Input.dispatchKeyEvent") await inputReply;
+      if (method === "Input.dispatchMouseEvent") mouse.push(params);
       const expression = String(params.expression ?? "");
       if (method === "Runtime.evaluate" && expression.includes("scrollTo")) {
         scroll = Number(/top: ([\d.]+)/.exec(expression)?.[1]);
@@ -112,6 +114,7 @@ function engine(scrollY: number) {
   };
   const state = protocolState(shared, OWN);
   state.watcher = (seen) => watched.push(seen);
+  const commands = protocolCommands(shared, state);
   return {
     state,
     calls,
@@ -119,7 +122,10 @@ function engine(scrollY: number) {
     scroll: () => scroll,
     send,
     restart: () => restream(shared.sendTo, state),
-    input: protocolCommands(shared, state).input,
+    input: commands.input,
+    cancelPointer: commands.cancelPointer,
+    mouse,
+    navigate: () => protocolMessage(shared, state, "Page.frameNavigated", {}),
     waitForInput: (reply: Promise<void>) => {
       inputReply = reply;
     },
@@ -186,6 +192,33 @@ describe("a picture from the page's picture stream", () => {
     blocked.resolve();
     await input;
     expect(credit).toEqual([false]);
+  });
+
+  it("retires a delivered #928 drag without mouseup and never cancels it on a new document", async () => {
+    const page = engine(0);
+    const grip = {
+      kind: "pointer",
+      type: "down",
+      x: 100,
+      y: 120,
+      button: "left",
+      clickCount: 1,
+      modifiers: 0,
+    } as const;
+    await page.input(grip);
+    await page.cancelPointer?.();
+    expect(page.mouse).toMatchObject([
+      { type: "mousePressed", button: "left" },
+      { type: "mouseMoved", button: "none", buttons: 0, x: 100, y: 120 },
+    ]);
+    await page.input(grip);
+    page.navigate();
+    await page.cancelPointer?.();
+    expect(page.mouse.map(({ type }) => type)).toEqual([
+      "mousePressed",
+      "mouseMoved",
+      "mousePressed",
+    ]);
   });
 
   it("of a whole scrolled page starts at its top, and the page gets its own size and scroll back", async () => {

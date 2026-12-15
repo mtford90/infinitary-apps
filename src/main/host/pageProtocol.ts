@@ -450,6 +450,8 @@ export type ProtocolState = {
   copying: Copying;
   /** The captain's last input to reach the page, which the next one waits for. */
   inputs: Promise<void>;
+  pointer?: { x: number; y: number; buttons: number };
+  documentRevision: number;
   watchRevision: number;
   watchAfter?: number;
   capturing?: boolean;
@@ -503,6 +505,7 @@ export function protocolState(
     copying: { writes: 0, wrote: 0, copied: 0, menu: false },
     inputs: Promise.resolve(),
     watchRevision: 0,
+    documentRevision: 0,
     frames: new PageFrames(
       page.sendTo,
       (sessionId) => prepareDocument(page, state, sessionId),
@@ -566,6 +569,10 @@ export function protocolMessage(
   sessionId?: string,
 ): boolean {
   const { sendTo, events } = page;
+  if (method === "Page.frameNavigated" || method === "Page.frameDetached") {
+    state.documentRevision++;
+    state.pointer = undefined;
+  }
   if (method === "Page.fileChooserOpened") {
     events.onFileChooser({
       target: state.frames.targetOf(Number(params.backendNodeId), sessionId),
@@ -1014,6 +1021,7 @@ export type ProtocolCommands = Pick<
   | "capture"
   | "input"
   | "refreshDisplay"
+  | "cancelPointer"
   | "layout"
   | "snapshot"
   | "nodeAt"
@@ -1272,6 +1280,28 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
     },
     ...pageElements((method, params) => sendTo(method, params), page.alive),
     refreshDisplay: () => state.restFrame.refresh(),
+    cancelPointer: (current) => {
+      const document = state.documentRevision;
+      const same = () => document === state.documentRevision && (current?.() ?? true);
+      const end = state.inputs.then(async () => {
+        const pointer = state.pointer;
+        if (!pointer || !same()) return;
+        await send("Input.cancelDragging").catch(() => undefined);
+        if (state.pointer !== pointer || !same()) return;
+        state.pointer = undefined;
+        // Blink treats a zero-button move as a release outside the page: it drops
+        // pointer capture without firing pointerup, mouseup or a click.
+        await send("Input.dispatchMouseEvent", {
+          type: "mouseMoved",
+          x: pointer.x,
+          y: pointer.y,
+          button: "none",
+          buttons: 0,
+        }).catch(() => undefined);
+      });
+      state.inputs = end.catch(() => undefined);
+      return end;
+    },
     input: async (input, options) => {
       state.restFrame.changed();
       const copying = state.copying;
@@ -1317,6 +1347,13 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
           }
         }
         if (carry && watched && !putBack) held = page.clipboard.readText();
+        if (input.kind === "pointer") {
+          const old = state.pointer?.buttons ?? 0;
+          const button = POINTER_BUTTONS[input.button];
+          const buttons =
+            input.type === "down" ? old | button : input.type === "up" ? old & ~button : button;
+          state.pointer = buttons ? { x: input.x, y: input.y, buttons } : undefined;
+        }
         dispatched = true;
         ran = dispatchInput(input);
         // What the guard told while the input ran arrives ahead of this answer.

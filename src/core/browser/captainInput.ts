@@ -52,6 +52,10 @@ export class CaptainInput {
       (!scope || browser.viewScope === scope);
     if (browser.driving || !current()) return NOT_YOURS;
     try {
+      if (input.kind === "cancel-pointer") {
+        await page.cancelPointer?.(current);
+        return { ok: true };
+      }
       if (input.kind === "effects") {
         const pending = this.effects.get(browser);
         const effect = pending?.get(input.receipt);
@@ -76,6 +80,7 @@ export class CaptainInput {
           !browser.returning &&
           browser.current.page === page;
         try {
+          await page.cancelPointer?.(target);
           if (!target()) return NOT_YOURS;
           if (input.kind === "open") return await this.open(taskId, browser, input.url, target);
           if (input.kind === "http") return await this.openHttp(taskId, browser, input.url, target);

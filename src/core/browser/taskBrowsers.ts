@@ -1502,6 +1502,7 @@ export class TaskBrowsers {
 
   private select(taskId: string, browser: Browser, entry: PageEntry): void {
     if (browser.current === entry) return;
+    void browser.current.page.cancelPointer?.();
     browser.current = entry;
     this.renewView(taskId, browser);
   }

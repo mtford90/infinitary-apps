@@ -54,8 +54,9 @@ export async function resizeBrowserPages(
   after: () => void,
 ): Promise<void> {
   if (browser.size.width === size.width && browser.size.height === size.height) return;
-  browser.size = size;
   before();
+  await browser.current.page.cancelPointer?.();
+  browser.size = size;
   await Promise.all(
     browser.pages.map(({ page }) => page.resize({ ...size }).catch(() => undefined)),
   );
