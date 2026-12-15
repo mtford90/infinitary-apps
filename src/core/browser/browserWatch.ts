@@ -35,7 +35,6 @@ export function startBrowserWatch(
   });
 }
 
-/** A still view has no new compositor frame from which to learn about a denser display. */
 export function restartBrowserWatch(
   browsers: ReadonlyMap<string, Browser>,
   watchers: ReadonlyMap<string, ReadonlySet<BrowserFrameSink>>,
@@ -57,7 +56,6 @@ export async function resizeBrowserPages(
   if (browser.size.width === size.width && browser.size.height === size.height) return;
   browser.size = size;
   before();
-  await browser.current.page.releaseInput?.(true);
   await Promise.all(
     browser.pages.map(({ page }) => page.resize({ ...size }).catch(() => undefined)),
   );

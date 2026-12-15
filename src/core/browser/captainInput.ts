@@ -76,7 +76,6 @@ export class CaptainInput {
           !browser.returning &&
           browser.current.page === page;
         try {
-          await page.releaseInput?.(true);
           if (!target()) return NOT_YOURS;
           if (input.kind === "open") return await this.open(taskId, browser, input.url, target);
           if (input.kind === "http") return await this.openHttp(taskId, browser, input.url, target);

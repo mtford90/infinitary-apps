@@ -450,7 +450,9 @@ export type ProtocolState = {
   copying: Copying;
   /** The captain's last input to reach the page, which the next one waits for. */
   inputs: Promise<void>;
-  presses: Map<string, Extract<HostBrowserInput, { kind: "key" | "pointer" }>>;
+  watchRevision: number;
+  watchAfter?: number;
+  capturing?: boolean;
   frames: PageFrames;
   /** A picture's stream (`streamPicture`): every frame goes to it, none to the watcher. */
   picture?: (png: Buffer) => void;
@@ -500,7 +502,7 @@ export function protocolState(
     asking: new Map(),
     copying: { writes: 0, wrote: 0, copied: 0, menu: false },
     inputs: Promise.resolve(),
-    presses: new Map(),
+    watchRevision: 0,
     frames: new PageFrames(
       page.sendTo,
       (sessionId) => prepareDocument(page, state, sessionId),
@@ -637,7 +639,19 @@ export function protocolMessage(
       state.picture(Buffer.from(String(params.data ?? ""), "base64"));
       return true;
     }
-    const metadata = params.metadata as { deviceWidth?: number; deviceHeight?: number };
+    const metadata = params.metadata as {
+      deviceWidth?: number;
+      deviceHeight?: number;
+      timestamp?: number;
+    };
+    // Chromium may label an old encode with its current session ID. Its metadata
+    // timestamp is set before encoding, on this computer's clock.
+    if (
+      state.capturing ||
+      (state.watchAfter !== undefined &&
+        !(typeof metadata?.timestamp === "number" && metadata.timestamp > state.watchAfter))
+    )
+      return true;
     const width = Math.round(metadata?.deviceWidth ?? state.size.width);
     const height = Math.round(metadata?.deviceHeight ?? state.size.height);
     if (width !== state.size.width || height !== state.size.height) return true;
@@ -807,11 +821,11 @@ export function layOut(send: ProtocolSend, state: ProtocolState): Promise<unknow
 }
 
 /**
- * Ask for the page's picture stream. A stream asked for while a new
- * document commits may be lost with the old one, so a watched page asks
- * again once its document is in.
+ * The watcher only receives pictures captured after its stream was started.
  */
-export function screencast(send: ProtocolSend, state: ProtocolState): void {
+function screencast(send: ProtocolSend, state: ProtocolState): void {
+  if (state.capturing || !state.watcher) return;
+  state.watchAfter = Date.now() / 1000;
   state.restFrame.changed();
   void send("Page.startScreencast", {
     format: "jpeg",
@@ -830,12 +844,13 @@ export function screencast(send: ProtocolSend, state: ProtocolState): void {
  */
 export async function restream(send: ProtocolSend, state: ProtocolState): Promise<void> {
   state.restFrame.changed();
-  const watcher = state.watcher;
-  if (!watcher || state.picture) return;
+  if (!state.watcher || state.capturing) return;
+  const revision = ++state.watchRevision;
+  state.watchAfter = Infinity;
   await send("Page.stopScreencast").catch(() => undefined);
   // A watcher that left or came anew during the stop, or a picture begun in
   // it, already has the stream it needs.
-  if (state.watcher === watcher && !state.picture) screencast(send, state);
+  if (revision === state.watchRevision) screencast(send, state);
 }
 
 /** How long a wait for the page to draw lasts before it goes on anyway, since a page Chrome stopped drawing never answers. */
@@ -921,6 +936,9 @@ export async function streamCapture(
   signal: AbortSignal,
 ): Promise<{ png: Buffer; width: number; height: number } | null> {
   const answer = (png: Buffer) => ({ png, ...pngSize(png) });
+  state.capturing = true;
+  state.watchRevision++;
+  state.restFrame.changed();
   try {
     if (options.target !== undefined) {
       const at = await box(options.target);
@@ -939,7 +957,8 @@ export async function streamCapture(
     // picture's size, and only a frame at that size is taken.
     return answer(await wholePage(send, state, signal));
   } finally {
-    if (state.watcher) screencast(send, state);
+    state.capturing = false;
+    if (state.watcher) await restream(send, state);
   }
 }
 
@@ -994,7 +1013,7 @@ export type ProtocolCommands = Pick<
   | "choose"
   | "capture"
   | "input"
-  | "releaseInput"
+  | "refreshDisplay"
   | "layout"
   | "snapshot"
   | "nodeAt"
@@ -1252,19 +1271,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       return { png, ...pngSize(png) };
     },
     ...pageElements((method, params) => sendTo(method, params), page.alive),
-    releaseInput: async (dispatch) => {
-      const remaining = [...state.presses.values()];
-      state.presses.clear();
-      if (!dispatch) return;
-      await Promise.all(
-        remaining.map((input) => {
-          if (input.kind === "pointer")
-            return dispatchInput({ ...input, type: "up", x: -1, y: -1, clickCount: 0 });
-          const { key, code, keyCode } = input;
-          return dispatchInput({ kind: "key", type: "up", key, code, keyCode, modifiers: 0 });
-        }),
-      ).catch(() => undefined);
-    },
+    refreshDisplay: () => state.restFrame.refresh(),
     input: async (input, options) => {
       state.restFrame.changed();
       const copying = state.copying;
@@ -1310,12 +1317,6 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
           }
         }
         if (carry && watched && !putBack) held = page.clipboard.readText();
-        if (input.kind === "key" || input.kind === "pointer") {
-          const key =
-            input.kind === "key" ? `key:${input.code || input.key}` : `pointer:${input.button}`;
-          if (input.type === "down") state.presses.set(key, input);
-          else if (input.type === "up") state.presses.delete(key);
-        }
         dispatched = true;
         ran = dispatchInput(input);
         // What the guard told while the input ran arrives ahead of this answer.
@@ -1325,9 +1326,9 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       await turn;
       if (!dispatched) return {};
       const menu = input.kind === "pointer" && input.button === "right" && input.type === "up";
-      options?.dispatched?.(menu || (carry && watched));
       await ran;
       await synced;
+      options?.dispatched?.(menu || (carry && watched));
       const answer: HostBrowserInputAnswer = {};
       if (input.kind === "pointer" && input.button === "right" && input.type === "up") {
         if (copying.menu) answer.menu = true;

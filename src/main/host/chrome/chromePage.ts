@@ -22,7 +22,6 @@ import {
   protocolMessage,
   protocolState,
   restream,
-  screencast,
   streamCapture,
 } from "../pageProtocol";
 import type { CdpPipe } from "./cdpPipe";
@@ -195,9 +194,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
   const documents = new Set<string>();
   const requestUrls = new Map<string, string>();
   const loadWaits = new Set<LoadWait>();
-  const watchAgain = (): void => {
-    if (state.watcher) screencast(send, state);
-  };
   const stopped = (): void => {
     loading = false;
     for (const wait of [...loadWaits]) {
@@ -492,7 +488,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       // before a reload are gone.
       lastNav = url;
       events.onNavigated(url);
-      watchAgain();
       return;
     }
     if (method === "Page.navigatedWithinDocument") {
@@ -512,7 +507,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
     }
     if (method === "Page.loadEventFired") {
       readTitle();
-      watchAgain();
       return;
     }
     if (method === "Security.certificateError") {
@@ -685,13 +679,13 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       state.watcher = onFrame;
       // A minimized installed Chrome on Linux cannot answer a surface screenshot.
       state.rest = input.pictureFromStream ? undefined : rest;
-      screencast(send, state);
+      void restream(send, state);
       return () => {
         if (state.watcher !== onFrame) return;
         state.watcher = undefined;
         state.rest = undefined;
         state.restFrame.changed();
-        if (!closed) void send("Page.stopScreencast").catch(() => undefined);
+        if (!closed && !state.capturing) void send("Page.stopScreencast").catch(() => undefined);
       };
     },
     resize: async (next) => {

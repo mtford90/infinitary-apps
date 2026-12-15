@@ -1090,7 +1090,6 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/browser/captainInput.ts": {
     BROWSER_INPUT_EFFECTS_MAX: physical("the browser holds one bounded window of unclaimed clipboard and menu replies"),
-    BROWSER_INPUT_EFFECTS_MS: physical("a disconnected viewer cannot leave a clipboard reply in memory indefinitely"),
   },
   "src/main/host/browserRestFrame.ts": {
     PIXEL_BUDGET: physical("a denser encode uses at most four ordinary page buffers; the ordinary stream remains"),

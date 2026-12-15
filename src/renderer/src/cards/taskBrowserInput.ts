@@ -154,6 +154,7 @@ type InputLane = {
   clipboard: boolean;
   viewScope: string | undefined;
   closed?: true;
+  generation?: number;
 };
 
 function joinContinuous(previous: Gesture, next: Gesture): Gesture | undefined {
@@ -193,9 +194,14 @@ export function useCaptainInput(
   taskId: string,
   enabled: boolean,
   pageKey: string,
-  viewScope?: string,
+  viewScope: string | undefined,
+  marking: boolean,
 ) {
   const area = useRef<HTMLDivElement | null>(null);
+  const receiving = useRef(enabled);
+  useLayoutEffect(() => {
+    receiving.current = enabled;
+  }, [enabled]);
   const pendingMove = useRef<Gesture | null>(null);
   const frame = useRef(0);
   const keysDown = useRef(new Set<string>());
@@ -229,11 +235,24 @@ export function useCaptainInput(
       buttonsDown.current.clear();
     };
   }, [taskId, pageKey, viewScope]);
+  useLayoutEffect(() => {
+    const current = lane.current;
+    if (!marking) return;
+    current.generation = (current.generation ?? 0) + 1;
+    if (current.waiting.some((event) => event.kind !== "pointer" || event.type !== "move"))
+      setOverloaded(true);
+    current.waiting.length = 0;
+    cancelAnimationFrame(frame.current);
+    pendingMove.current = null;
+    pendingPaste.current = null;
+    keysDown.current.clear();
+    buttonsDown.current.clear();
+  }, [marking]);
 
   const send = useCallback(
     (...inputs: Gesture[]): boolean => {
       const current = lane.current;
-      if (current.closed) return false;
+      if (current.closed || !receiving.current) return false;
       const issue = () => {
         while (current.flying < IN_FLIGHT) {
           const input = current.waiting.shift();
@@ -241,7 +260,8 @@ export function useCaptainInput(
           current.flying++;
           const clipboard = input.kind === "key" && !!input.clipboard;
           const scoped = { ...input, viewScope: current.viewScope };
-          void sendInput(taskId, scoped, () => !current.closed)
+          const generation = current.generation;
+          void sendInput(taskId, scoped, () => !current.closed && generation === current.generation)
             .catch(() => undefined)
             .finally(() => {
               current.flying--;

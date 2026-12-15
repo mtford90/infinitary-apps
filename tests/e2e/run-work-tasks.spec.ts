@@ -13,6 +13,7 @@ import { helperWords } from "../../src/core/helper/words";
 import { writeLoginShellStub } from "../../src/core/loginShellStub";
 import { crewmatePlacedDir, crewmateSessionsDir } from "../../src/core/paths";
 import { PI_CONTROL_PROFILE } from "../../src/core/pi/controlProfile";
+import { readPicture } from "../../src/core/pictureFormat";
 import { PlacedBrowsers } from "../../src/core/placed/placedBrowsers";
 import { couldNotStartOf, seedTask } from "../../src/core/tasks/seedTask";
 import { git } from "../../src/core/workspace/git";
@@ -733,20 +734,36 @@ test("a part of a page picked from the home in a task's built-in browser on a co
       const receive: BrowserFrameSink = (picture) => {
         frame = picture;
       };
-      receive.display = () => ({ width: 2560, height: 1600 });
+      let density: { width: number; height: number } | undefined;
+      receive.display = () => density;
       const unwatch = placed.watch(task, receive);
       try {
-        await expect.poll(() => frame?.resting).toBe(true);
+        await expect.poll(() => frame?.width ?? 0).toBeGreaterThan(0);
+        if (!frame) throw new Error("The helper sent no ordinary JPEG");
+        const layout = { width: frame.width, height: frame.height };
+        density = { width: 2 * layout.width, height: 2 * layout.height };
+        placed.displayChanged(task);
+        const jpegSize = () => {
+          if (!frame?.resting) return;
+          const picture = readPicture(Buffer.from(frame.data, "base64"));
+          if (picture?.format.extension === "jpg") return picture.size;
+        };
+        await expect.poll(jpegSize).toEqual(density);
+        expect(frame).toMatchObject(layout);
         const previous = frame?.viewScope;
         expect(previous).toEqual(expect.any(String));
         expect(await placed.takeControl(task)).toEqual({ ok: true });
+        await expect.poll(() => frame?.viewScope).not.toEqual(previous);
+        const taken = frame?.viewScope;
+        expect(taken).toEqual(expect.any(String));
         const room = { width: 960, height: 600 };
         placed.sizeView(task, receive, room);
         await expect
           .poll(() => frame && { width: frame.width, height: frame.height })
           .toEqual(room);
         const viewScope = frame?.viewScope;
-        expect(viewScope).not.toEqual(previous);
+        expect(viewScope).toEqual(expect.any(String));
+        expect(viewScope).not.toEqual(taken);
         const pointer = {
           kind: "pointer",
           button: "left",
@@ -755,9 +772,11 @@ test("a part of a page picked from the home in a task's built-in browser on a co
           clickCount: 1,
           modifiers: 0,
         } as const;
-        expect(
-          await placed.captainInput(task, { ...pointer, type: "down", viewScope: previous }),
-        ).toMatchObject({ ok: false });
+        for (const retired of [previous, taken]) {
+          expect(
+            await placed.captainInput(task, { ...pointer, type: "down", viewScope: retired }),
+          ).toMatchObject({ ok: false });
+        }
         for (const type of ["down", "up"] as const)
           expect(await placed.captainInput(task, { ...pointer, type, viewScope })).toMatchObject({
             ok: true,

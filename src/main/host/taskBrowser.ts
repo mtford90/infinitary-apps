@@ -50,7 +50,6 @@ import {
   protocolMessage,
   protocolState,
   restream,
-  screencast,
 } from "./pageProtocol";
 import { googleSignInHeaders } from "./taskBrowserRequestIdentity";
 
@@ -642,9 +641,6 @@ async function drivePage(
   await prepareProtocolPage(shared, state);
 
   let lastStatus: number | undefined;
-  const watchAgain = (): void => {
-    if (state.watcher) screencast(send, state);
-  };
   let lastNav = "";
   contents.on("did-navigate", (_event, url, status) => {
     lastStatus = status > 0 ? status : undefined;
@@ -652,7 +648,6 @@ async function drivePage(
     // before a reload are gone.
     lastNav = url;
     events.onNavigated(url);
-    watchAgain();
   });
   // A same-document move (history.pushState, a site's own navigation) does
   // not load a new document, and did-navigate does not fire for it. The
@@ -667,7 +662,6 @@ async function drivePage(
     lastNav = url;
     events.onNavigated(url);
   });
-  contents.on("did-finish-load", watchAgain);
   contents.on("render-process-gone", (_event, details) => events.onGone(details.reason));
   let closed = false;
   // A page another page opened may close itself, as a bank's check does once
@@ -721,13 +715,13 @@ async function drivePage(
     watch: (onFrame, rest) => {
       state.watcher = onFrame;
       state.rest = rest;
-      screencast(send, state);
+      void restream(send, state);
       return () => {
         if (state.watcher !== onFrame) return;
         state.watcher = undefined;
         state.rest = undefined;
         state.restFrame.changed();
-        if (!closed && protocol.isAttached()) {
+        if (!closed && !state.capturing && protocol.isAttached()) {
           void send("Page.stopScreencast").catch(() => undefined);
         }
       };

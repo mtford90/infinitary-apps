@@ -498,7 +498,7 @@ export type HostBrowserPage = {
    * back as `copied` (docs/task-browser.md, "Copy"). `menu` says a right
    * click was left to the browser, which shows no menu of its own.
    */
-  releaseInput?: (dispatch: boolean) => Promise<void>;
+  refreshDisplay?: () => void;
   input: (
     input: HostBrowserInput,
     options?: { carry?: boolean; current?: () => boolean; dispatched?: (effects: boolean) => void },

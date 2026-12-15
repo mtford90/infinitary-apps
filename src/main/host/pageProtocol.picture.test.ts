@@ -2,11 +2,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HostBrowserFrame, HostPageEvents } from "@core/host";
 import { describe, expect, it } from "vitest";
+import { deferred } from "../../../tests/helpers/deferred";
 import {
   AskGrants,
   type ProtocolPage,
+  protocolCommands,
   protocolMessage,
   protocolState,
+  restream,
   streamCapture,
 } from "./pageProtocol";
 import { cropPng } from "./pngCrop";
@@ -38,22 +41,23 @@ function engine(scrollY: number) {
   const watched: HostBrowserFrame[] = [];
   let scroll = scrollY;
   let laidOut = { ...OWN };
-  let frame = 0;
+  let session = 0;
   let streaming: string | undefined;
   const events = new Proxy({} as HostPageEvents, { get: () => () => undefined });
   /** The frames a PNG stream sends once started, for the size the page is laid out at. */
   let next: (size: { width: number; height: number }) => string[] = () => [];
-  const send = (data: string): void => {
-    frame += 1;
+  const send = (data: string, timestamp = Date.now() / 1000): void => {
     protocolMessage(shared, state, "Page.screencastFrame", {
       data,
-      sessionId: frame,
-      metadata: { deviceWidth: laidOut.width, deviceHeight: laidOut.height },
+      sessionId: session,
+      metadata: { deviceWidth: laidOut.width, deviceHeight: laidOut.height, timestamp },
     });
   };
+  let inputReply: Promise<void> | undefined;
   const shared: ProtocolPage = {
     sendTo: async <T>(method: string, params: Record<string, unknown> = {}) => {
       if (method === "Page.screencastFrameAck") return {} as T;
+      if (method === "Input.dispatchKeyEvent") await inputReply;
       const expression = String(params.expression ?? "");
       if (method === "Runtime.evaluate" && expression.includes("scrollTo")) {
         scroll = Number(/top: ([\d.]+)/.exec(expression)?.[1]);
@@ -75,9 +79,11 @@ function engine(scrollY: number) {
       if (method === "Page.startScreencast") {
         calls.push(`stream ${params.format} ${params.maxWidth}x${params.maxHeight}`);
         streaming = String(params.format);
+        session++;
         const frames = streaming === "png" ? next(laidOut) : [JPEG];
         queueMicrotask(() => {
-          for (const data of frames) send(data);
+          // A freshly drawn frame follows the start, even in a stand-in faster than the clock tick.
+          for (const data of frames) send(data, Date.now() / 1000 + 0.001);
         });
         return {} as T;
       }
@@ -111,6 +117,12 @@ function engine(scrollY: number) {
     calls,
     watched,
     scroll: () => scroll,
+    send,
+    restart: () => restream(shared.sendTo, state),
+    input: protocolCommands(shared, state).input,
+    waitForInput: (reply: Promise<void>) => {
+      inputReply = reply;
+    },
     frames: (make: typeof next) => {
       next = make;
     },
@@ -138,6 +150,42 @@ describe("a picture from the page's picture stream", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(page.watched.every((frame) => frame.data === JPEG)).toBe(true);
     expect(page.watched.length).toBeGreaterThan(0);
+  });
+
+  it("ignores a #928 frame encoded late with the new stream's session number", async () => {
+    const page = engine(0);
+    await page.restart();
+    page.watched.length = 0;
+    const fence = page.state.watchAfter;
+    if (fence === undefined) throw new Error("The new stream has no capture boundary");
+    page.send(JPEG, fence - 0.001);
+    expect(page.watched).toHaveLength(0);
+    page.send(JPEG, fence + 0.001);
+    expect(page.watched).toEqual([{ ...OWN, data: JPEG }]);
+  });
+
+  it("does not credit a #928 key while Chromium is still answering it", async () => {
+    const page = engine(0);
+    const blocked = deferred<void>();
+    page.waitForInput(blocked.promise);
+    const credit: boolean[] = [];
+    const input = page.input(
+      {
+        kind: "key",
+        type: "down",
+        code: "Digit7",
+        key: "7",
+        keyCode: 55,
+        text: "7",
+        modifiers: 0,
+      },
+      { dispatched: (effects) => credit.push(effects) },
+    );
+    await new Promise<void>((done) => setImmediate(done));
+    expect(credit).toEqual([]);
+    blocked.resolve();
+    await input;
+    expect(credit).toEqual([false]);
   });
 
   it("of a whole scrolled page starts at its top, and the page gets its own size and scroll back", async () => {

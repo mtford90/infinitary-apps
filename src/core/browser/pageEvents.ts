@@ -74,7 +74,6 @@ export class PageEvents {
         // A new document has none of the old one's file fields.
         entry.chooser = undefined;
         entry.lastUrl = url;
-        void entry.page?.releaseInput?.(false);
         if (!entry.loading && browser.control !== "captain") entry.moved = url;
         // A sign-in page the captain passes through in the kept profile is the task's to open too.
         if (browser.kept && browser.control === "captain") {

@@ -421,10 +421,11 @@ function useWatchedPage(taskId: string) {
       scope.current = next;
       watchEpoch.current++;
       holds.current++;
-      held.current = false;
-      shown.current = null;
-      const node = canvas.current;
-      node?.getContext("2d")?.clearRect(0, 0, node.width, node.height);
+      if (!held.current) {
+        shown.current = null;
+        const node = canvas.current;
+        node?.getContext("2d")?.clearRect(0, 0, node.width, node.height);
+      }
       latest.current = offered.current?.viewScope === next ? offered.current : null;
       offered.current = null;
       waiting.current = latest.current;
@@ -492,16 +493,31 @@ function useWatchedPage(taskId: string) {
   }, []);
   const hold = useCallback(
     (on: boolean): HeldFrame | null => {
+      const wasHeld = held.current;
       held.current = on;
       holds.current += 1;
       const hold = holds.current;
       if (!on) {
-        if (canvas.current) delete canvas.current.dataset.browserHeld;
+        const node = canvas.current;
+        if (node) {
+          delete node.dataset.browserHeld;
+          if (shown.current?.viewScope !== scope.current) {
+            shown.current = null;
+            node.getContext("2d")?.clearRect(0, 0, node.width, node.height);
+          }
+        }
+        if (wasHeld) waiting.current ??= latest.current;
         void paint();
         return null;
       }
       const frame = shown.current;
-      return frame ? { frame, show: (png) => show(png, hold) } : null;
+      return frame
+        ? {
+            frame,
+            current: () => held.current && holds.current === hold,
+            show: (png) => show(png, hold),
+          }
+        : null;
     },
     [paint, show],
   );
@@ -735,7 +751,7 @@ export function TaskBrowserView({
     fact?.state === "open"
       ? JSON.stringify([fact.session, fact.generation, fact.page ?? 1, fact.url, captain])
       : "";
-  const input = useCaptainInput(taskId, takesKeys, pageKey, viewScope);
+  const input = useCaptainInput(taskId, takesKeys, pageKey, viewScope, point.on);
   useHandedOverFocus(taskId, fact, takesKeys, input.ref);
   useWantedControl(
     taskId,

@@ -177,7 +177,7 @@ export class BrowserControl {
       this.core.options.note?.(taskId, "you closed the page you opened in its browser");
       return { ok: true };
     }
-    if (browser.returning) return { ok: false, text: "Control is already going back." };
+    if (browser.returning) return { ok: true };
     browser.returning = true;
     const shownSite = options.site ?? signInSite(siteOf(addressOf(browser, browser.current)));
     return this.core
@@ -186,7 +186,6 @@ export class BrowserControl {
           return { ok: false, text: "This browser stopped before control went back." };
         }
         this.core.renewView(taskId, browser);
-        await browser.current.page.releaseInput?.(true);
         // A reload or a sign-in's redirect the captain started is his: the
         // crewmate's first look is of the page it ends on.
         await browser.current.page.settle().catch(() => undefined);

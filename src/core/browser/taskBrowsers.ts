@@ -1502,7 +1502,6 @@ export class TaskBrowsers {
 
   private select(taskId: string, browser: Browser, entry: PageEntry): void {
     if (browser.current === entry) return;
-    void browser.current.page.releaseInput?.(true);
     browser.current = entry;
     this.renewView(taskId, browser);
   }
@@ -1768,14 +1767,13 @@ export class TaskBrowsers {
         browser,
         this.pageSize(taskId),
         () => this.renewView(taskId, browser, false),
-        () => this.displayChanged(taskId),
+        () => restartBrowserWatch(this.browsers, this.watchers, taskId, browser),
       );
     });
   }
 
   displayChanged(taskId: string): void {
-    const browser = this.browsers.get(taskId);
-    if (browser) restartBrowserWatch(this.browsers, this.watchers, taskId, browser);
+    this.browsers.get(taskId)?.current.page.refreshDisplay?.();
   }
 
   /** A new page's book of refs, numbered after every book its task has had in this run. */

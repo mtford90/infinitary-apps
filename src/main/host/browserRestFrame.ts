@@ -15,13 +15,21 @@ export class BrowserRestFrame {
   private busy = false;
   private next: (() => void) | undefined;
   private lastMotion: string | undefined;
+  private offerLast?: () => void;
 
   changed(): void {
     this.lastMotion = undefined;
+    this.offerLast = undefined;
     clearTimeout(this.timer);
     this.timer = undefined;
     this.next = undefined;
     this.revision++;
+  }
+
+  refresh(): void {
+    const offer = this.offerLast;
+    this.changed();
+    offer?.();
   }
 
   offer(
@@ -36,6 +44,9 @@ export class BrowserRestFrame {
     // change, it must neither erase the still nor schedule another capture.
     if (wantsDetail && this.lastMotion === data) return false;
     this.changed();
+    this.offerLast = () => {
+      this.offer(send, motion, want, show);
+    };
     if (!wantsDetail) return true;
     this.lastMotion = data;
     const layout: HostBrowserViewport = { width, height };
