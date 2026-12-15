@@ -181,11 +181,11 @@ describe("the signed fork over the paired connection", () => {
           context,
         );
         await expect.poll(() => at.work.version(at.deviceId)?.app).toBe("0.8.18");
+        await at.work.ask(at.deviceId, WORK_PACKAGE_COPY_CHECK, []);
+        expect(at.crew).toEqual([]);
         expect(at.computers.forkRestartWorkers(target)).toEqual([
           { id: at.deviceId, name: "Mac mini" },
         ]);
-        await at.work.ask(at.deviceId, WORK_PACKAGE_COPY_CHECK, []);
-        expect(at.crew).toEqual([]);
         expect(at.kept()).toBe("the copy it kept");
         await unapproved.stop();
         await expect.poll(() => at.work.version(at.deviceId)).toBeUndefined();
