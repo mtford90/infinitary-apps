@@ -20,7 +20,11 @@ import { DeviceUpdateNudge } from "../../src/core/devices/deviceUpdateNudge";
 import { DevicePairing } from "../../src/core/devices/pairing";
 import type { CoreDispatch } from "../../src/core/dispatcher";
 import { CoreEventBus } from "../../src/core/events";
-import { type BackgroundContext, writeInstalled } from "../../src/core/helper/background";
+import {
+  type BackgroundContext,
+  launchctlAt,
+  writeInstalled,
+} from "../../src/core/helper/background";
 import { joinHome, keepApp } from "../../src/core/helper/join";
 import { type HelperRun, type StartHelperOptions, startHelper } from "../../src/core/helper/run";
 import { WorkDevices } from "../../src/core/placed/workDevices";
@@ -429,4 +433,27 @@ export async function world(
       await connection.settled();
     },
   };
+}
+
+/** A background whose launchctl is a stand-in program of the test's, writing down each ask. */
+export function standInBackground(dataDir: string) {
+  const dir = scratchDir("infinitary-update-launchctl-");
+  const log = join(dir, "asked.log");
+  const program = join(dir, "launchctl");
+  // Once `loggedOut` runs, launchd knows no session there: agents start at the next login.
+  const away = join(dir, "logged-out");
+  writeFileSync(
+    program,
+    `#!/bin/sh\necho "$*" >> "${log}"\nif [ -e "${away}" ]; then case "$1" in bootstrap|print) exit 113;; esac; fi\n`,
+    { mode: 0o755 },
+  );
+  const context: BackgroundContext = {
+    flavor: "release",
+    dataDir,
+    homeDir: scratchDir("infinitary-update-agents-"),
+    uid: 502,
+    launchctl: launchctlAt(program),
+  };
+  const asked = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []);
+  return { context, asked, loggedOut: () => writeFileSync(away, "") };
 }

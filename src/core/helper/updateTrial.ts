@@ -523,6 +523,7 @@ export async function watchForkTrial(
   if (!writerStart.trim()) throw new Error("fork-worker-writer-unknown");
   const claim = claimPath(path, trial);
   const label = `${service.label}.rollback-${trial.id}`;
+  // i18n-exempt: launchd discovers login agents in this system directory.
   const agent = { label, file: join(context.homeDir, "Library", "LaunchAgents", `${label}.plist`) };
   const recovery = join(dirname(path), `${trial.id}.rollback.sh`);
   const commands = watcherScript(
@@ -547,7 +548,9 @@ export async function watchForkTrial(
       "(",
       commands,
       ") || exit $?",
+      // i18n-exempt: shell commands for the recovery agent, not displayed messages.
       `rm -f ${q(agent.file)} ${q(recovery)}`,
+      // i18n-exempt: unloads the recovered trial's own login agent.
       `${q(context.launchctl.program)} bootout ${q(`gui/${context.uid}/${label}`)} >/dev/null 2>&1 || :`,
     ].join("\n"),
   );

@@ -224544,6 +224544,8 @@ ${FRAME_KEYBOARD_SCRIPT}
          * sent. Said until the home has heard it.
          */
         failedUpdate: literal(true).optional(),
+        /** A signed fork worker still has an unacknowledged trial and cannot take new work. */
+        forkTrialPending: literal(true).optional(),
         /**
          * A Linux computer that runs work keeping no copy of its own for the
          * update order to replace, such as Ubuntu's system package

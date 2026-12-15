@@ -1340,11 +1340,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
               staged.bundle,
             );
           } finally {
-            await staged
-              .drop()
-              .catch((error: unknown) =>
-                log(`could not retire the staged fork archive: ${String(error)}`),
-              );
+            await staged.drop().catch((error: unknown) => {
+              // i18n-exempt: a local worker diagnostic, not an update status.
+              log(`could not retire the staged fork archive: ${String(error)}`);
+            });
           }
           return { restarts: true };
         })();
