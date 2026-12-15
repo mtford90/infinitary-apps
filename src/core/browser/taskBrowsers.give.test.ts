@@ -92,8 +92,6 @@ async function visiting(s: ReturnType<typeof setup>, address = ORDERS) {
   const page = s.pages.at(-1) as FakePage;
   page.pageTitle = PAGE_TITLE;
   expect(await s.browsers.captainInput("t1", { kind: "open", url: address })).toEqual({ ok: true });
-  // The read of the site's data once the page loaded, which the page itself waits for.
-  await flush();
   return { handle: opened.handle, page };
 }
 

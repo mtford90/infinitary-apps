@@ -25,7 +25,8 @@ import { focusOn, pressKey, runFromSearch, typeInto } from "./windowKeys";
  * signed it in at a bare address; a clean page at an address the captain
  * confirms goes instead, to a new crewmate that starts once or through an
  * open task's inbox, with none of the private page's cookies; a task that
- * holds a browser of its own is not offered; nothing of the private page,
+ * holds a browser of its own is not offered; a Give pressed after the page
+ * left the site its panel opened on is refused; nothing of the private page,
  * its title included, reaches a record; a form is never sent again; closing
  * the private browser after a Give leaves the crewmate's task working; and
  * the whole of it works from the keyboard.
@@ -140,6 +141,15 @@ test("a page you opened stays private, and a crewmate gets only a clean page at 
   const host = `127.0.0.1:${(site.address() as AddressInfo).port}`;
   const orders = `http://${host}/orders`;
   const welcome = `http://${host}/welcome`;
+  const other = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(
+      `<!doctype html><title>Elsewhere</title><body><h1 id="state">Elsewhere</h1></body>`,
+    );
+  });
+  await new Promise<void>((resolve) => other.listen(0, "127.0.0.1", resolve));
+  /** A page on another site, another port of this Mac. */
+  const elsewhere = `http://127.0.0.1:${(other.address() as AddressInfo).port}/elsewhere`;
   const provider = await startMockProvider({ scenarios: [browserGiveJourney] });
   const app = await launchApp({ reuseMockProvider: provider });
   /** Nothing of the private page: neither its token nor its signed-in title. */
@@ -182,6 +192,39 @@ test("a page you opened stays private, and a crewmate gets only a clean page at 
           throw new Error("the captain's browser is not open");
         return { ...opened, handle: { session, generation }, give };
       });
+
+    await test.step("a Give opened on one site and pressed after the page left for another is refused, filing and waking nothing", async () => {
+      await tabToGive(app, first.view);
+      await app.page.keyboard.press("Enter");
+      const form = first.view.locator("[data-browser-give]");
+      await expect(form.locator("[data-browser-give-address]")).toHaveValue(orders);
+      // While the panel is open the page leaves for another site, which Give would now offer.
+      await onPage(app.app, orders, `location.href = ${JSON.stringify(elsewhere)}`);
+      await expect.poll(() => pageSays(app.app, elsewhere, "state")).toBe("Elsewhere");
+      await expect
+        .poll(async () => {
+          const fact = await app.page.evaluate(
+            (id) => window.infinitary.browser.launched(id),
+            first.taskId,
+          );
+          return fact?.state === "open" ? fact.give?.clean : undefined;
+        })
+        .toBe(elsewhere);
+      const words = form.locator("[data-browser-give-words]");
+      await typeInto(words, GIVE_CLEAN_WORDS);
+      await pressKey(words, "Enter");
+      // The panel sends the site it was opened on, which the page has left.
+      await expect(form.locator("[data-browser-give-refusal]")).toHaveText(
+        m.cardBrowserLaunchMoved(),
+      );
+      expect(await taskTitled(app.page, GIVE_CLEAN_WORDS)).toBeUndefined();
+      expect(provider.requestBodies()).toEqual([]);
+      await app.page.keyboard.press("Escape");
+      await expect(form).toHaveCount(0);
+      await addressField(first.view).fill(orders);
+      await pressKey(addressField(first.view), "Enter");
+      await expect.poll(() => pageSays(app.app, orders, "state")).toBe("Order 4471");
+    });
 
     const cleanTask =
       await test.step("after a sign-in redirect, Give files a new crewmate's task with only the confirmed address, which it opens with none of the private page's cookies", async () => {
@@ -329,5 +372,6 @@ test("a page you opened stays private, and a crewmate gets only a clean page at 
     await app.close();
     await provider.close();
     await closeSite(site);
+    await closeSite(other);
   }
 });

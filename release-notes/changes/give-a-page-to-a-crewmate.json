@@ -9,7 +9,7 @@
       "picture": {
         "dark": "give-a-page-to-a-crewmate-dark.webp",
         "light": "give-a-page-to-a-crewmate-light.webp",
-        "alt": "A browser card showing a made-up bank's statements page with the Give to crewmate panel open: a field saying what the crewmate should do, Give to a new crewmate, the line saying the page stays private and the crewmate opens a clean page, the clean page address without its session part, and Give and Cancel buttons"
+        "alt": "The Give to crewmate panel over a made-up bank's statements page: the crewmate's task, a new crewmate chosen, the line saying the page stays private, the clean address without its session part, and Give and Cancel"
       },
       "docsSite": [
         "the-crews-browser"
