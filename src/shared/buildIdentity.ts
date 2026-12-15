@@ -39,14 +39,15 @@ export type BuildSide = {
  *
  * - `same`: nothing to match.
  * - otherwise the build Match brings it to (`target`): `release`, the home's
- *   installed version, delivered as today's update; or `source`, the home's
- *   commit, sent as an archive that computer builds. `than` orders two
+ *   installed version, delivered as today's update; `source`, the home's
+ *   commit, sent as an archive that computer builds; or `fork`, which must
+ *   not take an ordinary release update. `than` orders two
  *   releases, or two contracts when no release can be ordered, which holds
  *   new work on a computer that is behind.
  */
 export type BuildMatch =
   | { same: true }
-  | { same: false; target: "release" | "source"; than?: "older" | "newer" };
+  | { same: false; target: "release" | "source" | "fork"; than?: "older" | "newer" };
 
 /** Whether a build is a run from source that names the commit it runs. */
 export function sourceCommitOf(build: BuildIdentity | undefined): string | null {
@@ -79,8 +80,7 @@ export function compareBuilds(home: BuildSide, other: BuildSide): BuildMatch {
       other.app === home.app
     )
       return { same: true };
-    const order = home.app && other.app ? orderOf(compareSemver(other.app, home.app)) : contracts;
-    return { same: false, target: "release", ...(order ? { than: order } : {}) };
+    return { same: false, target: "fork" };
   }
   const homeCommit = sourceCommitOf(home.build);
   if (homeCommit) {

@@ -1510,6 +1510,7 @@ object PhoneMessages {
     fun `devicesFirstMatesSwitch`(): String = PhoneWords.format("devicesFirstMatesSwitch", listOf())
     fun `devicesFirstMatesSwitchNamed`(`name`: String): String = PhoneWords.format("devicesFirstMatesSwitchNamed", listOf(`name`))
     fun `devicesFirstMatesThisComputer`(): String = PhoneWords.format("devicesFirstMatesThisComputer", listOf())
+    fun `devicesForkBuildMismatch`(): String = PhoneWords.format("devicesForkBuildMismatch", listOf())
     fun `devicesHomeAccountAsk`(): String = PhoneWords.format("devicesHomeAccountAsk", listOf())
     fun `devicesHomeAccountMake`(): String = PhoneWords.format("devicesHomeAccountMake", listOf())
     fun `devicesHomeAddressHead`(): String = PhoneWords.format("devicesHomeAddressHead", listOf())

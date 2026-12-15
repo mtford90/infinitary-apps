@@ -57,6 +57,7 @@ import {
   appVersions,
   otherVersion as compareOtherVersion,
   onHomeRelease,
+  usesForkWorkerBuild,
 } from "./computerVersions";
 import { ComputerWorkSaves, UpdateLetGo } from "./computerWorkSaves";
 import { installPackageOverConnection, PackageLines } from "./packageOverConnection";
@@ -303,7 +304,11 @@ export class Computers {
       return {
         ...device,
         inReach,
-        ...(otherVersion ? { otherVersion } : {}),
+        ...(otherVersion
+          ? "forkBuildMismatch" in otherVersion
+            ? otherVersion
+            : { otherVersion }
+          : {}),
         // On this computer's version, its work's version is said as it is.
         ...(version?.app && !otherVersion ? { workVersion: version.app } : {}),
         ...systemPackageFact(device, version),
@@ -403,6 +408,11 @@ export class Computers {
     if (!deviceRunsWork(device.kind))
       throw new Error(`${device.name} controls your first mate, and runs no work to update.`);
     if (this.removing.has(deviceId)) throw new Error(`${deviceLabel(device)} is being removed.`);
+    if (usesForkWorkerBuild(device, this.options)) {
+      if (onHomeRelease(device, this.options.work.version(deviceId), this.options))
+        return this.updates.ranThisVersion(device);
+      throw new Error(m.devicesForkBuildMismatch());
+    }
     // No home sends a Windows PC a build: a newer Infinitary is installed there.
     if (installedThere(device)) throw new Error(installItThereWords(deviceLabel(device)));
     if (this.failedHere(deviceId))
@@ -431,7 +441,8 @@ export class Computers {
     if (!options?.address) {
       const version = this.options.work.version(deviceId);
       const other = version ? compareOtherVersion(device, version, this.options) : undefined;
-      if (other?.source) return this.updates.matchSource(device, other.source.commit, now);
+      if (other && "source" in other && other.source)
+        return this.updates.matchSource(device, other.source.commit, now);
     }
     if (device.remoteLogin || options?.address) {
       const update = this.options.updateOverRemoteLogin;
@@ -613,7 +624,8 @@ export class Computers {
     const device = this.options.pairing.list().find((entry) => entry.id === deviceId);
     const version = this.options.work.version(deviceId);
     if (!device || !buildsSourceThere(device.system)) return;
-    if (!version || !compareOtherVersion(device, version, this.options)?.source) return;
+    const other = version && compareOtherVersion(device, version, this.options);
+    if (!other || !("source" in other) || !other.source) return;
     this.options.pairing.noteSourceAllowed(deviceId);
   }
 
@@ -908,8 +920,7 @@ export class Computers {
       return this.options.work.lacksTurnChange(deviceId);
     const device = this.options.pairing.list().find((entry) => entry.id === deviceId);
     const mismatch = device && compareOtherVersion(device, version, this.options);
-    if (device && !device.onThisMac && this.options.home?.build?.forkPublisher && mismatch)
-      return true;
+    if (mismatch && "forkBuildMismatch" in mismatch) return true;
     return version.takesWork
       ? this.options.work.lacksTurnChange(deviceId)
       : mismatch?.than === "older";

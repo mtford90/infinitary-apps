@@ -1948,6 +1948,7 @@
     <string name="devicesFirstMatesSwitch">تبديل نائب القبطان</string>
     <string name="devicesFirstMatesSwitchNamed">تبديل نائب القبطان، المعروض الآن %1$s</string>
     <string name="devicesFirstMatesThisComputer">على هذا الكمبيوتر</string>
+    <string name="devicesForkBuildMismatch">يعمل هذا الـ Mac بإصدار بناء مختلف من نسخة Infinitary المتفرعة. لن يتلقى مهام جديدة حتى يعمل بالبناء المطابق.</string>
     <string name="devicesHomeAccountAsk">أأنشئ هناك حسابًا باسم infinitary لنائب القبطان؟</string>
     <string name="devicesHomeAccountMake">أنشئه</string>
     <string name="devicesHomeAddressHead">أعدّني على حاسوب آخر</string>

@@ -594,7 +594,9 @@ function computerNotices({
           : automaticStartupWords.unchecked,
       hook: { "data-device-startup": "" },
     });
-  if (other && !updatingHere)
+  if (device.forkBuildMismatch && !updatingHere)
+    notices.push({ id: "fork-build", text: m.devicesForkBuildMismatch(), tone: "warn" });
+  else if (other && !updatingHere)
     notices.push({
       id: "version",
       text: here(

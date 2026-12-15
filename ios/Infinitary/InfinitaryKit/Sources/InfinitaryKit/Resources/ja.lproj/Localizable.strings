@@ -1442,6 +1442,7 @@
 "devicesFirstMatesSwitch" = "一等航海士を切り替える";
 "devicesFirstMatesSwitchNamed" = "一等航海士を切り替える（表示中：%1$@）";
 "devicesFirstMatesThisComputer" = "このコンピュータ上";
+"devicesForkBuildMismatch" = "このMacでは別のInfinitaryビルドが動作しています。該当するフォークのビルドが動作するまで、新しい作業は引き受けません。";
 "devicesHomeAccountAsk" = "一等航海士用に、そちらに infinitary という名前のアカウントを作りますか？";
 "devicesHomeAccountMake" = "作成する";
 "devicesHomeAddressHead" = "別のコンピューターに私を準備する";

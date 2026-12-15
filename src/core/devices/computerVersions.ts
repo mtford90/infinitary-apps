@@ -28,6 +28,17 @@ export function downloadsThere(device: DeviceView, contract: string): boolean {
   return device.onThisMac !== true && device.system === "macos" && takesDownload(contract);
 }
 
+export function usesForkWorkerBuild(
+  device: DeviceView,
+  options: Pick<VersionOptions, "home">,
+): boolean {
+  return (
+    options.home?.build?.forkPublisher !== undefined &&
+    device.onThisMac !== true &&
+    (device.system === "macos" || (device.system === undefined && device.kind === "mac"))
+  );
+}
+
 /**
  * The version of the app open on each device that controls this computer
  * now, as its connection's hello said it (docs/devices.md, "Each copy's
@@ -104,18 +115,21 @@ export function otherVersion(
   device: DeviceView,
   version: WorkDeviceVersion,
   options: VersionOptions,
-): DeviceOtherVersion | undefined {
+): DeviceOtherVersion | { forkBuildMismatch: true } | undefined {
   const home = options.home ?? { contract: PROTOCOL_VERSION };
   // Another account on this Mac runs this Mac's own copy, whichever build it
   // names: it is compared by version alone, and never matched by build
   // (docs/devices.md, "Matching the home's build").
   const builds = !device.onThisMac;
-  const match = compareBuilds(builds ? home : { contract: home.contract, app: home.app }, {
+  const useHomeBuild =
+    builds && (!home.build?.forkPublisher || usesForkWorkerBuild(device, options));
+  const match = compareBuilds(useHomeBuild ? home : { contract: home.contract, app: home.app }, {
     contract: version.contract,
     app: version.app,
     ...(builds ? { build: version.build } : {}),
   });
   if (match.same) return undefined;
+  if (match.target === "fork") return { forkBuildMismatch: true };
   const homeCommit = builds ? sourceCommitOf(home.build) : null;
   const source = match.target === "source" && homeCommit;
   const updateBy = device.remoteLogin
@@ -126,10 +140,7 @@ export function otherVersion(
   return {
     ...(version.app !== undefined ? { app: version.app } : {}),
     ...(match.than ? { than: match.than } : {}),
-    takesWork:
-      !(builds && home.build?.forkPublisher) &&
-      version.takesWork &&
-      !options.work.lacksTurnChange(device.id),
+    takesWork: version.takesWork && !options.work.lacksTurnChange(device.id),
     updateBy,
     ...(source ? { source: { commit: homeCommit } } : {}),
     ...(!source && updateBy === "connection" && downloadsThere(device, version.contract)

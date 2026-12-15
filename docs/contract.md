@@ -7,8 +7,9 @@ How the connection carries it is `docs/connection.md`; how a device pairs is `do
 ## Packaged fork workers
 
 `fork-worker-publisher` lets a worker's hello name the signing team and bundle identifier of its packaged fork in the optional `build.forkPublisher` field.
-A home configured with that publisher requires the exact publisher and commit on a remote worker; a matching app version alone is not enough.
-An older home ignores the optional field.
+A home configured with that publisher requires the exact publisher and commit on a remote Mac worker; a matching app version alone is not enough.
+The Devices row can carry `forkBuildMismatch` instead of a version mismatch; it offers no ordinary update action.
+An older home ignores the optional hello field, and an older desktop does not receive the new Devices field.
 
 ## Recent task ordering
 

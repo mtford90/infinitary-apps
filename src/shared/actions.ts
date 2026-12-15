@@ -738,6 +738,7 @@ const actionLines = {
       const label = deviceWords.label(device);
       if (!deviceRunsWork(device.kind))
         throw new Error(`${label} controls the first mate, and runs no work to update.`);
+      if (device.forkBuildMismatch) throw new Error(m.devicesForkBuildMismatch());
       // A computer that cannot build source is refused as Match refuses it, before any other words.
       if (device.otherVersion?.source && !buildsSourceThere(device.system))
         throw new Error(

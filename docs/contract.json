@@ -15542,6 +15542,10 @@
                 "updateBy"
               ]
             },
+            "forkBuildMismatch": {
+              "type": "boolean",
+              "const": true
+            },
             "workVersion": {
               "type": "string",
               "minLength": 1,
@@ -16213,6 +16217,10 @@
                   "takesWork",
                   "updateBy"
                 ]
+              },
+              "forkBuildMismatch": {
+                "type": "boolean",
+                "const": true
               },
               "workVersion": {
                 "type": "string",
@@ -17354,6 +17362,10 @@
                   "takesWork",
                   "updateBy"
                 ]
+              },
+              "forkBuildMismatch": {
+                "type": "boolean",
+                "const": true
               },
               "workVersion": {
                 "type": "string",
@@ -19794,6 +19806,10 @@
               "updateBy"
             ]
           },
+          "forkBuildMismatch": {
+            "type": "boolean",
+            "const": true
+          },
           "workVersion": {
             "type": "string",
             "minLength": 1,
@@ -20398,6 +20414,10 @@
               "updateBy"
             ]
           },
+          "forkBuildMismatch": {
+            "type": "boolean",
+            "const": true
+          },
           "workVersion": {
             "type": "string",
             "minLength": 1,
@@ -20960,6 +20980,10 @@
               "takesWork",
               "updateBy"
             ]
+          },
+          "forkBuildMismatch": {
+            "type": "boolean",
+            "const": true
           },
           "workVersion": {
             "type": "string",
@@ -21875,6 +21899,10 @@
                   "takesWork",
                   "updateBy"
                 ]
+              },
+              "forkBuildMismatch": {
+                "type": "boolean",
+                "const": true
               },
               "workVersion": {
                 "type": "string",
@@ -162974,6 +163002,10 @@
                 "takesWork",
                 "updateBy"
               ]
+            },
+            "forkBuildMismatch": {
+              "type": "boolean",
+              "const": true
             },
             "workVersion": {
               "type": "string",

@@ -19488,7 +19488,12 @@ ${events}` : prompt;
     /** The commit the build was made from: a release's source index's, or a source run's. */
     commit: string().regex(/^[a-f0-9]{40,64}$/).optional(),
     /** True for a run from source: absent for an installed release. */
-    source: literal(true).optional()
+    source: literal(true).optional(),
+    /** A packaged fork's dedicated signing team and bundle identity. */
+    forkPublisher: object({
+      teamId: string().regex(/^[A-Z0-9]{10}$/),
+      bundleId: string().regex(/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/)
+    }).optional()
   });
   function shortCommit(commit) {
     return commit.slice(0, 7);
@@ -20222,6 +20227,8 @@ ${events}` : prompt;
      * it is out of reach, when the home cannot tell.
      */
     otherVersion: deviceOtherVersionSchema.optional(),
+    /** Connected remote Mac needs the fork's own update, not a release Match. */
+    forkBuildMismatch: literal(true).optional(),
     /**
      * The version of Infinitary its work runs, while connected on this
      * computer's version; one on another version says it in `otherVersion`.

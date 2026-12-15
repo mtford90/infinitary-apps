@@ -74,7 +74,8 @@ function contactWord(contact: ReturnType<typeof deviceContact>) {
 
 function deviceStatus(device: DeviceView, contact: ReturnType<typeof deviceContact>): string {
   if (contact === "live" && deviceRunsWork(device.kind)) {
-    if (device.otherVersion?.takesWork === false) return m.settingsDevicesMapNoNewWork();
+    if (device.forkBuildMismatch || device.otherVersion?.takesWork === false)
+      return m.settingsDevicesMapNoNewWork();
     if (device.controlling && !device.inReach) return m.settingsDevicesMapWorkNotReady();
   }
   if (contact === "trying") {

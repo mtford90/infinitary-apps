@@ -1696,6 +1696,7 @@
     <string name="devicesFirstMatesSwitch">Switch first mate</string>
     <string name="devicesFirstMatesSwitchNamed">Switch first mate, showing %1$s</string>
     <string name="devicesFirstMatesThisComputer">On this computer</string>
+    <string name="devicesForkBuildMismatch">This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.</string>
     <string name="devicesHomeAccountAsk">Make an account named infinitary there for your first mate?</string>
     <string name="devicesHomeAccountMake">Make it</string>
     <string name="devicesHomeAddressHead">Set me up on another computer</string>

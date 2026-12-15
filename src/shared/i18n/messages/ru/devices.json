@@ -73,6 +73,7 @@
   "devicesFirstMatesSwitch": "Сменить старпома",
   "devicesFirstMatesSwitchNamed": "Сменить старпома, сейчас показан {name}",
   "devicesFirstMatesThisComputer": "На этом компьютере",
+  "devicesForkBuildMismatch": "На этом Mac работает другая сборка Infinitary. Он не будет брать новые задачи, пока на нём не запустится нужная сборка форка.",
   "devicesHomeAccountAsk": "Создать там для старпома аккаунт с именем infinitary?",
   "devicesHomeAccountMake": "Создать",
   "devicesHomeAddressHead": "Настройте меня на другом компьютере",

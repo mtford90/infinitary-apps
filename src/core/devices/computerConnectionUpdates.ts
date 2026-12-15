@@ -582,7 +582,7 @@ export class ComputerConnectionUpdates {
   }
 
   /**
-   * True once it is back on this Mac's version (with `release`, on its release: `onHomeRelease`),
+   * True once it reports this Mac's build (with `release`, on its installed build: `onHomeRelease`),
    * false after the wait, which starts once its answer is in: a download may take longer.
    */
   backOnThisVersion(

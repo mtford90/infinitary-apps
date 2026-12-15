@@ -53217,6 +53217,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `On this computer`;
   }
+  function devicesForkBuildMismatch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل هذا الـ Mac بإصدار بناء مختلف من نسخة Infinitary المتفرعة. لن يتلقى مهام جديدة حتى يعمل بالبناء المطابق.`;
+      case "de":
+        return `Auf diesem Mac läuft ein anderer Fork-Build von Infinitary. Er nimmt erst wieder neue Aufgaben an, wenn der passende Build läuft.`;
+      case "es":
+        return `Este Mac ejecuta una compilación distinta de Infinitary. No aceptará trabajo nuevo hasta ejecutar la compilación correspondiente de la bifurcación.`;
+      case "fr":
+        return `Ce Mac exécute une autre version compilée d’Infinitary. Il n’acceptera pas de nouvelles tâches tant qu’il n’exécutera pas la version correspondante de la branche dérivée.`;
+      case "ja":
+        return `このMacでは別のInfinitaryビルドが動作しています。該当するフォークのビルドが動作するまで、新しい作業は引き受けません。`;
+      case "ko":
+        return `이 Mac은 다른 Infinitary 빌드를 실행 중입니다. 일치하는 포크 빌드를 실행할 때까지 새 작업을 받지 않습니다.`;
+      case "pt-BR":
+        return `Este Mac executa uma compilação diferente do Infinitary. Ele não aceitará novos trabalhos até executar a compilação correspondente do fork.`;
+      case "ru":
+        return `На этом Mac работает другая сборка Infinitary. Он не будет брать новые задачи, пока на нём не запустится нужная сборка форка.`;
+      case "vi":
+        return `Máy Mac này đang chạy một bản dựng Infinitary khác. Máy sẽ không nhận công việc mới cho đến khi chạy đúng bản dựng của nhánh phân tách.`;
+      case "zh-Hans":
+        return `这台 Mac 正在运行不同的 Infinitary 构建。运行匹配的分支构建之前，它不会接收新任务。`;
+      case "zh-Hant":
+        return `這部 Mac 正在執行不同的 Infinitary 組建。在執行相符的分支組建前，它不會接收新工作。`;
+      case "en-XA":
+        return `[Ţĥîš Ṁáç ŕûñš á ðîƒƒéŕéñţ Îñƒîñîţáŕý ƀûîļð. Îţ ŵîļļ ñöţ ţáķé ñéŵ ŵöŕķ ûñţîļ îţ ŕûñš ţĥé ɱáţçĥîñĝ ƒöŕķ ƀûîļð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.‬`;
+    }
+    return `This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.`;
+  }
   function devicesHomeAccountAsk() {
     switch (currentLanguage()) {
       case "ar":
@@ -198475,6 +198506,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesFirstMatesSwitch,
     devicesFirstMatesSwitchNamed,
     devicesFirstMatesThisComputer,
+    devicesForkBuildMismatch,
     devicesHomeAccountAsk,
     devicesHomeAccountMake,
     devicesHomeAddressHead,
@@ -204127,6 +204159,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesFirstMatesSwitch": [],
     "devicesFirstMatesSwitchNamed": ["name"],
     "devicesFirstMatesThisComputer": [],
+    "devicesForkBuildMismatch": [],
     "devicesHomeAccountAsk": [],
     "devicesHomeAccountMake": [],
     "devicesHomeAddressHead": [],
@@ -217851,7 +217884,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     /** The commit the build was made from: a release's source index's, or a source run's. */
     commit: string().regex(/^[a-f0-9]{40,64}$/).optional(),
     /** True for a run from source: absent for an installed release. */
-    source: literal(true).optional()
+    source: literal(true).optional(),
+    /** A packaged fork's dedicated signing team and bundle identity. */
+    forkPublisher: object({
+      teamId: string().regex(/^[A-Z0-9]{10}$/),
+      bundleId: string().regex(/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/)
+    }).optional()
   });
   const hostLabel = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
   const HOST_NAME = new RegExp(`^(?=.{1,253}$)${hostLabel}(?:\\.${hostLabel})*$`, "i");
@@ -218553,6 +218591,8 @@ ${FRAME_KEYBOARD_SCRIPT}
      * it is out of reach, when the home cannot tell.
      */
     otherVersion: deviceOtherVersionSchema.optional(),
+    /** Connected remote Mac needs the fork's own update, not a release Match. */
+    forkBuildMismatch: literal(true).optional(),
     /**
      * The version of Infinitary its work runs, while connected on this
      * computer's version; one on another version says it in `otherVersion`.

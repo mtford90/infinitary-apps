@@ -221,17 +221,18 @@ describe("a home run from source", () => {
 
 // INFI-20: a same-version hello is not proof that the worker runs the fork update.
 describe("a packaged fork's worker", () => {
-  it("holds work until the hello names the exact publisher and commit", () => {
+  it("holds a Mac's work and refuses release Match until the fork build matches", async () => {
     const build = {
       forkPublisher: { teamId: "DEVTEAM123", bundleId: "com.getinfinitary.infinitary.dev" },
       commit: "e1a49e60785e3c57bafb1899283b77f2e7fe18fa",
     };
     const home = { app: "0.8.19", contract: PROTOCOL_VERSION, build };
-    const { connection, computers, deviceId } = homeAt("192.168.65.2", home);
+    const { connection, computers, deviceId, pairing } = homeAt("192.168.65.2", home);
+    pairing.noteSystem(deviceId, { system: "macos" });
     connection.tell({ deviceId, contact: "in-reach" });
-    const hello = (reported: WorkDeviceVersion["build"]) =>
+    const hello = (reported: WorkDeviceVersion["build"], app = home.app) =>
       connection.tellVersion(deviceId, {
-        app: home.app,
+        app,
         contract: home.contract,
         ...(reported ? { build: reported } : {}),
         takesWork: true,
@@ -252,11 +253,24 @@ describe("a packaged fork's worker", () => {
     ]) {
       hello(other);
       expect(computers.takesNoWorkUntilUpdated(deviceId), JSON.stringify(other)).toBe(true);
-      expect(row()?.otherVersion).toMatchObject({ app: home.app, takesWork: false });
+      expect(row()?.forkBuildMismatch).toBe(true);
+      expect(row()?.otherVersion).toBeUndefined();
     }
+    hello(undefined, "0.8.18");
+    expect(row()).toMatchObject({ forkBuildMismatch: true });
+    expect(row()?.otherVersion).toBeUndefined();
+    await expect(computers.update(deviceId)).rejects.toThrow("matching fork build");
     hello(build);
     expect(computers.takesNoWorkUntilUpdated(deviceId)).toBe(false);
-    expect(row()?.otherVersion).toBeUndefined();
+    expect(row()?.forkBuildMismatch).toBeUndefined();
+
+    for (const system of ["linux", "windows"] as const) {
+      pairing.noteSystem(deviceId, { system });
+      hello(undefined);
+      expect(computers.takesNoWorkUntilUpdated(deviceId)).toBe(false);
+      expect(row()?.forkBuildMismatch).toBeUndefined();
+      expect(row()?.workVersion).toBe(home.app);
+    }
   });
 });
 
