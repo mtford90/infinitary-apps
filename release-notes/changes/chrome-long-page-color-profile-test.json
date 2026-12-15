@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "chrome-long-page-color-profile-test",
+      "reason": "Only the Chrome long-page test fixture and assertion change; app capture behavior stays the same."
+    }
+  ]
+}
