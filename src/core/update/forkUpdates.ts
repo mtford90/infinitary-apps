@@ -16,7 +16,7 @@ export type ForkUpdateDriver = {
   /** Retains the last verified stage if a newer artifact cannot be prepared. Never replaces the running app. */
   prepare: () => Promise<PreparedForkUpdate | null>;
   /** Arms the launcher while the prior owner is still available; the trial waits for clean release. */
-  activate: (candidate: PreparedForkUpdate) => Promise<void>;
+  activate: (candidate: PreparedForkUpdate, releaseOwner?: () => Promise<void>) => Promise<void>;
 };
 
 export function createForkUpdateChecker(

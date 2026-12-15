@@ -834,13 +834,16 @@ export async function startApp(
         ...(forkUpdates && {
           forkUpdates: {
             prepare: () => forkUpdates.prepare(),
-            activate: async (candidate) => {
-              await forkUpdates.activate(candidate);
-              if (besideRun) {
-                await shell.updateReplacing(true);
-                await shell.dispose();
-              }
-            },
+            activate: (candidate) =>
+              forkUpdates.activate(
+                candidate,
+                besideRun
+                  ? async () => {
+                      await shell.updateReplacing(true);
+                      await shell.dispose();
+                    }
+                  : undefined,
+              ),
           },
         }),
         // Beside a command's first mate, that first mate ends first, with its

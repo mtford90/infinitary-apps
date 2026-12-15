@@ -108,6 +108,36 @@ async function waitForTrial(
   });
 }
 
+/** Retains the restart claim until the launcher confirms a failed transfer was unwound. */
+export function forkOwnerHandoff(
+  arm: (candidate: PreparedForkUpdate) => Promise<{
+    cancelAndRestore: () => Promise<void>;
+  }>,
+) {
+  let claimed = false;
+  return {
+    claimed: () => claimed,
+    async transfer(
+      candidate: PreparedForkUpdate,
+      releaseOwner?: () => Promise<void>,
+    ): Promise<void> {
+      if (claimed) throw new Error("fork-trial-already-armed");
+      claimed = true;
+      const armed = await arm(candidate).catch((error: unknown) => {
+        claimed = false;
+        throw error;
+      });
+      try {
+        await releaseOwner?.();
+      } catch (error) {
+        await armed.cancelAndRestore();
+        claimed = false;
+        throw error;
+      }
+    },
+  };
+}
+
 /** One profile-local record is the activation pointer and the candidate's permission to recover. */
 export async function armForkActivation(root: string, candidate: PreparedForkUpdate) {
   await mkdir(root, { recursive: true, mode: 0o700 });
@@ -232,7 +262,13 @@ export async function runForkActivation(
         child.kill("SIGKILL");
       await exited;
     }
-    trial.restorePointer();
+    try {
+      trial.restorePointer();
+    } catch (restoreError) {
+      // Only the acknowledged record selects a build. A failed repair of the tentative
+      // pointer cannot authorize the candidate or prevent launching the exact prior app.
+      console.warn("[fork-update] could not sync the restored pointer", restoreError);
+    }
     trial.finish();
     await restartPrior();
     return "restored";

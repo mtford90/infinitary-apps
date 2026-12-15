@@ -11,6 +11,8 @@ import { GIT_COMMIT, SHA256 } from "@core/update/updateChannels";
 import { buildIdentitySchema } from "@shared/buildIdentity";
 import { isNewerVersion } from "@shared/semver";
 
+import { forkOwnerHandoff } from "./forkActivation";
+
 const exec = promisify(execFile);
 
 type ForkArtifact = Readonly<{ archive: string; sha256: string; version: string; commit: string }>;
@@ -22,15 +24,18 @@ export function forkUpdateDriver(options: {
   publisher: { teamId: string; bundleId: string };
   signal: AbortSignal;
   readArtifact: () => Promise<ForkArtifact | null>;
-  armTrial: (candidate: PreparedForkUpdate) => Promise<void>;
+  armTrial: (candidate: PreparedForkUpdate) => Promise<{
+    /** Disarm the exact ticket and leave or restore the prior owner before resolving. */
+    cancelAndRestore: () => Promise<void>;
+  }>;
 }): ForkUpdateDriver {
   let staged: PreparedForkUpdate | undefined;
   let stagedDirectory: string | undefined;
   let pending: Promise<PreparedForkUpdate | null> | undefined;
-  let restarting = false;
+  const handoff = forkOwnerHandoff(options.armTrial);
   return {
     prepare: () => {
-      if (restarting) return Promise.resolve(null);
+      if (handoff.claimed()) return Promise.resolve(null);
       pending ??= (async () => {
         const artifact = await options.readArtifact();
         if (!artifact) return staged ?? null;
@@ -65,16 +70,10 @@ export function forkUpdateDriver(options: {
       });
       return pending;
     },
-    activate: async (candidate) => {
-      if (pending || restarting || candidate !== staged)
+    activate: async (candidate, releaseOwner) => {
+      if (pending || handoff.claimed() || candidate !== staged)
         throw new Error("fork-stage-no-longer-ready");
-      restarting = true;
-      try {
-        await options.armTrial(candidate);
-      } catch (error) {
-        restarting = false;
-        throw error;
-      }
+      await handoff.transfer(candidate, releaseOwner);
     },
   };
 }

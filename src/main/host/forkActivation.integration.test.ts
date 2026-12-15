@@ -5,13 +5,25 @@ import { join } from "node:path";
 import { hostEnv } from "@core/hostEnv";
 import { expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { armForkActivation, forkActivationGate, runForkActivation } from "./forkActivation";
+import {
+  armForkActivation,
+  forkActivationGate,
+  forkOwnerHandoff,
+  runForkActivation,
+} from "./forkActivation";
 
-const acknowledgmentFault = vi.hoisted(() => ({ remaining: 0 }));
+const acknowledgmentFault = vi.hoisted(() => ({ remaining: 0, directorySyncs: 0 }));
 vi.mock("node:fs", async (load) => {
   const original = await load<typeof import("node:fs")>();
   return {
     ...original,
+    fsyncSync(fd: number) {
+      if (acknowledgmentFault.directorySyncs && original.fstatSync(fd).isDirectory()) {
+        acknowledgmentFault.directorySyncs -= 1;
+        throw Object.assign(new Error("directory-sync-interrupted"), { code: "EIO" });
+      }
+      original.fsyncSync(fd);
+    },
     renameSync(from: string, to: string) {
       if (to.endsWith("/committed.json") && acknowledgmentFault.remaining > 0) {
         acknowledgmentFault.remaining -= 1;
@@ -160,37 +172,65 @@ it("reaps the unready trial process before reopening the prior app at the cutoff
 });
 
 // INFI-14: a persistently failed acknowledgment must restore the fallback without releasing work.
-it("removes the tentative pointer and restarts only after a failed acknowledgment and child exit", async () => {
-  const root = scratchDir("fork-activation-");
-  const id = await armForkActivation(root, build);
-  const ticket = readFileSync(join(root, "pending.json"));
-  let exited = false;
-  let reopened = false;
-  acknowledgmentFault.remaining = 2;
+it.each(["acknowledgment rename", "directory sync"])(
+  "restarts the prior app after candidate exit when %s still fails",
+  async (fault) => {
+    const root = scratchDir("fork-activation-");
+    const id = await armForkActivation(root, build);
+    const ticket = readFileSync(join(root, "pending.json"));
+    let exited = false;
+    let reopened = false;
+    if (fault === "directory sync") acknowledgmentFault.directorySyncs = 3;
+    else acknowledgmentFault.remaining = 2;
+    await expect(
+      runForkActivation(
+        root,
+        id,
+        () => {
+          const child = spawn(process.execPath, ["-"], {
+            env: hostEnv(),
+            stdio: ["pipe", "ignore", "ignore"],
+          });
+          child.once("spawn", () => writeFileSync(join(root, `${id}.health.json`), ticket));
+          child.once("close", () => {
+            exited = true;
+          });
+          return child;
+        },
+        async () => {
+          expect(exited).toBe(true);
+          expect(existsSync(join(root, "committed.json"))).toBe(false);
+          expect(existsSync(join(root, "active.json"))).toBe(false);
+          reopened = true;
+        },
+      ),
+    ).resolves.toBe("restored");
+    expect(reopened).toBe(true);
+    expect(acknowledgmentFault.remaining).toBe(0);
+    expect(existsSync(join(root, "pending.json"))).toBe(false);
+    expect(acknowledgmentFault.directorySyncs).toBe(0);
+  },
+);
+
+// INFI-14: a failed command handoff disarms the trial before another click may arm it.
+it("unwinds a failed owner release before making the prepared candidate restartable again", async () => {
+  const events: string[] = [];
+  const handoff = forkOwnerHandoff(async (candidate) => {
+    events.push(candidate.commit);
+    return {
+      cancelAndRestore: async () => {
+        events.push("prior owner restored");
+      },
+    };
+  });
   await expect(
-    runForkActivation(
-      root,
-      id,
-      () => {
-        const child = spawn(process.execPath, ["-"], {
-          env: hostEnv(),
-          stdio: ["pipe", "ignore", "ignore"],
-        });
-        child.once("spawn", () => writeFileSync(join(root, `${id}.health.json`), ticket));
-        child.once("close", () => {
-          exited = true;
-        });
-        return child;
-      },
-      async () => {
-        expect(exited).toBe(true);
-        expect(existsSync(join(root, "committed.json"))).toBe(false);
-        expect(existsSync(join(root, "active.json"))).toBe(false);
-        reopened = true;
-      },
-    ),
-  ).resolves.toBe("restored");
-  expect(reopened).toBe(true);
-  expect(acknowledgmentFault.remaining).toBe(0);
-  expect(existsSync(join(root, "pending.json"))).toBe(false);
+    handoff.transfer(build, async () => {
+      events.push("owner release refused");
+      throw new Error("command-owner-disconnected");
+    }),
+  ).rejects.toThrow("command-owner-disconnected");
+  expect(handoff.claimed()).toBe(false);
+  expect(events).toEqual([build.commit, "owner release refused", "prior owner restored"]);
+  await expect(handoff.transfer(build)).resolves.toBeUndefined();
+  expect(handoff.claimed()).toBe(true);
 });
