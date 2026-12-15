@@ -89,7 +89,7 @@ document.getElementById('facts').textContent = JSON.stringify({
   "/asks": `<!doctype html><title>Asks</title><button id="notify" onclick="Notification.requestPermission().then((a) => { document.getElementById('said').textContent = 'answer ' + a + ', now ' + Notification.permission })">Notify</button><p id="said"></p>`,
   "/cookie": `<!doctype html><title>Cookie</title><script>document.cookie = "club=member; path=/"</script>`,
   "/stored": `<!doctype html><title>Stored</title><script>localStorage.setItem("session", "sam")</script>`,
-  "/long": `<!doctype html><title>Long</title><style>body{margin:0} .band{height:1000px;border-bottom:4px solid #000}</style><div class="band" style="background:#e5484d">top</div>${Array.from({ length: 11 }, (_, at) => `<div class="band">band ${at}</div>`).join("")}<div role="button" aria-label="Green" style="width:300px;height:120px;background:#30a46c"></div>`,
+  "/long": `<!doctype html><title>Long</title><style>body{margin:0} .band{height:1000px;border-bottom:4px solid #000}</style><div class="band" style="background:linear-gradient(90deg,#000 50%,#fff 50%)">top</div>${Array.from({ length: 11 }, (_, at) => `<div class="band">band ${at}</div>`).join("")}<div role="button" aria-label="Green" style="width:300px;height:120px;background:#30a46c"></div>`,
   "/ticking": `<!doctype html><title>Ticking</title><p id="tick"></p><script>let n = 0; (function tick() { document.getElementById("tick").textContent = String(n++); requestAnimationFrame(tick); })();</script>`,
   "/show": `<!doctype html><title>Show</title><p id="v"></p><script>document.getElementById("v").textContent = "stored " + localStorage.getItem("session")</script>`,
 };
@@ -456,11 +456,11 @@ describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", ()
     // The page is taller than the whole-page cap of 8,000 rows.
     expect(whole).toMatchObject({ width: 1280, height: 8000 });
     expect(JSON.parse(String(after))).toEqual([1280, 800, 3000]);
-    // Its first row is the page's red top, as Chrome itself reads the picture.
+    // Black and white avoid Chrome's color-profile rounding and still distinguish the top from a blank frame.
     const top = await reading.evaluate(
-      `new Promise((done) => { const image = new Image(); image.onload = () => { const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height; const context = canvas.getContext("2d"); context.drawImage(image, 0, 0); done(Array.from(context.getImageData(640, 0, 1, 1).data).join(",")); }; image.src = "data:image/png;base64,${Buffer.from(whole?.png ?? []).toString("base64")}"; })`,
+      `new Promise((done) => { const image = new Image(); image.onload = () => { const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height; const context = canvas.getContext("2d"); context.drawImage(image, 0, 0); done([320, 960].map((x) => Array.from(context.getImageData(x, 0, 1, 1).data).join(","))); }; image.src = "data:image/png;base64,${Buffer.from(whole?.png ?? []).toString("base64")}"; })`,
     );
-    expect(top).toBe("229,72,77,255");
+    expect(top).toEqual(["0,0,0,255", "255,255,255,255"]);
     expect(green).toMatchObject({ width: 300, height: 120 });
     page.close();
   });
