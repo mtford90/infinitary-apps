@@ -53,7 +53,10 @@ If validation or checkout fails, it removes any incomplete checkout and returns 
 The preparation command neither verifies a signed app nor stages or deploys one.
 The packaged verifier is a separate consumer of the private artifact and its pinned version, digest and commit.
 It stages an archive outside the running app, checks its digest, Developer ID team and bundle identifier, notarization, embedded source commit and universal executable, and discards a failed stage.
-A host with a configured fork driver uses that driver instead of the ordinary Mac release updater.
+A packaged Mac fork reads its publisher from its own app metadata and its exact commit from the embedded source index.
+The home and work processes both identify the fork by that publisher and commit, independently of the folder flavor.
+A stamped fork never checks or offers the ordinary Mac release feed, even before its private driver or source identity is available.
+It enables its private driver only after reading a valid embedded commit.
 The fork checker offers Restart only after preparation, and the local control sends back the displayed artifact digest without refreshing the offer at the click.
 A safe-save cancellation or timeout does not enter the activation trial; unlike an ordinary release, the fork checker never offers to cut running work to restart.
 The status poll refreshes a fork offer on the installed update interval and keeps the version visible if a newer check fails.

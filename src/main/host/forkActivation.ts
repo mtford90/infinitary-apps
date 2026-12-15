@@ -279,6 +279,27 @@ export async function runForkActivation(
   return "activated";
 }
 
+/** Ordinary launches never recover work through a pending or merely visible activation. */
+export function forkReopenTarget(
+  root: string,
+  runningBundle: string,
+  anchorBundle: string,
+):
+  | { kind: "hold" }
+  | { kind: "here" }
+  | { kind: "committed"; bundle: string; commit: string; version: string } {
+  if (readTrial(join(root, "pending.json"))) return { kind: "hold" };
+  const committed = readTrial(join(root, "committed.json"));
+  if (!committed) return { kind: runningBundle === anchorBundle ? "here" : "hold" };
+  if (committed.bundle === runningBundle) return { kind: "here" };
+  return {
+    kind: "committed",
+    bundle: committed.bundle,
+    commit: committed.commit,
+    version: committed.version,
+  };
+}
+
 export function forkActivationGate(
   root: string,
   id: string,

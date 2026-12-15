@@ -578,7 +578,11 @@ export async function createServices(
     scheduleWorkPresentation: () => scheduleWorkPresentation("devices"),
     step,
     // The build this Mac runs, which each computer is matched to (docs/devices.md, "Matching the home's build").
-    ...(starter ? { homeBuild: starterBuild(starter) } : {}),
+    ...(host.app.forkBuild
+      ? { homeBuild: host.app.forkBuild }
+      : starter
+        ? { homeBuild: starterBuild(starter) }
+        : {}),
   });
   startTimings.mark("devices");
   const {

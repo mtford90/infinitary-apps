@@ -1,3 +1,4 @@
+import type { BuildIdentity } from "@shared/buildIdentity";
 import type { KeymapSnapshot } from "@shared/keymap";
 import type { FrameLibPins } from "@shared/plugins/frameLib";
 import type { ResourceMemory } from "@shared/resources";
@@ -35,6 +36,8 @@ import type { MacUpdateDriver } from "./update/macUpdates";
 export type HostAppInfo = {
   /** The shipped app version, reported over the protocol. */
   readonly version: string;
+  /** The publisher and embedded commit of a packaged fork, when stamped. */
+  readonly forkBuild?: BuildIdentity;
   /** `process.platform` of the host process. */
   readonly platform: string;
   /** False for dev and e2e runs; gates dev-only affordances. */

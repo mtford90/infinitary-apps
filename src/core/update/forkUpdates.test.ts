@@ -25,6 +25,38 @@ const second: PreparedForkUpdate = {
 
 // INFI-14: wait for the Restart click on the verified copy, and never cut work to take it.
 describe("a prepared fork update", () => {
+  // INFI-20: a fork with no private handoff must not check or offer the upstream release.
+  it("keeps an installed fork with no private driver off the public update path", async () => {
+    const external: string[] = [];
+    const updater = createInstalledUpdateChecker({
+      app: {
+        version: "0.1.30",
+        packaged: true,
+        platform: "darwin",
+        userDataDir: "/unused",
+        forkBuild: {
+          forkPublisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
+        },
+      },
+      fetchImpl: async (input) => {
+        external.push(String(input));
+        throw new Error("unexpected public update request");
+      },
+      openExternal: (url) => {
+        external.push(url);
+      },
+    });
+    await expect(updater.checkNow()).resolves.toMatchObject({
+      phase: "idle",
+      latestVersion: null,
+      updateAvailable: false,
+      releaseUrl: null,
+    });
+    await updater.openReleasePage();
+    await expect(updater.install()).resolves.toMatchObject({ ok: false });
+    expect(external).toEqual([]);
+  });
+
   it("refuses a superseded button and hands only the selected bundle to the trial after saving", async () => {
     const events: string[] = [];
     let offered = first;

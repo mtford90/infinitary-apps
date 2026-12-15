@@ -4,6 +4,7 @@ import { basename, dirname, join } from "node:path";
 import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
 import type { SecretClipboard } from "@core/secrets/clipboard";
+import { readSelfSourceIdentity } from "@core/selfSource/resolve";
 import * as m from "@shared/i18n/messages.generated";
 import { type BuildFlavor, userDataFolderFor } from "@shared/userDataFolders";
 import { app, clipboard, dialog, Notification, shell } from "electron";
@@ -12,7 +13,7 @@ import { markDownload } from "../ipc/downloadMark";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { followProcessesGone } from "../processesGone";
 import { endForGood } from "../programEnd";
-import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
+import { packagedFlavor, packagedForkPublisher, readPackageJsonAt } from "../userDataDir";
 import { appWindows, frontWindows } from "../windows";
 import { type AutostartEntry, readAutostart, writeAutostart } from "./autostartEntry";
 import { createAxiProcessSpawner } from "./axiProcess";
@@ -239,6 +240,19 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     setAsideProcessPath,
     openWindow,
   } = options;
+  const readPackage = readPackageJsonAt(app.getAppPath());
+  const packaged = app.isPackaged;
+  const onMac = hostPlatform() === "darwin";
+  const forkPublisher = packaged && onMac ? packagedForkPublisher(readPackage) : undefined;
+  const forkCommit = forkPublisher
+    ? readSelfSourceIdentity({
+        isPackaged: true,
+        resourcesPath: process.resourcesPath,
+        appPath: app.getAppPath(),
+        version: app.getVersion(),
+        computer: "",
+      }).commit
+    : null;
   const startAtLogin = startAtLoginFor(options.autostartName ?? ownAutostartName());
   // A development or test run may stand in the Notification Center (notificationCenterStandIn.ts).
   const notificationCenter = notificationCenterStandIn(process.env, app.isPackaged);
@@ -271,6 +285,9 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
         options.flavor ??
         (app.isPackaged ? packagedFlavor(readPackageJsonAt(app.getAppPath())) : "dev"),
       ...(options.sourceOnOwnData ? { sourceOnOwnData: true } : {}),
+      ...(forkPublisher
+        ? { forkBuild: { forkPublisher, ...(forkCommit ? { commit: forkCommit } : {}) } }
+        : {}),
     },
     ...(options.frameLib ? { frameLib: options.frameLib } : {}),
     // Electron's Linux shell.openExternal resolves even when xdg-open fails or
@@ -283,13 +300,12 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     processesGone: (hear) => {
       followProcessesGone(app, hear);
     },
-    ...(hostPlatform() === "darwin" &&
-    app.isPackaged &&
-    !isolatedUserDataDir &&
-    packagedFlavor(readPackageJsonAt(app.getAppPath())) === "release"
-      ? options.forkUpdates
-        ? { forkUpdates: options.forkUpdates }
-        : options.prepareUpdateRestart
+    ...(onMac && packaged && !isolatedUserDataDir
+      ? forkPublisher
+        ? options.forkUpdates && forkCommit
+          ? { forkUpdates: options.forkUpdates }
+          : {}
+        : packagedFlavor(readPackage) === "release" && options.prepareUpdateRestart
           ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
           : {}
       : {}),

@@ -9,6 +9,7 @@ import {
   armForkActivation,
   forkActivationGate,
   forkOwnerHandoff,
+  forkReopenTarget,
   runForkActivation,
 } from "./forkActivation";
 
@@ -50,9 +51,11 @@ it.each([0, 1])(
     const root = scratchDir("fork-activation-");
     const id = await armForkActivation(root, build);
     const active = join(root, "active.json");
+    const installer = "/Applications/Infinitary Fork.app";
     const completeStartup = forkActivationGate(root, id, build);
     // A visible pointer without the post-sync receipt is not activation authority.
     writeFileSync(active, readFileSync(join(root, "pending.json")));
+    expect(forkReopenTarget(root, installer, installer)).toEqual({ kind: "hold" });
     const recovery = completeStartup();
     let released = false;
     void recovery.then(() => {
@@ -87,6 +90,13 @@ it.each([0, 1])(
     expect(released).toBe(true);
     expect(acknowledgmentFault.remaining).toBe(0);
     expect(existsSync(join(root, "pending.json"))).toBe(false);
+    expect(forkReopenTarget(root, installer, installer)).toEqual({
+      kind: "committed",
+      bundle: build.bundle,
+      commit: build.commit,
+      version: build.version,
+    });
+    expect(forkReopenTarget(root, build.bundle, installer)).toEqual({ kind: "here" });
     expect(JSON.parse(readFileSync(join(root, "active.json"), "utf8"))).toMatchObject({
       id,
       commit: build.commit,
@@ -137,6 +147,9 @@ it("starts the prior app only after the candidate process closes without reporti
     ),
   ).resolves.toBe("restored");
   expect(priorStarts).toBe(1);
+  const installer = "/Applications/Infinitary Fork.app";
+  expect(forkReopenTarget(root, installer, installer)).toEqual({ kind: "here" });
+  expect(forkReopenTarget(root, build.bundle, installer)).toEqual({ kind: "hold" });
   expect(existsSync(join(root, "active.json"))).toBe(false);
   expect(existsSync(join(root, "pending.json"))).toBe(false);
 });

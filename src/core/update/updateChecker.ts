@@ -607,7 +607,7 @@ export type InstalledUpdateCheckerOptions = {
   forkDriver?: ForkUpdateDriver;
   macDriver?: MacUpdateDriver;
   app: Pick<HostAppInfo, "version" | "packaged" | "userDataDir"> &
-    Partial<Pick<HostAppInfo, "platform" | "resourcesDir">>;
+    Partial<Pick<HostAppInfo, "platform" | "resourcesDir" | "forkBuild">>;
   openExternal: (url: string) => void | Promise<void>;
   /**
    * Quits and starts the app again, from `execPath` when an AppImage was
@@ -659,7 +659,7 @@ export function createInstalledUpdateChecker(
   options: InstalledUpdateCheckerOptions,
 ): UpdateChecker {
   const { app } = options;
-  if (options.forkDriver)
+  if (app.forkBuild?.forkPublisher || options.forkDriver)
     return createForkUpdateChecker(
       app.version,
       options.forkDriver,

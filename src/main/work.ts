@@ -26,6 +26,7 @@ import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { followProcessesGone } from "./processesGone";
 import { openWindowOnReopen } from "./runReopen";
 import { onStopSignals } from "./stopSignals";
+import { packagedForkPublisher, readPackageJsonAt } from "./userDataDir";
 import { windowsStdin } from "./windowsStdin";
 import { workContext } from "./workContext";
 
@@ -225,25 +226,32 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
         flavor: place.flavor,
       });
 
+  const forkPublisher =
+    app.isPackaged && hostPlatform() === "darwin"
+      ? packagedForkPublisher(readPackageJsonAt(app.getAppPath()))
+      : undefined;
   void runCli(args, {
     version: app.getVersion(),
     processesGone: (hear) => {
       followProcessesGone(app, hear);
     },
     // Which build this is, which its hello tells its home (docs/devices.md, "Matching the home's build").
-    build: buildIdentityOf({
-      packaged: app.isPackaged,
-      appDir: app.getAppPath(),
-      releaseCommit: app.isPackaged
-        ? readSelfSourceIdentity({
-            isPackaged: true,
-            resourcesPath: process.resourcesPath,
-            appPath: app.getAppPath(),
-            version: app.getVersion(),
-            computer: hostname(),
-          }).commit
-        : null,
-    }),
+    build: {
+      ...buildIdentityOf({
+        packaged: app.isPackaged,
+        appDir: app.getAppPath(),
+        releaseCommit: app.isPackaged
+          ? readSelfSourceIdentity({
+              isPackaged: true,
+              resourcesPath: process.resourcesPath,
+              appPath: app.getAppPath(),
+              version: app.getVersion(),
+              computer: hostname(),
+            }).commit
+          : null,
+      }),
+      ...(forkPublisher ? { forkPublisher } : {}),
+    },
     appDir: app.getAppPath(),
     source: () =>
       readSelfSourceAsync({

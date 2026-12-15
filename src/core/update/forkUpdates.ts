@@ -21,7 +21,7 @@ export type ForkUpdateDriver = {
 
 export function createForkUpdateChecker(
   version: string,
-  driver: ForkUpdateDriver,
+  driver: ForkUpdateDriver | undefined,
   saving: UpdateSaving,
   refresh: { intervalMs: number; now?: () => number },
 ): UpdateChecker {
@@ -51,7 +51,7 @@ export function createForkUpdateChecker(
   }
 
   function check(): Promise<UpdateStatus> {
-    if (installing) return Promise.resolve(status());
+    if (!driver || installing) return Promise.resolve(status());
     if (checking) return checking;
     checking = Promise.resolve()
       .then(() => driver.prepare())
@@ -83,6 +83,7 @@ export function createForkUpdateChecker(
     install: async (options) => {
       const candidate = ready;
       if (
+        !driver ||
         installing ||
         checking ||
         !candidate ||
