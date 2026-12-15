@@ -203,6 +203,10 @@ describe("the signed fork over the paired connection", () => {
               expect(at.crew).toEqual([`paused ${at.deviceId}`]);
               expect(offer).toMatchObject(target);
               armed = offer;
+              if (catchUp)
+                await expect(at.computers.remove(at.deviceId)).rejects.toThrow(
+                  m.devicesRestartBusy({ device: "Mac mini" }),
+                );
               await expect(fetchOffer(other, offer)).rejects.toThrow("404");
               await expect(
                 fetchOffer(at.grant, { ...offer, attempt: randomUUID() }),

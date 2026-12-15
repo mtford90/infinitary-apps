@@ -60,6 +60,7 @@ export type ConnectionUpdatesHost = {
   /** Computers being updated from this Mac now; an update holds its own while it runs. */
   updating: Set<string>;
   workSaves: ComputerWorkSaves;
+  removing: (deviceId: string) => boolean;
   /** From here every place reads it as followed (`Computers.updatingOf`), until `unfollow`. */
   follow: (deviceId: string) => void;
   unfollow: (deviceId: string) => void;
@@ -81,7 +82,10 @@ const FORK_WORKER_TRIAL = contractChange("fork-worker-trial-accept");
 
 export class ComputerConnectionUpdates {
   private readonly triedFork = new Map<string, string>();
-  private readonly armedFork = new Map<string, { offer: ForkWorkerOffer; archive: string }>();
+  private readonly armedFork = new Map<
+    string,
+    { offer: ForkWorkerOffer; archive: string | null }
+  >();
   private readonly acknowledgedFork = new WeakSet<WorkDeviceVersion>();
 
   constructor(
@@ -92,7 +96,7 @@ export class ComputerConnectionUpdates {
   /** Only the authenticated computer asked to try this archive can fetch it. */
   forkArchiveFor(deviceId: string, requested: ForkWorkerOffer): string | null {
     const armed = this.armedFork.get(deviceId);
-    if (!armed) return null;
+    if (!armed?.archive || this.host.removing(deviceId)) return null;
     const { offer, archive } = armed;
     return offer.attempt === requested.attempt &&
       offer.digest === requested.digest &&
@@ -102,6 +106,10 @@ export class ComputerConnectionUpdates {
       offer.publisher.bundleId === requested.publisher.bundleId
       ? archive
       : null;
+  }
+
+  forkRestarting(deviceId: string): boolean {
+    return this.armedFork.has(deviceId);
   }
 
   isForkTrialUnacknowledged(version: WorkDeviceVersion): boolean {
@@ -136,7 +144,7 @@ export class ComputerConnectionUpdates {
       listsChange(version.changes, WORK_UPDATE_SAVING) &&
       !version.forkTrialPending &&
       !version.failedUpdate &&
-      !this.options.pairing.removingWhenBack(device.id) &&
+      !this.host.removing(device.id) &&
       this.options.pairing.failedUpdate(device.id) !== target.version &&
       !!version.build?.commit &&
       !version.build.source &&
@@ -222,19 +230,20 @@ export class ComputerConnectionUpdates {
       const committed = this.options.forkWorkerTarget?.();
       if (
         work.version(device.id) !== version ||
-        this.options.pairing.removingWhenBack(device.id) ||
+        this.host.removing(device.id) ||
         committed?.digest !== target.digest ||
         committed?.archive !== archive ||
         committed?.commit !== target.commit
       )
         return;
       back.arm();
-      if (archive) this.armedFork.set(device.id, { offer, archive });
+      const armed = { offer, archive: archive ?? null };
+      this.armedFork.set(device.id, armed);
       sent = true;
       const answer = forkWorkerOrders[FORK_WORKER_TRY_ORDER].response.parse(
         await work.ask(device.id, FORK_WORKER_TRY_ORDER, [offer], { anyVersion: true }),
       );
-      this.armedFork.delete(device.id);
+      armed.archive = null;
       if (!answer.restarts || !(await back.came())) throw new Error(m.devicesForkBuildMismatch());
       const current = work.version(device.id);
       if (!current?.takesWork || !current.forkTrialPending || !matches(current))

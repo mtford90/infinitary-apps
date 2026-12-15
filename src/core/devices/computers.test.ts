@@ -17,6 +17,7 @@ import { UPDATE_SAVE_LIMIT_MS, WORK_PROGRESS_ORDER, WORK_SOURCE_ORDER } from "@s
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { homeAt, PORT, shown, stops } from "../../../tests/helpers/computersHome";
 import { rowsRead } from "../../../tests/helpers/database";
+import { deferred } from "../../../tests/helpers/deferred";
 import { wiredHomeUpdates } from "../../../tests/helpers/homeUpdateWired";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { asAView } from "../askedFromAView";
@@ -229,6 +230,60 @@ describe("a packaged fork's worker", () => {
     commit: "e1a49e60785e3c57bafb1899283b77f2e7fe18fa",
   };
   const home = { app: "0.8.19", contract: PROTOCOL_VERSION, build };
+
+  it("leaves a Mac running when removal starts bringing work home during its catch-up save", async () => {
+    const saving = deferred<void>();
+    const saved = deferred<"saved">();
+    const bringing = deferred<void>();
+    const brought = deferred<void>();
+    const { connection, computers, deviceId, pairing } = homeAt("192.168.65.2", home, {
+      forkWorkerTarget: () => ({
+        version: home.app,
+        publisher: build.forkPublisher,
+        commit: build.commit,
+        digest: "f253cbc826ecb76fa14fe75cdbc9d321a44effa07cd398d0bde95af8fc7358d0",
+        archive: "tests/fixtures/forge/measurement.zip",
+        workers: [],
+      }),
+      pauseTasks: async () => {
+        saving.resolve();
+        return saved.promise;
+      },
+      bringHome: async () => {
+        bringing.resolve();
+        await brought.promise;
+      },
+    });
+    const orders: string[] = [];
+    connection.link.ask = async (_device, channel) => {
+      orders.push(channel);
+      return { restarts: false };
+    };
+    pairing.noteSystem(deviceId, { system: "macos" });
+    connection.tell({ deviceId, contact: "in-reach" });
+    connection.tellVersion(deviceId, {
+      app: "0.8.18",
+      build: { ...build, commit: "eee45086e79c04e3539841738fba8ba969dc4de6" },
+      contract: PROTOCOL_VERSION,
+      takesWork: true,
+      changes: CONTRACT_CHANGES.names,
+    });
+    const offer = computers.list().find((device) => device.id === deviceId)?.forkCatchUp;
+    if (!offer) throw new Error("Expected the paired Mac’s catch-up offer");
+    const update = computers.update(deviceId, { forkCatchUp: offer.token });
+    await saving.promise;
+    const removal = computers.remove(deviceId);
+    try {
+      await bringing.promise;
+      saved.resolve("saved");
+      expect(await update).toMatchObject({ removal: "bringing-work" });
+      expect(orders).toEqual([]);
+    } finally {
+      brought.resolve();
+      await removal;
+    }
+    expect(pairing.list().some((device) => device.id === deviceId)).toBe(false);
+  });
 
   it("holds a Mac's work and refuses release Match until the fork build matches", async () => {
     const { connection, computers, deviceId, pairing } = homeAt("192.168.65.2", home);

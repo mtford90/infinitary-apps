@@ -177,6 +177,7 @@ export class Computers {
     this.updates = new ComputerConnectionUpdates(options, {
       updating: this.updating,
       workSaves: this.workSaves,
+      removing: (id) => this.removing.has(id) || this.options.pairing.removingWhenBack(id),
       follow: (deviceId) => this.follow(deviceId),
       unfollow: (deviceId) => this.unfollow(deviceId),
       sayUpdate: (event) => this.sayUpdate(event),
@@ -381,6 +382,8 @@ export class Computers {
     if (!deviceRunsWork(device.kind)) return this.options.pairing.remove(deviceId);
     const { label } = devicePlace([device], deviceId);
     if (this.removing.has(deviceId)) throw new Error(`${label} is being removed already.`);
+    if (this.updates.forkRestarting(deviceId))
+      throw new Error(m.devicesRestartBusy({ device: label }));
     if (this.options.work.inReach(deviceId)) return this.removeWithWork(device);
     if (when === "when-back") {
       this.options.pairing.removeWhenBack(deviceId, true);
