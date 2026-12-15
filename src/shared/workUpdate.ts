@@ -15,6 +15,7 @@ export const WORK_SAVE_ORDER = "inf:session:save-for-update";
 /** Lets that save go, after an update that did not replace the copy or Update later. */
 export const WORK_RELEASE_ORDER = "inf:session:release-update";
 
+export const FORK_WORKER_TRY_ORDER = "inf:work:try-fork-update";
 export const FORK_WORKER_ACCEPT_ORDER = "inf:work:accept-fork-update";
 
 export const forkWorkerOfferSchema = z.strictObject({
@@ -28,6 +29,11 @@ export type ForkWorkerOffer = z.infer<typeof forkWorkerOfferSchema>;
 
 /** Only a home that heard the exact new copy can ask that trial to release its fallback. */
 export const forkWorkerOrders = {
+  [FORK_WORKER_TRY_ORDER]: {
+    effect: "change",
+    request: z.tuple([forkWorkerOfferSchema]),
+    response: z.object({ restarts: z.boolean() }),
+  },
   [FORK_WORKER_ACCEPT_ORDER]: {
     effect: "change",
     request: z.tuple([forkWorkerOfferSchema]),

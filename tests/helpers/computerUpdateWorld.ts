@@ -349,6 +349,7 @@ export async function world(
       | "protocolVersion"
       | "appVersion"
       | "verifier"
+      | "forkArchive"
       | "downloadIdleSeconds"
       | "update"
       | "systemPackage"

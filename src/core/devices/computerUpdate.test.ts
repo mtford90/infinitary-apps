@@ -21,7 +21,7 @@ import {
 } from "@shared/deviceUpdateNudge";
 import * as m from "@shared/i18n/messages.generated";
 import { remoteLoginWords } from "@shared/remoteLogin";
-import { FORK_WORKER_ACCEPT_ORDER } from "@shared/workUpdate";
+import { FORK_WORKER_ACCEPT_ORDER, FORK_WORKER_TRY_ORDER } from "@shared/workUpdate";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import {
@@ -1511,6 +1511,55 @@ describe("a computer whose update brought a copy that does not start", () => {
     const asked = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []);
     return { context, asked, loggedOut: () => writeFileSync(away, "") };
   }
+
+  // INFI-20: an unacknowledged fork worker restores only its own saved app.
+  it("keeps the prior fork worker on trial and rolls it back when the exact copy does not return", async () => {
+    const staged = bundle("the verified fork candidate");
+    const offer = {
+      attempt: randomUUID(),
+      publisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
+      commit: "5def3db5804c34e5a155f2b032475b2b732c58c2",
+      version: "0.8.19",
+      digest: createHash("sha256")
+        .update(readFileSync(join(staged, "Contents", "Resources", "marker")))
+        .digest("hex"),
+    };
+    const at = await world({ kept: true, fromAnotherMac: true });
+    const { context, asked } = standInBackground(at.dataDir);
+    const { app } = readInstalled(at.dataDir);
+    assert(app);
+    const before = at.start(
+      {
+        appVersion: "0.8.18",
+        build: {
+          commit: "eee45086e79c04e3539841738fba8ba969dc4de6",
+          forkPublisher: offer.publisher,
+        },
+        trialSeconds: 2,
+        forkArchive: async (folder, pinned, signal) => {
+          expect(folder).toBe(at.dataDir);
+          expect(pinned).toEqual(offer);
+          signal.throwIfAborted();
+          return { bundle: staged, drop: async () => {} };
+        },
+      },
+      context,
+    );
+    await expect.poll(() => at.view()?.inReach).toBe(true);
+    await expect(at.work.ask(at.deviceId, FORK_WORKER_TRY_ORDER, [offer])).resolves.toEqual({
+      restarts: true,
+    });
+    expect(await before.ended).toBe("updated");
+    expect(at.kept()).toBe("the verified fork candidate");
+    expect(readFileSync(join(previousOf(app), "Contents/Resources/marker"), "utf8").trim()).toBe(
+      "the copy it kept",
+    );
+    await expect
+      .poll(asked)
+      .toContain(`kickstart -k gui/${context.uid}/${readInstalled(at.dataDir).service?.label}`);
+    expect(at.kept()).toBe("the copy it kept");
+    expect(trialInProgress(at.dataDir)).toBe(false);
+  });
 
   it("goes back to the copy it kept when the new one exits at start, and this Mac names that version and does not send it again", async () => {
     const at = await world({

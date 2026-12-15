@@ -11,6 +11,7 @@ import type { ForkUpdateDriver, PreparedForkUpdate } from "@core/update/forkUpda
 import { GIT_COMMIT, SHA256 } from "@core/update/updateChannels";
 import { buildIdentitySchema } from "@shared/buildIdentity";
 import { isNewerVersion } from "@shared/semver";
+import type { ForkWorkerOffer } from "@shared/workUpdate";
 import { z } from "zod";
 import { bundleOf } from "../runReopen";
 import {
@@ -143,6 +144,52 @@ async function retireUnusedStages(root: string, installedExecutable: string): Pr
   }
 }
 
+async function readPrivateForkArtifact(root: string): Promise<ForkArtifact | null> {
+  const inbox = join(root, "inbox");
+  const file = await open(
+    join(inbox, "offer.json"),
+    constants.O_RDONLY | constants.O_NOFOLLOW,
+  ).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (!file) return null;
+  try {
+    const stat = await file.stat();
+    if (!stat.isFile() || stat.uid !== process.getuid?.() || (stat.mode & 0o077) !== 0)
+      throw new Error("fork-inbox-receipt-not-private");
+    const receipt = forkInboxReceipt.parse(JSON.parse(await file.readFile("utf8")));
+    return { ...receipt, archive: join(inbox, `${receipt.sha256}.zip`) };
+  } finally {
+    await file.close();
+  }
+}
+
+/** A worker verifies its private artifact afresh against its authenticated home's pinned offer. */
+export async function stageForkWorkerArchive(
+  dataDir: string,
+  currentVersion: string,
+  offer: ForkWorkerOffer,
+  signal: AbortSignal,
+) {
+  const root = forkUpdateRoot(dataDir);
+  const artifact = await readPrivateForkArtifact(root);
+  if (
+    artifact?.sha256 !== offer.digest ||
+    artifact.version !== offer.version ||
+    artifact.commit !== offer.commit
+  )
+    throw new Error("fork-worker-artifact-mismatch");
+  const { bundle, directory } = await stageForkBundle({
+    ...artifact,
+    stagingRoot: join(root, "staged"),
+    publisher: offer.publisher,
+    currentVersion,
+    signal,
+  });
+  return { bundle, drop: () => rm(directory, { recursive: true, force: true }) };
+}
+
 /** The delivery side renames the receipt into place after the digest-named archive is complete. */
 export function installedForkUpdateDriver(options: {
   dataDir: string;
@@ -154,7 +201,6 @@ export function installedForkUpdateDriver(options: {
   restoreOwner?: () => void | Promise<void>;
 }): ForkUpdateDriver {
   const root = forkUpdateRoot(options.dataDir);
-  const inbox = join(root, "inbox");
   let swept = false;
   return forkUpdateDriver({
     ...options,
@@ -166,25 +212,9 @@ export function installedForkUpdateDriver(options: {
           console.warn("[fork-update] obsolete stage cleanup failed", error);
         });
       }
-      const file = await open(
-        join(inbox, "offer.json"),
-        constants.O_RDONLY | constants.O_NOFOLLOW,
-      ).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === "ENOENT") return null;
-        throw error;
-      });
-      if (!file) return null;
-      try {
-        const stat = await file.stat();
-        if (!stat.isFile() || stat.uid !== process.getuid?.() || (stat.mode & 0o077) !== 0)
-          throw new Error("fork-inbox-receipt-not-private");
-        const receipt = forkInboxReceipt.parse(JSON.parse(await file.readFile("utf8")));
-        // A receipt left in place after successful activation is not a new offer.
-        if (!isNewerVersion(receipt.version, options.currentVersion)) return null;
-        return { ...receipt, archive: join(inbox, `${receipt.sha256}.zip`) };
-      } finally {
-        await file.close();
-      }
+      const artifact = await readPrivateForkArtifact(root);
+      // A receipt left in place after successful activation is not a new offer.
+      return artifact && isNewerVersion(artifact.version, options.currentVersion) ? artifact : null;
     },
     armTrial: (candidate) => armPackagedForkActivation({ ...options, candidate }),
   });

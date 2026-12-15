@@ -25,6 +25,7 @@ import {
   type ResourceMemory,
   resourceOrders,
 } from "@shared/resources";
+import { isNewerVersion } from "@shared/semver";
 import { isSignInOrderChannel } from "@shared/signIns";
 import {
   HOME_GOODBYE_LIVE,
@@ -53,6 +54,8 @@ import { browserOrders, isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
   downloadOrders,
   FORK_WORKER_ACCEPT_ORDER,
+  FORK_WORKER_TRY_ORDER,
+  type ForkWorkerOffer,
   forkWorkerOrders,
   packageCopyCheck,
   packageOrders,
@@ -152,6 +155,7 @@ import {
   canRestart,
   type DownloadedHere,
   downloadHere,
+  keepForkWorker,
   runsSystemPackage,
   type UpdatedHere,
   updateHere,
@@ -210,6 +214,14 @@ export type StartHelperOptions = {
   source?: import("../selfSource/resolve").SelfSourceReader;
   dataDir: string;
   say: (lines: readonly string[]) => void;
+  forkArchive?: (
+    dataDir: string,
+    offer: ForkWorkerOffer,
+    signal: AbortSignal,
+  ) => Promise<{
+    bundle: string;
+    drop: () => Promise<void>;
+  }>;
   /** Whether it runs from a packaged app; the dev and test endpoint overrides are read only off one. */
   packaged?: boolean;
   /**
@@ -1286,6 +1298,51 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     },
     onInvoke: async (channel, args) => {
       if (stopped) throw new Error("This computer is stopping.");
+      if (channel === FORK_WORKER_TRY_ORDER) {
+        const [offer] = forkWorkerOrders[FORK_WORKER_TRY_ORDER].request.parse(args);
+        const { build, appVersion, forkArchive } = options;
+        const publisher = build?.forkPublisher;
+        if (
+          onHomeMac !== false ||
+          updating ||
+          downloading ||
+          building ||
+          !forkArchive ||
+          build?.source ||
+          !build?.commit ||
+          !appVersion ||
+          !isNewerVersion(offer.version, appVersion) ||
+          publisher?.teamId !== offer.publisher.teamId ||
+          publisher?.bundleId !== offer.publisher.bundleId
+        )
+          throw new Error(m.refuseNoUpdateIsAvailable());
+        updating = (async () => {
+          const staged = await forkArchive(dataDir, offer, stopUpdating.signal);
+          try {
+            stopUpdating.signal.throwIfAborted();
+            await keepForkWorker(
+              { dataDir, background: options.background, trialSeconds: options.trialSeconds },
+              offer,
+              staged.bundle,
+            );
+          } finally {
+            await staged
+              .drop()
+              .catch((error: unknown) =>
+                log(`could not retire the staged fork archive: ${String(error)}`),
+              );
+          }
+          return { restarts: true };
+        })();
+        try {
+          const answer = await updating;
+          setImmediate(() => void end("updated"));
+          return answer;
+        } catch (error) {
+          updating = undefined;
+          throw error;
+        }
+      }
       if (channel === FORK_WORKER_ACCEPT_ORDER) {
         const [accepted] = forkWorkerOrders[FORK_WORKER_ACCEPT_ORDER].request.parse(args);
         const build = options.build;

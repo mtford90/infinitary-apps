@@ -18,6 +18,7 @@ import { readSelfSourceAsync, readSelfSourceIdentity } from "../core/selfSource/
 import { registerFrameScheme } from "./frames/frameScheme";
 import { createAxiProcessSpawner } from "./host/axiProcess";
 import { diskDiscovery } from "./host/diskDiscovery";
+import { stageForkWorkerArchive } from "./host/forkStaging";
 import { hostProbes } from "./host/hostProbes";
 import { nativeStandbyLock } from "./host/nativeSecrets";
 import { createSetAsideProcessSpawner } from "./host/setAsideProcess";
@@ -232,6 +233,12 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
       : undefined;
   void runCli(args, {
     version: app.getVersion(),
+    ...(forkPublisher
+      ? {
+          forkArchive: (dataDir, offer, signal) =>
+            stageForkWorkerArchive(dataDir, app.getVersion(), offer, signal),
+        }
+      : {}),
     processesGone: (hear) => {
       followProcessesGone(app, hear);
     },

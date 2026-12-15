@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import {
   cpSync,
   existsSync,
@@ -50,6 +51,7 @@ const trialSchema = z.strictObject({
   id: z.uuid().optional(),
   packageInstaller: z.number().int().positive().optional(),
   fork: forkWorkerOfferSchema.optional(),
+  forkWriter: z.number().int().positive().optional(),
   /** The copy the background starts: the new one while the trial lasts. */
   app: z.string().min(1),
   /** The copy it replaced, kept until the new one reached the home. */
@@ -95,7 +97,15 @@ export function beginTrial(
   fork?: ForkWorkerOffer,
 ): void {
   if (trialInProgress(dataDir)) throw new Error("An update is already on trial.");
-  const trial: Trial = { version: 1, id: randomUUID(), app, previous, packageInstaller, fork };
+  const trial: Trial = {
+    version: 1,
+    id: randomUUID(),
+    app,
+    previous,
+    packageInstaller,
+    fork,
+    ...(fork ? { forkWriter: process.pid } : {}),
+  };
   const path = trialPath(dataDir);
   const claim = claimPath(path, trial);
   const text = `${JSON.stringify(trial, null, 2)}\n`;
@@ -140,7 +150,7 @@ function takeTrial(
     renameSync(claim, ending);
   } catch {
     if (!existsSync(ending)) {
-      if (!ownsSwitch || !trial?.packageInstaller) return "restoring";
+      if (!ownsSwitch || !(trial?.packageInstaller ?? trial?.forkWriter)) return "restoring";
       try {
         renameSync(`${claim}.switching`, ending);
       } catch {
@@ -468,7 +478,7 @@ export async function watchTrial(
       previous: trial.previous,
       back: wentBackPath(dataDir),
       seconds,
-      packageInstaller: trial.packageInstaller,
+      packageInstaller: trial.packageInstaller ?? trial.forkWriter,
     },
     restore,
   );
@@ -476,6 +486,7 @@ export async function watchTrial(
   const [program, ...rest] = [...watch.wrap, ...args] as [string, ...string[]];
   const child = spawn(program, rest, { detached: true, stdio: "ignore", env: hostEnv() });
   if (watch.wrap.length === 0) {
+    if (options.required) await once(child, "spawn");
     child.unref();
     return;
   }
