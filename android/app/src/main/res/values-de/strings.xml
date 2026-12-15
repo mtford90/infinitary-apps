@@ -1697,6 +1697,7 @@
     <string name="devicesFirstMatesSwitchNamed">Ersten Offizier wechseln, gezeigt wird %1$s</string>
     <string name="devicesFirstMatesThisComputer">Auf diesem Computer</string>
     <string name="devicesForkBuildMismatch">Auf diesem Mac läuft ein anderer Fork-Build von Infinitary. Er nimmt erst wieder neue Aufgaben an, wenn der passende Build läuft.</string>
+    <string name="devicesForkCatchUpRestart">Auf %1$s aktualisieren und neu starten</string>
     <string name="devicesHomeAccountAsk">Dort ein Konto namens infinitary für deinen ersten Offizier anlegen?</string>
     <string name="devicesHomeAccountMake">Anlegen</string>
     <string name="devicesHomeAddressHead">Richte mich auf einem anderen Computer ein</string>

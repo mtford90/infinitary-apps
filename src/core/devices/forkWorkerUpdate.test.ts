@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { cpSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Writable } from "node:stream";
 import { FETCH_FORK_PATH } from "@shared/connection";
@@ -170,7 +170,8 @@ describe("the signed fork over the paired connection", () => {
       const { app } = readInstalled(at.dataDir);
       assert(app);
       let armed: ForkWorkerOffer | undefined;
-      if (route === "direct") {
+      const catchUp = route === "direct";
+      if (catchUp) {
         approved.push(other.deviceId);
         const unapproved = at.start(
           {
@@ -190,7 +191,7 @@ describe("the signed fork over the paired connection", () => {
         await unapproved.stop();
         await expect.poll(() => at.work.version(at.deviceId)).toBeUndefined();
       }
-      approved.push(at.deviceId);
+      if (!catchUp) approved.push(at.deviceId);
       const old = at.start(
         {
           system: { system: "macos" },
@@ -229,11 +230,29 @@ describe("the signed fork over the paired connection", () => {
         },
         context,
       );
+      let explicit: ReturnType<typeof at.computers.update> | undefined;
+      if (catchUp) {
+        await expect.poll(() => at.view()?.forkCatchUp?.version).toBe(target.version);
+        const approval = at.view()?.forkCatchUp;
+        assert(approval);
+        await expect(at.computers.update(at.deviceId)).rejects.toThrow(
+          m.devicesForkBuildMismatch(),
+        );
+        await expect(
+          at.computers.update(other.deviceId, { forkCatchUp: approval.token }),
+        ).rejects.toThrow();
+        await expect(
+          at.computers.update(at.deviceId, { forkCatchUp: target.digest }),
+        ).rejects.toThrow();
+        expect(at.crew).toEqual([]);
+        explicit = at.computers.update(at.deviceId, { forkCatchUp: approval.token });
+      }
       await archived.promise;
       expect(await old.ended).toBe("updated");
       expect(existsSync(previousOf(app))).toBe(true);
       at.start({ system: { system: "macos" }, appVersion: target.version, build }, context);
       await expect.poll(() => at.crew).toEqual([`paused ${at.deviceId}`, `resumed ${at.deviceId}`]);
+      await explicit;
       expect(at.kept()).toBe("the verified fork candidate");
       expect(existsSync(previousOf(app))).toBe(false);
       expect(at.computers.takesNoWorkUntilUpdated(at.deviceId)).toBe(false);
@@ -263,13 +282,18 @@ describe("the signed fork over the paired connection", () => {
           .digest("hex"),
       };
       const at = await world({ background: false, fromAnotherMac: true });
-      const { context, asked } = standInBackground(at.dataDir);
+      const { context, asked, refuseNextBootstrap } = standInBackground(at.dataDir);
       const dev = { ...context, flavor: "dev", spelling: "inf" } as const;
       expect(await startInBackground(dev, { launcher, app: null, env: {} })).toBe("running");
       const prior = readInstalled(at.dataDir);
       const service = prior.service;
       assert(service);
       const originalAgent = readFileSync(service.file);
+      // A first attempt can stop after taking the snapshot, before it writes a trial.
+      const abandoned = join(at.dataDir, "app", "before-update-fork-Y8Au3c");
+      mkdirSync(abandoned, { recursive: true });
+      cpSync(service.file, join(abandoned, `0-${service.label}.plist`));
+      cpSync(join(at.dataDir, "installed.json"), join(abandoned, "1-installed.json"));
       const old = at.start(
         {
           system: { system: "macos" },
@@ -291,11 +315,13 @@ describe("the signed fork over the paired connection", () => {
         restarts: true,
       });
       expect(await old.ended).toBe("updated");
+      expect(existsSync(abandoned)).toBe(false);
       const kept = readInstalled(at.dataDir).app;
       assert(kept);
       expect(kept).not.toBe(installed);
       expect(readFileSync(service.file, "utf8")).toContain(fetchedLauncher(kept)?.executable);
-      await expect.poll(() => asked()).toContain(`bootout gui/${dev.uid}/${service.label}`);
+      const loadService = `bootstrap gui/${dev.uid} ${service.file}`;
+      await expect.poll(() => asked().filter((call) => call === loadService)).toHaveLength(2);
       const pending = join(at.dataDir, "app", "trial.json");
       const trial = JSON.parse(readFileSync(pending, "utf8")) as { id: string; previous: string };
       expect(existsSync(trial.previous)).toBe(true);
@@ -319,12 +345,19 @@ describe("the signed fork over the paired connection", () => {
         });
         expect(readInstalled(at.dataDir).app).toBe(kept);
       } else {
-        const recovered = spawnSync(
-          "/bin/sh",
-          [join(at.dataDir, "app", `${trial.id}.rollback.sh`)],
-          { encoding: "utf8", env: hostEnv() },
+        const recover = () =>
+          spawnSync("/bin/sh", [join(at.dataDir, "app", `${trial.id}.rollback.sh`)], {
+            encoding: "utf8",
+            env: hostEnv(),
+          });
+        refuseNextBootstrap();
+        expect(recover().status).not.toBe(0);
+        expect(trialInProgress(at.dataDir)).toBe(true);
+        expect(readFileSync(join(trial.previous, `0-${service.label}.plist`))).toEqual(
+          originalAgent,
         );
-        expect(recovered.status).toBe(0);
+        expect(readInstalled(at.dataDir)).toEqual(prior);
+        expect(recover().status).toBe(0);
         expect(readInstalled(at.dataDir)).toEqual(prior);
         expect(readFileSync(service.file)).toEqual(originalAgent);
         expect(existsSync(kept)).toBe(false);

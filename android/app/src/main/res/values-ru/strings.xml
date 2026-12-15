@@ -1823,6 +1823,7 @@
     <string name="devicesFirstMatesSwitchNamed">Сменить старпома, сейчас показан %1$s</string>
     <string name="devicesFirstMatesThisComputer">На этом компьютере</string>
     <string name="devicesForkBuildMismatch">На этом Mac работает другая сборка Infinitary. Он не будет брать новые задачи, пока на нём не запустится нужная сборка форка.</string>
+    <string name="devicesForkCatchUpRestart">Обновить до %1$s и перезапустить</string>
     <string name="devicesHomeAccountAsk">Создать там для старпома аккаунт с именем infinitary?</string>
     <string name="devicesHomeAccountMake">Создать</string>
     <string name="devicesHomeAddressHead">Настройте меня на другом компьютере</string>

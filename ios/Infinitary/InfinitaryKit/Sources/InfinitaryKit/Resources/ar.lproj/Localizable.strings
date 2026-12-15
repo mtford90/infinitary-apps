@@ -1443,6 +1443,7 @@
 "devicesFirstMatesSwitchNamed" = "تبديل نائب القبطان، المعروض الآن %1$@";
 "devicesFirstMatesThisComputer" = "على هذا الكمبيوتر";
 "devicesForkBuildMismatch" = "يعمل هذا الـ Mac بإصدار بناء مختلف من نسخة Infinitary المتفرعة. لن يتلقى مهام جديدة حتى يعمل بالبناء المطابق.";
+"devicesForkCatchUpRestart" = "التحديث إلى %1$@ وإعادة التشغيل";
 "devicesHomeAccountAsk" = "أأنشئ هناك حسابًا باسم infinitary لنائب القبطان؟";
 "devicesHomeAccountMake" = "أنشئه";
 "devicesHomeAddressHead" = "أعدّني على حاسوب آخر";

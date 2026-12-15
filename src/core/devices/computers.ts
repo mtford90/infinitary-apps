@@ -319,7 +319,10 @@ export class Computers {
         inReach,
         ...(otherVersion
           ? "forkBuildMismatch" in otherVersion
-            ? otherVersion
+            ? {
+                ...otherVersion,
+                ...(version ? { forkCatchUp: this.updates.forkCatchUp(device, version) } : {}),
+              }
             : { otherVersion }
           : {}),
         // On this computer's version, its work's version is said as it is.
@@ -421,6 +424,13 @@ export class Computers {
     if (!deviceRunsWork(device.kind))
       throw new Error(`${device.name} controls your first mate, and runs no work to update.`);
     if (this.removing.has(deviceId)) throw new Error(`${deviceLabel(device)} is being removed.`);
+    if (options?.forkCatchUp) {
+      const version = this.options.work.version(deviceId);
+      if (!version || options.now || device.removal === "when-back")
+        throw new Error(m.refuseNoUpdateIsAvailable());
+      await this.updates.followFork(device, version, options.forkCatchUp);
+      return this.viewOf(deviceId) ?? device;
+    }
     if (usesForkWorkerBuild(device, this.options)) {
       if (onHomeRelease(device, this.options.work.version(deviceId), this.options))
         return this.updates.ranThisVersion(device);

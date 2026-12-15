@@ -57,7 +57,8 @@ A packaged Mac fork reads its publisher from its own app metadata and its exact 
 The home and work processes both identify the fork by that publisher and commit, independently of the folder flavor.
 A stamped fork never checks or offers the ordinary Mac release feed, even before its private driver or source identity is available.
 It enables its private driver only after reading a valid embedded commit.
-The fork checker offers Restart only after preparation, and the local control sends back the displayed artifact digest without refreshing the offer at the click.
+The fork checker offers Restart only after preparation and binds the verified artifact to the paired Mac identities and names shown beside it.
+The local control echoes that token and the displayed names without refreshing the offer at the click; a stale pairing or changed list requires a new click.
 A safe-save cancellation or timeout does not enter the activation trial; unlike an ordinary release, the fork checker never offers to cut running work to restart.
 The status poll refreshes a fork offer on the installed update interval and keeps the version visible if a newer check fails.
 A window beside a command saves and hands over that command's work only if the same service manager can restart the command.
@@ -68,7 +69,8 @@ The desktop trial holds boot work until the home connection opens and the launch
 The supervisor needs both the owner's exact release message and proof of exit before starting the trial; closing the release channel without that message cancels the trial.
 The private artifact reader expects an owner-only `offer.json` with the version, commit and SHA-256 in the fork's update inbox.
 The delivery side places the complete archive as an owner-only regular file named `<sha256>.zip` before renaming the receipt into place.
-It keeps that archive available after activation so the healthy home can send those exact bytes to its paired workers, even if a newer offer arrives.
+Only after durable home activation can the healthy home send those exact bytes to the paired Macs approved by the Restart click, even if a newer offer arrives.
+An eligible Mac that missed that click can separately approve the retained build and its own restart in Devices; that approval never restarts the home or another Mac.
 It does not publish the archive to a public feed or look up a newer source commit.
 The installed fork starts the supervisor only after the verified Restart offer is accepted and work has saved.
 Ordinary starts follow only the acknowledged bundle and recheck its signature and build identity before redirecting.

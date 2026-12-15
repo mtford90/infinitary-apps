@@ -1511,6 +1511,7 @@ public enum PhoneMessages {
     public static func `devicesFirstMatesSwitchNamed`(`name`: String) -> String { PhoneWords.format("devicesFirstMatesSwitchNamed", [`name`]) }
     public static func `devicesFirstMatesThisComputer`() -> String { PhoneWords.format("devicesFirstMatesThisComputer", []) }
     public static func `devicesForkBuildMismatch`() -> String { PhoneWords.format("devicesForkBuildMismatch", []) }
+    public static func `devicesForkCatchUpRestart`(`version`: String) -> String { PhoneWords.format("devicesForkCatchUpRestart", [`version`]) }
     public static func `devicesHomeAccountAsk`() -> String { PhoneWords.format("devicesHomeAccountAsk", []) }
     public static func `devicesHomeAccountMake`() -> String { PhoneWords.format("devicesHomeAccountMake", []) }
     public static func `devicesHomeAddressHead`() -> String { PhoneWords.format("devicesHomeAddressHead", []) }
@@ -8482,6 +8483,7 @@ extension PhoneWords {
         "devicesFirstMatesSwitchNamed": ["name"],
         "devicesFirstMatesThisComputer": [],
         "devicesForkBuildMismatch": [],
+        "devicesForkCatchUpRestart": ["version"],
         "devicesHomeAccountAsk": [],
         "devicesHomeAccountMake": [],
         "devicesHomeAddressHead": [],

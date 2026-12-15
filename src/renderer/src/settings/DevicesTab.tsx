@@ -1170,6 +1170,7 @@ function HomeDevicesTab() {
       onDone={clear}
       onAskRemove={setRemoving}
       onUpdate={beginUpdate}
+      onForkCatchUp={(id, token) => void update(id, { forkCatchUp: token })}
       onRemove={(id, when) => void remove(id, when)}
       onKeep={(id) => void keep(id)}
       onAskCarry={setCarrying}

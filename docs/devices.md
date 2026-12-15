@@ -1709,6 +1709,8 @@ Where an ordinary Match is available, it replaces Update and Install older versi
 The fork home's Restart offer names the eligible paired Macs it also authorizes to restart.
 A change to that list makes an older click stale, and a different or newly paired Mac cannot inherit the approval.
 After the home durably acknowledges its own update, it saves work on each approved older worker before asking that worker to install the exact same build.
+If an eligible paired Mac missed that Restart, its Devices row offers to update to the version already installed on the home and restart only that Mac.
+That click binds the exact retained archive and paired identity; Match cannot approve it, and a stale offer cannot start a save.
 A worker on another contract major can save and receive the fork update when it advertises both capabilities, but it cannot take ordinary work on that connection.
 Only that paired worker can fetch the private archive over its pinned connection route while its trial is armed.
 The worker verifies the archive and keeps its previous copy until a fresh connection reports the exact build and the home acknowledges that attempt.

@@ -1506,6 +1506,7 @@
   {"said":{"m":"devicesFirstMatesSwitchNamed","a":{"name":"‹name›"}},"words":"Switch first mate, showing ‹name›"},
   {"said":{"m":"devicesFirstMatesThisComputer"},"words":"On this computer"},
   {"said":{"m":"devicesForkBuildMismatch"},"words":"This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build."},
+  {"said":{"m":"devicesForkCatchUpRestart","a":{"version":"‹version›"}},"words":"Update to ‹version› and restart"},
   {"said":{"m":"devicesHomeAccountAsk"},"words":"Make an account named infinitary there for your first mate?"},
   {"said":{"m":"devicesHomeAccountMake"},"words":"Make it"},
   {"said":{"m":"devicesHomeAddressHead"},"words":"Set me up on another computer"},

@@ -1760,6 +1760,7 @@
     <string name="devicesFirstMatesSwitchNamed">Trocar de imediato; exibindo %1$s</string>
     <string name="devicesFirstMatesThisComputer">Neste computador</string>
     <string name="devicesForkBuildMismatch">Este Mac executa uma compilação diferente do Infinitary. Ele não aceitará novos trabalhos até executar a compilação correspondente do fork.</string>
+    <string name="devicesForkCatchUpRestart">Atualizar para %1$s e reiniciar</string>
     <string name="devicesHomeAccountAsk">Criar lá uma conta chamada infinitary para o seu imediato?</string>
     <string name="devicesHomeAccountMake">Criar</string>
     <string name="devicesHomeAddressHead">Me configure em outro computador</string>

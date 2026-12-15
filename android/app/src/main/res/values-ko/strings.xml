@@ -1634,6 +1634,7 @@
     <string name="devicesFirstMatesSwitchNamed">일등항해사 전환, 지금 %1$s 표시 중</string>
     <string name="devicesFirstMatesThisComputer">이 컴퓨터에 있어요</string>
     <string name="devicesForkBuildMismatch">이 Mac은 다른 Infinitary 빌드를 실행 중입니다. 일치하는 포크 빌드를 실행할 때까지 새 작업을 받지 않습니다.</string>
+    <string name="devicesForkCatchUpRestart">%1$s(으)로 업데이트하고 재시작</string>
     <string name="devicesHomeAccountAsk">일등항해사를 위해 그곳에 infinitary라는 계정을 만들까요?</string>
     <string name="devicesHomeAccountMake">만들기</string>
     <string name="devicesHomeAddressHead">다른 컴퓨터에 나를 설정하기</string>

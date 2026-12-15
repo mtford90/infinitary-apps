@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { takesUpdate } from "@shared/contractFeatures";
 import { buildsSourceThere, type DeviceView, deviceLabel } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
@@ -127,6 +127,7 @@ export class ComputerConnectionUpdates {
     device: DeviceView,
     version: WorkDeviceVersion,
     target: Pick<ForkWorkerTarget, "version" | "commit" | "publisher">,
+    explicit = false,
   ): boolean {
     const publisher = version.build?.forkPublisher;
     return (
@@ -143,15 +144,51 @@ export class ComputerConnectionUpdates {
       publisher?.teamId === target.publisher.teamId &&
       publisher?.bundleId === target.publisher.bundleId &&
       !this.host.updating.has(device.id) &&
-      this.triedFork.get(device.id) !== target.commit
+      (explicit || this.triedFork.get(device.id) !== target.commit)
     );
   }
 
-  /** Follows an acknowledged home only through a saved, exact, fresh worker trial. */
-  async followFork(device: DeviceView, version: WorkDeviceVersion): Promise<void> {
-    const target = this.options.forkWorkerTarget?.();
-    if (!target?.workers.includes(device.id) || !this.canFollowFork(device, version, target))
+  forkCatchUp(
+    device: DeviceView,
+    version: WorkDeviceVersion,
+    target = this.options.forkWorkerTarget?.(),
+  ) {
+    if (
+      !target?.archive ||
+      target.workers.includes(device.id) ||
+      !this.canFollowFork(device, version, target, true)
+    )
       return;
+    const token = createHash("sha256")
+      .update(
+        JSON.stringify([
+          device.id,
+          deviceLabel(device),
+          target.digest,
+          target.commit,
+          target.version,
+        ]),
+      )
+      .digest("hex");
+    return { token, version: target.version };
+  }
+
+  /** Follows an acknowledged home only through a saved, exact, fresh worker trial. */
+  async followFork(
+    device: DeviceView,
+    version: WorkDeviceVersion,
+    confirmed?: string,
+  ): Promise<void> {
+    const target = this.options.forkWorkerTarget?.();
+    const allowed =
+      target &&
+      (confirmed === undefined
+        ? target.workers.includes(device.id) && this.canFollowFork(device, version, target)
+        : confirmed === this.forkCatchUp(device, version, target)?.token);
+    if (!target || !allowed) {
+      if (confirmed !== undefined) throw new Error(m.refuseNoUpdateIsAvailable());
+      return;
+    }
     this.triedFork.set(device.id, target.commit);
     this.host.updating.add(device.id);
     this.host.follow(device.id);
@@ -181,7 +218,14 @@ export class ComputerConnectionUpdates {
         else this.host.sayDone(device, this.updateNotConfirmed(device), "warn");
         return;
       }
-      if (work.version(device.id) !== version) return;
+      const committed = this.options.forkWorkerTarget?.();
+      if (
+        work.version(device.id) !== version ||
+        committed?.digest !== target.digest ||
+        committed?.archive !== archive ||
+        committed?.commit !== target.commit
+      )
+        return;
       back.arm();
       if (archive) this.armedFork.set(device.id, { offer, archive });
       sent = true;

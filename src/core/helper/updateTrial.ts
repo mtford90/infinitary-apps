@@ -9,6 +9,7 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -392,12 +393,18 @@ export function watcherScript(
   }
   // i18n-exempt: shell lines.
   for (const path of restore.remove) lines.push(`rm -rf ${q(path)}`);
+  // A persistent rollback must keep its copies until the restored launch files are durable.
+  if (at.persistentFork) {
+    const restored = restore.restore.flatMap(({ to, copy }) =>
+      copy ? [to, dirname(to)] : [dirname(to)],
+    );
+    lines.push(syncFromShell([...new Set([...restored, ...restore.remove.map(dirname)])]));
+  }
   // i18n-exempt: shell lines.
   lines.push(
-    `rm -rf ${q(at.previous)}`,
     ...(at.persistentFork
-      ? [`cp -p ${going} ${q(at.back)} || exit 1`]
-      : [`rm -f ${trial}`, `mv ${going} ${q(at.back)}`]),
+      ? [`cp -p ${going} ${q(at.back)} || exit 1`, syncFromShell([at.back, dirname(at.back)])]
+      : [`rm -rf ${q(at.previous)}`, `rm -f ${trial}`, `mv ${going} ${q(at.back)}`]),
     "trap - EXIT",
   );
   for (const [index, command] of restore.commands.entries()) {
@@ -408,7 +415,7 @@ export function watcherScript(
     else lines.push(at.persistentFork ? `${line} || exit $?` : line);
   }
   // i18n-exempt: the recovery agent retires the ticket only after the service manager accepts the restart.
-  if (at.persistentFork) lines.push(`rm -f ${trial} ${going}`);
+  if (at.persistentFork) lines.push(`rm -rf ${q(at.previous)} && rm -f ${trial} ${going}`);
   return lines.join("\n");
 }
 
@@ -512,6 +519,38 @@ function syncPath(path: string): void {
   } finally {
     closeSync(fd);
   }
+}
+
+function syncFromShell(paths: readonly string[]): string {
+  // i18n-exempt: fsync in the system interpreter, independent of either app and its service.
+  const perl =
+    'for my $p (@ARGV) { sysopen(my $f, $p, O_RDONLY) or die "$p: $!"; $f->sync or die "$p: $!"; }';
+  return `/usr/bin/perl -MIO::Handle -MFcntl=O_RDONLY -e ${shellWord(perl)} -- ${paths.map(shellWord).join(" ")} || exit $?`;
+}
+
+function syncTree(root: string): void {
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) syncTree(path);
+    else if (entry.isFile()) syncPath(path);
+  }
+  syncPath(root);
+}
+
+/** Flush the new app before a first-copy service can point to it. */
+export function syncForkWorkerApp(app: string): void {
+  syncTree(app);
+  syncPath(dirname(app));
+}
+
+/** The independent recovery claim cannot be retired while either launch record is dirty. */
+export function syncForkWorkerService(
+  service: string,
+  record: string,
+  removedAppParent?: string,
+): void {
+  for (const path of [service, record, dirname(service), dirname(record)]) syncPath(path);
+  if (removedAppParent) syncPath(removedAppParent);
 }
 
 /** Enroll independent recovery before a Mac fork writer can remove either launch target. */
@@ -727,7 +766,7 @@ function savedFiles(previous: string, paths: readonly string[]): RestorePair[] {
 }
 
 /** Puts back at once what `setAside` set aside, for an update that stopped before its trial began. */
-export function putBack(pairs: readonly RestorePair[], previous: string): void {
+export function putBack(pairs: readonly RestorePair[], previous: string, keepBackup = false): void {
   for (const { from, to, copy } of pairs) {
     if (!existsSync(from)) continue;
     if (copy) {
@@ -744,5 +783,5 @@ export function putBack(pairs: readonly RestorePair[], previous: string): void {
       renameSync(from, to);
     }
   }
-  rmSync(previous, { recursive: true, force: true });
+  if (!keepBackup) rmSync(previous, { recursive: true, force: true });
 }

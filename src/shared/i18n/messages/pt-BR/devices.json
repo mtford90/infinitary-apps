@@ -73,6 +73,7 @@
   "devicesFirstMatesSwitchNamed": "Trocar de imediato; exibindo {name}",
   "devicesFirstMatesThisComputer": "Neste computador",
   "devicesForkBuildMismatch": "Este Mac executa uma compilação diferente do Infinitary. Ele não aceitará novos trabalhos até executar a compilação correspondente do fork.",
+  "devicesForkCatchUpRestart": "Atualizar para {version} e reiniciar",
   "devicesHomeAccountAsk": "Criar lá uma conta chamada infinitary para o seu imediato?",
   "devicesHomeAccountMake": "Criar",
   "devicesHomeAddressHead": "Me configure em outro computador",

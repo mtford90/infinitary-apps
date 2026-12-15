@@ -1443,6 +1443,7 @@
 "devicesFirstMatesSwitchNamed" = "切換大副，正在顯示 %1$@";
 "devicesFirstMatesThisComputer" = "在這台電腦上";
 "devicesForkBuildMismatch" = "這部 Mac 正在執行不同的 Infinitary 組建。在執行相符的分支組建前，它不會接收新工作。";
+"devicesForkCatchUpRestart" = "更新至 %1$@ 並重新啟動";
 "devicesHomeAccountAsk" = "要在那裡為你的大副建立一個名為 infinitary 的帳號嗎？";
 "devicesHomeAccountMake" = "建立";
 "devicesHomeAddressHead" = "把我設定在另一台電腦上";

@@ -1443,6 +1443,7 @@
 "devicesFirstMatesSwitchNamed" = "Switch first mate, showing %1$@";
 "devicesFirstMatesThisComputer" = "On this computer";
 "devicesForkBuildMismatch" = "This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.";
+"devicesForkCatchUpRestart" = "Update to %1$@ and restart";
 "devicesHomeAccountAsk" = "Make an account named infinitary there for your first mate?";
 "devicesHomeAccountMake" = "Make it";
 "devicesHomeAddressHead" = "Set me up on another computer";

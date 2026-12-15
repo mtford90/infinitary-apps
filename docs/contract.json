@@ -15550,6 +15550,22 @@
               "type": "boolean",
               "const": true
             },
+            "forkCatchUp": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "version"
+              ]
+            },
             "workVersion": {
               "type": "string",
               "minLength": 1,
@@ -16225,6 +16241,22 @@
               "forkBuildMismatch": {
                 "type": "boolean",
                 "const": true
+              },
+              "forkCatchUp": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "version"
+                ]
               },
               "workVersion": {
                 "type": "string",
@@ -17139,6 +17171,10 @@
           {
             "type": "object",
             "properties": {
+              "forkCatchUp": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
               "password": {
                 "type": "string",
                 "minLength": 1,
@@ -17370,6 +17406,22 @@
               "forkBuildMismatch": {
                 "type": "boolean",
                 "const": true
+              },
+              "forkCatchUp": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "version"
+                ]
               },
               "workVersion": {
                 "type": "string",
@@ -19814,6 +19866,22 @@
             "type": "boolean",
             "const": true
           },
+          "forkCatchUp": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "version"
+            ]
+          },
           "workVersion": {
             "type": "string",
             "minLength": 1,
@@ -20422,6 +20490,22 @@
             "type": "boolean",
             "const": true
           },
+          "forkCatchUp": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "version"
+            ]
+          },
           "workVersion": {
             "type": "string",
             "minLength": 1,
@@ -20988,6 +21072,22 @@
           "forkBuildMismatch": {
             "type": "boolean",
             "const": true
+          },
+          "forkCatchUp": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "version"
+            ]
           },
           "workVersion": {
             "type": "string",
@@ -21907,6 +22007,22 @@
               "forkBuildMismatch": {
                 "type": "boolean",
                 "const": true
+              },
+              "forkCatchUp": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "version"
+                ]
               },
               "workVersion": {
                 "type": "string",
@@ -163070,6 +163186,22 @@
             "forkBuildMismatch": {
               "type": "boolean",
               "const": true
+            },
+            "forkCatchUp": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "version"
+              ]
             },
             "workVersion": {
               "type": "string",

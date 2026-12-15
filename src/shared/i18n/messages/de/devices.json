@@ -72,6 +72,7 @@
   "devicesFirstMatesSwitchNamed": "Ersten Offizier wechseln, gezeigt wird {name}",
   "devicesFirstMatesThisComputer": "Auf diesem Computer",
   "devicesForkBuildMismatch": "Auf diesem Mac läuft ein anderer Fork-Build von Infinitary. Er nimmt erst wieder neue Aufgaben an, wenn der passende Build läuft.",
+  "devicesForkCatchUpRestart": "Auf {version} aktualisieren und neu starten",
   "devicesHomeAccountAsk": "Dort ein Konto namens infinitary für deinen ersten Offizier anlegen?",
   "devicesHomeAccountMake": "Anlegen",
   "devicesHomeAddressHead": "Richte mich auf einem anderen Computer ein",

@@ -731,6 +731,10 @@ export const deviceViewSchema = z.strictObject({
   otherVersion: deviceOtherVersionSchema.optional(),
   /** Connected remote Mac needs the fork's own update, not a release Match. */
   forkBuildMismatch: z.literal(true).optional(),
+  /** One explicit worker restart against the exact archive the home has already installed. */
+  forkCatchUp: z
+    .object({ token: z.string().regex(/^[a-f0-9]{64}$/), version: z.string() })
+    .optional(),
   /**
    * The version of Infinitary its work runs, while connected on this
    * computer's version; one on another version says it in `otherVersion`.

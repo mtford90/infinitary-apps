@@ -53014,6 +53014,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.`;
   }
+  function devicesForkCatchUpRestart(input2) {
+    const version2 = input2.version;
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحديث إلى ${version2} وإعادة التشغيل`;
+      case "de":
+        return `Auf ${version2} aktualisieren und neu starten`;
+      case "es":
+        return `Actualizar a ${version2} y reiniciar`;
+      case "fr":
+        return `Mettre à jour vers ${version2} et redémarrer`;
+      case "ja":
+        return `${version2} にアップデートして再起動`;
+      case "ko":
+        return `${version2}(으)로 업데이트하고 재시작`;
+      case "pt-BR":
+        return `Atualizar para ${version2} e reiniciar`;
+      case "ru":
+        return `Обновить до ${version2} и перезапустить`;
+      case "vi":
+        return `Cập nhật lên ${version2} và khởi động lại`;
+      case "zh-Hans":
+        return `更新至 ${version2} 并重启`;
+      case "zh-Hant":
+        return `更新至 ${version2} 並重新啟動`;
+      case "en-XA":
+        return `[Ûþðáţé ţö ${version2} áñð ŕéšţáŕţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update to ‬${version2}‮ and restart‬`;
+    }
+    return `Update to ${version2} and restart`;
+  }
   function devicesHomeAccountAsk() {
     switch (currentLanguage()) {
       case "ar":
@@ -198305,6 +198337,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesFirstMatesSwitchNamed,
     devicesFirstMatesThisComputer,
     devicesForkBuildMismatch,
+    devicesForkCatchUpRestart,
     devicesHomeAccountAsk,
     devicesHomeAccountMake,
     devicesHomeAddressHead,
@@ -203959,6 +203992,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesFirstMatesSwitchNamed": ["name"],
     "devicesFirstMatesThisComputer": [],
     "devicesForkBuildMismatch": [],
+    "devicesForkCatchUpRestart": ["version"],
     "devicesHomeAccountAsk": [],
     "devicesHomeAccountMake": [],
     "devicesHomeAddressHead": [],
@@ -222974,6 +223008,8 @@ ${startersHtml()}`;
     otherVersion: deviceOtherVersionSchema.optional(),
     /** Connected remote Mac needs the fork's own update, not a release Match. */
     forkBuildMismatch: literal(true).optional(),
+    /** One explicit worker restart against the exact archive the home has already installed. */
+    forkCatchUp: object({ token: string().regex(/^[a-f0-9]{64}$/), version: string() }).optional(),
     /**
      * The version of Infinitary its work runs, while connected on this
      * computer's version; one on another version says it in `otherVersion`.
@@ -223546,6 +223582,8 @@ ${startersHtml()}`;
     lineUbuntu: literal(true).optional()
   });
   strictObject({
+    /** Exact fork catch-up shown beside this paired computer, never a stock update option. */
+    forkCatchUp: string().regex(/^[a-f0-9]{64}$/).optional(),
     password: string().min(1).max(1024).optional(),
     address: remoteLoginAddressSchema.optional(),
     confirm: string().min(1).max(160).optional(),

@@ -3,6 +3,7 @@ import {
   chmodSync,
   createWriteStream,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   renameSync,
@@ -59,6 +60,8 @@ import {
   reservePackageSwitch,
   setAside,
   setAsidePath,
+  syncForkWorkerApp,
+  syncForkWorkerService,
   trialInProgress,
   trialWatchOf,
   watchForkTrial,
@@ -417,14 +420,20 @@ export async function keepForkWorker(
   await watchForkTrial(context, service, { app, previous, offer }, options.trialSeconds);
   const releaseSwitch = reservePackageSwitch(dataDir);
   try {
-    keepApp(bundle, dataDir, { previous });
+    syncForkWorkerApp(keepApp(bundle, dataDir, { previous }));
     releaseSwitch();
   } catch (error) {
-    if (existsSync(previous)) {
-      rmSync(app, { recursive: true, force: true });
-      renameSync(previous, app);
+    try {
+      if (existsSync(previous)) {
+        rmSync(app, { recursive: true, force: true });
+        renameSync(previous, app);
+      }
+      rmSync(`${app}.next`, { recursive: true, force: true });
+      syncForkWorkerApp(app);
+    } catch (restoreError) {
+      releaseSwitch();
+      throw new AggregateError([error, restoreError]);
     }
-    rmSync(`${app}.next`, { recursive: true, force: true });
     disarmTrial(dataDir, true);
     throw error;
   }
@@ -438,10 +447,17 @@ async function keepFirstFork(
   seconds?: number,
 ) {
   const { context, dataDir, service, env } = first;
-  const previous = setAsidePath(dataDir);
+  const parent = dirname(app);
+  const prefix = `${basename(setAsidePath(dataDir))}-fork-`;
   const record = join(dataDir, "installed.json");
-  if (!existsSync(service.file) || !existsSync(record) || existsSync(previous))
+  if (!existsSync(service.file) || !existsSync(record) || trialInProgress(dataDir))
     throw new Error("fork-worker-not-restartable");
+  mkdirSync(parent, { recursive: true, mode: 0o700 });
+  // The worker serializes update orders. Without a published trial, no switch started.
+  for (const entry of readdirSync(parent)) {
+    if (entry.startsWith(prefix)) rmSync(join(parent, entry), { recursive: true, force: true });
+  }
+  const previous = mkdtempSync(join(parent, prefix));
   let restore: ReturnType<typeof setAside>;
   try {
     restore = setAside(previous, [{ path: service.file }, { path: record }]);
@@ -461,13 +477,21 @@ async function keepFirstFork(
     const launcher = fetchedLauncher(kept);
     if (!launcher || !existsSync(launcher.executable))
       throw new Error("fork-worker-not-restartable");
+    syncForkWorkerApp(kept);
     rewriteInBackground(context, service, { launcher, env, app: kept });
+    syncForkWorkerService(service.file, record);
     releaseSwitch();
   } catch (error) {
-    putBack(restore, previous);
-    rmSync(app, { recursive: true, force: true });
-    rmSync(`${app}.next`, { recursive: true, force: true });
-    disarmTrial(dataDir, true);
+    try {
+      putBack(restore, previous, true);
+      rmSync(app, { recursive: true, force: true });
+      rmSync(`${app}.next`, { recursive: true, force: true });
+      syncForkWorkerService(service.file, record, dirname(app));
+    } catch (restoreError) {
+      releaseSwitch();
+      throw new AggregateError([error, restoreError]);
+    }
+    if (disarmTrial(dataDir, true)) rmSync(previous, { recursive: true, force: true });
     throw error;
   }
   return () => reloadInBackground(context, service);

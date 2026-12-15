@@ -83,6 +83,7 @@ export function DeviceRow({
   busy,
   onAskRemove,
   onUpdate,
+  onForkCatchUp,
   onKeep,
   onAskCarry,
   onMake,
@@ -152,6 +153,7 @@ export function DeviceRow({
         busy,
         here,
         onUpdate,
+        onForkCatchUp,
         onKeep,
         onAskCarry,
         onMake,
@@ -483,6 +485,7 @@ function computerNotices({
   busy,
   here,
   onUpdate,
+  onForkCatchUp,
   onKeep,
   onAskCarry,
   onMake,
@@ -494,6 +497,7 @@ function computerNotices({
   | "devices"
   | "busy"
   | "onUpdate"
+  | "onForkCatchUp"
   | "onKeep"
   | "onAskCarry"
   | "onMake"
@@ -594,8 +598,21 @@ function computerNotices({
           : automaticStartupWords.unchecked,
       hook: { "data-device-startup": "" },
     });
+  const catchUp = device.forkCatchUp;
   if (device.forkBuildMismatch && !updatingHere)
-    notices.push({ id: "fork-build", text: m.devicesForkBuildMismatch(), tone: "warn" });
+    notices.push({
+      id: "fork-build",
+      text: m.devicesForkBuildMismatch(),
+      tone: "warn",
+      act:
+        catchUp && onForkCatchUp && !settling && device.removal !== "when-back"
+          ? act(
+              m.devicesForkCatchUpRestart({ version: catchUp.version }),
+              () => onForkCatchUp(device.id, catchUp.token),
+              { disabled: busy === "link" },
+            )
+          : undefined,
+    });
   else if (other && !updatingHere)
     notices.push({
       id: "version",

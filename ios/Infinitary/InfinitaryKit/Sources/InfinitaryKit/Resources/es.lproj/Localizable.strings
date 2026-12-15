@@ -1443,6 +1443,7 @@
 "devicesFirstMatesSwitchNamed" = "Cambiar de primer oficial; se muestra %1$@";
 "devicesFirstMatesThisComputer" = "En este ordenador";
 "devicesForkBuildMismatch" = "Este Mac ejecuta una compilación distinta de Infinitary. No aceptará trabajo nuevo hasta ejecutar la compilación correspondiente de la bifurcación.";
+"devicesForkCatchUpRestart" = "Actualizar a %1$@ y reiniciar";
 "devicesHomeAccountAsk" = "¿Crear allí una cuenta llamada infinitary para tu primer oficial?";
 "devicesHomeAccountMake" = "Crearla";
 "devicesHomeAddressHead" = "Configúrame en otra computadora";

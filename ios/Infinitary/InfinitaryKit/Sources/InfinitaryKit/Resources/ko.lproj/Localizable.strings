@@ -1443,6 +1443,7 @@
 "devicesFirstMatesSwitchNamed" = "일등항해사 전환, 지금 %1$@ 표시 중";
 "devicesFirstMatesThisComputer" = "이 컴퓨터에 있어요";
 "devicesForkBuildMismatch" = "이 Mac은 다른 Infinitary 빌드를 실행 중입니다. 일치하는 포크 빌드를 실행할 때까지 새 작업을 받지 않습니다.";
+"devicesForkCatchUpRestart" = "%1$@(으)로 업데이트하고 재시작";
 "devicesHomeAccountAsk" = "일등항해사를 위해 그곳에 infinitary라는 계정을 만들까요?";
 "devicesHomeAccountMake" = "만들기";
 "devicesHomeAddressHead" = "다른 컴퓨터에 나를 설정하기";
