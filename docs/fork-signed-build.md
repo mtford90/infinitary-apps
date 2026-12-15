@@ -1,6 +1,7 @@
 # The fork's signed build
 
-Repo rule: this page describes how to build the signed fork for a hand install or a private update offer. It does not change how stock builds are packaged.
+Repo rule: this page describes how to build the signed fork for a hand install or a private update offer.
+It does not change how stock builds are packaged.
 
 `scripts/package-fork-mac.sh` builds a universal app named Infinitary Fork, signs it with the fork team's Developer ID Application certificate, notarizes it, staples the ticket and writes `dist/fork/Infinitary-Fork-universal.zip`.
 The build is never published to the public release feed; the zip is handed off privately.
@@ -20,7 +21,8 @@ The build is never published to the public release feed; the zip is handed off p
 
 - The exact approved source SHA in `INFINITARY_FORK_SOURCE_SHA` and a clean checkout at that commit.
   For an update artifact, use the checkout and SHA returned by `scripts/prepare-fork-update.ts` from the eligible producer handoff, not a branch tip.
-- The build version in `INFINITARY_FORK_VERSION`, as a bare `X.Y.Z`. For an update artifact, use the version of the verified upstream tag, without its `v` prefix.
+- The build version in `INFINITARY_FORK_VERSION`, as a bare `X.Y.Z`.
+  For an update artifact, use the version of the verified upstream tag, without its `v` prefix.
   This version goes in both packaged app metadata and embedded source metadata; the checked-in development version does not advance with upstream tags.
 - The certificate and its key in a dedicated keychain file, `~/.infinitary/fork-signing/fork-dev-id.keychain-db`, with the certificate's SHA-1 in `INFINITARY_FORK_IDENTITY`.
   Never use the login keychain or another project's signing material.
