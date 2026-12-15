@@ -294,6 +294,7 @@ export function batchStatus(place: Standing): BatchStatus {
 }
 
 /** Why a held version leaves its batch when its own task approves a newer one. */
+// i18n-exempt: read by the task's crewmate, and text served to a model stays English
 const SUPERSEDED_HELD_REASON =
   "its task approved a newer version of this change, which takes its place";
 
