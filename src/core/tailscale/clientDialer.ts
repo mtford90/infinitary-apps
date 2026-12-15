@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import type { Socket } from "node:net";
 import { hostname } from "node:os";
 import { join } from "node:path";
+import { REMOTE_ACCESS_DISABLED } from "@shared/managedPolicy";
 import type { TailscaleCaller, TailscaleStatus } from "@shared/tailscale";
 import type { DialOptions } from "../devices/dial";
 import { resolveTailscaleBinary, type TailscaleBinaryLocation } from "./binary";
@@ -46,6 +47,7 @@ function readLiveDialProxy(dataDir: string): { addr: string; token: string } | n
 }
 
 export interface ClientTailscaleDialerOptions {
+  readonly remoteAccessDisabled?: () => boolean;
   /** Directory whose `tailscale/` subfolder holds this computer's tsnet state. */
   readonly userDataDir: string;
   /** Path to the `infinitary-tailscale` binary, or binary lookup location. */
@@ -80,18 +82,20 @@ export type ClientTailscaleDialer = {
     port: number,
     accept: (socket: Socket, caller: TailscaleCaller) => void,
   ) => Promise<TailscaleListen>;
-  readonly close: () => Promise<void>;
+  readonly close: (immediately?: boolean) => Promise<void>;
 };
 
 export function createViewTailscaleDialer(
   userDataDir: string,
   packaged: boolean,
   resourcesDir: string,
+  remoteAccessDisabled: () => boolean = () => false,
 ): ClientTailscaleDialer {
   return createClientTailscaleDialer({
     userDataDir,
     binaryLocation: { packaged, resourcesDir },
     computerName: () => hostname(),
+    remoteAccessDisabled,
   });
 }
 
@@ -130,6 +134,7 @@ export function createClientTailscaleDialer(
         role,
         computerName: options.computerName,
         readEnabled: checkEnabled,
+        remoteAccessDisabled: () => options.remoteAccessDisabled?.() === true,
         writeEnabled: (enabled) => writeTailscaleEnabledFile(options.userDataDir, enabled),
       });
       unsubService = service.subscribe((next) => {
@@ -147,7 +152,10 @@ export function createClientTailscaleDialer(
   const throughHelper = async <T>(
     viaProxy: (proxy: { addr: string; token: string }) => Promise<T>,
     viaOwn: (ts: TailscaleService) => Promise<T>,
+    signal?: AbortSignal,
   ): Promise<T> => {
+    signal?.throwIfAborted();
+    if (options.remoteAccessDisabled?.()) throw new Error(REMOTE_ACCESS_DISABLED);
     if (!checkEnabled()) {
       throw new Error("Built-in Tailscale is not enabled on this computer.");
     }
@@ -157,6 +165,7 @@ export function createClientTailscaleDialer(
         try {
           return await viaProxy(proxy);
         } catch {
+          signal?.throwIfAborted();
           // Proxy may be stale; check live owner before starting a helper.
         }
       }
@@ -170,6 +179,7 @@ export function createClientTailscaleDialer(
     if (!binaryPath) {
       throw new Error("Built-in Tailscale helper is not available on this computer.");
     }
+    if (options.remoteAccessDisabled?.()) throw new Error(REMOTE_ACCESS_DISABLED);
     const ts = ensureService();
     await ts.ensureStarted();
     return viaOwn(ts);
@@ -186,27 +196,28 @@ export function createClientTailscaleDialer(
       };
     },
     startIfEnabled: async () => {
-      if (!binaryPath) return;
+      if (options.remoteAccessDisabled?.() || !binaryPath) return;
       if (!options.preferExistingProxy && !checkEnabled()) return;
       await ensureService().ensureStarted();
     },
-    dial: (target: string, timeoutMs?: number): Promise<Socket> =>
+    dial: (target: string, timeoutMs?: number, signal?: AbortSignal): Promise<Socket> =>
       throughHelper(
-        (proxy) => dialTailscaleProxy(proxy.addr, proxy.token, target, timeoutMs),
-        (ts) => ts.dial(target, timeoutMs),
+        (proxy) => dialTailscaleProxy(proxy.addr, proxy.token, target, timeoutMs, signal),
+        (ts) => ts.dial(target, timeoutMs, signal),
+        signal,
       ),
     listen: (port, accept) =>
       throughHelper(
         (proxy) => listenTailscaleProxy(proxy.addr, proxy.token, port, accept),
         (ts) => ts.listen(port, accept),
       ),
-    close: async (): Promise<void> => {
+    close: async (immediately = false): Promise<void> => {
       unsubService?.();
       unsubService = null;
       const current = service;
       service = null;
       if (current) {
-        await current.close();
+        await current.close(immediately);
       }
     },
   };

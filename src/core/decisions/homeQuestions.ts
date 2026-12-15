@@ -18,6 +18,7 @@ export function startHomeQuestions({
   paths,
   standIns,
   settings,
+  secrets,
   vault,
   auth,
   routing,
@@ -30,6 +31,7 @@ export function startHomeQuestions({
   paths: DecisionOptions["paths"];
   standIns: DecisionOptions["standIns"];
   settings: DecisionOptions["settings"] & ProgramOptions["settings"];
+  secrets: DecisionOptions["secrets"];
   vault: DecisionOptions["vault"];
   auth: Pick<PiAuthService, "modelRuntime">;
   routing: Pick<
@@ -54,10 +56,11 @@ export function startHomeQuestions({
   };
   const selectQuestionAccount = (taskId: string, piProviderId: string) =>
     accounts.selectForSpawn(taskId, piProviderId);
-  const decisions = startHomeDecisions({
+  const { decisions, moveKeys: moveDecisionKeys } = startHomeDecisions({
     paths,
     standIns,
     settings,
+    secrets,
     vault,
     baseRuntime: auth.modelRuntime,
     adapted: { ...questionModels, namedModels: () => decisionNamedModels() },
@@ -78,5 +81,5 @@ export function startHomeQuestions({
   });
   // The class's first consumer (S7a): what a spawn IS, so the captain's table can route it.
   const classifier = new DecisionKindClassifier(decisions);
-  return { decisions, programQuestions, classifier };
+  return { decisions, moveDecisionKeys, programQuestions, classifier };
 }

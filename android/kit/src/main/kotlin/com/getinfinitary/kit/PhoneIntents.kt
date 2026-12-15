@@ -29,6 +29,9 @@ data class PhoneIntent(val id: Int, val kind: Kind, val state: State, val atMill
         data class Finish(val task: String, val ending: TaskEnding) : Kind
         data class Interrupt(val task: String) : Kind
         data class Steer(val task: String, val text: String, val before: Int) : Kind
+
+        /** Take back the newest message: the strip reads it Reverted, its words struck. */
+        data class TakeBack(val ask: String) : Kind
     }
 
     /** `Sent` waits on the home's result, `Accepted` on the snapshot that holds it, `Unknown` lost its result. */
@@ -58,7 +61,7 @@ data class PhoneIntent(val id: Int, val kind: Kind, val state: State, val atMill
         }
 
     /** Where the words saying why it was taken back belong: its card's own line, or the message box's. */
-    val place: String? get() = if (kind is Kind.Send) MESSAGE_PLACE else cardId
+    val place: String? get() = if (kind is Kind.Send || kind is Kind.TakeBack) MESSAGE_PLACE else cardId
 
     companion object {
         const val MESSAGE_PLACE = "message"
@@ -89,10 +92,10 @@ enum class IntentEvidence { Holds, Void, Lacks }
 sealed interface PhoneSnapshot {
     data class Cards(val cards: List<PhoneCard>) : PhoneSnapshot
     data class Thread(val card: String, val thread: JsonElement) : PhoneSnapshot
-    data class Board(val board: JsonElement) : PhoneSnapshot
+    data class Board(val board: PhoneBoard) : PhoneSnapshot
     data class Task(val task: JsonElement) : PhoneSnapshot
     data class Turn(val turn: JsonElement?) : PhoneSnapshot
-    data class Crew(val crew: JsonElement) : PhoneSnapshot
+    data class Crew(val crew: PhoneCrew) : PhoneSnapshot
 }
 
 /** The person's pending intents and the rules that settle them; pure, so the session only wires it. */
@@ -212,20 +215,30 @@ class PhoneIntentLedger {
                 else IntentEvidence.Lacks
             }
             kind is PhoneIntent.Kind.Start && snapshot is PhoneSnapshot.Board ->
-                boardTask(snapshot.board, kind.task)?.let { started(it, kind.move) } ?: IntentEvidence.Void
+                snapshot.board.tasks.firstOrNull { it.id == kind.task }?.let { started(it.status, it.startAttempt?.phase, it.activity, it.moves?.get(kind.move)?.ok) } ?: IntentEvidence.Void
             kind is PhoneIntent.Kind.Start && snapshot is PhoneSnapshot.Task ->
                 if (snapshot.task["id"].text == kind.task) started(snapshot.task, kind.move) else null
             kind is PhoneIntent.Kind.Finish && snapshot is PhoneSnapshot.Board ->
-                boardTask(snapshot.board, kind.task)?.let { finished(it, kind.ending) } ?: IntentEvidence.Void
+                snapshot.board.tasks.firstOrNull { it.id == kind.task }?.let { finished(it.status, it.closedReason, kind.ending) } ?: IntentEvidence.Void
             kind is PhoneIntent.Kind.Finish && snapshot is PhoneSnapshot.Task ->
-                if (snapshot.task["id"].text == kind.task) finished(snapshot.task, kind.ending) else null
+                if (snapshot.task["id"].text == kind.task) finished(snapshot.task["status"].text, snapshot.task["closedReason"].text, kind.ending) else null
             kind is PhoneIntent.Kind.Interrupt && snapshot is PhoneSnapshot.Board ->
-                boardTask(snapshot.board, kind.task)?.let(::stopped) ?: IntentEvidence.Void
+                snapshot.board.tasks.firstOrNull { it.id == kind.task }?.let { stopped(it.status, it.activity) } ?: IntentEvidence.Void
             kind is PhoneIntent.Kind.Interrupt && snapshot is PhoneSnapshot.Task ->
-                if (snapshot.task["id"].text == kind.task) stopped(snapshot.task) else null
+                if (snapshot.task["id"].text == kind.task) stopped(snapshot.task["status"].text, snapshot.task["activity"].text) else null
             kind is PhoneIntent.Kind.Steer && snapshot is PhoneSnapshot.Crew ->
-                if (snapshot.crew["taskId"].text != kind.task) null
+                if (snapshot.crew.taskId != kind.task) null
                 else if (captainSteers(snapshot.crew) > kind.before) IntentEvidence.Holds else IntentEvidence.Lacks
+            // A last turn that no longer holds the message moved past it; a message it holds settles by its mark.
+            kind is PhoneIntent.Kind.TakeBack && snapshot is PhoneSnapshot.Turn -> {
+                val turn = snapshot.turn?.takeUnless { it is JsonNull }
+                if (turn == null) IntentEvidence.Lacks
+                else when (PhoneTakeBack.takenBack(turn, kind.ask)) {
+                    true -> IntentEvidence.Holds
+                    false -> IntentEvidence.Lacks
+                    null -> IntentEvidence.Void
+                }
+            }
             else -> null
         }
 
@@ -234,30 +247,29 @@ class PhoneIntentLedger {
 
         fun captainMessages(thread: JsonElement?): Int = thread["messages"].list.count { it["who"].text == "captain" }
 
-        fun captainSteers(crew: JsonElement?): Int = crew["lines"].list.count { it["kind"].text == "sent" && it["from"].text == "captain" }
-
-        private fun boardTask(board: JsonElement, id: String) = board["tasks"].list.firstOrNull { it["id"].text == id }
+        fun captainSteers(crew: PhoneCrew?): Int = crew?.lines.orEmpty().count { it.kind == "sent" && it.from == "captain" }
 
         private fun started(task: JsonElement, move: String): IntentEvidence {
-            val status = task["status"].text
-            if (status == "done" || status == "dropped") return IntentEvidence.Void
-            val phase = task["startAttempt"]["phase"].text
-            val attempting = phase == "preparing" || phase == "checking"
-            val running = status == "active" && task["activity"].text in setOf("starting", "running")
             val moves = task["moves"] as? JsonObject
-            val offered = moves?.let { it[move]["ok"].flag }
+            return started(task["status"].text, task["startAttempt"]["phase"].text, task["activity"].text, moves?.let { it[move]["ok"].flag })
+        }
+
+        /** `offered` is whether the task's moves still offer the start, null when they do not say. */
+        private fun started(status: String?, phase: String?, activity: String?, offered: Boolean?): IntentEvidence {
+            if (status == "done" || status == "dropped") return IntentEvidence.Void
+            val attempting = phase == "preparing" || phase == "checking"
+            val running = status == "active" && activity in setOf("starting", "running")
             return if (attempting || running || offered == false) IntentEvidence.Holds else IntentEvidence.Lacks
         }
 
-        private fun finished(task: JsonElement, ending: TaskEnding): IntentEvidence {
-            val status = task["status"].text
-            if (status == ending.status && task["closedReason"].text == ending.reason) return IntentEvidence.Holds
+        private fun finished(status: String?, reason: String?, ending: TaskEnding): IntentEvidence {
+            if (status == ending.status && reason == ending.reason) return IntentEvidence.Holds
             return if (status == "done" || status == "dropped") IntentEvidence.Void else IntentEvidence.Lacks
         }
 
-        private fun stopped(task: JsonElement): IntentEvidence {
-            if (task["status"].text != "active") return IntentEvidence.Void
-            return if (task["activity"].text == "running") IntentEvidence.Lacks else IntentEvidence.Holds
+        private fun stopped(status: String?, activity: String?): IntentEvidence {
+            if (status != "active") return IntentEvidence.Void
+            return if (activity == "running") IntentEvidence.Lacks else IntentEvidence.Holds
         }
     }
 }
@@ -296,7 +308,58 @@ object PhoneIntentFold {
         }
         return threads
     }
+
+    /**
+     * The last turn with each message taken back marked so wherever it stands. A message sent shows through the message
+     * box's own sending round, which the box keeps until the computer's last turn moves past the one shown at the tap.
+     */
+    fun lastTurn(synced: JsonElement?, intents: List<PhoneIntent>): JsonElement? {
+        var turn = synced
+        for (intent in intents) (intent.kind as? PhoneIntent.Kind.TakeBack)?.let { turn = PhoneTakeBack.marking(turn, it.ask) }
+        return turn
+    }
+
+    /** The board with each start, ending and stop drawn on its row at the tap, as the iPhone's fold draws them. */
+    fun board(synced: PhoneBoard?, intents: List<PhoneIntent>): PhoneBoard? {
+        if (synced == null || intents.none { it.taskId != null }) return synced
+        return synced.copy(tasks = synced.tasks.map { task(it, intents) })
+    }
+
+    fun task(synced: PhoneTask, intents: List<PhoneIntent>): PhoneTask {
+        var task = synced
+        for (intent in intents) {
+            if (intent.taskId != task.id) continue
+            when (val kind = intent.kind) {
+                is PhoneIntent.Kind.Start -> task = task.copy(
+                    startAttempt = PhoneTask.StartAttempt("preparing", intent.atMillis.toDouble()),
+                    // The host leaves the start wait out while an attempt stands (no wait line while Starting).
+                    queueWait = null,
+                    moves = task.moves.orEmpty() + (kind.move to PhoneMove(false, null)),
+                )
+                is PhoneIntent.Kind.Finish -> task = task.copy(status = kind.ending.status, closedReason = kind.ending.reason)
+                is PhoneIntent.Kind.Interrupt -> task = task.copy(activity = "stopping")
+                else -> {}
+            }
+        }
+        return task
+    }
+
+    /** A steer's words show at the end of its transcript as the person's sent line, under an id the home never writes. */
+    fun crew(synced: PhoneCrew, intents: List<PhoneIntent>): PhoneCrew {
+        val lines = intents.mapNotNull { intent ->
+            val kind = intent.kind as? PhoneIntent.Kind.Steer
+            if (kind == null || kind.task != synced.taskId) null
+            else PhoneCrew.Line("$SENDING_PREFIX${intent.id}", "sent", kind.text, from = "captain")
+        }
+        return if (lines.isEmpty()) synced else synced.copy(lines = synced.lines + lines)
+    }
+
+    /** The id prefix of a steer the home has not shown yet (the iPhone's `PhoneCrew.Line.sendingPrefix`). */
+    const val SENDING_PREFIX = "sending-"
 }
+
+/** A steer drawn at the tap that the home's transcript does not carry yet ([PhoneIntentFold.crew]). */
+val PhoneCrew.Line.sending: Boolean get() = id.startsWith(PhoneIntentFold.SENDING_PREFIX)
 
 /** The same card, put aside or brought back, as the home writes `minimized`. */
 internal fun PhoneCard.minimizing(minimized: Boolean): PhoneCard =

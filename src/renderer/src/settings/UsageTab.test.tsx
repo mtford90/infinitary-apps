@@ -2,6 +2,8 @@ import * as m from "@shared/i18n/messages.generated";
 import {
   costSeries,
   EMPTY_USAGE_AMOUNT,
+  type UsageAmount,
+  type UsageSummary,
   type UsageTask,
   type UsageTaskCosts,
   type UsageTasks,
@@ -11,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { CostBody } from "./UsageCostPerTask";
 import {
   ConnectionLine,
+  ModelList,
   RecentTasksView,
   type RecentTasksViewProps,
   ReportingLine,
@@ -93,6 +96,63 @@ describe("Usage's recent tasks", () => {
     expect(rows(all)).toBe(23);
     expect(all).toContain("All 23 tasks shown");
     expect(all).not.toContain("See more");
+  });
+});
+
+/** Gemini 4 Neon's record in the live ledger when its usage read Not available. */
+const GEMINI_NEON: UsageAmount = {
+  tokens: { input: 20_110_807, output: 637_366, cacheRead: 407_448_517, cacheWrite: 0 },
+  records: 599,
+  counted: 599,
+  tokenReported: { input: 599, output: 599, cacheRead: 599, cacheWrite: 599 },
+  cost: null,
+  priced: 0,
+  costParts: { input: null, output: null, cacheRead: null, cacheWrite: null },
+  split: 0,
+};
+
+function geminiOnly(): UsageSummary {
+  return {
+    query: { period: "30d", scope: "all" },
+    since: null,
+    at: 0,
+    total: GEMINI_NEON,
+    days: [],
+    models: [
+      {
+        id: "google-antigravity/gemini-4-neon",
+        provider: "google-antigravity",
+        providerName: "Google Antigravity",
+        model: "gemini-4-neon",
+        name: "Gemini 4 Neon",
+        attribution: "served",
+        priceSources: [],
+        amount: GEMINI_NEON,
+        places: [],
+        where: { firstmate: EMPTY_USAGE_AMOUNT, projects: [], other: EMPTY_USAGE_AMOUNT },
+      },
+    ],
+    places: [],
+    where: { firstmate: EMPTY_USAGE_AMOUNT, projects: [], other: EMPTY_USAGE_AMOUNT },
+    finished: 0,
+    finishedEver: 0,
+  };
+}
+
+describe("Usage's unpriced models", () => {
+  // For a model without a price, the dollars view shows the recorded token count
+  // beside Not available. The tokens view shows the count without that explanation.
+  it("names a model's recorded tokens beside Not available in dollars, and only there", () => {
+    const renderModels = (unit: "usd" | "tokens") =>
+      renderToStaticMarkup(
+        <ModelList summary={geminiOnly()} unit={unit} open={null} onModel={() => {}} />,
+      );
+    const dollars = renderModels("usd");
+    expect(dollars).toContain("428.20M tokens recorded, no price");
+    expect(dollars).toContain("Not available");
+    const tokens = renderModels("tokens");
+    expect(tokens).not.toContain("tokens recorded");
+    expect(tokens).toContain("428.20M");
   });
 });
 

@@ -299,7 +299,7 @@ describe("the app wiring's own answers, through the booted core", () => {
   it("sends a crew change's counts from the presentation pass and reads none where the change happens", async () => {
     // The boot hands the job the last run left running to its task, which starts a turn and ends
     // it idle. That start moves the crew counts too, so it must be over before they are read here:
-    // otherwise it lands between this read and the pass, and the pass counts it or sends its own.
+    // otherwise it lands inside the pass's wait (PRESENTATION_WAIT_MS) and the pass counts it.
     await waitFor(() => core.services.tasks.get("build-task")?.activity === "idle", 10_000);
     const counts: unknown[] = [];
     const stop = core.events.subscribe((channel, payload) => {

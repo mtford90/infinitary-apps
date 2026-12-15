@@ -5,7 +5,13 @@ import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { LIST_RULES } from "../../../tests/fixtures/policyListRules";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { type PolicyIo, type PolicyPlaces, readPolicySources, systemPolicyIo } from "./readPolicy";
+import {
+  type PolicyIo,
+  type PolicyPlaces,
+  readLocalPolicy,
+  readPolicySources,
+  systemPolicyIo,
+} from "./readPolicy";
 
 // The approved enterprise controls plan's reader on Windows
 // (docs/managed-policy.md, "Sources"): a policy key read with Windows' own
@@ -59,6 +65,25 @@ function setLists(key: string): void {
   setValue(`${key}\\blockedSites`, "1", "REG_SZ", " ads.example.com ");
 }
 
+/**
+ * The approved policy-locked-values part's keys as an administrator writes
+ * them: the update channel as a REG_SZ with spaces around it, and runbooks
+ * as REG_DWORD 0 or 1 values named for each runbook under the key's own
+ * subkey.
+ */
+function setValuesAndLocks(key: string): void {
+  setValue(key, "updateChannel", "REG_SZ", " alpha ");
+  setValue(`${key}\\runbooks`, "lessons", "REG_DWORD", "0");
+  setValue(`${key}\\runbooks`, "formal-verification", "REG_DWORD", "1");
+}
+
+const VALUES_READ = {
+  state: "read",
+  values: { updateChannel: "alpha", runbooks: { lessons: false, "formal-verification": true } },
+  unknownKeys: [],
+  unknownValues: [],
+} as const;
+
 /** What `setLists` reads as. */
 const LISTS_READ = {
   state: "read",
@@ -69,6 +94,62 @@ const LISTS_READ = {
   unknownKeys: [],
   unknownValues: [{ key: "allowRemoteAccess", value: "tablets" }],
 };
+
+/**
+ * The shipped approval keys (docs/managed-policy.md, "Approval modes"): the
+ * allowed modes as a REG_MULTI_SZ, with a mode this version does not know,
+ * and the review rules as a subkey of REG_MULTI_SZ values, one per list.
+ */
+function setApproval(key: string): void {
+  setValue(key, "allowedApprovalModes", "REG_MULTI_SZ", "auto\\0ask\\0yolo");
+  setValue(
+    `${key}\\autoReview`,
+    "environment",
+    "REG_MULTI_SZ",
+    "Trusted source control: git.example.com/acme",
+  );
+  setValue(
+    `${key}\\autoReview`,
+    "soft_deny",
+    "REG_MULTI_SZ",
+    "Pushing to a release branch\\0Deleting a cloud storage bucket",
+  );
+}
+
+/** What `setApproval` reads as. */
+const APPROVAL_READ = {
+  state: "read",
+  values: {
+    allowedApprovalModes: ["auto", "ask"],
+    autoReview: {
+      environment: ["Trusted source control: git.example.com/acme"],
+      soft_deny: ["Pushing to a release branch", "Deleting a cloud storage bucket"],
+    },
+  },
+  unknownKeys: [],
+  unknownValues: [{ key: "allowedApprovalModes", value: "yolo" }],
+};
+
+/**
+ * The key the template's "Read the policy from an address" set to Disabled
+ * leaves, which its words in Infinitary.adml say reads no address while the
+ * other policies apply: Group Policy deletes the address and the minutes
+ * and empties the keys' list subkey, which it leaves in place, here beside
+ * two switches.
+ */
+function setDisabledAddress(key: string): void {
+  setValue(key, "disableBrowser", "REG_DWORD", "1");
+  setValue(key, "disableRemoteAccess", "REG_DWORD", "0");
+  execFileSync(REG, ["add", `HKCU\\${key}\\policyKeys`, "/f", "/reg:64"]);
+}
+
+/** What `setDisabledAddress` reads as: its switches, and no address. */
+const DISABLED_ADDRESS_READ = {
+  state: "read",
+  values: { disableBrowser: true, disableRemoteAccess: false },
+  unknownKeys: [],
+  unknownValues: [],
+} as const;
 
 /** Denies or allows this account reading the key's values, as an administrator's rights might. */
 function refuseReading(key: string, refuse: boolean): void {
@@ -170,6 +251,31 @@ describe.runIf(process.platform === "win32")("a Windows policy key", () => {
     ]);
   });
 
+  it("reads the approval modes' REG_MULTI_SZ and the review rules' subkey", async () => {
+    const { key, location } = throwawayKey();
+    setApproval(key);
+    expect(await readPolicySources(placesFor(key), systemPolicyIo())).toEqual([
+      { kind: "windows-user", location, ...APPROVAL_READ },
+    ]);
+  });
+
+  it("reads a REG_SZ as a choice and a subkey of REG_DWORD values as locks", async () => {
+    const { key, location } = throwawayKey();
+    setValuesAndLocks(key);
+    expect(await readPolicySources(placesFor(key), systemPolicyIo())).toEqual([
+      { kind: "windows-user", location, ...VALUES_READ },
+    ]);
+  });
+
+  it("reads the key the template's Disabled address leaves as its switches and no address", async () => {
+    const { key, location } = throwawayKey();
+    setDisabledAddress(key);
+    expect(await readLocalPolicy(placesFor(key), systemPolicyIo())).toEqual({
+      sources: [{ kind: "windows-user", location, ...DISABLED_ADDRESS_READ }],
+      addresses: [],
+    });
+  });
+
   it("reads a list subkey with a value that is not numbered as unreadable", async () => {
     const { key } = throwawayKey();
     setValue(`${key}\\allowRemoteAccess`, "first", "REG_SZ", "phones");
@@ -240,6 +346,31 @@ describe.runIf(process.platform === "win32")("a Windows policy key", () => {
         expect(await readPolicySources(placesFor(key), regRefusedIo(mode), LIST_RULES)).toEqual([
           { kind: "windows-user", location, ...LISTS_READ },
         ]);
+      });
+
+      it("reads the approval modes' REG_MULTI_SZ and the review rules' subkey", async () => {
+        const { key, location } = throwawayKey();
+        setApproval(key);
+        expect(await readPolicySources(placesFor(key), regRefusedIo(mode))).toEqual([
+          { kind: "windows-user", location, ...APPROVAL_READ },
+        ]);
+      });
+
+      it("reads a REG_SZ as a choice and a subkey of REG_DWORD values as locks", async () => {
+        const { key, location } = throwawayKey();
+        setValuesAndLocks(key);
+        expect(await readPolicySources(placesFor(key), regRefusedIo(mode))).toEqual([
+          { kind: "windows-user", location, ...VALUES_READ },
+        ]);
+      });
+
+      it("reads the key the template's Disabled address leaves as its switches and no address", async () => {
+        const { key, location } = throwawayKey();
+        setDisabledAddress(key);
+        expect(await readLocalPolicy(placesFor(key), regRefusedIo(mode))).toEqual({
+          sources: [{ kind: "windows-user", location, ...DISABLED_ADDRESS_READ }],
+          addresses: [],
+        });
       });
 
       it("reads a one-item REG_MULTI_SZ as a list of one", async () => {

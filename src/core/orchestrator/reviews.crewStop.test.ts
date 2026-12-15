@@ -280,6 +280,23 @@ describe("a stop the crew declared holds the review relay (#357)", () => {
       expect(env.ops.slice(before)).toContainEqual(
         expect.stringContaining(REVIEW_NEW_HEAD_NEXT.backlog),
       );
+      // One naming a check-back still went to no review because the change
+      // waits, not because the builder's next report hands a version over.
+      await env.builderTurn();
+      const later = "Asked again; checking back for their reply.";
+      const after = env.ops.length;
+      await env.specs[0]?.onReport?.(later, undefined, {
+        needsFirstmate: later,
+        checkBack: { minutes: 30, waitingFor: "the maintainer's reply" },
+      });
+      await reportTurn(env.builder, env.taskId, later);
+      await tick();
+      const woke = env.ops.slice(after).filter((line) => line.includes(later));
+      expect(woke.length).toBeGreaterThan(0);
+      for (const line of woke) {
+        expect(line).toContain(REVIEW_NEW_HEAD_NEXT.backlog);
+        expect(line).not.toContain(REVIEW_NEW_HEAD_NEXT.held);
+      }
     } finally {
       env.repo.dispose();
     }

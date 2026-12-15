@@ -68,6 +68,16 @@ on:
         description: Optional Mac runner label for the desktop journeys' group that stays on the project's Mac; unset keeps the split kind
         required: false
         type: string
+      # Only an outside contributor's call sets it (contributors.yml): such a
+      # run may reach none of the project's Macs, and GitHub's runs that
+      # group's journeys too close to their fixed lines, so it leaves them to
+      # the batch the merge click puts it in, which runs that group
+      # on the project's Mac. A request never takes it, so its run keeps the group.
+      skip_project_mac_group:
+        description: Leave out the desktop journeys' group that stays on the project's Mac, where the desktop lane splits across GitHub's Macs
+        required: false
+        type: boolean
+        default: false
       # Only a call takes it: main.yml and release.yml set it, and a request
       # keeps LINUX_RUNNER (docs/testing.md, "A release's hosted machines").
       hosted:
@@ -103,12 +113,22 @@ on:
         required: false
         type: boolean
         default: false
-      # Only main.yml's call takes it (docs/testing.md, "Main's desktop
-      # release check"): its run has no verdict job of its own, so a group
+      # Only main.yml's and contributors.yml's calls take it (docs/testing.md,
+      # "Main's desktop release check"): their runs have no verdict job, so a group
       # whose files passed their confirm passes in its own job, and the run
       # ends passed, as main's green mark and the alpha read it.
       confirm_in_group:
         description: Confirm a failed Linux test group's failed test files, three rounds, in the group's own job, which passes when they pass
+        required: false
+        type: boolean
+        default: false
+      # Only contributors.yml's call takes it (docs/testing.md, "An outside
+      # contributor's pull request"): an outside run has no verdict job
+      # either, so each Mac lane and Linux journey group confirms its own
+      # failed test files as main's Linux test groups do, beside
+      # confirm_in_group, which it sets too.
+      confirm_lanes_in_group:
+        description: Confirm a failed Mac lane's or Linux journey group's failed test files, three rounds, in its own job, which passes when they pass
         required: false
         type: boolean
         default: false
@@ -387,6 +407,7 @@ jobs:
       hosted: ${{ inputs.hosted == true }}
       suite: full
       groups: ${{ inputs.lanes != '' && needs.request.outputs.journeys || '' }}
+      confirm_in_group: ${{ inputs.confirm_lanes_in_group == true }}
   installer:
     needs: request
     name: ${{ format('{0} · Signed installer checks', inputs.trigger || 'Manual request') }}
@@ -436,7 +457,8 @@ jobs:
   # ends near the Linux lanes (docs/testing.md, "Journey groups by measured
   # time"). desktop-10 holds the journeys that grade the Mac's own processor
   # time and runs on the project's Mac (PROJECT_MAC_JOURNEYS,
-  # tests/e2e/lanes.ts). Each step names the lanes it belongs to. The journeys part runs the journey lanes alone, a Mac-only request
+  # tests/e2e/lanes.ts); an outside contributor's call leaves it out
+  # (skip_project_mac_group). Each step names the lanes it belongs to. The journeys part runs the journey lanes alone, a Mac-only request
   # the Mac lanes, and a Linux-only request the code checks alone.
   lane:
     needs: request
@@ -451,7 +473,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: ${{ fromJSON(inputs.lanes != '' && needs.request.outputs.lanes || format(inputs.part == 'journeys' && '[{0},{1}]' || inputs.mac_only && '["mac","mac-unit",{0},{1}]' || inputs.linux_only && '["linux-checks"]' || '["linux-checks","mac","mac-unit",{0},{1}]', startsWith(inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '"parallel-1","parallel-2","parallel-3","parallel-4","parallel-5","parallel-6","parallel-7"' || '"parallel"', startsWith(inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '"desktop-1","desktop-2","desktop-3","desktop-4","desktop-5","desktop-6","desktop-7","desktop-8","desktop-9","desktop-10"' || '"desktop-1","desktop-2"')) }}
+        lane: ${{ fromJSON(inputs.lanes != '' && needs.request.outputs.lanes || format(inputs.part == 'journeys' && '[{0},{1}]' || inputs.mac_only && '["mac","mac-unit",{0},{1}]' || inputs.linux_only && '["linux-checks"]' || '["linux-checks","mac","mac-unit",{0},{1}]', startsWith(inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '"parallel-1","parallel-2","parallel-3","parallel-4","parallel-5","parallel-6","parallel-7"' || '"parallel"', startsWith(inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && (inputs.skip_project_mac_group && '"desktop-1","desktop-2","desktop-3","desktop-4","desktop-5","desktop-6","desktop-7","desktop-8","desktop-9"' || '"desktop-1","desktop-2","desktop-3","desktop-4","desktop-5","desktop-6","desktop-7","desktop-8","desktop-9","desktop-10"') || '"desktop-1","desktop-2"')) }}
     # Every Mac lane asks for the split kind, a size each Mac place can
     # take, so the lanes run side by side; until MAC_QUEUES names it, the
     # journeys kind's size, then the full check's old kind (docs/testing.md,
@@ -576,12 +598,16 @@ jobs:
         if: ${{ !cancelled() && matrix.lane == 'mac-unit' && steps.install.outcome == 'success' }}
         with:
           working-directory: Application Support/firstmate
+      # Its log is kept for the confirm below, as the e2e step's.
       - id: unit
         if: ${{ !cancelled() && matrix.lane == 'mac-unit' && steps.install.outcome == 'success' }}
         timeout-minutes: 60
+        continue-on-error: ${{ inputs.confirm_lanes_in_group == true }}
+        # pipefail: the step fails when the tests do, not when the tee does.
         run: |
+          set -o pipefail
           mac_tests="$(node scripts/mac-unit-tests.ts)"
-          pnpm test $mac_tests
+          pnpm test $mac_tests 2>&1 | tee "$RUNNER_TEMP/lane-tests.log"
       # The app built in every lane but mac-unit, whose unit files run from
       # source: each lane is a machine of its own, and its install and build
       # take seconds beside a hand-over between jobs (INF-724). The journeys
@@ -635,7 +661,11 @@ jobs:
         # The run ends at 150 minutes and the command at 180 (INF-1083, the
         # captain's check limits); a stuck wait ends sooner, at its own cap.
         timeout-minutes: 180
+        continue-on-error: ${{ inputs.confirm_lanes_in_group == true }}
+        # pipefail: the step fails when the journeys do, not when the tee
+        # that keeps the log for the confirm below does.
         run: |
+          set -o pipefail
           cores="$(node scripts/job-cores.ts)"
           platform=mac
           workers="--workers=$(( cores > 1 ? cores / 2 : 1 ))"
@@ -651,7 +681,7 @@ jobs:
               desktop=10
               platform=mac-hosted
             fi
-            node scripts/journey-groups.ts --platform "$platform" --lane desktop --group "${LANE#desktop-}/$desktop" -- --no-deps --project=desktop "$workers" --pass-with-no-tests
+            node scripts/journey-groups.ts --platform "$platform" --lane desktop --group "${LANE#desktop-}/$desktop" -- --no-deps --project=desktop "$workers" --pass-with-no-tests 2>&1 | tee "$RUNNER_TEMP/lane-tests.log"
           else
             parallel=1
             [ "$LANE" = parallel ] || [ "$platform" = mac ] || parallel=7
@@ -669,7 +699,7 @@ jobs:
               jobs="--jobs $(printf 'parallel,%.0s' $(seq "$parallel"))mac"
             fi
             # shellcheck disable=SC2086 # one word per job name
-            node scripts/journey-groups.ts --platform "$platform" --lane parallel --group "$group" $jobs -- --no-deps --project=styles --project=renderer --project=application "$workers" --pass-with-no-tests
+            node scripts/journey-groups.ts --platform "$platform" --lane parallel --group "$group" $jobs -- --no-deps --project=styles --project=renderer --project=application "$workers" --pass-with-no-tests 2>&1 | tee "$RUNNER_TEMP/lane-tests.log"
           fi
         env:
           LANE: ${{ matrix.lane }}
@@ -717,6 +747,35 @@ jobs:
           path: Application Support/firstmate/test-results/runs/*/*/demo/
           if-no-files-found: ignore
           retention-days: 14
+      # An outside pull request's confirm of this lane
+      # (inputs.confirm_lanes_in_group; docs/testing.md, "An outside
+      # contributor's pull request"): once its unit tests or journeys failed,
+      # the test files the log names as failed (scripts/group-confirm.mjs)
+      # run three more rounds on the same machine and version, as the swept
+      # batch's later confirm runs a failed Mac job's files
+      # (scripts/batch-confirm.ts, with half the job's cores for the
+      # parallel lanes), so the lane passes only when every round passes. A
+      # run that never printed its closing summary, left journeys unrun, or
+      # named no failed file failed for something no rerun answers, so the
+      # lane stays failed. It comes after the evidence above, which keeps
+      # the first run's failure.
+      - id: confirm-read
+        name: Read the failed test files
+        if: ${{ !cancelled() && inputs.confirm_lanes_in_group && (steps.unit.outcome == 'failure' || steps.e2e.outcome == 'failure') }}
+        env:
+          LOG: ${{ runner.temp }}/lane-tests.log
+        run: node scripts/group-confirm.mjs
+      - name: Confirm the failed test files, three rounds
+        if: ${{ !cancelled() && inputs.confirm_lanes_in_group && (steps.unit.outcome == 'failure' || steps.e2e.outcome == 'failure') && steps.confirm-read.outcome == 'success' }}
+        timeout-minutes: 60
+        shell: bash
+        env:
+          FILES: ${{ steps.confirm-read.outputs.files }}
+        run: |
+          cores="$(node scripts/job-cores.ts)"
+          node scripts/batch-confirm.ts --files "$FILES" -- "--workers=$(( cores > 1 ? cores / 2 : 1 ))"
+          echo "::warning title=Passed on its confirm::$FILES failed once and passed three more rounds on the same version."
+          printf '### Passed on its confirm\n\n%s failed once and passed three more rounds on the same version.\n' "$FILES" >> "$GITHUB_STEP_SUMMARY"
       # The budgets the suite above only reported, graded (tests/e2e/perf.ts),
       # in the first desktop job, which runs every tagged file whichever group
       # holds it, after its own journeys. Whole files, because a serial
@@ -855,6 +914,7 @@ jobs:
             build=${{ steps.build.outcome }}
             recorder=${{ steps.recorder.outcome }}
             e2e=${{ steps.e2e.outcome }}
+            confirm-read=${{ steps.confirm-read.outcome }}
             perf=${{ steps.perf.outcome }}
             claude-client=${{ steps.claude-client.outcome }}
             replay=${{ steps.replay.outcome }}

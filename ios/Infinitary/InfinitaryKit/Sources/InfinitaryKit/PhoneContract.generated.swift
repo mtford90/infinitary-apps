@@ -49,6 +49,9 @@ public enum PhoneContract {
     public static let crewmateTranscriptHeld = "crewmate-transcript-held"
     public static let crewmateTranscriptTails = "crewmate-transcript-tails"
     public static let pastCardFiles = "past-card-files"
+    public static let homeMoveReachPhone = "home-move-reach-phone"
+    public static let connectionPort = 47623
+    public static let homeAddedAddresses = "home-added-addresses"
     public static let planStepsInBody = "plan-steps-in-body"
     public static let takeBackWindowMs: Double = 60000
     public static let cards = "inf:cards:list"
@@ -174,8 +177,10 @@ public enum PhoneRequest: String, Sendable {
     case browserTake = "inf:browser:take"
     case browserReturn = "inf:browser:return"
     case browserInput = "inf:browser:input"
+    case viewAnswer = "inf:view:answer"
+    case devicesAddedAddressAdd = "inf:devices:added-address:add"
     public var changes: Bool {
-        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .crewGroupingSet, .browserSize, .browserTake, .browserReturn, .browserInput: true; default: false }
+        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .crewGroupingSet, .browserSize, .browserTake, .browserReturn, .browserInput, .viewAnswer, .devicesAddedAddressAdd: true; default: false }
     }
 }
 
@@ -442,6 +447,7 @@ public enum PhoneAddressRule {
     public static let closers: [Character: Character] = [")": "(", "]": "[", "}": "{"]
     public static let loopbackHosts = ["localhost","127.0.0.1","::1","[::1]"]
     public static let localhostSuffix = ".localhost"
+    public static let openMax = 4096
 }
 
 public enum PhoneDiagnosticEvent: String, Sendable, CaseIterable {
@@ -451,6 +457,7 @@ public enum PhoneDiagnosticEvent: String, Sendable, CaseIterable {
     case `ftueFirstMessage` = "ios_ftue_first_message"
     case `messageSent` = "ios_message_sent"
     case `cardAnswered` = "ios_card_answered"
+    case `sceneLevel` = "ios_scene_level"
     public static let request = "inf:settings:sharing:phone"
     public static let change = "phone-diagnostics"
 }
@@ -473,6 +480,16 @@ public enum PhoneDecision {
     /// The exact bytes the home's verifier checks, one binding per line in its order.
     public static func message(home: String, device: String, generation: Int, request: String, digest: String, nonce: String, expires: Int64) -> String {
         [format, "home:\(home)", "device:\(device)", "generation:\(generation)", "request:\(request)", "digest:\(digest)", "nonce:\(nonce)", "expires:\(expires)", allow].joined(separator: "\n")
+    }
+    /// The first line of one signature over a shared card's ticked rows.
+    public static let rowsFormat = "infinitary-secrets-decision/2"
+    /// What the computer lists beside `rowsFormat` when it reads the same list signed as Allow for this task.
+    public static let taskFormat = "infinitary-secrets-decision/2:allow-task"
+    /// The last line of a list signed as Allow for this task: each use runs and its task holds the allowance.
+    public static let allowTask = "decision:allow-task"
+    /// The exact bytes the home's verifier checks for several uses: the head's lines, their count, then each use's lines in order, then `allow`, or `allowTask` with `task`.
+    public static func rowsMessage(home: String, device: String, generation: Int, uses: [(request: String, digest: String, nonce: String, expires: Int64)], task: Bool = false) -> String {
+        ([rowsFormat, "home:\(home)", "device:\(device)", "generation:\(generation)", "uses:\(uses.count)"] + uses.flatMap { ["request:\($0.request)", "digest:\($0.digest)", "nonce:\($0.nonce)", "expires:\($0.expires)"] } + [task ? allowTask : allow]).joined(separator: "\n")
     }
 }
 
@@ -540,6 +557,7 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     case `pluginsLibrary` = "inf:plugins:library"
     case `pluginsPersonalList` = "inf:plugins:personal:list"
     case `pluginsRetry` = "inf:plugins:retry"
+    case `pluginsSettingsChange` = "inf:plugins:settings:change"
     case `pluginsUpdate` = "inf:plugins:update"
     case `projectsList` = "inf:projects:list"
     case `quotaSnapshot` = "inf:quota:snapshot"
@@ -547,6 +565,8 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     case `settingsCurrent` = "inf:settings:current"
     case `shellPreferences` = "inf:shell:preferences"
     case `sqlQuery` = "inf:sql:query"
+    case `taskPin` = "inf:task:pin"
+    case `taskRun` = "inf:task:run"
     case `tasksBoard` = "inf:tasks:board"
     case `tasksCrewmate` = "inf:tasks:crewmate"
     case `tasksCrewmateLive` = "inf:tasks:crewmate:live"
@@ -559,7 +579,7 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     case `usageTasks` = "inf:usage:tasks"
     case `usageWrapped` = "inf:usage:wrapped"
     public var changes: Bool {
-        switch self { case .pluginsAskAgain, .pluginsAskFirstmate, .pluginsDb, .pluginsFetch, .pluginsIntegrations, .pluginsInvoke, .pluginsRetry, .pluginsUpdate: true; default: false }
+        switch self { case .pluginsAskAgain, .pluginsAskFirstmate, .pluginsDb, .pluginsFetch, .pluginsIntegrations, .pluginsInvoke, .pluginsRetry, .pluginsSettingsChange, .pluginsUpdate, .taskPin, .taskRun: true; default: false }
     }
     /// The pushes a panel's page hears: what its reads re-read on, and its store's and the panel list's own.
     public static let pushes: Set<String> = ["inf:cards", "inf:computers:resources", "inf:event", "inf:forges", "inf:plugins:app-panels", "inf:plugins:db", "inf:plugins:personal", "inf:quota", "inf:shell:preferences", "inf:tasks", "inf:tasks:delta"]
@@ -567,6 +587,9 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     public static let cardReads: Set<PhonePanelRequest> = [.automationKept, .automationList, .batchesList, .cardsList, .computersResources, .feedRecent, .forgesChanges, .knowledgeCollections, .knowledgeConcepts, .knowledgeDirection, .knowledgeDirections, .knowledgeEntry, .knowledgeFindings, .knowledgeGraph, .quotaSnapshot, .settingsCurrent, .sqlQuery, .tasksBoard, .tasksDetail, .tasksSearch]
     public static let change = "panels-on-the-phone"
     public static let appPanelsChange = "app-panels-on-the-phone"
+    public static let settingsChange = "panel-settings-from-a-view"
+    /// The settings a panel may be granted that a phone may change: those that live with the first mate.
+    public static let sharedChanges: Set<String> = ["account-pause", "account-prefer", "account-rename", "account-use-on", "automation-edit", "automation-pause-all", "automation-state", "away-mode", "copy-stop", "cost-limit", "crew-reasoning", "crew-slots", "crew-slots-reset", "crew-speed", "custom-connection-file", "decision-model", "decision-use-off", "device-fix-work", "device-keep", "device-rename", "device-try-again", "firstmate-account", "firstmate-model", "home-move-cancel", "inbox-link", "integration-check", "integration-settings", "kept-job-check", "model-pins", "models-check", "notifications", "personal-resources", "private-site-remove", "project-batch-answer", "project-batch-control", "project-move", "project-name", "project-runs-on", "project-settings", "projects-folder", "refresh-usage", "runbook", "runbook-copy", "summary-point"]
 }
 
 public enum PhonePanelWords {

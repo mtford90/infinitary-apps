@@ -6,6 +6,7 @@ import {
   deviceWords,
 } from "@shared/devices";
 import { feedLineFrom } from "@shared/feed";
+import { inLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
 import { NEARBY_OFF, type NearbyMacsView, nearbyMacsWords } from "@shared/nearbyMacs";
 import { type RemoteLoginRefusedAnswer, remoteLoginWords } from "@shared/remoteLogin";
@@ -934,6 +935,14 @@ describe("Settings -> Devices", () => {
     expect(acts(html, "mini")).toContain("remove");
   });
 
+  // Asked for: another user on this Mac reads in the window's own language, as its sign-ins do.
+  it("names another user on this Mac in the window's own language", () => {
+    const html = inLanguage("de", () => render({ devices: [MINI, BUILDER], selection: null }));
+    const row = html.slice(html.indexOf('data-device-row="builder"'));
+    expect(row).toContain('<span class="fm-devices-name">Läuft als Builder</span>');
+    expect(html).not.toContain("Running as");
+  });
+
   it("asks before removing a computer that runs work, and how when it is out of reach", () => {
     expect(removeLines(BUILDER)).toEqual([
       "Remove Running as Builder? Its unmerged work comes to this computer first.",
@@ -1012,6 +1021,24 @@ describe("Settings -> Devices", () => {
     expect(followed).toContain('data-device-dot="" data-tone="idle"');
     expect(followed).toContain(remoteLoginWords.updatingRow(updating));
     expect(followed).not.toContain("out of reach");
+  });
+
+  // INF-13043: a work service whose join into the first mate beside it was taken back keeps running,
+  // and its row says so; a row of a service that joined, or never tried, says nothing.
+  it("says on a computer's row when its work could not join the first mate beside it, offering no switch to run it there", () => {
+    const abilities = { control: { on: false }, work: { on: true } };
+    const html = render({ devices: [{ ...BUILDER, abilities, joinFailed: true }] });
+    expect(html).toMatch(
+      /data-notice="join-failed"[^>]*><span[^>]*>Its work could not join your first mate on the same computer, so it keeps running as before\. Your first mate tries again after its next update\.<\/span>/,
+    );
+    // The first mate already runs on that computer: Can run and Runs your first mate are not its row's.
+    const row = (markup: string) => markup.slice(markup.indexOf('data-device-row="builder"'));
+    expect(row(html)).toMatch(/data-ability="work"/);
+    expect(row(html)).not.toMatch(/data-ability="runs?"/);
+    const other = render({ devices: [{ ...BUILDER, abilities }] });
+    expect(other).not.toContain('data-notice="join-failed"');
+    expect(row(other)).toMatch(/data-ability="run"/);
+    expect(row(other)).toMatch(/data-ability="runs"/);
   });
 
   it("says when a computer in reach has another version of Firstmate, and offers Update", () => {
@@ -1122,27 +1149,6 @@ describe("Settings -> Devices", () => {
     expect(during).toContain(`aria-label="${m.devicesRestartLaterNamed({ device: label })}"`);
     expect(during).toContain(`>${m.devicesRestartLater()}<`);
     expect(during).not.toContain(`>${m.devicesUpdateLater()}<`);
-  });
-
-  // INF-8000's review: a home without the update-save-limit change refuses
-  // `now` among a computer's update options, so the view offers Update now
-  // only on a row whose home said that computer's update was let go.
-  it("offers Update now only where the home said the computer's update was let go", () => {
-    const label = deviceLabel(BUILDER);
-    const letGo: DeviceView = { ...BUILDER, updateLetGo: { tasks: ["Fix the login"] } };
-    const html = render({ devices: [letGo], onUpdateNow: noop });
-    expect(html).toMatch(
-      new RegExp(
-        `<button[^>]*aria-label="${m.devicesUpdateNowNamed({ device: label })}"[^>]*data-device-update-now="builder"[^>]*>${m.devicesUpdateNow()}<`,
-      ),
-    );
-    expect(words(html)).toContain(
-      m.devicesUpdateLetGoRow({ tasks: "Fix the login", minutes: "30" }),
-    );
-    // An older home sends no `updateLetGo`: nothing there asks it for `now`.
-    expect(render({ devices: [BUILDER], onUpdateNow: noop })).not.toContain(
-      "data-device-update-now",
-    );
   });
 
   // A joined Linux computer that keeps no copy of its own, or may not

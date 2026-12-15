@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { appDeclineOf, withAppDecline } from "@shared/cardDecline";
 import {
+  ANSWER_DONE_ACTION_ID,
   ANSWER_DONE_LABEL,
   cardCornerOf,
   NOTE_DONE_ACTION_ID,
   NOTE_GOT_IT_LABEL,
   noteDoneOf,
 } from "@shared/cardLeave";
-import type { CardRevisionLinks, ChoiceCarriedRecord } from "@shared/cards";
+import type { CardRevisionLinks } from "@shared/cards";
 import {
   type Card,
   type CardAnswer,
@@ -22,7 +23,6 @@ import {
   type CardThread,
   cardPresentation,
   cardWord,
-  compareStack,
   firstmateOwnCard,
   isPreviewBody,
   keepsTaskOpen,
@@ -34,14 +34,18 @@ import { SPENT_START_CARD_PREFIX } from "@shared/spentStartAnswer";
 import { shortTaskTitle } from "@shared/taskTitle";
 import { unstepped } from "../freeze/passSteps";
 import { decidedCardWidth } from "../pi/cardWidth";
+import type { WritingModel } from "../session/session";
 import type { EmittedCardInput } from "../session/tools";
-import type { CardResolution, DuplicateResult, ResolutionHead } from "../storage/cardStore";
+import type { CardResolution, DuplicateResult } from "../storage/cardStore";
 import type { SeenMergeAct } from "../storage/taskRecords";
 import { cardAskedOf } from "../tasks/taskOrigin";
 import { CardEmits, cardEmitter, FIRSTMATE_CARD_PREFIX, type OwnCardWrite } from "./cardEmit";
 import { CardEvidence, type CardInteractionEvidence } from "./cardEvidence";
+import { CardFactsRefresh } from "./cardFactsRefresh";
 import { cardHostMarks } from "./cardProjects";
 import { CardRelease } from "./cardRelease";
+import { CardRequiredActions } from "./cardRequiredActions";
+import { CardResolutions } from "./cardResolutions";
 import type { CardAuthorRef, CardServiceHost, CardStack, CloseOut } from "./cardStackTypes";
 import { CardStage } from "./cardStage";
 import {
@@ -54,24 +58,18 @@ import {
   type ThreadActivity,
   type ThreadOwed,
 } from "./cardThreads";
+import { costCardId } from "./costLimits";
 import { ENDED_STAYS, EndedCards } from "./endedCards";
 import { HostCardStack } from "./hostCardStack";
 import { withHostAnswerer } from "./hostCards";
 import { PutOffs } from "./putOffs";
 import type { WakeCard } from "./reportWakes";
-import { requiredActionCard, requiredActionProvenance } from "./requiredActionCard";
-import { asksAbout, openReviewQuestions, reviewedTaskOf } from "./reviewCard";
+import { asksAbout, reviewedTaskOf } from "./reviewCard";
 import { isRunCard, RunCards } from "./runCards";
-import {
-  type MergeBehind,
-  settleCardFacts,
-  settleFactsOwners,
-  settleFactsTargetOf,
-} from "./settleCardFacts";
 import { type OpenMergeAction, openMergeActionIn } from "./settleHost";
-import { withMergeLine } from "./settleWords";
 import { seenMergeOf } from "./sinceSeen";
 import type { StackHold } from "./stackHold";
+import { StackOrder } from "./stackRanks";
 
 /**
  * The card stack (the primitives review's P4 and P6, docs/card-threads.md):
@@ -105,8 +103,10 @@ import type { StackHold } from "./stackHold";
  * Its owners each keep one part over the same stack (`CardStack`): the
  * record's evidence (`CardEvidence`), a card's thread and every write on
  * someone else's card (`CardThreads`), the cards agents emit (`CardEmits`),
- * the host's own cards (`hostCards`) and a settle card's facts
- * (`settleCardFacts`).
+ * the host's own cards (`hostCards`), a settle card's facts
+ * (`settleCardFacts`), what a resolution records (`CardResolutions`), a plan
+ * step's card (`CardRequiredActions`) and the host facts kept in step with
+ * the record (`CardFactsRefresh`).
  */
 
 /**
@@ -134,19 +134,14 @@ export class CardService {
   readonly threads: CardThreads;
   private readonly emits: CardEmits;
   private readonly releases: CardRelease;
-  /**
-   * Steps start_plan filed during the first mate's running turn. Their cards
-   * wait for its end, so a link it makes by hand to work a step needs decides first
-   * (docs/required-actions.md, "A plan's steps"). Kept in memory: after a
-   * restart the gate sweep shows any that are ready.
-   */
-  private readonly stepsAwaitingTurnEnd = new Set<string>();
+  private readonly factsRefresh: CardFactsRefresh;
+  private readonly resolutions: CardResolutions;
+  private readonly requiredActions: CardRequiredActions;
   readonly hostCards: HostCardStack;
   /** The put-off choices the host keeps and raises again (INF-3846 piece 3). */
   readonly putOffs: PutOffs;
-  /** The reading each merge card behind its change was last handed on at (`mergeFellBehind`). */
-  private readonly toldBehind = new Map<string, string>();
   private broadcastTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly order: StackOrder;
   private presentationCheck: ReturnType<typeof setImmediate> | undefined;
   private readonly unsubscribeTasks: () => void;
 
@@ -158,6 +153,21 @@ export class CardService {
       (id, reason) => this.takeDown(id, reason),
     );
     this.evidence = new CardEvidence(host, this.cards);
+    this.factsRefresh = new CardFactsRefresh(host, this.cards, this.stage, {
+      othersOpen: (taskId, except) => this.othersOpen(taskId, except),
+      scheduleBroadcast: () => this.scheduleBroadcast(),
+    });
+    this.resolutions = new CardResolutions(host, this.cards, this.evidence, {
+      drop: (id) => this.drop(id),
+      syncGates: (card) => this.syncGates(card),
+      scheduleBroadcast: () => this.scheduleBroadcast(),
+    });
+    this.requiredActions = new CardRequiredActions(host, this.cards, this.evidence, {
+      reviseBody: (id, body) => this.reviseBody(id, body),
+      takeDown: (id, reason) => this.takeDown(id, reason),
+      placed: (card) => this.placed(card),
+      scheduleBroadcast: () => this.scheduleBroadcast(),
+    });
     this.releases = new CardRelease(host, this.cards, this.stage, this.evidence, {
       thread: (id) => this.thread(id),
       scheduleBroadcast: () => this.scheduleBroadcast(),
@@ -174,7 +184,11 @@ export class CardService {
       raise: ({ minimized: _aside, awaiting: _held, ...card }) =>
         this.put({ ...card, priority: this.topPriority(card.priority) }),
     });
-    this.ended = new EndedCards(host.cardStore, this);
+    this.order = new StackOrder(host, this.cards, this, {
+      staged: (card) => this.stageVersion(card),
+      push: () => this.scheduleBroadcast(),
+    });
+    this.ended = new EndedCards(host.cardStore, this, this.order);
     this.runs = new RunCards({
       cards: () => this.cards.values(),
       shown: (id) => this.shown(id),
@@ -272,6 +286,7 @@ export class CardService {
 
   dispose(): void {
     this.unsubscribeTasks();
+    this.order.dispose();
     if (this.broadcastTimer) clearTimeout(this.broadcastTimer);
     this.broadcastTimer = undefined;
     if (this.presentationCheck) clearImmediate(this.presentationCheck);
@@ -285,7 +300,7 @@ export class CardService {
    * from the task change seam, so it writes no task itself.
    */
   refreshSettleFacts(taskIds?: readonly string[]): void {
-    this.host.tasks.readProjection(() => this.refreshSettleFactsInProjection(taskIds));
+    this.factsRefresh.refresh(taskIds);
   }
 
   /**
@@ -309,78 +324,6 @@ export class CardService {
   /** Whether the card stack draws this card's merged line from its change's receipt. */
   drawsMergedLine(card: Card): boolean {
     return this.host.mergedLine?.(card) !== undefined;
-  }
-
-  private refreshSettleFactsInProjection(taskIds?: readonly string[]): void {
-    const ownerFor = settleFactsOwners();
-    let changed = false;
-    const fellBehind = new Map<string, MergeBehind>();
-    const refreshed = (card: Card): Card => {
-      // A reviewer's own Review finding card draws its builder's facts (INF-4338).
-      const taskId = reviewedTaskOf(card, this.host.tasks) ?? card.taskId;
-      if (!taskId || (taskIds && !taskIds.includes(taskId))) return card;
-      const line = this.host.mergedLine?.(card);
-      if (line) {
-        const body = withMergeLine(card.body, line);
-        if (body !== card.body) card = { ...card, body };
-      }
-      return settleCardFacts(card, {
-        facts: (part) => {
-          const record = this.host.tasks.get(taskId);
-          const target = settleFactsTargetOf(card, record);
-          const read = () => this.host.settleFacts(taskId, part, target);
-          return record
-            ? this.host.tasks.projectedFact(record, ownerFor(part, target), read)
-            : read();
-        },
-        othersOpen: () => this.othersOpen(taskId, card.id),
-        mergeLabel: (shown) => this.host.mergeLabel?.(shown),
-        mergeAnyway: (shown) => this.host.mergeAnyway?.(shown) === true,
-        ...(this.host.mergeBehind
-          ? {
-              behind: (shown: Card) => {
-                const behind = this.host.mergeBehind?.(shown);
-                if (behind) fellBehind.set(shown.id, behind);
-                return behind;
-              },
-            }
-          : {}),
-        followups: () => this.host.followupNotice(taskId),
-        reviewQuestions: () =>
-          openReviewQuestions(this.cards.values(), taskId, this.host.tasks).map(
-            (question) => question.title,
-          ),
-      });
-    };
-    for (const [id, card] of this.cards) {
-      const next = refreshed(card);
-      if (next !== card) {
-        this.cards.set(id, next);
-        this.host.cardStore.upsert(next);
-        changed = true;
-      }
-      const { shown } = this.stage.of(next);
-      if (shown) {
-        const nextShown = refreshed(shown);
-        if (nextShown !== shown) {
-          this.stage.hold(next, { shown: nextShown });
-          changed = true;
-        }
-      }
-    }
-    if (changed) this.scheduleBroadcast();
-    // The redraw or wake writes, so it runs once this read is over, and once
-    // per card and reading: what it writes runs this pass again.
-    const tell = this.host.mergeFellBehind;
-    for (const [id, behind] of fellBehind) {
-      const reading = `${behind.why}:${behind.shown}:${behind.current}:${behind.newest}:${behind.published}`;
-      if (this.toldBehind.get(id) === reading) fellBehind.delete(id);
-      else this.toldBehind.set(id, reading);
-    }
-    if (tell && fellBehind.size > 0)
-      queueMicrotask(() => {
-        for (const [id, behind] of fellBehind) if (this.cards.has(id)) tell(id, behind);
-      });
   }
 
   get(id: string): Card | undefined {
@@ -464,14 +407,15 @@ export class CardService {
     by: "captain" | "firstmate" | "crewmate" | "host" = "captain",
     evidence?: CardInteractionEvidence,
     alongside?: () => void,
-    ends?: { by: "crewmate" | "firstmate" },
+    ends?: { by: "crewmate" | "firstmate"; settled?: { reason: string } },
   ): boolean {
     // The row and the action it records commit together, before the stack
     // moves: a choice that could not be kept is never shown as made. What
     // the choice grants (`alongside`: a merge approval, FI3-304) commits in
     // the same transaction. A card its author's mark resolves (`ends`, a
-    // crewmate's sign-off) stays in front of a captain who had seen it,
-    // ended, with one Close, as `close` keeps one (INF-3071).
+    // crewmate's sign-off, or a settles mark, #454) stays in front of a
+    // captain who had seen it, ended, with one Close, as `close` keeps one
+    // (INF-3071).
     let observation: string | undefined;
     const shown = ends ? this.snapshot().find((entry) => entry.id === card.id) : undefined;
     let kept: Card | undefined;
@@ -488,11 +432,14 @@ export class CardService {
       observation = this.evidence.noteAction(card, action, { closes: true, answers, by, evidence });
       alongside?.();
       if (by === "captain") this.host.captainResponded?.(card, "choice", action);
-      if (ends) kept = this.ended.end(shown, ends.by, undefined, this.host.now());
+      if (ends) {
+        const reason = ends.settled?.reason;
+        kept = this.ended.end(shown, ends.by, reason, this.host.now(), ends.settled !== undefined);
+      }
     });
     this.drop(card.id);
     if (ends) this.ended.hold(card.id, kept);
-    const closedAnswer = this.recordResolution(
+    const closedAnswer = this.resolutions.record(
       card,
       action,
       by,
@@ -553,7 +500,7 @@ export class CardService {
     if (!card) return false;
     if (this.cards.has(card.id)) this.readNote(card, ANSWER_DONE_LABEL, submission, false);
     this.host.captainResponded?.(card, "close");
-    return this.recordResolution(card, "answer-done", "captain");
+    return this.resolutions.record(card, ANSWER_DONE_ACTION_ID, "captain");
   }
 
   /** The shown task-less question a decision row waits on, for the record's Decline (INF-3108). */
@@ -656,7 +603,7 @@ export class CardService {
 
   /** Each card's shown version in stack order, as its author wrote it. */
   private stagedVersions(): Card[] {
-    return [...this.cards.values()].map((card) => this.stageVersion(card)).sort(compareStack);
+    return this.order.sort([...this.cards.values()].map((card) => this.stageVersion(card)));
   }
 
   /**
@@ -859,8 +806,8 @@ export class CardService {
   }
 
   /** A card the Firstmate agent emits, its only user-facing output (`CardEmits`). */
-  addFirstmateCard(input: EmittedCardInput, written?: OwnCardWrite): string {
-    return this.emits.addFirstmateCard(input, written);
+  addFirstmateCard(input: EmittedCardInput, written?: OwnCardWrite, writer?: WritingModel): string {
+    return this.emits.addFirstmateCard(input, written, writer);
   }
 
   /** The id the host's own offer card for an `app_change` ask goes up under (`CardEmits`). */
@@ -917,14 +864,12 @@ export class CardService {
   closeOut(author: CardAuthorRef, reason: CloseOut): void {
     this.releases.closeOut(author, reason);
     if (author.kind !== "firstmate") return;
-    const steps = [...this.stepsAwaitingTurnEnd];
-    this.stepsAwaitingTurnEnd.clear();
-    for (const taskId of steps) this.presentRequiredAction(taskId);
+    this.requiredActions.presentHeld();
   }
 
   /** Steps the first mate's start_plan filed wait for its turn's end. */
   holdStepsForTurn(taskIds: string[]): void {
-    for (const taskId of taskIds) this.stepsAwaitingTurnEnd.add(taskId);
+    this.requiredActions.holdForTurn(taskIds);
   }
 
   /** Return each reworked merge card nothing holds any longer (`CardRelease`). */
@@ -971,8 +916,19 @@ export class CardService {
         throw new Error(
           `Card "${id}" is not yours to close: it is the app's spent-start card, which goes by itself once its work starts or the allowance is back. To answer it from the captain's words, use app_change spent-start.`,
         );
+      // The app's cost-limit card takes the captain's words through the limit itself.
+      if (card.author === "host" && card.taskId && card.id === costCardId(card.taskId))
+        throw new Error(
+          `Card "${id}" is not yours to close: it is the app's cost-limit card, which goes once the captain chooses on it or its hold lifts. To answer it from the captain's words, use update_task cost_limit, or update_task override with the cost-limit hold.`,
+        );
+      // Only a card that shows a Decline is ended by one (`appDeclineOf`); the
+      // app's own cards are attentions and never take one.
+      const declines =
+        appDeclineOf(card) !== undefined || card.actions.some((action) => action.declines);
       throw new Error(
-        `Card "${id}" is not yours to close: only its author withdraws it, and the captain ends a card with Decline or a choice. To pass the captain's words to its author, write on its thread with reply, or revise it under its full id with expected_revision; once its task has closed, tell the captain that Decline ends it.`,
+        declines
+          ? `Card "${id}" is not yours to close: only its author withdraws it, and the captain ends a card with Decline or a choice. To pass the captain's words to its author, write on its thread with reply, or revise it under its full id with expected_revision; once its task has closed, tell the captain that Decline ends it.`
+          : `Card "${id}" is not yours to close: only its author withdraws it, and the captain ends it with its own buttons; it has no Decline. To pass the captain's words to its author, write on its thread with reply, or revise it under its full id with expected_revision.`,
       );
     }
     if (actor.kind === "crewmate" && card.taskId !== actor.taskId) {
@@ -995,7 +951,7 @@ export class CardService {
     });
     this.drop(id);
     this.ended.hold(id, kept);
-    this.recordResolution(card, "closed", actor.kind, undefined, observation);
+    this.resolutions.record(card, "closed", actor.kind, undefined, observation);
     this.scheduleBroadcast();
     const decision = card.actions.length > 0 ? ` ${WITHDRAWN_UNCHOSEN}` : "";
     return `Closed card "${card.title}" (${id}).${decision}${kept ? ` ${ENDED_STAYS}` : ""}`;
@@ -1169,225 +1125,42 @@ export class CardService {
     return this.threads.threadFacts(taskIds);
   }
 
-  /**
-   * The captain confirmed a card repeats an earlier one (WI-14,
-   * flag_duplicate): the label is stamped write-once, and a duplicate still
-   * on the stack closes with resolution `duplicate` and one feed line. No
-   * card and no setting: the label is data for the duplicate metric.
-   */
-  flagDuplicate(
-    input: { cardId: string; duplicateOf: string; note: string },
-    within?: () => void,
-  ): DuplicateResult {
-    const open = this.cards.get(input.cardId);
-    let observation: string | undefined;
-    const result = this.host.tasks.together(() => {
-      const result = this.host.cardStore.flagDuplicate(input);
-      if (result.status === "flagged" && open) {
-        this.host.cardStore.resolve(open.id, "duplicate");
-        // The Firstmate's tool stamps the label the captain confirmed.
-        observation = this.evidence.noteExit(open, "firstmate", "tool", {
-          reason: "duplicate",
-          duplicateOf: input.duplicateOf,
-          ...(input.note.trim() ? { note: input.note.trim() } : {}),
-        });
-        within?.();
-      }
-      return result;
-    });
-    if (result.status !== "flagged") return result;
-    if (open) {
-      this.drop(open.id);
-      this.recordResolution(open, "closed", "captain", undefined, observation);
-      this.scheduleBroadcast();
-    }
-    this.host.broadcastEvent({
-      type: "firstmate_note",
-      text: `Closed "${result.card.title}" as a duplicate of "${result.original.title}".`,
-    });
-    return result;
+  flagDuplicate(...args: Parameters<CardResolutions["flagDuplicate"]>): DuplicateResult {
+    return this.resolutions.flagDuplicate(...args);
   }
 
-  /**
-   * An explicit card resolution (P1): its task hears `card_resolved`,
-   * and a decision task the Firstmate raised without a task closes with the
-   * choice - answered on an action, cancelled on a dismiss, superseded when
-   * the agent withdrew it.
-   *
-   * On an ANSWER task the captain's choice is also the CLOSE (Task B,
-   * captain F2 A): the card was the deliverable, and answering it closes
-   * the row `done/answered`, unless its crewmate declared the card
-   * `continues` (INF-1226). Explicit Done also receipts a marked saved
-   * answer. The corner never ends work: aside and saved-answer reads send
-   * no author notification. Only an ordinary read or duplicate closure
-   * reaches the live author, through the separate `tellCardClosed` path;
-   * only the ordinary read acknowledges its note.
-   * Returns whether it closed, because the click's ordinary round-trip to a
-   * still-running crewmate has nowhere to go once the task is closed.
-   * `observation` is the card evidence's record of the same resolution,
-   * which the task's event names as that occurrence (its alias on
-   * the unified timeline, docs/task-record.md).
-   */
-  private directionRetention:
-    | ((cardId: string, action: string, actor: string, offerId?: string) => boolean)
+  setDirectionRetention(...args: Parameters<CardResolutions["setDirectionRetention"]>): void {
+    this.resolutions.setDirectionRetention(...args);
+  }
+
+  private keepReachOf:
+    | ((cardId: string, actionId: string) => string | null | undefined)
     | undefined;
 
-  setDirectionRetention(
-    retains?: (cardId: string, action: string, actor: string, offerId?: string) => boolean,
-  ): void {
-    this.directionRetention = retains;
-  }
-
-  private recordResolution(
-    card: Card,
-    action: string,
-    by: "captain" | "firstmate" | "crewmate" | "host" = "captain",
-    answers?: CardAnswer[],
-    observation?: string,
-    carried?: ChoiceCarriedRecord,
-  ): boolean {
-    const tasks = this.host.tasks;
-    let closedAnswer = false;
-    if (card.taskId && tasks.get(card.taskId)?.delivery?.captainAction) {
-      if (action === "dismissed" || action === "defer")
-        tasks.delivery.deferCaptainAction(card.taskId);
-      tasks.capture.recordCardResolved(card.taskId, {
-        cardId: card.id,
-        title: card.title,
-        action,
-        actor: by,
-        ...(answers ? { answers } : {}),
-        ...(observation ? { observation } : {}),
-        ...(carried ? { carried } : {}),
-      });
-      return false;
-    }
-    // A put-off choice (INF-3846 piece 3) answers nothing yet: the host
-    // keeps the card, so its task stays as it is and its row stays open.
-    // Read from the chosen action itself, as `answerTaskResponse` reads it.
-    const putOff = card.actions.some((entry) => entry.id === action && entry.until !== undefined);
-    if (card.taskId && tasks.get(card.taskId)) {
-      tasks.capture.recordCardResolved(card.taskId, {
-        cardId: card.id,
-        title: card.title,
-        action,
-        actor: by,
-        ...(answers ? { answers } : {}),
-        ...(observation ? { observation } : {}),
-        ...(carried ? { carried } : {}),
-      });
-      // This explicit resolution resynchronizes the captain gate, with
-      // the action as its timeline reason. A real gate change restarts the
-      // idle clock; putting a card aside never enters this path.
-      this.syncGates(card);
-      if (!putOff) closedAnswer = this.host.closeAnsweredTask(card, action, by, carried);
-    }
-    const row = tasks.capture.openCardTaskFor(card.id);
-    if (!row || putOff) return closedAnswer;
-    if (this.directionRetention?.(card.id, action, by, card.offerId)) {
-      tasks.placement.setGate(row.id, null, "the chosen direction is awaiting verified saving");
-      return closedAnswer;
-    }
-    // A host card's row is the host's bookkeeping: its close is not news.
-    const quiet = row.kind === "operation" ? { feed: false as const } : {};
-    if (action === "dismissed") {
-      tasks.close(row.id, {
-        status: "dropped",
-        reason: "cancelled",
-        actor: "captain",
-        text: "dismissed without a choice",
-        ...quiet,
-      });
-    } else if (action === "closed") {
-      tasks.close(row.id, {
-        status: "dropped",
-        reason: "superseded",
-        actor: by,
-        text: "withdrawn as obsolete",
-        ...quiet,
-      });
-    } else {
-      const label = card.actions.find((entry) => entry.id === action)?.label ?? action;
-      tasks.close(row.id, {
-        status: "done",
-        reason: "answered",
-        actor: by,
-        text: `chose "${label}"`,
-        ...quiet,
-      });
-    }
-    this.host.broadcastCrewCounts();
-    return closedAnswer;
+  /** The correction offers' owner answers which reach a Keep click on its card saves at. */
+  setKeepReach(reachOf?: (cardId: string, actionId: string) => string | null | undefined): void {
+    this.keepReachOf = reachOf;
   }
 
   /**
-   * A shown step's card names the work waiting on it, and a plan's later
-   * parts are filed after its card went up (docs/required-actions.md, "A
-   * plan's steps"), so each sweep redraws the body once that work changes.
-   * Only the body moves: its thread, title and choices stay.
+   * The reach a click on an open correction offer card lets a saved direction
+   * cite as heard: the pressed Keep's, null for any other click, undefined
+   * for a card no open offer holds.
    */
+  keepReach(cardId: string, actionId: string): string | null | undefined {
+    return this.keepReachOf?.(cardId, actionId);
+  }
+
   refreshRequiredActionWaiters(taskId: string): void {
-    const action = this.host.tasks.get(taskId)?.delivery?.captainAction;
-    const shown = action ? this.cards.get(action.cardId) : undefined;
-    if (!action || !shown || action.presentedGeneration !== action.generation) return;
-    const next = requiredActionCard(
-      taskId,
-      action,
-      shown.createdAt,
-      requiredActionProvenance(this.host.tasks),
-    );
-    this.reviseBody(shown.id, next.body);
+    this.requiredActions.refreshRequiredActionWaiters(taskId);
   }
 
-  /**
-   * A shown step whose card went up before the first mate linked the work it
-   * needs comes down until that work is done; the sweep shows it again then
-   * (docs/required-actions.md, "A plan's steps").
-   */
   holdRequiredAction(taskId: string): void {
-    const action = this.host.tasks.get(taskId)?.delivery?.captainAction;
-    if (!action || !this.cards.has(action.cardId)) return;
-    if (this.host.tasks.delivery.captainActionReady(taskId)) return;
-    this.host.tasks.delivery.deferCaptainAction(taskId, "blocked");
-    this.takeDown(action.cardId, "waiting-on-work-it-needs");
+    this.requiredActions.holdRequiredAction(taskId);
   }
 
-  /** Presentation state and the card commit together, so a crash cannot lose its first offer. */
   presentRequiredAction(taskId: string): boolean {
-    if (this.stepsAwaitingTurnEnd.has(taskId)) return false;
-    if (!this.host.tasks.delivery.captainActionReady(taskId)) return false;
-    const current = this.host.tasks.get(taskId)?.delivery?.captainAction;
-    // Reopening an already shown generation must not erase a pending reply.
-    if (
-      current &&
-      current.presentedGeneration === current.generation &&
-      this.cards.has(current.cardId)
-    )
-      return true;
-    this.host.tasks.atomic(
-      () => {
-        const action = this.host.tasks.delivery.presentCaptainAction(taskId);
-        if (!action) throw new Error("The required action is no longer ready.");
-        const next = requiredActionCard(
-          taskId,
-          action,
-          this.host.now(),
-          requiredActionProvenance(this.host.tasks),
-        );
-        const stamped = this.evidence.stamp({
-          ...next,
-          width: decidedCardWidth({ body: next.body }),
-        });
-        this.evidence.write(stamped, { basis: "put", source: "host", cause: "put" });
-        return stamped.card;
-      },
-      (card) => {
-        this.cards.set(card.id, card);
-        this.placed(card);
-        this.scheduleBroadcast();
-      },
-    );
-    return true;
+    return this.requiredActions.presentRequiredAction(taskId);
   }
 
   /**
@@ -1419,6 +1192,15 @@ export class CardService {
     const { minimized: _aside, ...rest } = card;
     this.saveCard(rest);
     this.stage.hold(rest, { aside: true });
+  }
+
+  /**
+   * A crewmate's card held for its close-out reaches the stage now, as its
+   * idle close-out would release it: a card the app's refused merge gave
+   * back after its crewmate's turn ended, when no close-out is coming.
+   */
+  releaseHeld(cardId: string): void {
+    this.releases.shown(cardId);
   }
 
   /** Publish a newly reopened card before asking either the local or paired view to focus it. */
@@ -1676,49 +1458,20 @@ export class CardService {
     return this.threads.owed(cardId);
   }
 
-  /**
-   * The cards the captain resolved since `since`, newest first, at most
-   * `limit`: a dismissal (`close`) or one of the card's own actions.
-   * Everything else that resolves a card - an emitter's close_card reason,
-   * a duplicate stamp, a settled task retiring its cards - is the app or an
-   * agent, not the captain.
-   */
-  captainResolutionsSince(since: number, limit: number): CardResolution[] {
-    return this.captainResolutionHeadsSince(since)
-      .slice(0, limit)
-      .flatMap(({ cardId }) => this.resolutionOf(cardId) ?? []);
+  captainResolutionsSince(...args: Parameters<CardResolutions["captainResolutionsSince"]>) {
+    return this.resolutions.captainResolutionsSince(...args);
   }
 
-  /**
-   * The captain's resolutions since `since`, newest first, each without its
-   * card's words: the one selection `captainResolutionsSince` reads too.
-   * `resolutionOf` reads one whole for a reader that shows it.
-   */
-  captainResolutionHeadsSince(since: number): ResolutionHead[] {
-    return this.host.cardStore
-      .resolutionHeadsSince(since)
-      .filter(({ action, actions }) => byCaptain(action, actions));
+  captainResolutionHeadsSince(...args: Parameters<CardResolutions["captainResolutionHeadsSince"]>) {
+    return this.resolutions.captainResolutionHeadsSince(...args);
   }
 
-  /** One resolved card whole, words and closing offer included. */
   resolutionOf(cardId: string): CardResolution | undefined {
-    return this.host.cardStore.resolutionOf(cardId);
+    return this.resolutions.resolutionOf(cardId);
   }
 
-  /**
-   * Persisted closing offer and submitted answers for a single task read;
-   * with `cardId`, only that card's; `app` takes the app's choice too, never a consent's reader.
-   */
-  newestResolutionForTask(taskId: string, cardId?: string, app = false) {
-    return this.host.cardStore.resolvedSince(
-      0,
-      1,
-      ({ card, offer, action, by }) =>
-        (cardId === undefined || card.id === cardId) &&
-        (app || by !== "host") &&
-        byCaptain(action, offer?.actions ?? card.actions),
-      taskId,
-    )[0];
+  newestResolutionForTask(...args: Parameters<CardResolutions["newestResolutionForTask"]>) {
+    return this.resolutions.newestResolutionForTask(...args);
   }
 
   /** Flush before task delivery, rather than relying on relative timers. */
@@ -1745,6 +1498,7 @@ export class CardService {
   private broadcastSnapshot(): void {
     const snapshot = this.ended.stack();
     this.host.broadcastCards(snapshot);
+    this.order.pushedNow();
     for (const card of snapshot) {
       if (this.threadOffers.get(card.id) === card.offerId) continue;
       this.threadOffers.set(card.id, card.offerId);
@@ -1785,9 +1539,4 @@ export class CardService {
       }),
     );
   }
-}
-
-/** A row of `close` or an offered action: never an agent's `script:` or the app's raw `host:`. */
-function byCaptain(action: string, actions: Card["actions"]): boolean {
-  return action === "close" || actions.some((entry) => entry.id === action);
 }

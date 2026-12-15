@@ -1,16 +1,21 @@
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer, type Server, type Socket } from "node:net";
+import { connect, createServer, type Server, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONNECTION_PORT } from "@shared/connection";
 import { PAIRING_LINK_ALSO_MAX } from "@shared/devices";
+import { REMOTE_ACCESS_DISABLED } from "@shared/managedPolicy";
 import { tailscaleTargetsOf } from "@shared/tailscale";
 import { afterEach, describe, expect, it } from "vitest";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import { writeTailscaleStandIn } from "../../../tests/helpers/tailscaleStandIn";
+import { DialStoppedError } from "../devices/dial";
 import { createKeyIdentity } from "../devices/identity";
 import { type ClientTailscaleDialer, createClientTailscaleDialer } from "../tailscale/clientDialer";
 import {
+  answerDial,
+  answerReachAsk,
   dialReach,
   pinnedReach,
   pinnedReachThrough,
@@ -83,6 +88,67 @@ async function silentAt(port: number): Promise<void> {
 }
 
 describe("the reach check before a move", () => {
+  // The approved remote-off plan closes pending probes. Ordinary connection cancellation
+  // keeps the error type used when the person chooses another address (outside request #386).
+  it.each([false, true])(
+    "closes the old home's pending probe on cancellation (managed: %s)",
+    async (managed) => {
+      const port = await claimedPort();
+      const server = createServer();
+      servers.push(server);
+      await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+      const accepted = once(server, "connection");
+      const policy = new AbortController();
+      const probe = pinnedReach(
+        `127.0.0.1:${port}`,
+        createKeyIdentity("New home").pin,
+        5_000,
+        policy.signal,
+      );
+      void probe.catch(() => {});
+      const [socket] = (await accepted) as [Socket];
+      try {
+        await once(socket, "data");
+        const closed = once(socket, "close");
+        if (managed) {
+          const refusal = new Error(REMOTE_ACCESS_DISABLED);
+          policy.abort(refusal);
+          await expect(probe).rejects.toBe(refusal);
+        } else {
+          policy.abort();
+          await expect(probe).rejects.toBeInstanceOf(DialStoppedError);
+        }
+        await closed;
+      } finally {
+        socket.destroy();
+      }
+    },
+  );
+
+  it("retires a pending bind and closes an accepted TLS handshake at the destination", async () => {
+    const port = await claimedPort();
+    const address = `127.0.0.1:${port}`;
+    const { listener, mini } = listenerAt([address]);
+    const pendingPolicy = new AbortController();
+    const pending = listener.answer(pendingPolicy.signal);
+    pendingPolicy.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    await expect(pinnedReach(address, mini.pin, 500)).rejects.toThrow();
+    const policy = new AbortController();
+    await expect(listener.answer(policy.signal)).resolves.toEqual({ addresses: [{ address }] });
+    const socket = connect(port, "127.0.0.1");
+    socket.on("error", () => {});
+    try {
+      await once(socket, "connect");
+      const closed = new Promise<void>((resolve) => socket.once("close", () => resolve()));
+      policy.abort();
+      await closed;
+      await expect(pinnedReach(address, mini.pin, 500)).rejects.toThrow();
+    } finally {
+      socket.destroy();
+    }
+  });
+
   it("counts an address only where that computer answers with the key it joined with, and says why the others did not", async () => {
     const [own, taken] = await Promise.all([claimedPort(), claimedPort()]);
     await silentAt(taken);
@@ -162,7 +228,7 @@ describe("the reach check before a move", () => {
     expect((await listener.answer()).firewall).toEqual({ name: "ufw", port: own });
   });
 
-  it("with built-in Tailscale on, listens there too and offers its Tailscale address after its own, which the old home reaches through its own built-in Tailscale", async () => {
+  it("with built-in Tailscale on, listens there too and offers its Tailscale address after its own, which the old home and your devices reach through their own built-in Tailscale", async () => {
     const [own, tailnetPort] = await Promise.all([claimedPort(), claimedPort()]);
     const tailscaleAt = `100.64.0.42:${CONNECTION_PORT}`;
     const dnsAt = `infinitary-mac-mini.tail1234.ts.net:${CONNECTION_PORT}`;
@@ -213,6 +279,29 @@ describe("the reach check before a move", () => {
     expect(await dialReach(tailnetOnly, another.pin, unrouted, 1_000, throughTailscale)).toEqual({
       answered: [],
       tried: [{ address: tailscaleAt, why: { kind: "other-key" } }],
+    });
+
+    // A device answering your devices' check tries it the same way, through its own built-in Tailscale.
+    const tailnetAsk = { addresses: [tailscaleAt], pin: mini.pin };
+    expect(await answerDial(tailnetAsk, unrouted, 1_000)).toEqual({
+      addresses: [{ address: tailscaleAt, why: "refused" }],
+    });
+    expect(await answerDial(tailnetAsk, unrouted, 1_000, throughTailscale)).toEqual({
+      addresses: [{ address: tailscaleAt }],
+    });
+    expect(
+      await answerDial({ ...tailnetAsk, pin: another.pin }, unrouted, 1_000, throughTailscale),
+    ).toEqual({ addresses: [{ address: tailscaleAt, why: "other-key" }] });
+
+    // Both ways run side by side within one dial's time, the home's wait for a device:
+    // a Tailscale way still starting at the end leaves the direct way's reason, and a
+    // direct way that never answers does not hold back the Tailscale way's answer.
+    const starting: ReachDial = () => new Promise(() => {});
+    expect(await answerDial(tailnetAsk, unrouted, 1_000, starting)).toEqual({
+      addresses: [{ address: tailscaleAt, why: "refused" }],
+    });
+    expect(await answerDial(tailnetAsk, starting, 1_000, throughTailscale)).toEqual({
+      addresses: [{ address: tailscaleAt }],
     });
 
     // Its helper restarting ends the listen there; the next check listens again.
@@ -267,5 +356,61 @@ describe("the reach check before a move", () => {
       ...own.slice(0, PAIRING_LINK_ALSO_MAX - 1),
       ...tailnet,
     ]);
+  });
+});
+
+describe("a device's own dial for your devices' check", () => {
+  // The managed switch stops other devices' pending checks before they can report a route.
+  it("closes the window's pending pinned dial on policy suspension", async () => {
+    const port = await claimedPort();
+    const server = createServer();
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+    const accepted = once(server, "connection");
+    const policy = new AbortController();
+    const refusal = new Error(REMOTE_ACCESS_DISABLED);
+    const answer = answerReachAsk(
+      [{ addresses: [`127.0.0.1:${port}`], pin: createKeyIdentity("New home").pin }],
+      pinnedReach,
+      null,
+      policy.signal,
+    );
+    const refused = expect(answer).rejects.toBe(refusal);
+    const [socket] = (await accepted) as [Socket];
+    try {
+      await once(socket, "data");
+      const closed = once(socket, "close", { signal: AbortSignal.timeout(2_000) });
+      policy.abort(refusal);
+      await refused;
+      await closed;
+    } finally {
+      socket.destroy();
+    }
+  });
+
+  it("answers each address with why where the pinned key did not answer, as a window answers the home's ask", async () => {
+    const [own, silent, closed] = await Promise.all([claimedPort(), claimedPort(), claimedPort()]);
+    await silentAt(silent);
+    const { mini, listener } = listenerAt([`127.0.0.1:${own}`]);
+    await listener.answer();
+    const addresses = [`127.0.0.1:${own}`, `127.0.0.1:${silent}`, `127.0.0.1:${closed}`];
+
+    expect(await answerDial({ addresses, pin: mini.pin }, pinnedReach, 1_000)).toEqual({
+      addresses: [
+        { address: `127.0.0.1:${own}` },
+        { address: `127.0.0.1:${silent}`, why: "no-answer" },
+        { address: `127.0.0.1:${closed}`, why: "refused" },
+      ],
+    });
+    // Another computer's key at the address Mac mini listens: not reached.
+    const another = createKeyIdentity("Mac mini");
+    expect(
+      await answerDial({ addresses: [`127.0.0.1:${own}`], pin: another.pin }, pinnedReach, 1_000),
+    ).toEqual({ addresses: [{ address: `127.0.0.1:${own}`, why: "other-key" }] });
+    // The window's ask arrives as the home sent it; one that is not an ask is refused before any dial.
+    expect(await answerReachAsk([{ addresses: [`127.0.0.1:${own}`], pin: mini.pin }])).toEqual({
+      addresses: [{ address: `127.0.0.1:${own}` }],
+    });
+    await expect(answerReachAsk([{ addresses: [], pin: mini.pin }])).rejects.toThrow();
   });
 });

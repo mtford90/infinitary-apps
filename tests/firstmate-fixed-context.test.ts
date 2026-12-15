@@ -87,10 +87,10 @@ const FIXED_CONTEXT_BOUNDARY = FIRSTMATE_BUDGET;
 
 describe("the Firstmate's fixed context (contract v4.59)", () => {
   it("stays under its hard line by the app's own count", async () => {
-    // 65,536 - 12,288 - 33,476, leaving 33,476 of the 64K window's
+    // 65,536 - 12,288 - 31,428, leaving 31,428 of the 64K window's
     // conversation. The pin is the derivation, not a ceiling kept beside it.
-    expect(PROMISED_CONVERSATION).toBe(33_476);
-    expect(FIXED_CONTEXT_BOUNDARY).toBe(19_772);
+    expect(PROMISED_CONVERSATION).toBe(31_428);
+    expect(FIXED_CONTEXT_BOUNDARY).toBe(21_820);
     // INF-2930: it fails only past the hard line; the prompt-budget check on
     // main holds the budget and files the trim.
     const tokens = fixedTokens(await fixedContext(false));
@@ -126,7 +126,7 @@ describe("the Firstmate's fixed context (contract v4.59)", () => {
     // while an overrun waits for its trim.
     expect(fits(roomAtHardLine(FIXED_CONTEXT_BOUNDARY, RAISED_HARD_LINE_FACTOR))).toBe(true);
     // The boundary leaves exactly that conversation, no separately kept slack.
-    expect(OLLAMA_MIN_CONTEXT - LOCAL_CONTEXT_RESERVE - FIXED_CONTEXT_BOUNDARY).toBe(33_476);
+    expect(OLLAMA_MIN_CONTEXT - LOCAL_CONTEXT_RESERVE - FIXED_CONTEXT_BOUNDARY).toBe(31_428);
     // The check is the real one: it refuses what cannot fit.
     const room = OLLAMA_MIN_CONTEXT - LOCAL_CONTEXT_RESERVE - fixedTokens({ systemPrompt, tools });
     expect(fits(room)).toBe(true);
@@ -821,6 +821,33 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
     rule: "an approved plan's start_plan changes name declared parts and steps",
     home: { guide: "start-plan" },
     says: "each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true,",
+  },
+  // The trim after merge_from moved spawn_crewmate's into and review_of rules into the
+  // delivery guide, and dropped skipped_plan_because's copy of the sequences guide's tests.
+  {
+    rule: "a branch the captain names is one where the project lives, never a batch's or the task's own",
+    home: { guide: "delivery" },
+    says: "it must be a branch where the project lives, never infinitary-batch/ or the task's own branch, and never on the personal workspace.",
+  },
+  {
+    rule: "a change going into another branch opens its own pull request and merges alone",
+    home: { guide: "delivery" },
+    says: "A change going into a branch other than the project's own opens its own pull request and merges alone at the captain's click, even on a batched project.",
+  },
+  {
+    rule: "a branch named for all of a project's work is its working branch",
+    home: { guide: "delivery" },
+    says: "When the captain names a branch for all of a project's work, offer the project's workingBranch instead.",
+  },
+  {
+    rule: "a review runs in its builder's project and on its builder's computer",
+    home: { guide: "delivery" },
+    says: "review_of: pass the user's original words and same repo_id. It runs on its builder's computer: omit runs_on_ask.",
+  },
+  {
+    rule: "the plan is skipped only for one nameable place, no changed rule and a result checkable by looking",
+    home: "sequences",
+    says: "Skip the plan only when you can name one place the change touches, no rule, state transition, or meaning changes, and the result is checkable by looking.",
   },
 ];
 
