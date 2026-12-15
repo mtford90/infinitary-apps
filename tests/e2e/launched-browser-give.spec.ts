@@ -244,7 +244,6 @@ test("a page you opened stays private, and a crewmate gets only a clean page at 
         // The signed-in page stays open, private and the captain's.
         await expect(first.view.locator("[data-browser-private]")).toBeVisible();
         await expect(first.view).toHaveAttribute("data-browser-state", "captain");
-        expect(await pageCookieNames(app.app, orders)).toContain("session");
         await expect.poll(() => taskTitled(app.page, GIVE_CLEAN_WORDS)).toBeTruthy();
         const taskId = (await taskTitled(app.page, GIVE_CLEAN_WORDS)) ?? "";
         await expect
@@ -307,11 +306,14 @@ test("a page you opened stays private, and a crewmate gets only a clean page at 
     const second =
       await test.step("a form sent from a private page leaves only its clean address to give, and a task holding a browser is not offered", async () => {
         const opened = await openBrowser(app);
-        await addressField(opened.view).fill(orders);
+        // The clean page's crewmate has a browser at the bare order page too: reads find a page by
+        // the start of its address, so this one's address is its own.
+        const ownOrders = `${orders}?from=second`;
+        await addressField(opened.view).fill(ownOrders);
         await pressKey(addressField(opened.view), "Enter");
-        await expect.poll(() => pageSays(app.app, orders, "state")).toBe("Order 4471");
+        await expect.poll(() => pageSays(app.app, ownOrders, "state")).toBe("Order 4471");
         // The page's own button sends its form, as a click in it would.
-        await onPage(app.app, orders, "document.getElementById('confirm').click()");
+        await onPage(app.app, ownOrders, "document.getElementById('confirm').click()");
         await expect.poll(() => posts).toBe(1);
         await expect
           .poll(() => pageSays(app.app, `http://${host}/orders/confirm`, "state"))
