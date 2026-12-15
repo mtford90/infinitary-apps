@@ -1,0 +1,19 @@
+# The fork's hand-installed build: the dev flavor (own app id, own profile
+# folder, so it opens beside the installed release without touching its data)
+# signed with the fork team's Developer ID Application certificate and
+# notarized by scripts/package-fork-mac.sh. Never published
+# (docs/fork-signed-build.md).
+extends: ./electron-builder.dev.yml
+productName: Infinitary Fork
+mac:
+  # electron-builder's discovery needs a name that is listed as trusted; the
+  # `sign` hook below signs with the certificate hash it is given.
+  identity: "MT Ford LTD (B6MNS4NM69)"
+  sign: ./scripts/sign-fork-mac.mjs
+  hardenedRuntime: true
+  extendInfo:
+    CFBundleDisplayName: Infinitary Fork
+  target:
+    - target: dir
+      arch:
+        - arm64
