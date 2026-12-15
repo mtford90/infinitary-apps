@@ -70,6 +70,7 @@ export async function followCommittedFork(options: {
   runningBundle: string;
   publisher: Publisher;
   args: readonly string[];
+  command: boolean;
 }): Promise<"here" | "hold" | "redirected"> {
   const runningBundle = await realpath(options.runningBundle);
   const root = forkUpdateRoot(
@@ -98,6 +99,11 @@ export async function followCommittedFork(options: {
   if (bundle === runningBundle) return "here";
   await verifyPublisher(bundle, options.publisher);
   const executable = await verifyBuild(bundle, target.version, target.commit);
+  if (options.command) {
+    // Keep the terminal and service manager attached to the original process and its exit status.
+    if (!process.execve) throw new Error("fork-command-exec-unavailable");
+    return process.execve(executable, [executable, ...options.args], hostEnv());
+  }
   const child = spawn(executable, options.args, {
     env: hostEnv(),
     detached: true,

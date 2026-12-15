@@ -224,7 +224,7 @@ async function startPackagedForkTrial(forkTrialArgument: string): Promise<void> 
   await startApp(dirname(fileURLToPath(import.meta.url)), null, { forkTrial });
 }
 
-async function followInstalledFork(): Promise<void> {
+async function followInstalledFork(command: boolean): Promise<void> {
   if (hostPlatform() !== "darwin") return;
   const { app } = await import("electron");
   if (!app.isPackaged) return;
@@ -240,7 +240,9 @@ async function followInstalledFork(): Promise<void> {
     runningBundle,
     publisher,
     args: process.argv.slice(1),
+    command,
   });
+  if (result === "hold" && command) throw new Error("fork-command-activation-pending");
   if (result !== "here") process.exit(0);
 }
 
@@ -248,7 +250,7 @@ const forkTrialArgument = process.argv.slice(1).find((arg) => arg.startsWith("--
 const forkCommand = commandWords(process.argv, Boolean(process.defaultApp));
 if (!forkTrialArgument && forkCommand?.[0] !== "fork-coordinate" && !word && !work) {
   try {
-    await followInstalledFork();
+    await followInstalledFork(Boolean(run || status || link || boot || help || reset));
   } catch (error) {
     console.error("[fork-update] cannot reopen the committed copy", error);
     process.exit(1);
