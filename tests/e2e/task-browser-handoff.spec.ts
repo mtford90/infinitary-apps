@@ -843,6 +843,7 @@ test("a sign-in that returns to a program on this computer reaches it on the fir
   };
   const CODE = "sign-in-code-7f3a91";
   const SIGNED_IN = "Program signed in";
+  const signedInBackground = [210, 244, 220];
   // The program on this computer the sign-in returns to: it says it is
   // signed in only when its return brings the code, loads a part of its
   // own, and records each visit. Its empty icon keeps a browser from asking
@@ -852,13 +853,15 @@ test("a sign-in that returns to a program on this computer reaches it on the fir
     visits.push(request.url ?? "");
     if (request.url === "/part.css") {
       response.writeHead(200, { "content-type": "text/css" });
-      response.end("#said { font-weight: bold; }");
+      response.end(
+        `#said { font-weight: bold; } body.signed-in { background: rgb(${signedInBackground.join(", ")}); }`,
+      );
       return;
     }
-    const said = request.url === `/auth/callback?code=${CODE}` ? SIGNED_IN : "Program waiting";
+    const signedIn = request.url === `/auth/callback?code=${CODE}`;
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     response.end(
-      `<!doctype html><title>Program</title><link rel="icon" href="data:,"><style>body { font: 28px sans-serif; margin: 32px; }</style><link rel="stylesheet" href="/part.css"><p id="said">${said}</p>`,
+      `<!doctype html><title>Program</title><link rel="icon" href="data:,"><style>body { font: 28px sans-serif; margin: 32px; }</style><link rel="stylesheet" href="/part.css"><body class="${signedIn ? "signed-in" : "waiting"}"><p id="said">${signedIn ? SIGNED_IN : "Program waiting"}</p>`,
     );
   });
   await new Promise<void>((resolve) => program.listen(0, "127.0.0.1", resolve));
@@ -915,7 +918,17 @@ test("a sign-in that returns to a program on this computer reaches it on the fir
       await expect(view(page, task.id).locator('[data-browser-notice="blocked"]')).toHaveCount(0);
       // The program's page loaded its own part; the sign-in page's hidden request never reached it.
       await expect.poll(() => visits).toEqual([`/auth/callback?code=${CODE}`, "/part.css"]);
-      await expect.poll(async () => (await canvasReading(page)).frames).toBeGreaterThan(1);
+      // A scoped watch can paint the signed-in page as the first frame. JPEG can shift the fill by a few levels.
+      await expect
+        .poll(async () => {
+          const { centre } = await canvasReading(page);
+          return Math.max(
+            ...signedInBackground.map((channel, index) =>
+              Math.abs(channel - (centre[index] ?? -255)),
+            ),
+          );
+        })
+        .toBeLessThanOrEqual(4);
       await shoot(view(page, task.id), "view-program-reached-held-dark.png");
       if (evidence) {
         await setThemeViaSettings(page, "light");
