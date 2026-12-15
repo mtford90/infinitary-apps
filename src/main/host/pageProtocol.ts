@@ -1353,7 +1353,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
         if (carry && watched && !putBack) held = page.clipboard.readText();
         if (input.kind === "pointer") {
           const old = state.pointer?.buttons ?? 0;
-          const button = POINTER_BUTTONS[input.button];
+          const button = POINTER_BUTTONS[input.button] ?? 0;
           const buttons =
             input.type === "down" ? old | button : input.type === "up" ? old & ~button : button;
           state.pointer = buttons ? { x: input.x, y: input.y, buttons } : undefined;

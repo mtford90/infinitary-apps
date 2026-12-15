@@ -229274,6 +229274,7 @@ ${startersHtml()}`;
       clipboard: string().max(TASK_BROWSER_PASTE_MAX).optional()
     }),
     object({ kind: literal("effects"), viewScope: uuid(), receipt: uuid() }),
+    object({ kind: literal("cancel-pointer"), viewScope: uuid() }),
     object({
       kind: literal("go"),
       viewScope: uuid().optional(),
