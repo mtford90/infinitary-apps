@@ -20,6 +20,7 @@ If the work computer is disconnected when the home turns task browsing off, it k
 The browser runs on the computer where the task runs, and belongs to that one task.
 It starts empty and signed out of everything, kept apart from your own browser, so it never uses your own browser's sign-ins, history or saved passwords.
 The task uses Infinitary’s built-in browser. It stays off your screen, including when the crewmate takes a picture of the page.
+On a computer your organization manages, its administrator can require Chrome or Edge: then each browser starts with a fresh profile under the organization's browser policy, and with neither usable the browser does not open, and the crewmate and the Browser tab say why.
 Nothing a page asks for opens in your own browser or in another app.
 A sign-in that tries to open an app on your computer, such as an authenticator, is refused too.
 While you have control, the line under the address field says so: sign in another way, such as with a code.
@@ -35,7 +36,8 @@ A site that asks for a passkey is told there is none, so it offers another way, 
 When a page needs a sign-in, a code or a payment, the crewmate asks you ([below](#when-a-page-needs-you)).
 
 The browser stops when the crewmate closes it, when you press **Stop browser**, when its task closes, after 30 minutes unused while nobody watches, or when Infinitary quits.
-A computer runs at most four task browsers at once.
+Each computer runs as many task browsers at once as its memory allows: one for every 4 GB, at most one per processor, and never more than 16.
+A 16 GB computer runs four and an 8 GB one runs two.
 
 ## How it finds pages
 

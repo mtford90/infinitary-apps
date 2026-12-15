@@ -11,6 +11,7 @@ import { MAIN_COMMAND_IDS, type MainCommandId } from "../keyboard";
 import { offeredKeySchema } from "../keyboardOffer";
 import { keymapSnapshotSchema, panelCommandsSchema, savedKeymapSchema } from "../keymap";
 import { keyReminderChangeSchema, keyRemindersSchema } from "../keyReminders";
+import { OPEN_EXTERNAL_HREF_MAX } from "../linkify";
 import { keptDraftSchema, lentDraftSchema } from "../overlayDraft";
 import { resetAnswerSchema } from "../reset";
 import { browserMenuPickSchema } from "../taskBrowser";
@@ -83,7 +84,7 @@ export const shellChannels = {
   "inf:app:open-external": {
     effect: "change",
     surface: "host",
-    request: z.tuple([z.string().min(1).max(4096)]),
+    request: z.tuple([z.string().min(1).max(OPEN_EXTERNAL_HREF_MAX)]),
     response: openExternalResultSchema,
   },
   // A link a person pressed on a card or in its thread: the rule above, plus
@@ -308,6 +309,15 @@ export const shellChannels = {
     surface: "host",
     request: z.tuple([offeredKeySchema, z.uuid().optional()]),
     response: okSchema,
+  },
+  // A card body's send key, offered back whether its question asked to send
+  // (docs/keyboard.md, "Moving between a card's questions"): it sends only for
+  // the native press the main process saw in that same focused frame, once.
+  "inf:keyboard:send": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([offeredKeySchema, z.uuid(), z.boolean()]),
+    response: z.object({ sent: z.boolean() }),
   },
   // The trusted window accepted a command dispatched from a single-letter shortcut.
   "inf:keyboard:letter-ran": {

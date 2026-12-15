@@ -334,8 +334,13 @@ export function stateShort(open: Open, now: number, hold: HoldState | null = nul
       return m.batchesPanelCombining();
     case "opening":
       return m.batchesPanelOpening();
-    case "checking":
-      return m.batchesPanelChecking({ duration: took(now - open.since) });
+    case "checking": {
+      // Ready to merge, it waits for a member's crewmate to answer the captain's newer words.
+      const wait = open.waits?.[0];
+      return wait
+        ? m.batchesPanelWaitsForWords({ key: taskName(wait), duration: took(now - wait.since) })
+        : m.batchesPanelChecking({ duration: took(now - open.since) });
+    }
   }
 }
 
@@ -358,8 +363,12 @@ export function stateFull(open: Open): string {
       return m.batchesPanelStateCombining();
     case "opening":
       return m.batchesPanelStateOpening();
-    default:
-      return m.batchesPanelStateChecking({ time: clock(open.since) });
+    default: {
+      const wait = open.waits?.[0];
+      return wait
+        ? m.batchesPanelStateWaitsForWords({ key: taskName(wait), time: clock(wait.since) })
+        : m.batchesPanelStateChecking({ time: clock(open.since) });
+    }
   }
 }
 
@@ -401,37 +410,73 @@ export function waitShort(repo: PanelBatchRepo): string | undefined {
 
 /**
  * The waiting row's counts: how many fit, are rebuilding, wait on an earlier
- * repair or are not checked yet, with a held batch's declared fix named by its
- * key, so every change in line is counted once and the parts add up to the
- * row's total. A declared fix joins the held batch and is never practiced, so
- * it is not counted as unchecked. Empty when nothing waits.
+ * repair, wait for another change named by its key, or are not checked yet,
+ * with a held batch's declared fix named by its key, so every change in line
+ * is counted once and the parts add up to the row's total. A declared fix
+ * joins the held batch and is never practiced, so it is not counted as
+ * unchecked. Empty when nothing waits.
  */
 export function practiceSummary(repo: PanelBatchRepo): string[] {
   let fits = 0;
   let rebuilding = 0;
   let waitingRepair = 0;
+  let clashes = 0;
+  let waitsBatch = 0;
   let unchecked = 0;
+  const waitsFor = new Map<string, number>();
   const fixes: string[] = [];
+  const batch = waitedBatch(repo);
   for (const change of repo.line) {
     if (change.fix) fixes.push(taskName(change));
     else if (change.practice === "fits") fits++;
     else if (change.practice === "rebuilding") rebuilding++;
     else if (change.practice === "waiting-repair") waitingRepair++;
+    else if (change.practiceWaitsKey)
+      waitsFor.set(change.practiceWaitsKey, (waitsFor.get(change.practiceWaitsKey) ?? 0) + 1);
+    else if (change.practiceClashes) clashes++;
+    else if (change.practiceWaitsBatch && batch) waitsBatch++;
     else unchecked++;
   }
   const parts: string[] = [];
   if (fits > 0) parts.push(m.batchesPanelPracticeFits({ count: fits }));
   if (rebuilding > 0) parts.push(m.batchesPanelPracticeRebuilding({ count: rebuilding }));
   if (waitingRepair > 0) parts.push(m.batchesPanelPracticeWaitingRepair({ count: waitingRepair }));
+  for (const [key, count] of waitsFor) parts.push(m.batchesPanelPracticeWaitsFor({ count, key }));
+  if (clashes > 0) parts.push(m.batchesPanelPracticeClashes({ count: clashes }));
+  if (waitsBatch > 0 && batch)
+    parts.push(
+      batch.held
+        ? m.batchesPanelPracticeWaitsBatchRepair({ count: waitsBatch, number: batch.number })
+        : m.batchesPanelPracticeWaitsBatchCombine({ count: waitsBatch, number: batch.number }),
+    );
   if (unchecked > 0) parts.push(m.batchesPanelPracticeUnchecked({ count: unchecked }));
   if (fixes.length > 0) parts.push(m.batchesPanelFix({ keys: fixes.join(", ") }));
-  if (parts.length > 0 && repo.practiceOnHeld) parts.push(m.batchesPanelPracticeOnHeld());
+  if (parts.length > 0 && repo.practiceOnTrial) parts.push(m.batchesPanelPracticeOnTrial());
+  else if (parts.length > 0 && repo.practiceOnHeld) parts.push(m.batchesPanelPracticeOnHeld());
   return parts;
+}
+
+/**
+ * The stale open batch the waiting line waits on (`practiceWaitsBatch`), by its number and
+ * whether it is held; null while it has no pull request number to name.
+ */
+function waitedBatch(repo: PanelBatchRepo): { number: string; held: boolean } | null {
+  const open = repo.open;
+  return open?.number != null ? { number: String(open.number), held: Boolean(open.hold) } : null;
 }
 
 /** Why one change in line waits, in full, for the details card. */
 export function waitFull(repo: PanelBatchRepo, change: PanelBatchRepo["line"][number]): string {
   if (change.fix) return m.batchesPanelWaitsFix();
+  if (!change.practice && change.practiceWaitsKey)
+    return m.batchesPanelWaitsBase({ key: change.practiceWaitsKey });
+  const batch = waitedBatch(repo);
+  if (!change.practice && change.practiceClashes && batch)
+    return m.batchesPanelWaitsClashesTrial({ number: batch.number });
+  if (!change.practice && change.practiceWaitsBatch && batch)
+    return batch.held
+      ? m.batchesPanelWaitsBatchRepair({ number: batch.number })
+      : m.batchesPanelWaitsBatchCombine({ number: batch.number });
   const base = change.afterKey
     ? m.batchesPanelWaitsAfter({ key: change.afterKey })
     : repo.paused != null
@@ -602,6 +647,9 @@ export function nextSentence(entry: LeftOut, next: LeftOutNext): string {
 
 /** Why a change was left out, in a sentence; the reason's own words stay English, as the crewmate reads them. */
 export function leftOutWhy(entry: LeftOut): string {
+  // A wait loop's note is already a sentence. Wrapping it would read "because Waits on".
+  if (entry.reason.startsWith("Waits on "))
+    return entry.reason.endsWith(".") ? entry.reason : `${entry.reason}.`;
   return m.batchesPanelLeftOutBecause({
     reason: entry.aheadKey
       ? m.batchesPanelLeftOutAhead({ reason: entry.reason, key: entry.aheadKey })

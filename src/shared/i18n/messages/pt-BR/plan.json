@@ -5,6 +5,8 @@
   "planNeedPartMerged": "a parte {part} for mesclada",
   "planNeedPartMergedFor": "a parte {part} for mesclada (para {why})",
   "planNeedStepDone": "você concluir “{title}”",
+  "planNeedTag": "uma tag contiver esse trabalho",
+  "planNeedTagMatching": "uma tag que corresponda a {expression} contiver esse trabalho",
   "planNeedTaskApproved": "{key} “{title}” for aprovada para mesclagem",
   "planNeedTaskDone": "{key} “{title}” estiver concluída",
   "planNeedTaskMerged": "{key} “{title}” for mesclada",

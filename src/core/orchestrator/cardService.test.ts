@@ -424,6 +424,8 @@ describe("CardService", () => {
       );
     const reader = emit("reader");
     const plain = emit("plain");
+    for (const taskId of ["reader", "plain"])
+      cards.closeOut({ kind: "crewmate", taskId }, "report");
     const firstmate = cards.addFirstmateCard({
       title: "The reader is reading",
       body: "<p>It reads the issues.</p>",

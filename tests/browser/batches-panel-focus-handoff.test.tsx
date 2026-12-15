@@ -601,10 +601,61 @@ test("the waiting row counts every change once, so its parts add up to the chang
   });
   expect(counts()).toBe("1 fits · 1 waiting on repair · fix MTR-fix");
 
+  // The captain's Dec 9 picture read 9 fit · 1 not checked yet: the tenth was a part practice
+  // skipped because the change it is built on was out of line, then not yet brought onto that
+  // change's new version (INF-11415). It names that change instead.
+  await draw({
+    ...stopped(ago(30)),
+    line: [
+      ...many(9, "fits", "fits"),
+      { ...change("audit", ago(5)), afterKey: "MTR-pages", practiceWaitsKey: "MTR-pages" },
+    ],
+  });
+  expect(counts()).toBe("9 fit · 1 waits for MTR-pages");
+
   // Nothing waiting while paused: the row stays for Resume and shows no counts.
   await draw({ ...stopped(ago(30)), line: [] });
   expect(host.querySelector("[data-batches-line]")).not.toBeNull();
   expect(host.querySelector("[data-batches-line-practice]")).toBeNull();
+});
+
+// Intent: the captain's ask "usually the waiting batch should show how many fits" (INF-11973),
+// on held batch #1142 marked stale after its repair sent changes back, whose row read 24 changes
+// waiting · 23 not checked yet · fix INF-11925. With the early run with that fix standing, the
+// row counts the line on the run's commit; with none, it names the batch the line waits for.
+test("the line behind a stale held batch counts on its early run, or names the batch it waits for", async () => {
+  const { host, draw } = mount();
+  const counts = () => host.querySelector("[data-batches-line-practice]")?.textContent;
+  const base = checking(NOW, null);
+  const open = base.open;
+  if (!open) throw new Error("a checking project has an open batch");
+  const stale = {
+    ...open,
+    number: 1142,
+    stale: true,
+    hold: { reason: "checks" as const, at: ago(200), checks: ["android"], detail: null },
+  };
+  const many = (count: number, extra: Partial<Change>): Change[] =>
+    Array.from({ length: count }, (_, at) => ({ ...change(`w-${at}`, ago(60 - at)), ...extra }));
+  const fix = { ...change("fix", ago(5)), fix: true };
+
+  await draw({
+    ...base,
+    open: stale,
+    practiceOnTrial: true,
+    line: [...many(22, { practice: "fits" }), ...many(1, { practiceClashes: true }), fix].map(
+      (each, at) => ({ ...each, taskId: `task-${at}`, key: `MTR-${at}` }),
+    ),
+  });
+  expect(host.querySelector("[data-batches-line]")?.textContent).toContain("24 changes waiting");
+  expect(counts()).toBe("22 fit · 1 clashes · fix MTR-23 · on early run");
+
+  await draw({
+    ...base,
+    open: stale,
+    line: [...many(23, { practiceWaitsBatch: true }), fix],
+  });
+  expect(counts()).toBe("23 wait for #1142’s repair · fix MTR-fix");
 });
 
 // Intent: the captain's ask on INF-10855's picture of batch #895 - "did the checks already start

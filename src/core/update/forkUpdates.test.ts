@@ -159,8 +159,8 @@ describe("a prepared fork update", () => {
   it("keeps the staged fork after the save deadline and does not cut work or start a trial", async () => {
     const events: string[] = [];
     const work: CrewWorkForUpdate = {
-      save: async ({ now }) => {
-        events.push(now ? "Cut running work" : "Waited for running work");
+      save: async ({ cut }) => {
+        events.push(cut === false ? "Waited for running work" : "Cut running work");
         return "let-go";
       },
       release: () => {

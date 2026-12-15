@@ -42,6 +42,8 @@ export type SignInStandInOptions = {
   ownApp?: { id: string; redirect: string; secret?: string; scopes?: readonly string[] };
   /** The scopes the server's document lists, named by no 401, as Slack's server answers. */
   listed?: readonly string[];
+  /** The scope the token answer grants, whatever the page was asked for. */
+  grant?: string;
 };
 
 type Client = { id: string; redirects: string[]; secret?: string; scopes?: readonly string[] };
@@ -153,12 +155,13 @@ export async function serveSignIn<Server extends SignedInServer>(
       refreshToken = token();
       lasting.add(refreshToken);
     }
+    const scope = options.grant ?? code.scope;
     return {
       access_token: accessToken,
       token_type: "Bearer",
       expires_in: options.lifetime ?? 3600,
       ...(refresh && !options.rotate ? {} : { refresh_token: refreshToken }),
-      ...(code.scope ? { scope: code.scope } : {}),
+      ...(scope ? { scope } : {}),
     };
   };
 

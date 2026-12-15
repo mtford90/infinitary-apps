@@ -16,6 +16,7 @@ import { app } from "electron";
 import { hostPlatform } from "../core/platform";
 import { readSelfSourceAsync, readSelfSourceIdentity } from "../core/selfSource/resolve";
 import { registerFrameScheme } from "./frames/frameScheme";
+import { askNotification } from "./host/askNotification";
 import { createAxiProcessSpawner } from "./host/axiProcess";
 import { diskDiscovery } from "./host/diskDiscovery";
 import { stageForkWorkerArchive } from "./host/forkStaging";
@@ -231,6 +232,8 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
     app.isPackaged && hostPlatform() === "darwin"
       ? packagedForkPublisher(readPackageJsonAt(app.getAppPath()))
       : undefined;
+  // The yes at this computer asks its person with a notification while the work runs here.
+  const ask = askNotification({ isolated, packaged: app.isPackaged });
   void runCli(args, {
     version: app.getVersion(),
     ...(forkPublisher
@@ -239,6 +242,7 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
             stageForkWorkerArchive(dataDir, app.getVersion(), offer, signal, fetch),
         }
       : {}),
+    ...(ask ? { notifications: { ask } } : {}),
     processesGone: (hear) => {
       followProcessesGone(app, hear);
     },

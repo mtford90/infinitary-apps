@@ -23,7 +23,7 @@ import { shellWord } from "../devices/shellWord";
 import { hostEnv } from "../hostEnv";
 import type { BackgroundContext, Service } from "./background";
 import { predatesBoot } from "./lock";
-import { agentPlist, launchdLifecycle } from "./serviceLifecycle";
+import { agentPlist, launchdLifecycle, reloadAgentCommand } from "./serviceLifecycle";
 
 /**
  * A copy that does not start (docs/helper.md, "A copy that does not start").
@@ -52,6 +52,8 @@ const TRIAL_FILE = "trial.json";
 const WENT_BACK_FILE = "went-back.json";
 const PREVIOUS = ".previous";
 const SET_ASIDE = "before-update";
+const PACKAGE_ROUTE = "package-route";
+const KEPT_COPY_REFUSED = "kept-copy-refused";
 
 const trialSchema = z.strictObject({
   version: z.literal(1),
@@ -228,6 +230,7 @@ export function recoverPackageTrial(
           trial.previous,
         );
         rmSync(trial.app, { force: true });
+        rmSync(packageRoutePath(dataDir), { recursive: true, force: true });
       },
       true,
       abandonedRollback,
@@ -409,8 +412,11 @@ export function watcherScript(
   );
   for (const [index, command] of restore.commands.entries()) {
     const line = command.map(q).join(" ");
-    // i18n-exempt: bootout may have already succeeded before interruption; bootstrap still must succeed.
-    if (at.persistentFork?.reload && index === 0) lines.push(`${line} >/dev/null 2>&1 || :`);
+    // i18n-exempt: a lone bootout may have already succeeded before interruption; a command that
+    // bootstraps must succeed, as a Mac's one reload command does after its own bootout
+    // (`reloadAgentCommand`), so a refused bootstrap keeps the ticket for another attempt.
+    if (at.persistentFork?.reload && index === 0 && command[1] === "bootout")
+      lines.push(`${line} >/dev/null 2>&1 || :`);
     // i18n-exempt: a failed restart keeps the recovery job and its ticket for another attempt.
     else lines.push(at.persistentFork ? `${line} || exit $?` : line);
   }
@@ -448,10 +454,7 @@ export function trialWatchOf(context: BackgroundContext, service: Service): Tria
     return {
       wrap: [],
       restart: [program, "kickstart", "-k", `${domain}/${service.label}`],
-      reload: (agent) => [
-        [program, "bootout", `${domain}/${agent.label}`],
-        [program, "bootstrap", domain, agent.file],
-      ],
+      reload: (agent) => [reloadAgentCommand(program, context.uid, agent)],
       unload: (label) => [program, "bootout", `${domain}/${label}`],
     };
   }
@@ -732,6 +735,25 @@ export async function watchTrial(
  */
 export function setAsidePath(dataDir: string): string {
   return join(dataDir, "app", SET_ASIDE);
+}
+
+/**
+ * Where a Linux package computer that keeps its own AppImage keeps its
+ * package's own unit (`unit`) and record (`installed.json`) for as long as it
+ * keeps the copy, so the copy's launcher can put them back when it cannot
+ * start Chromium's sandbox (docs/helper.md, "A kept copy that loses its
+ * sandbox").
+ */
+export function packageRoutePath(dataDir: string): string {
+  return join(dataDir, "app", PACKAGE_ROUTE);
+}
+
+/**
+ * Written by that launcher as it puts the package back: this computer's kept
+ * copy could not start its sandbox, so its package keeps no copy again.
+ */
+export function keptCopyRefusedPath(dataDir: string): string {
+  return join(dataDir, "app", KEPT_COPY_REFUSED);
 }
 
 /**

@@ -71,6 +71,16 @@ export type StandIns = {
   addresses?: string[];
   /** Every device that joins stands in for another Mac, so two apps on one Mac read as two Macs. */
   joinsFromAnotherMac: boolean;
+  /**
+   * Runs the providers turned off for now as though they were on
+   * (`runComingSoonProviders`), for a journey of their dormant code.
+   */
+  comingSoonRuns?: boolean;
+  /**
+   * Runs Antigravity's several-account path (`runAntigravityMultiAccount`),
+   * for a journey of its dormant code.
+   */
+  antigravityMultiAccount?: boolean;
   /** This Mac's network name, instead of asking the network. */
   networkName?: string;
   /** The account set up from your first mate's computer names here, instead of this run's own. */
@@ -91,12 +101,19 @@ export type StandIns = {
   inboxLinkDir?: string;
   /** The native decision model's endpoint. */
   jevUrl?: string;
+  /** The Gemini decision model's endpoint. */
+  geminiUrl?: string;
   openRouterDecisionsBaseUrl?: string;
   /** OpenCode Go's decision address (docs/decision-models.md). */
   openCodeGoDecisionsBaseUrl?: string;
   releaseNotesDir?: string;
   /** Where card pushes to a phone are posted instead of Infinitary's relay (docs/phone-push.md). */
   pushRelayUrl?: string;
+  /**
+   * The program that stands in for the system's opener of a terminal step,
+   * called with the wrapper's path (docs/required-actions.md, "A step that runs in your terminal").
+   */
+  terminalOpener?: string;
 };
 
 const PACKAGED: StandIns = { joinsFromAnotherMac: false };
@@ -154,16 +171,22 @@ export function readStandIns(
     ...(loopbackPort > 0 && loopbackPort < 65_536 ? { loopbackPort } : {}),
     ...(addresses.length > 0 ? { addresses } : {}),
     joinsFromAnotherMac: settingFrom(env, "JOINS_FROM_ANOTHER_MAC") === "1",
+    ...(settingFrom(env, "COMING_SOON_RUNS") === "1" ? { comingSoonRuns: true } : {}),
+    ...(settingFrom(env, "ANTIGRAVITY_MULTI_ACCOUNT") === "1"
+      ? { antigravityMultiAccount: true }
+      : {}),
     networkName: text(env, "STAND_IN_NETWORK_NAME"),
     user: text(env, "STAND_IN_USER"),
     ...(ownSshPort > 0 && ownSshPort < 65_536 ? { ownSshPort } : {}),
     publishedTap: text(env, "PUBLISHED_TAP"),
+    terminalOpener: text(env, "TERMINAL_OPENER"),
     ssh: text(env, "SSH"),
     dnsSd: text(env, "DNS_SD"),
     privacyLog: text(env, "PRIVACY_LOG"),
     integrationDir: text(env, "STAND_IN_INTEGRATION"),
     inboxLinkDir: text(env, "INBOX_LINK_DIR"),
     jevUrl: text(env, "JEV_URL"),
+    geminiUrl: text(env, "GEMINI_DECISIONS_URL"),
     openRouterDecisionsBaseUrl: text(env, "OPENROUTER_DECISIONS_BASE_URL"),
     openCodeGoDecisionsBaseUrl: text(env, "OPENCODE_GO_DECISIONS_BASE_URL"),
     releaseNotesDir: text(env, "RELEASE_NOTES_DIR"),

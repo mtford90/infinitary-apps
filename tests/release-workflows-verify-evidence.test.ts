@@ -462,7 +462,10 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const unitRed = Object.fromEntries(
       ids.map((id) => [id, id === "unit" ? "failure" : "success"]),
     );
-    const later = ids.slice(ids.indexOf("unit") + 1).filter((id) => id !== "perf");
+    // perf and an outside pull request's confirm-read run only for the call that asks for them.
+    const later = ids
+      .slice(ids.indexOf("unit") + 1)
+      .filter((id) => id !== "perf" && id !== "confirm-read");
     expect(
       later.filter(
         (id) => !(needs[id]?.lanes ?? native).every((lane) => stepRuns(stage(id), unitRed, lane)),
@@ -487,10 +490,15 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
 
     // A red stage still fails the job: only the summary, a report, may not,
     // beside a checkout, whose second try after the wait fails the job
-    // (tests/workflow-hygiene.test.ts).
+    // (tests/workflow-hygiene.test.ts). An outside pull request's call alone
+    // lets a red suite's confirm decide its job (tests/contributors-confirm.test.ts).
     expect(
       firstTry(steps)
-        .filter((step) => step["continue-on-error"] && !step.uses?.startsWith("actions/checkout@"))
+        .filter(
+          (step) =>
+            workflowString(String(step["continue-on-error"] ?? ""), { inputs: {} }) === "true" &&
+            !step.uses?.startsWith("actions/checkout@"),
+        )
         .map((step) => step.name ?? step.id),
     ).toEqual(["Summarize"]);
   });

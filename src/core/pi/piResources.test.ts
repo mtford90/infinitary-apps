@@ -825,9 +825,12 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // and a preview's own settings stay unnamed, in a hidden field or inf.stage.
   // INF-9666's answer puts a tradeoff table inside its question's fieldset, after its options.
   // INF-9858 (the captain's yes) opens a card finishing or resuming an ask on a later turn with that ask and when they made it.
+  // INF-11387's approved plan (part any-card-wording) shows reworded guidance in the old and new wording figure the app marks.
+  // INF-13270's approved plan (the captain's "Approve and build") names any loss beside a change's gain, and has a card recommending for or against a change
+  // say how serious the problem is and what people would notice, lose or risk.
   const hash = (text: string) => createHash("sha256").update(text).digest("hex");
   expect(hash(CARD_AUTHORING)).toBe(
-    "8805734800d95185c6d0048979427dcf969b502d6325f89cf93e2608d1e725f1",
+    "c97835ff4d8bcb2f8fc95fc9479bb3d0d2f7895e22be1060642d75e35280d2d5",
   );
   // INF-416 piece H drops HANDOFF's restatement of reading the saved plan by key; the core still says it.
   // INF-976 widens the first mate's check before a start to filing, read off the built-on work.
@@ -866,5 +869,12 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // draws the careful review tick only on change parts, and files a partless plan's read-only piece with its answer kind.
   // INF-10718 finding 1 (the captain's "Start a task now to build it") lets a plan's step carry when, as a part does.
   // INF-10718 finding 2 (the captain's "Start a task now to build it") drops an account from a plan's examples of a step only the captain can give.
-  expect(hash(HANDOFF)).toBe("0898c3b0976c2148215a3542e54d52dc5451370b63a67374578330686e6d85e5");
+  // INF-11399's approved plan, part one-task-per-note, has the first mate give a note only to the task its place names, or ask.
+  // INF-11057 finding 2 (the captain's start) lets a plan's step name its outside event in waits_for, as a part does.
+  // INF-11646's approved plan (the captain's pick: marked settled by your reply) has an author mark settles on a thread reply that decides its card's question.
+  // INF-12051 finding 1 (the captain's "Start a task now to build it") has the first mate say a read giving first_tag_unread could not read the tags, never that the work has not shipped.
+  // INF-12051 finding 2 (the captain's start) lets a plan's part or step name the tag wait, moment tag.
+  // INF-13270's approved plan (the captain's "Approve and build") widens the How this fits check to any card recommending that a change be started, filed or skipped,
+  // and has one that undoes no earlier choice say so beside its recommendation.
+  expect(hash(HANDOFF)).toBe("78f5b03d78b6d1c83693ce758bf0ad37c24551e4897ff4afacd60711927c915d");
 });

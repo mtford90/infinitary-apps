@@ -449,7 +449,7 @@ function DailyUsage({ summary, unit }: { summary: UsageSummary; unit: UsageUnit 
   );
 }
 
-function ModelList({
+export function ModelList({
   summary,
   unit,
   open,
@@ -483,7 +483,7 @@ function ModelList({
               >
                 {modelName(model)}
               </button>
-              <span className="fm-usage-muted">{modelLine(model)}</span>
+              <span className="fm-usage-muted">{modelLine(model, unit)}</span>
             </div>
             <span className="fm-usage-mono">{formatUsage(value, unit)}</span>
             <span className="fm-usage-track" aria-hidden="true">
