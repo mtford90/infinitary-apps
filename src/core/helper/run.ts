@@ -1339,7 +1339,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           });
           try {
             stopUpdating.signal.throwIfAborted();
-            await keepForkWorker(
+            afterUpdate = await keepForkWorker(
               { dataDir, background: options.background, trialSeconds: options.trialSeconds },
               offer,
               staged.bundle,

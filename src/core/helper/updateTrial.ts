@@ -308,7 +308,7 @@ export function watcherScript(
     seconds: number;
     packageInstaller?: number;
     lostWatcher?: true;
-    persistentFork?: { writerStart: string; deadline: number };
+    persistentFork?: { writerStart: string; deadline: number; reload?: true };
   },
   restore: TrialRestore,
 ): string {
@@ -400,10 +400,12 @@ export function watcherScript(
       : [`rm -f ${trial}`, `mv ${going} ${q(at.back)}`]),
     "trap - EXIT",
   );
-  for (const command of restore.commands) {
+  for (const [index, command] of restore.commands.entries()) {
     const line = command.map(q).join(" ");
+    // i18n-exempt: bootout may have already succeeded before interruption; bootstrap still must succeed.
+    if (at.persistentFork?.reload && index === 0) lines.push(`${line} >/dev/null 2>&1 || :`);
     // i18n-exempt: a failed restart keeps the recovery job and its ticket for another attempt.
-    lines.push(at.persistentFork ? `${line} || exit $?` : line);
+    else lines.push(at.persistentFork ? `${line} || exit $?` : line);
   }
   // i18n-exempt: the recovery agent retires the ticket only after the service manager accepts the restart.
   if (at.persistentFork) lines.push(`rm -f ${trial} ${going}`);
@@ -516,7 +518,12 @@ function syncPath(path: string): void {
 export async function watchForkTrial(
   context: BackgroundContext,
   service: Service,
-  replacement: { app: string; previous: string; offer: ForkWorkerOffer },
+  replacement: {
+    app: string;
+    previous: string;
+    offer: ForkWorkerOffer;
+    reload?: Omit<TrialRestore, "commands">;
+  },
   seconds = Math.ceil(UPDATE_RETURN_MS / 1000),
 ): Promise<void> {
   const { dataDir } = context;
@@ -556,9 +563,19 @@ export async function watchForkTrial(
       back: wentBackPath(dataDir),
       seconds,
       packageInstaller: trial.forkWriter,
-      persistentFork: { writerStart, deadline: Math.ceil(Date.now() / 1000 + seconds) },
+      persistentFork: {
+        writerStart,
+        deadline: Math.ceil(Date.now() / 1000 + seconds),
+        ...(replacement.reload ? { reload: true } : {}),
+      },
     },
-    { restore: [{ from: trial.previous, to: trial.app }], remove: [], commands: [watch.restart] },
+    replacement.reload
+      ? { ...replacement.reload, commands: watch.reload(service) }
+      : {
+          restore: [{ from: trial.previous, to: trial.app }],
+          remove: [`${trial.app}.next`],
+          commands: [watch.restart],
+        },
   );
   const launchd = launchdLifecycle(context.launchctl, context.uid);
   if ((await launchd.state(service.label)) !== "running")
@@ -594,7 +611,16 @@ export async function watchForkTrial(
         env: {},
       }),
     );
-    for (const saved of [recovery, dirname(path), agent.file, dirname(agent.file)]) syncPath(saved);
+    for (const saved of [
+      ...(replacement.reload
+        ? [...replacement.reload.restore.map(({ from }) => from), trial.previous]
+        : []),
+      recovery,
+      dirname(path),
+      agent.file,
+      dirname(agent.file),
+    ])
+      syncPath(saved);
     if (!(await launchd.bootstrap(agent))) throw new Error("fork-worker-recovery-not-enrolled");
     enrolled = true;
     writeTrial(dataDir, trial);

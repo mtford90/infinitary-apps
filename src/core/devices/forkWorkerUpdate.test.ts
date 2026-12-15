@@ -23,7 +23,8 @@ import {
 import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { DeviceOutOfReachError } from "../connection/connection";
-import { readInstalled } from "../helper/background";
+import { readInstalled, startInBackground } from "../helper/background";
+import { fetchedLauncher } from "../helper/join";
 import { homeDialOptions } from "../helper/route";
 import { beginTrial, previousOf, trialInProgress } from "../helper/updateTrial";
 import { hostEnv } from "../hostEnv";
@@ -215,6 +216,101 @@ describe("the signed fork over the paired connection", () => {
       expect(at.computers.takesNoWorkUntilUpdated(at.deviceId)).toBe(false);
       assert(armed);
       await expect(fetchOffer(at.grant, armed)).rejects.toThrow("404");
+    },
+  );
+
+  // INFI-20: the first updater-enabled hand install starts the worker without a privately kept copy.
+  it.each(["accepted", "rolled back"])(
+    "keeps a runnable hand-installed worker until its first update is %s",
+    async (outcome) => {
+      const installed = bundle("the original hand install", "Infinitary Fork");
+      const candidate = bundle("the verified candidate", "Infinitary Fork");
+      const launcher = fetchedLauncher(installed);
+      assert(launcher);
+      writeFileSync(launcher.executable, '#!/bin/sh\nprintf "original worker\\n"\n', {
+        mode: 0o755,
+      });
+      const offer = {
+        attempt: randomUUID(),
+        publisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
+        commit: "5def3db5804c34e5a155f2b032475b2b732c58c2",
+        version: "0.8.19",
+        digest: createHash("sha256")
+          .update(readFileSync(join(candidate, "Contents/Resources/marker")))
+          .digest("hex"),
+      };
+      const at = await world({ background: false, fromAnotherMac: true });
+      const { context, asked } = standInBackground(at.dataDir);
+      const dev = { ...context, flavor: "dev", spelling: "inf" } as const;
+      expect(await startInBackground(dev, { launcher, app: null, env: {} })).toBe("running");
+      const prior = readInstalled(at.dataDir);
+      const service = prior.service;
+      assert(service);
+      const originalAgent = readFileSync(service.file);
+      const old = at.start(
+        {
+          system: { system: "macos" },
+          appVersion: "0.8.18",
+          build: {
+            commit: "eee45086e79c04e3539841738fba8ba969dc4de6",
+            forkPublisher: offer.publisher,
+          },
+          trialSeconds: 2,
+          forkArchive: async (_folder, requested) => {
+            expect(requested).toEqual(offer);
+            return { bundle: candidate, drop: async () => {} };
+          },
+        },
+        dev,
+      );
+      await expect.poll(() => at.view()?.inReach).toBe(true);
+      await expect(at.work.ask(at.deviceId, FORK_WORKER_TRY_ORDER, [offer])).resolves.toEqual({
+        restarts: true,
+      });
+      expect(await old.ended).toBe("updated");
+      const kept = readInstalled(at.dataDir).app;
+      assert(kept);
+      expect(kept).not.toBe(installed);
+      expect(readFileSync(service.file, "utf8")).toContain(fetchedLauncher(kept)?.executable);
+      await expect.poll(() => asked()).toContain(`bootout gui/${dev.uid}/${service.label}`);
+      const pending = join(at.dataDir, "app", "trial.json");
+      const trial = JSON.parse(readFileSync(pending, "utf8")) as { id: string; previous: string };
+      expect(existsSync(trial.previous)).toBe(true);
+      if (outcome === "accepted") {
+        at.start(
+          {
+            system: { system: "macos" },
+            appVersion: offer.version,
+            build: { commit: offer.commit, forkPublisher: offer.publisher },
+          },
+          dev,
+        );
+        await expect
+          .poll(() => at.work.version(at.deviceId))
+          .toMatchObject({
+            build: { commit: offer.commit },
+            forkTrialPending: true,
+          });
+        await expect(at.work.ask(at.deviceId, FORK_WORKER_ACCEPT_ORDER, [offer])).resolves.toEqual({
+          accepted: true,
+        });
+        expect(readInstalled(at.dataDir).app).toBe(kept);
+      } else {
+        const recovered = spawnSync(
+          "/bin/sh",
+          [join(at.dataDir, "app", `${trial.id}.rollback.sh`)],
+          { encoding: "utf8", env: hostEnv() },
+        );
+        expect(recovered.status).toBe(0);
+        expect(readInstalled(at.dataDir)).toEqual(prior);
+        expect(readFileSync(service.file)).toEqual(originalAgent);
+        expect(existsSync(kept)).toBe(false);
+      }
+      expect(existsSync(trial.previous)).toBe(false);
+      expect(trialInProgress(at.dataDir)).toBe(false);
+      const restored = spawnSync(launcher.executable, [], { encoding: "utf8", env: hostEnv() });
+      expect(restored.status).toBe(0);
+      expect(restored.stdout).toBe("original worker\n");
     },
   );
 

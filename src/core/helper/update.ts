@@ -391,24 +391,26 @@ async function keepOnTrial(
   return async () => watchTrial(dataDir, watch, { seconds: options.trialSeconds });
 }
 
-/** A verified fork can only replace a kept copy that its own service can restart and restore. */
+/** A verified fork can only take over a service with an exact runnable fallback. */
 export async function keepForkWorker(
   options: Pick<UpdateHereOptions, "dataDir" | "background" | "trialSeconds">,
   offer: ForkWorkerOffer,
   bundle: string,
-): Promise<void> {
+): Promise<(() => Promise<void>) | undefined> {
   const { dataDir, background } = options;
-  const { app, service } = readInstalled(dataDir);
+  const installed = readInstalled(dataDir);
+  const { app, service } = installed;
   const context = background?.context;
-  if (
-    !app?.endsWith(".app") ||
-    !existsSync(app) ||
-    !context ||
-    !service ||
-    !("launchctl" in context) ||
-    context.dataDir !== dataDir ||
-    app !== join(dataDir, "app", basename(bundle))
-  )
+  if (!context || !service || !("launchctl" in context) || context.dataDir !== dataDir)
+    throw new Error("fork-worker-not-restartable");
+  const target = join(dataDir, "app", basename(bundle));
+  if (!app) {
+    const first = keepsFirst(options, installed);
+    if (!first || service.label !== `${offer.publisher.bundleId}.work` || existsSync(target))
+      throw new Error("fork-worker-not-restartable");
+    return keepFirstFork(first, target, bundle, offer, options.trialSeconds);
+  }
+  if (app !== target || !app.endsWith(".app") || !existsSync(app))
     throw new Error("fork-worker-not-restartable");
   const previous = previousOf(app);
   if (existsSync(previous)) throw new Error("fork-worker-backup-already-exists");
@@ -426,6 +428,49 @@ export async function keepForkWorker(
     disarmTrial(dataDir, true);
     throw error;
   }
+}
+
+async function keepFirstFork(
+  first: FirstCopy,
+  app: string,
+  bundle: string,
+  offer: ForkWorkerOffer,
+  seconds?: number,
+) {
+  const { context, dataDir, service, env } = first;
+  const previous = setAsidePath(dataDir);
+  const record = join(dataDir, "installed.json");
+  if (!existsSync(service.file) || !existsSync(record) || existsSync(previous))
+    throw new Error("fork-worker-not-restartable");
+  let restore: ReturnType<typeof setAside>;
+  try {
+    restore = setAside(previous, [{ path: service.file }, { path: record }]);
+    await watchForkTrial(
+      context,
+      service,
+      { app, previous, offer, reload: { restore, remove: [app, `${app}.next`] } },
+      seconds,
+    );
+  } catch (error) {
+    rmSync(previous, { recursive: true, force: true });
+    throw error;
+  }
+  const releaseSwitch = reservePackageSwitch(dataDir);
+  try {
+    const kept = keepApp(bundle, dataDir);
+    const launcher = fetchedLauncher(kept);
+    if (!launcher || !existsSync(launcher.executable))
+      throw new Error("fork-worker-not-restartable");
+    rewriteInBackground(context, service, { launcher, env, app: kept });
+    releaseSwitch();
+  } catch (error) {
+    putBack(restore, previous);
+    rmSync(app, { recursive: true, force: true });
+    rmSync(`${app}.next`, { recursive: true, force: true });
+    disarmTrial(dataDir, true);
+    throw error;
+  }
+  return () => reloadInBackground(context, service);
 }
 
 export type DownloadHereOptions = UpdateHereOptions & {
