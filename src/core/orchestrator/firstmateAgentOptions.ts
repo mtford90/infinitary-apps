@@ -31,6 +31,7 @@ import type { Flagship } from "./flagship";
 import type { LocalOrchestratorSeat } from "./localOrchestrator";
 
 export type FirstmateAgentOptions = {
+  canDrainInbox?: () => boolean;
   paths: AppPaths;
   /**
    * Runs each turn's end as a named step for the freeze recorder

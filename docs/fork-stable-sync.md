@@ -56,6 +56,9 @@ It stages an archive outside the running app, checks its digest, Developer ID te
 A host with a configured fork driver uses that driver instead of the ordinary Mac release updater.
 The fork checker offers Restart only after preparation, and the local control sends back the displayed artifact digest without refreshing the offer at the click.
 A safe-save cancellation or timeout does not enter the activation trial; unlike an ordinary release, the fork checker never offers to cut running work to restart.
+The status poll refreshes a fork offer on the installed update interval and keeps the version visible if a newer check fails.
+A window beside a command saves and hands over that command's work before entering the fork trial.
+The desktop trial holds boot work until the home connection opens and the launcher acknowledges a synced activation pointer.
 The staging and restart interfaces do not configure a packaged private artifact reader or trial launcher by themselves.
 The disposable producer-to-preparation check advances local `stable` after saving the real merge command’s stdout and verifies the prepared checkout still contains the saved commit.
 That check proves the local consumer contract, not live forge provenance or readiness to deploy.

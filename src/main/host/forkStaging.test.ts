@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { stageForkBundle } from "./forkStaging";
+import { forkUpdateDriver } from "./forkStaging";
 
 const fixture = (name: string) =>
   fileURLToPath(new URL(`../../../tests/fixtures/forge/${name}`, import.meta.url));
@@ -27,7 +27,15 @@ describe("staging a fork archive", () => {
     const kept = join(previous, "phone-logs-sample.zip");
     copyFileSync(fixture("phone-logs-sample.zip"), kept);
     await expect(
-      stageForkBundle({ ...candidate, stagingRoot, signal: new AbortController().signal }),
+      forkUpdateDriver({
+        ...candidate,
+        stagingRoot,
+        signal: new AbortController().signal,
+        readArtifact: async () => candidate,
+        restartTrial: async () => {
+          throw new Error("unexpected-fork-activation");
+        },
+      }).prepare(),
     ).rejects.toThrow("fork-archive-digest-mismatch");
     expect(readdirSync(stagingRoot)).toEqual(["candidate-previous"]);
     expect(readFileSync(kept)).toEqual(otherBytes);
@@ -36,12 +44,16 @@ describe("staging a fork archive", () => {
   it("rejects a same-version candidate before creating a stage", async () => {
     const root = scratchDir("fork-stage-");
     await expect(
-      stageForkBundle({
+      forkUpdateDriver({
         ...candidate,
         stagingRoot: join(root, "stage"),
         currentVersion: candidate.version,
         signal: new AbortController().signal,
-      }),
+        readArtifact: async () => candidate,
+        restartTrial: async () => {
+          throw new Error("unexpected-fork-activation");
+        },
+      }).prepare(),
     ).rejects.toThrow("fork-candidate-not-newer");
     expect(readdirSync(root)).toEqual([]);
   });

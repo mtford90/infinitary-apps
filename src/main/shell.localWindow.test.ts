@@ -35,6 +35,7 @@ describe("the window on the first mate's own computer", () => {
       readyMs?: number;
       door?: boolean;
       presence?: PresenceWatch;
+      beforeHomeRecovery?: ShellOptions["beforeHomeRecovery"];
     } = {},
   ) {
     const own = ownCore();
@@ -48,6 +49,7 @@ describe("the window on the first mate's own computer", () => {
     const made = new Shell({
       joined: new JoinedHome(join(scratchDir("infinitary-shell-door-"), "joined"), () => {}),
       startCore: async () => own.core,
+      ...(options.beforeHomeRecovery ? { beforeHomeRecovery: options.beforeHomeRecovery } : {}),
       startConnection: (core) => {
         connection = startConnection({
           dispatch: core.dispatch,
@@ -173,6 +175,16 @@ describe("the window on the first mate's own computer", () => {
     });
     at.own.core.events.emit("inf:models:changed", { ok: true });
     expect(pushed(at.pushes, "inf:models:changed")).toBe(1);
+  });
+
+  // INFI-14: a broken home connection must not acknowledge candidate health.
+  it("does not acknowledge fork startup when the local window cannot reach its home", async () => {
+    const { link } = standInLink();
+    const reportHealthy = vi.fn(async () => {});
+    const at = homeShell({ link, readyMs: 20, beforeHomeRecovery: reportHealthy });
+    await expect(at.shell.start()).rejects.toThrow("fork-trial-home-connection-unready");
+    expect(at.connection()?.localDoor()).not.toBeNull();
+    expect(reportHealthy).not.toHaveBeenCalled();
   });
 
   it("asks directly, and reads everything again, once the door refuses the window", async () => {

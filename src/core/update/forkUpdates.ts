@@ -23,11 +23,13 @@ export function createForkUpdateChecker(
   version: string,
   driver: ForkUpdateDriver,
   saving: UpdateSaving,
+  refresh: { intervalMs: number; now?: () => number },
 ): UpdateChecker {
   let ready: PreparedForkUpdate | null = null;
   let checking: Promise<UpdateStatus> | undefined;
   let installing = false;
-  let checked = false;
+  const now = refresh.now ?? Date.now;
+  let checkedAt: number | undefined;
   let problem: string | undefined;
 
   function status(): UpdateStatus {
@@ -57,10 +59,10 @@ export function createForkUpdateChecker(
         (candidate) => {
           ready = candidate;
           problem = undefined;
-          checked = true;
+          checkedAt = now();
         },
         () => {
-          checked = true;
+          checkedAt = now();
           problem = UPDATE_PROBLEMS.checkFailed;
         },
       )
@@ -72,7 +74,10 @@ export function createForkUpdateChecker(
   }
 
   return {
-    getStatus: async () => (checked || installing ? status() : check()),
+    getStatus: async () =>
+      installing || (checkedAt !== undefined && now() - checkedAt < refresh.intervalMs)
+        ? status()
+        : check(),
     checkNow: check,
     openReleasePage: async () => {},
     install: async (options) => {

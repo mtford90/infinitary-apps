@@ -56,6 +56,7 @@ import type { Ticker } from "./ticker";
  */
 export function startHomeFirstmate({
   step,
+  canDrainInbox,
   corrections,
   workDevices,
   computers,
@@ -123,6 +124,7 @@ export function startHomeFirstmate({
   settings: SettingsStore;
   /** Late-bound: the first launch is built after the first mate. */
   onCaptainTurnAccepted: () => void;
+  canDrainInbox?: () => boolean;
   forges: Pick<HomeForges, "access">;
   integrations: IntegrationsService;
   secrets: Pick<SecretsSettings, "firstMateAsks">;
@@ -173,6 +175,7 @@ export function startHomeFirstmate({
 }): FirstmateAgent {
   const firstmate = new FirstmateAgent({
     step,
+    ...(canDrainInbox ? { canDrainInbox } : {}),
     captainThinking: readFirstmateEffort(paths.userData),
     correctionCase: (request) => corrections.cases.handle(request),
     computerVersions: () =>

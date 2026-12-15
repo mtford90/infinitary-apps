@@ -664,6 +664,7 @@ export function createInstalledUpdateChecker(
       app.version,
       options.forkDriver,
       createUpdateSaving(options.work),
+      { intervalMs: DEFAULT_INTERVAL_MS },
     );
   const env = options.env ?? process.env;
   // Dev/e2e only, like the quota endpoints: a packaged app never reads

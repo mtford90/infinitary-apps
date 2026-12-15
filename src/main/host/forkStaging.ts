@@ -25,6 +25,7 @@ export function forkUpdateDriver(options: {
   restartTrial: (candidate: PreparedForkUpdate) => Promise<void>;
 }): ForkUpdateDriver {
   let staged: PreparedForkUpdate | undefined;
+  let stagedDirectory: string | undefined;
   let pending: Promise<PreparedForkUpdate | null> | undefined;
   let restarting = false;
   return {
@@ -38,7 +39,7 @@ export function forkUpdateDriver(options: {
             throw new Error("fork-artifact-metadata-mismatch");
           return staged;
         }
-        const { bundle } = await stageForkBundle({
+        const { bundle, directory } = await stageForkBundle({
           ...artifact,
           stagingRoot: options.stagingRoot,
           currentVersion: staged?.version ?? options.currentVersion,
@@ -51,6 +52,13 @@ export function forkUpdateDriver(options: {
           digest: artifact.sha256,
           bundle,
         });
+        const previous = stagedDirectory;
+        stagedDirectory = directory;
+        if (previous) {
+          await rm(previous, { recursive: true, force: true }).catch((error: unknown) => {
+            console.warn("[fork-update] retired stage cleanup failed", error);
+          });
+        }
         return staged;
       })().finally(() => {
         pending = undefined;
@@ -104,7 +112,7 @@ async function isUniversalMacExecutable(path: string): Promise<boolean> {
  * Neither unpacking nor checking asks Squirrel, LaunchServices, or a running
  * process to install the bundle. The running app remains the fallback.
  */
-export async function stageForkBundle(options: {
+async function stageForkBundle(options: {
   stagingRoot: string;
   archive: string;
   sha256: string;

@@ -828,9 +828,21 @@ export async function startApp(
           ...(standbyLock ? { standbyLock: standbyLock.custody } : {}),
           ...(approver ? { approver } : {}),
         });
+      const forkUpdates = capabilities.forkUpdates;
       const host = createElectronHost({
         resetForController: resets.forController,
-        ...(capabilities.forkUpdates ? { forkUpdates: capabilities.forkUpdates } : {}),
+        ...(forkUpdates && {
+          forkUpdates: {
+            prepare: () => forkUpdates.prepare(),
+            activate: async (candidate) => {
+              if (besideRun) {
+                await shell.updateReplacing(true);
+                await shell.dispose();
+              }
+              await forkUpdates.activate(candidate);
+            },
+          },
+        }),
         // Beside a command's first mate, that first mate ends first, with its
         // crew's work saved, before this window's update replaces the copy.
         prepareUpdateRestart: async () => {
@@ -972,7 +984,16 @@ export async function startApp(
         const now = programIdentity(programPath);
         return programAtStart !== null && now !== null && now !== programAtStart;
       };
+      let releaseForkWork: (() => void) | undefined;
       const shell: Shell = new Shell({
+        ...(capabilities.forkTrial && {
+          beforeHomeRecovery: async () => {
+            const release = releaseForkWork;
+            if (!release) throw new Error("fork-trial-recovery-not-held");
+            await capabilities.forkTrial?.();
+            release();
+          },
+        }),
         keyReminders: () => keyReminders,
         keySystem: desktop.keys,
         ...viewTailscale(dataDir, app.isPackaged, process.resourcesPath),
@@ -1003,7 +1024,7 @@ export async function startApp(
                 chooseFiles: async (choice) => (await host.browser?.chooseFiles?.(choice)) ?? [],
                 ...(host.capture ? { capturePanel: host.capture.capturePanel } : {}),
                 // Only a window installs an update on a Mac that updates itself.
-                installsUpdates: Boolean(host.macUpdates),
+                installsUpdates: Boolean(host.macUpdates || host.forkUpdates),
                 programReplaced,
                 ...(starter ? { starter } : {}),
                 ...(startedAt === undefined ? {} : { startedAt }),
@@ -1075,7 +1096,11 @@ export async function startApp(
           await devHold("RUN_START_HOLD");
           const core = await startCore(voiceHost, {
             startedByCommand: windowless,
-            ...(capabilities.forkTrial ? { beforeWorkRecovery: capabilities.forkTrial } : {}),
+            ...(capabilities.forkTrial && {
+              holdBootWork: (release: () => void) => {
+                releaseForkWork = release;
+              },
+            }),
             // A run reads the stops asked of it once its saved data is accepted, before its first
             // mate starts; one a stop already reached starts nothing.
             ...(windowless
@@ -1196,7 +1221,7 @@ export async function startApp(
           ...(host.relaunch ? { relaunch: host.relaunch } : {}),
           // Beside a command's first mate, an update this window installs waits for
           // that first mate to save its crew's work, and holds it saved meanwhile.
-          ...(besideRun && host.macUpdates
+          ...(besideRun && (host.macUpdates || host.forkUpdates)
             ? {
                 work: crewWorkHeldThere((...args) => shell.dispatch("inf:update:hold", args)),
               }
@@ -1244,6 +1269,7 @@ export async function startApp(
       }
       try {
         await shell.start();
+        if (capabilities.forkTrial && !shell.core()) throw new Error("fork-trial-no-profile-owner");
         resets.started();
       } catch (error) {
         if (windowless && life.stopping) return;

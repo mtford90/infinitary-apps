@@ -1,16 +1,11 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hostEnv } from "@core/hostEnv";
 import { expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import {
-  armForkActivation,
-  forkActivationGate,
-  forkActivationTrial,
-  runForkActivation,
-} from "./forkActivation";
+import { armForkActivation, forkActivationGate, runForkActivation } from "./forkActivation";
 
 const build = {
   bundle: "/Applications/Infinitary Dev.app",
@@ -25,20 +20,40 @@ const build = {
 it("does not release startup recovery until the armed candidate's health is committed", async () => {
   const root = scratchDir("fork-activation-");
   const id = await armForkActivation(root, build);
-  const trial = forkActivationTrial(root, id);
-  expect(() => trial.commit()).toThrow("fork-trial-health-mismatch");
-  const recovery = forkActivationGate(root, id, build)();
-  await trial.waitForHealth(AbortSignal.timeout(1000));
-  expect(existsSync(join(root, "active.json"))).toBe(false);
+  const active = join(root, "active.json");
+  const completeStartup = forkActivationGate(root, id, build);
+  // A visible pointer without the post-sync receipt is not activation authority.
+  writeFileSync(active, readFileSync(join(root, "pending.json")));
+  const recovery = completeStartup();
   let released = false;
   void recovery.then(() => {
     released = true;
   });
-  await Promise.resolve();
-  expect(released).toBe(false);
-  trial.commit();
-  trial.finish();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  const releasedOnVisiblePointer = released;
+  rmSync(active);
+  await expect(
+    runForkActivation(
+      root,
+      id,
+      () => {
+        const child = spawn(process.execPath, ["-"], {
+          env: hostEnv(),
+          stdio: ["pipe", "ignore", "ignore"],
+        });
+        void recovery.then(
+          () => child.stdin?.end(),
+          () => child.stdin?.end(),
+        );
+        return child;
+      },
+      async () => {
+        throw new Error("unexpected-fork-rollback");
+      },
+    ),
+  ).resolves.toBe("activated");
   await recovery;
+  expect(releasedOnVisiblePointer).toBe(false);
   expect(released).toBe(true);
   expect(JSON.parse(readFileSync(join(root, "active.json"), "utf8"))).toMatchObject({
     id,

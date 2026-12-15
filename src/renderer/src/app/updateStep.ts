@@ -140,10 +140,9 @@ export function updateStep(
     return {
       state: "ready",
       line:
-        problem ??
-        (status.prepared && status.latestVersion
-          ? `${available(status, status.latestVersion)} ${UPDATE_STEP_WORDS.ready}`
-          : UPDATE_STEP_WORDS.ready),
+        status.prepared && status.latestVersion
+          ? `${available(status, status.latestVersion)} ${problem ?? UPDATE_STEP_WORDS.ready}`
+          : (problem ?? UPDATE_STEP_WORDS.ready),
       problem: problem !== null,
       ...(status.prepared ? { prepared: status.prepared } : {}),
       primary: {

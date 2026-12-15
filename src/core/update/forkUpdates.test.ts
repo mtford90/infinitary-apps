@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { PreparedForkUpdate } from "./forkUpdates";
+import { createForkUpdateChecker, type PreparedForkUpdate } from "./forkUpdates";
 import { createHomeUpdates } from "./homeUpdate";
 import { createInstalledUpdateChecker } from "./updateChecker";
-import type { CrewWorkForUpdate } from "./updateWork";
+import { type CrewWorkForUpdate, createUpdateSaving } from "./updateWork";
 
 const digestOf = (name: string) =>
   createHash("sha256")
@@ -106,4 +106,27 @@ describe("a prepared fork update", () => {
     });
     expect(events).toEqual(["Waited for running work"]);
   });
+});
+
+// INFI-14: find later builds while open, but never activate them on a status read.
+it("refreshes a staged offer after the status cache expires without restarting", async () => {
+  let now = 0;
+  let offered = first;
+  const updater = createForkUpdateChecker(
+    "0.8.17",
+    {
+      prepare: async () => offered,
+      activate: async () => {
+        throw new Error("unexpected-fork-activation");
+      },
+    },
+    createUpdateSaving(undefined),
+    { now: () => now, intervalMs: 1000 },
+  );
+  expect((await updater.getStatus()).prepared).toBe(first.digest);
+  offered = second;
+  now = 999;
+  expect((await updater.getStatus()).prepared).toBe(first.digest);
+  now = 1000;
+  expect((await updater.getStatus()).prepared).toBe(second.digest);
 });

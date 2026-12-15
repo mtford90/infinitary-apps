@@ -161,6 +161,12 @@ export class ShellHome {
     };
     if (this.host.attendance) core.services.someoneHere.own(this.host.attendance.here());
     this.host.preferences.use(core.services.preferences);
+    if (this.options.beforeHomeRecovery) {
+      await connection.settled();
+      if (!connection.localDoor() || (door && !window))
+        throw new Error("fork-trial-home-connection-unready");
+      await this.options.beforeHomeRecovery();
+    }
   }
 
   /**

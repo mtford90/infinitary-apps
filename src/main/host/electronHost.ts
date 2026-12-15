@@ -286,12 +286,13 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     ...(hostPlatform() === "darwin" &&
     app.isPackaged &&
     !isolatedUserDataDir &&
-    packagedFlavor(readPackageJsonAt(app.getAppPath())) === "release" &&
-    options.forkUpdates
-      ? { forkUpdates: options.forkUpdates }
-      : options.prepareUpdateRestart
-        ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
-        : {}),
+    packagedFlavor(readPackageJsonAt(app.getAppPath())) === "release"
+      ? options.forkUpdates
+        ? { forkUpdates: options.forkUpdates }
+        : options.prepareUpdateRestart
+          ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
+          : {}
+      : {}),
     // A development or test run may stand in a direct copy's update (macUpdateStandIn.ts),
     // which may end the program as a release's install does, past the same preparation.
     ...(() => {

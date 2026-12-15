@@ -121,7 +121,7 @@ export async function armForkActivation(root: string, candidate: PreparedForkUpd
   return trial.id;
 }
 
-export function forkActivationTrial(root: string, id: string) {
+function forkActivationTrial(root: string, id: string) {
   const pending = join(root, "pending.json");
   const trial = readTrial(pending);
   if (!trial || trial.id !== id) throw new Error("fork-trial-no-longer-pending");
@@ -133,6 +133,7 @@ export function forkActivationTrial(root: string, id: string) {
     commit: () => {
       if (!sameTrial(readTrial(receipt), trial)) throw new Error("fork-trial-health-mismatch");
       writeTrial(active, trial);
+      writeTrial(join(root, "committed.json"), trial);
     },
     committed: () => sameTrial(readTrial(active), trial),
     /** Called after commit or after the candidate is known to have exited, never instead of either. */
@@ -216,6 +217,6 @@ export function forkActivationGate(
   return async () => {
     const signal = AbortSignal.timeout(UPDATE_RETURN_MS);
     writeTrial(join(root, `${trial.id}.health.json`), trial);
-    await waitForTrial(root, join(root, "active.json"), trial, signal);
+    await waitForTrial(root, join(root, "committed.json"), trial, signal);
   };
 }
