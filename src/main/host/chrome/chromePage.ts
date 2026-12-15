@@ -681,12 +681,16 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       inputCame();
       return commands.input(each, options);
     },
-    watch: (onFrame) => {
+    watch: (onFrame, rest) => {
       state.watcher = onFrame;
+      // A minimized installed Chrome on Linux cannot answer a surface screenshot.
+      state.rest = input.pictureFromStream ? undefined : rest;
       screencast(send, state);
       return () => {
         if (state.watcher !== onFrame) return;
         state.watcher = undefined;
+        state.rest = undefined;
+        state.restFrame.changed();
         if (!closed) void send("Page.stopScreencast").catch(() => undefined);
       };
     },
@@ -694,6 +698,7 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       if (closed) return;
       if (next.width === state.size.width && next.height === state.size.height) return;
       // Chrome's own bars take part of its window, so the page is sized, never the window.
+      state.restFrame.changed();
       state.size = { width: next.width, height: next.height };
       await layOut(send, state);
       if (!closed) await restream(send, state);
@@ -705,6 +710,8 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       if (closed) return;
       closed = true;
       state.watcher = undefined;
+      state.rest = undefined;
+      state.restFrame.changed();
       endAsks(state);
       stopped();
       input.close();

@@ -644,6 +644,7 @@
 "cardBrowserGiveWords" = "乗組員にしてほしいこと";
 "cardBrowserHandFailed" = "%1$@ は今、ブラウザを引き渡せませんでした。";
 "cardBrowserHttpUpdate" = "http でサイトを開くには、このブラウザが動いているコンピュータの Infinitary をアップデートする必要があります。";
+"cardBrowserInputOverloaded" = "一部の操作がページに届きませんでした。やり直す前に、反映された操作を確認してください。";
 "cardBrowserLaunchAskGone" = "ブラウザを開く一等航海士の依頼は、このウインドウが応える前に終わりました。代わりにコマンド検索で「ブラウザを開く」を選んでください。";
 "cardBrowserLaunchClose" = "ブラウザを閉じる";
 "cardBrowserLaunchCloseHint" = "一時的なサインインと履歴は消えます";

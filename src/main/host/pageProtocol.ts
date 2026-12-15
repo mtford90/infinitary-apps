@@ -20,12 +20,14 @@ import {
   type HostBrowserInputAnswer,
   type HostBrowserOpen,
   type HostBrowserPage,
+  type HostBrowserRest,
   type HostBrowserViewport,
   type HostCookie,
   type HostPageEvents,
   type HostPageStorage,
 } from "@core/host";
 import { TASK_BROWSER_PASTE_MAX } from "@shared/taskBrowser";
+import { BrowserRestFrame } from "./browserRestFrame";
 import { pageElements } from "./pageGrab";
 import { cropPng } from "./pngCrop";
 import { PageFrames, type SessionSend } from "./taskBrowserFrames";
@@ -437,6 +439,8 @@ export type PageClipboard = {
 export type ProtocolState = {
   size: HostBrowserViewport;
   watcher: ((frame: HostBrowserFrame) => void) | undefined;
+  rest?: HostBrowserRest | undefined;
+  restFrame: BrowserRestFrame;
   pickerBinding: string;
   /** The guard's function the host answers an ask through, in the asking document. */
   answerName: string;
@@ -489,6 +493,7 @@ export function protocolState(
   const state: ProtocolState = {
     size: { width: size.width, height: size.height },
     watcher: undefined,
+    restFrame: new BrowserRestFrame(),
     pickerBinding: `b${randomUUID().replaceAll("-", "")}`,
     answerName: `a${randomUUID().replaceAll("-", "")}`,
     asking: new Map(),
@@ -631,11 +636,21 @@ export function protocolMessage(
       return true;
     }
     const metadata = params.metadata as { deviceWidth?: number; deviceHeight?: number };
-    state.watcher?.({
-      data: String(params.data ?? ""),
-      width: Math.round(metadata?.deviceWidth ?? state.size.width),
-      height: Math.round(metadata?.deviceHeight ?? state.size.height),
-    });
+    const width = Math.round(metadata?.deviceWidth ?? state.size.width);
+    const height = Math.round(metadata?.deviceHeight ?? state.size.height);
+    if (width !== state.size.width || height !== state.size.height) return true;
+    const motion = { data: String(params.data ?? ""), width, height };
+    const rest = state.rest;
+    if (
+      !rest ||
+      state.restFrame.offer(
+        pageSend(page),
+        motion,
+        () => (state.rest === rest && !state.picture && page.alive() ? rest.scale() : 0),
+        rest.show,
+      )
+    )
+      state.watcher?.(motion);
     return true;
   }
   if (method === "Network.requestWillBeSent") {
@@ -795,6 +810,7 @@ export function layOut(send: ProtocolSend, state: ProtocolState): Promise<unknow
  * again once its document is in.
  */
 export function screencast(send: ProtocolSend, state: ProtocolState): void {
+  state.restFrame.changed();
   void send("Page.startScreencast", {
     format: "jpeg",
     quality: WATCH_QUALITY,
@@ -811,6 +827,7 @@ export function screencast(send: ProtocolSend, state: ProtocolState): void {
  * at the size of that moment.
  */
 export async function restream(send: ProtocolSend, state: ProtocolState): Promise<void> {
+  state.restFrame.changed();
   const watcher = state.watcher;
   if (!watcher || state.picture) return;
   await send("Page.stopScreencast").catch(() => undefined);
@@ -1195,6 +1212,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       return value ?? { kind: "not-a-list" };
     },
     capture: async ({ fullPage, target }) => {
+      state.restFrame.changed();
       const size = state.size;
       // A clip is in document coordinates, so the visible page starts where
       // the page is scrolled to, never at the document's top: a clip at
@@ -1232,6 +1250,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
     },
     ...pageElements((method, params) => sendTo(method, params), page.alive),
     input: async (input, options) => {
+      state.restFrame.changed();
       const copying = state.copying;
       const pressed = (input.kind === "pointer" || input.kind === "key") && input.type === "down";
       const copyKey =

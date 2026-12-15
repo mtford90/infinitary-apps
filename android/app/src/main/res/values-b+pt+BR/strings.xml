@@ -791,6 +791,7 @@
     <string name="cardBrowserGiveWords">O que o tripulante deve fazer?</string>
     <string name="cardBrowserHandFailed">%1$s não conseguiu passar o navegador agora.</string>
     <string name="cardBrowserHttpUpdate">O Infinitary no computador em que este navegador roda precisa de uma atualização antes de poder abrir um site por http.</string>
+    <string name="cardBrowserInputOverloaded">Algumas ações não chegaram à página. Confira quais foram recebidas antes de tentar novamente.</string>
     <string name="cardBrowserLaunchAskGone">O pedido do imediato para abrir um navegador terminou antes que esta janela respondesse. Escolha Abrir navegador na busca de comandos.</string>
     <string name="cardBrowserLaunchClose">Fechar o navegador</string>
     <string name="cardBrowserLaunchCloseHint">Os logins temporários e o histórico somem</string>

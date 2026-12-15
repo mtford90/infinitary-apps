@@ -1,7 +1,7 @@
 import type { KeySystem } from "@shared/platform";
 import { TASK_BROWSER_PASTE_MAX, type TaskBrowserInput } from "@shared/taskBrowser";
 import type React from "react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { thisDesktop } from "../design/core/desktop";
 
 /**
@@ -121,25 +121,139 @@ async function sendInput(taskId: string, input: TaskBrowserInput): Promise<void>
   await sendInput(taskId, { ...key, type: "up" });
 }
 
+const IN_FLIGHT = 8;
+const WAITING_INPUTS = 32;
+
+type InputLane = {
+  flying: number;
+  waiting: TaskBrowserInput[];
+  clipboard: boolean;
+};
+
+function joinContinuous(
+  previous: TaskBrowserInput,
+  next: TaskBrowserInput,
+): TaskBrowserInput | undefined {
+  if (
+    previous.kind === "pointer" &&
+    next.kind === "pointer" &&
+    previous.type === "move" &&
+    next.type === "move" &&
+    previous.button === next.button &&
+    previous.modifiers === next.modifiers
+  )
+    return next;
+  if (
+    previous.kind !== "wheel" ||
+    next.kind !== "wheel" ||
+    previous.x !== next.x ||
+    previous.y !== next.y ||
+    previous.modifiers !== next.modifiers
+  )
+    return;
+  if (
+    Math.sign(previous.deltaX) !== Math.sign(next.deltaX) ||
+    Math.sign(previous.deltaY) !== Math.sign(next.deltaY)
+  )
+    return;
+  const deltaX = previous.deltaX + next.deltaX;
+  const deltaY = previous.deltaY + next.deltaY;
+  if (Math.abs(deltaX) <= 10_000 && Math.abs(deltaY) <= 10_000) return { ...next, deltaX, deltaY };
+}
+
 /**
  * The captain's own input on the page while he has control: the pointer,
  * the wheel and the keys on the picture, at the page's own pixels, sent as
  * they came. Moves go at most once a frame. Nothing here keeps any of it.
  */
-export function useCaptainInput(taskId: string, enabled: boolean) {
+export function useCaptainInput(taskId: string, enabled: boolean, pageKey: string) {
   const area = useRef<HTMLDivElement | null>(null);
   const pendingMove = useRef<TaskBrowserInput | null>(null);
   const frame = useRef(0);
   const keysDown = useRef(new Set<string>());
+  const buttonsDown = useRef(new Set<number>());
   /** The paste key pressed and its paste not yet come: the key, sent with the words once it does. */
   const pendingPaste = useRef<Omit<KeyInput, "type"> | null>(null);
+  const [overloaded, setOverloaded] = useState(false);
+  const lane = useRef<InputLane>({ flying: 0, waiting: [], clipboard: false });
+  const lastPage = useRef(pageKey);
+  useLayoutEffect(() => {
+    if (lastPage.current === pageKey) return;
+    lastPage.current = pageKey;
+    cancelAnimationFrame(frame.current);
+    pendingMove.current = null;
+    pendingPaste.current = null;
+    keysDown.current.clear();
+    buttonsDown.current.clear();
+  }, [pageKey]);
+  useLayoutEffect(() => {
+    setOverloaded(false);
+    if (!enabled || !taskId || !pageKey) return;
+    const current: InputLane = { flying: 0, waiting: [], clipboard: false };
+    lane.current = current;
+    return () => {
+      current.waiting.length = 0;
+    };
+  }, [enabled, taskId, pageKey]);
 
   const send = useCallback(
-    (input: TaskBrowserInput) => {
-      void sendInput(taskId, input);
+    (...inputs: TaskBrowserInput[]): boolean => {
+      const current = lane.current;
+      const issue = () => {
+        while (current.flying < IN_FLIGHT) {
+          const input = current.waiting.shift();
+          if (!input) break;
+          current.flying++;
+          const clipboard = input.kind === "key" && !!input.clipboard;
+          void sendInput(taskId, input)
+            .catch(() => undefined)
+            .finally(() => {
+              current.flying--;
+              if (clipboard) current.clipboard = false;
+              issue();
+            });
+        }
+      };
+      const [input] = inputs;
+      if (!input) return false;
+      const previous = current.waiting.at(-1);
+      if (inputs.length === 1 && previous) {
+        const joined = joinContinuous(previous, input);
+        if (joined) {
+          current.waiting[current.waiting.length - 1] = joined;
+          return true;
+        }
+      }
+      const clipboard = input.kind === "key" && !!input.clipboard;
+      const release =
+        inputs.length === 1 &&
+        (input.kind === "pointer" || input.kind === "key") &&
+        input.type === "up";
+      // A press accepted below reserves room for its eventual release.
+      const held = keysDown.current.size + buttonsDown.current.size;
+      if (
+        (clipboard && current.clipboard) ||
+        (!release && current.waiting.length + inputs.length + held >= WAITING_INPUTS)
+      ) {
+        setOverloaded(true);
+        return false;
+      }
+      if (clipboard) current.clipboard = true;
+      current.waiting.push(...inputs);
+      if (input.kind === "key" || (input.kind === "pointer" && input.type === "down"))
+        setOverloaded(false);
+      issue();
+      return true;
     },
     [taskId],
   );
+
+  const flushMove = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    const next = pendingMove.current;
+    pendingMove.current = null;
+    if (next) send(next);
+  }, [send]);
 
   /**
    * A point on the picture, as the page's own pixels at the size the page
@@ -170,6 +284,7 @@ export function useCaptainInput(taskId: string, enabled: boolean) {
       const point = pointOf(event.clientX, event.clientY);
       if (!point) return;
       event.preventDefault();
+      flushMove();
       send({
         kind: "wheel",
         ...point,
@@ -189,12 +304,15 @@ export function useCaptainInput(taskId: string, enabled: boolean) {
       const text = event.clipboardData?.getData("text/plain") ?? "";
       const key = pendingPaste.current ?? PASTE_KEY;
       pendingPaste.current = null;
-      send({
-        ...key,
-        type: "down",
-        ...(text && text.length <= TASK_BROWSER_PASTE_MAX ? { clipboard: text } : {}),
-      });
-      send({ ...key, type: "up" });
+      flushMove();
+      send(
+        {
+          ...key,
+          type: "down",
+          ...(text && text.length <= TASK_BROWSER_PASTE_MAX ? { clipboard: text } : {}),
+        },
+        { ...key, type: "up" },
+      );
     };
     document.addEventListener("paste", onPaste);
     return () => {
@@ -204,8 +322,9 @@ export function useCaptainInput(taskId: string, enabled: boolean) {
       pendingMove.current = null;
       pendingPaste.current = null;
       keysDown.current.clear();
+      buttonsDown.current.clear();
     };
-  }, [enabled, pointOf, send]);
+  }, [enabled, flushMove, pointOf, send]);
 
   const mouse = (type: "down" | "up" | "move") => (event: React.MouseEvent) => {
     if (!enabled) return;
@@ -217,22 +336,30 @@ export function useCaptainInput(taskId: string, enabled: boolean) {
       kind: "pointer",
       type,
       ...point,
-      button: type === "move" ? heldButton(event.buttons) : (MOUSE_BUTTONS[event.button] ?? "left"),
+      button:
+        type === "move"
+          ? heldButton(
+              event.buttons &
+                ((buttonsDown.current.has(0) ? 1 : 0) |
+                  (buttonsDown.current.has(2) ? 2 : 0) |
+                  (buttonsDown.current.has(1) ? 4 : 0)),
+            )
+          : (MOUSE_BUTTONS[event.button] ?? "left"),
       clickCount: type === "move" ? 0 : Math.min(3, Math.max(1, event.detail)),
       modifiers: modifiersOf(event),
     };
     if (type !== "move") {
-      send(input);
+      // A move with a held button belongs before its release, even inside the same display frame.
+      flushMove();
+      if (type === "down") {
+        if (send(input)) buttonsDown.current.add(event.button);
+      } else if (buttonsDown.current.delete(event.button)) send(input);
       return;
     }
     const waiting = pendingMove.current !== null;
     pendingMove.current = input;
     if (waiting) return;
-    frame.current = requestAnimationFrame(() => {
-      const next = pendingMove.current;
-      pendingMove.current = null;
-      if (next) send(next);
-    });
+    frame.current = requestAnimationFrame(flushMove);
   };
 
   const key = (type: "down" | "up") => (event: React.KeyboardEvent) => {
@@ -259,26 +386,29 @@ export function useCaptainInput(taskId: string, enabled: boolean) {
       const key = pendingPaste.current;
       pendingPaste.current = null;
       if (key) {
-        send({ ...key, type: "down" });
-        send({ ...key, type: "up" });
+        flushMove();
+        send({ ...key, type: "down" }, { ...key, type: "up" });
       }
       return;
     }
-    if (type === "up" && !keysDown.current.delete(event.code || event.key)) return;
-    if (type === "down") keysDown.current.add(event.code || event.key);
+    const identifier = event.code || event.key;
+    if (type === "up" && !keysDown.current.delete(identifier)) return;
     event.preventDefault();
     event.stopPropagation();
     const text = type === "down" ? typedText(event) : undefined;
-    send({
+    flushMove();
+    const accepted = send({
       ...pressed,
       type,
       ...(text ? { text } : {}),
       ...(command && type === "down" ? { command } : {}),
     });
+    if (accepted && type === "down") keysDown.current.add(identifier);
   };
 
   return {
     ref: area,
+    overloaded,
     handlers: enabled
       ? {
           tabIndex: 0,

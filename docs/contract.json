@@ -86173,11 +86173,30 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 64
+          },
+          {
+            "type": "object",
+            "properties": {
+              "width": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 7680
+              },
+              "height": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 4800
+              }
+            },
+            "required": [
+              "width",
+              "height"
+            ]
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "type": "object",
@@ -145114,6 +145133,10 @@
                     "type": "integer",
                     "exclusiveMinimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "resting": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -166615,6 +166638,10 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
+          },
+          "resting": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
@@ -177975,6 +178002,25 @@
                 },
                 "watching": {
                   "type": "boolean"
+                },
+                "display": {
+                  "type": "object",
+                  "properties": {
+                    "width": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 7680
+                    },
+                    "height": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 4800
+                    }
+                  },
+                  "required": [
+                    "width",
+                    "height"
+                  ]
                 }
               },
               "required": [

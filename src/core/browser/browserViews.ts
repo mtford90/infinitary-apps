@@ -1,4 +1,4 @@
-import type { TaskBrowserFrame, TaskBrowserSize } from "@shared/taskBrowser";
+import type { TaskBrowserDisplay, TaskBrowserFrame, TaskBrowserSize } from "@shared/taskBrowser";
 import type { BrowserFrameSink } from "./taskBrowsers";
 
 /**
@@ -20,6 +20,7 @@ export type BrowserViewer = {
 /** The browsers a viewer watches: this computer's and those of tasks on other computers. */
 export type WatchedBrowsers = {
   watch(taskId: string, sink: BrowserFrameSink): () => void;
+  displayChanged?(taskId: string): void;
   sizeView(taskId: string, sink: BrowserFrameSink, size: TaskBrowserSize | null): void;
   /**
    * A browser the captain opened, held while its viewer lives; nothing for
@@ -28,7 +29,11 @@ export type WatchedBrowsers = {
   holdLaunched?(taskId: string, ended: () => void): (() => void) | undefined;
 };
 
-type Watch = { sink: BrowserFrameSink; unwatch: () => void };
+type Watch = {
+  sink: BrowserFrameSink;
+  unwatch: () => void;
+  display?: TaskBrowserDisplay | undefined;
+};
 
 /**
  * The one path every view watches a task's browser by (`inf:browser:watch`,
@@ -47,7 +52,11 @@ export class BrowserViews {
   constructor(private readonly browsers: () => WatchedBrowsers | undefined) {}
 
   /** Starts sending the task's pictures to the viewer; false when there are no task browsers. */
-  watch(viewer: BrowserViewer, taskId: string): { watching: boolean } {
+  watch(
+    viewer: BrowserViewer,
+    taskId: string,
+    display?: TaskBrowserDisplay,
+  ): { watching: boolean } {
     const browsers = this.browsers();
     if (!browsers) return { watching: false };
     let mine = this.watches.get(viewer);
@@ -56,9 +65,19 @@ export class BrowserViews {
       this.watches.set(viewer, mine);
       viewer.onGone(() => this.forget(viewer));
     }
-    if (!mine.has(taskId)) {
+    const known = mine.get(taskId);
+    if (known) {
+      if (known.display?.width !== display?.width || known.display?.height !== display?.height) {
+        known.display = display;
+        browsers.displayChanged?.(taskId);
+      }
+    } else {
       const sink: BrowserFrameSink = (frame) => viewer.show({ taskId, ...frame });
-      mine.set(taskId, { sink, unwatch: browsers.watch(taskId, sink) });
+      sink.display = () => {
+        const current = mine?.get(taskId);
+        return current ? current.display : display;
+      };
+      mine.set(taskId, { sink, display, unwatch: browsers.watch(taskId, sink) });
     }
     const held = this.holds.get(viewer) ?? new Map<string, () => void>();
     if (!held.has(taskId)) {

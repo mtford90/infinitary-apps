@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "811fcd48daf14de6"
+    "dd0f3bffcd6ebd2b"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -76,6 +76,8 @@ Thủy thủ đọc trang đã tìm thấy mà không dùng trình duyệt khi c
 Khi một trang mà tác vụ cần hỏi có phải người thật không, thủy thủ sẽ hỏi bạn ([bên dưới](#when-a-page-needs-you)).
 
 ## Theo dõi trình duyệt làm việc {#watch-it-work}
+
+Trên màn hình máy tính có mật độ điểm ảnh cao, chữ và các chi tiết nhỏ trong trình duyệt tích hợp rõ nét hơn khi trang không còn thay đổi. Bố cục trang và vị trí bạn nhấp vẫn giữ nguyên.
 
 Mở thẻ của tác vụ và chọn thẻ mục **Trình duyệt**, ghi **Trình duyệt** và tiêu đề của trang.
 Từ một thẻ về tác vụ đó, **Hiện Trình duyệt** trong tìm kiếm lệnh cũng mở nó, với thẻ của thủy thủ ở bên cạnh trang.

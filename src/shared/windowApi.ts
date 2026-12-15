@@ -206,6 +206,7 @@ import type {
   SavedSignInsView,
   TaskBrowserAskAnswer,
   TaskBrowserCommandResult,
+  TaskBrowserDisplay,
   TaskBrowserFact,
   TaskBrowserFrame,
   TaskBrowserHandle,
@@ -950,7 +951,7 @@ export type FirstmateApi = {
    */
   browser: {
     /** Pictures of the task's page start coming to `onFrame`; false when it has no browser here. */
-    watch: (taskId: string) => Promise<{ watching: boolean }>;
+    watch: (taskId: string, display?: TaskBrowserDisplay) => Promise<{ watching: boolean }>;
     unwatch: (taskId: string) => Promise<{ ok: true }>;
     onFrame: (listener: (frame: TaskBrowserFrame) => void) => () => void;
     /** Stop browser: its pages, history and site data go. */

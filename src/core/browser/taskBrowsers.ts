@@ -1650,10 +1650,37 @@ export class TaskBrowsers {
   private startWatching(taskId: string, browser: Browser): void {
     if (browser.stopWatching) return;
     const entry = browser.current;
-    browser.stopWatching = entry.page.watch((frame) => {
-      if (this.browsers.get(taskId) !== browser || browser.current !== entry) return;
-      for (const sink of this.watchers.get(taskId) ?? []) sink(frame);
-    });
+    const current = () => this.browsers.get(taskId) === browser && browser.current === entry;
+    const scaleFor = (sink: BrowserFrameSink) => {
+      const display = sink.display?.();
+      return display
+        ? Math.min(2, display.width / browser.size.width, display.height / browser.size.height)
+        : 1;
+    };
+    browser.stopWatching = entry.page.watch(
+      (frame) => {
+        if (!current()) return;
+        for (const sink of this.watchers.get(taskId) ?? []) sink(frame);
+      },
+      {
+        scale: () => {
+          if (!current()) return 1;
+          let scale = 1;
+          for (const sink of this.watchers.get(taskId) ?? [])
+            scale = Math.max(scale, scaleFor(sink));
+          return scale;
+        },
+        show: (frame) => {
+          if (
+            !current() ||
+            frame.width !== browser.size.width ||
+            frame.height !== browser.size.height
+          )
+            return;
+          for (const sink of this.watchers.get(taskId) ?? []) if (scaleFor(sink) > 1) sink(frame);
+        },
+      },
+    );
   }
 
   private async reopenNow(

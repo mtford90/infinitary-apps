@@ -488,7 +488,7 @@ export type HostBrowserPage = {
    * each time it changes, until the answered stop is called. Watching sends
    * the page nothing.
    */
-  watch: (onFrame: (frame: HostBrowserFrame) => void) => () => void;
+  watch: (onFrame: (frame: HostBrowserFrame) => void, rest?: HostBrowserRest) => () => void;
   /**
    * The captain's own input while he has control (docs/task-browser.md,
    * "Taking control"): a pointer, a wheel or a key, sent to the page as it
@@ -624,7 +624,13 @@ export type HostBrowserInput = Exclude<
 export type HostBrowserInputAnswer = { copied?: string; menu?: true };
 
 /** One picture of a watched page: a JPEG as base64, at the page's own size. */
-export type HostBrowserFrame = { data: string; width: number; height: number };
+export type HostBrowserFrame = { data: string; width: number; height: number; resting?: true };
+
+/** The viewers that can draw a sharper JPEG at its page's unchanged CSS size. */
+export type HostBrowserRest = {
+  scale: () => number;
+  show: (frame: HostBrowserFrame) => void;
+};
 
 /** The host's task browser: absent on a host with no browser engine. */
 export type HostTaskBrowser = {

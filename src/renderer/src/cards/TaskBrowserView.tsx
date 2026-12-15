@@ -335,6 +335,8 @@ function useWatchedPage(taskId: string): WatchedPage {
   const held = useRef(false);
   const painting = useRef(false);
   const painted = useRef(0);
+  const watchEpoch = useRef(0);
+  const clearDisplayWatch = useRef<(() => void) | undefined>(undefined);
 
   const paint = useCallback(async () => {
     if (painting.current) return;
@@ -344,8 +346,13 @@ function useWatchedPage(taskId: string): WatchedPage {
         waiting.current = null;
         const target = canvas.current;
         if (!target) break;
+        const epoch = watchEpoch.current;
         try {
           const bitmap = await bitmapOf(next);
+          if (canvas.current !== target || watchEpoch.current !== epoch) {
+            bitmap.close();
+            continue;
+          }
           // Held while it decoded: it waits, unless a newer one already does.
           if (held.current) {
             bitmap.close();
@@ -357,7 +364,13 @@ function useWatchedPage(taskId: string): WatchedPage {
           if (target.height !== bitmap.height) target.height = bitmap.height;
           target.getContext("2d")?.drawImage(bitmap, 0, 0);
           bitmap.close();
-          pageSizes.set(target, { width: next.width, height: next.height });
+          const layout = { width: next.width, height: next.height };
+          const previous = pageSizes.get(target);
+          if (previous?.width !== layout.width || previous.height !== layout.height) {
+            pageSizes.set(target, layout);
+            target.style.setProperty("--browser-page-width", `${layout.width}px`);
+            target.style.setProperty("--browser-page-aspect", String(layout.width / layout.height));
+          }
           painted.current += 1;
           // Typed hooks a check reads: how many pictures, at what size.
           target.dataset.browserFrames = String(painted.current);
@@ -381,20 +394,50 @@ function useWatchedPage(taskId: string): WatchedPage {
     void window.infinitary.browser.watch(taskId).catch(() => undefined);
     return () => {
       off();
+      watchEpoch.current++;
+      latest.current = null;
+      waiting.current = null;
+      shown.current = null;
       void window.infinitary.browser.unwatch(taskId).catch(() => undefined);
     };
   }, [taskId, paint]);
 
   const mount = useCallback(
     (node: HTMLCanvasElement | null) => {
+      clearDisplayWatch.current?.();
       canvas.current = node;
       painted.current = 0;
-      if (node && latest.current) {
+      if (!node) return;
+      let sent = "";
+      const display = () => {
+        const bounds = node.getBoundingClientRect();
+        if (!(bounds.width > 0 && bounds.height > 0)) return;
+        const width = Math.min(
+          2 * TASK_BROWSER_PAGE_MAX.width,
+          Math.ceil(bounds.width * devicePixelRatio),
+        );
+        const height = Math.min(
+          2 * TASK_BROWSER_PAGE_MAX.height,
+          Math.ceil(bounds.height * devicePixelRatio),
+        );
+        const key = `${width}x${height}`;
+        if (key === sent) return;
+        sent = key;
+        void window.infinitary.browser.watch(taskId, { width, height }).catch(() => undefined);
+      };
+      const observer = new ResizeObserver(display);
+      observer.observe(node);
+      window.addEventListener("resize", display);
+      clearDisplayWatch.current = () => {
+        observer.disconnect();
+        window.removeEventListener("resize", display);
+      };
+      if (latest.current) {
         waiting.current = latest.current;
         void paint();
       }
     },
-    [paint],
+    [paint, taskId],
   );
   // Each hold is numbered: a picture shown for one hold never paints over a later one.
   const holds = useRef(0);
@@ -647,8 +690,10 @@ export function TaskBrowserView({
   const who = VIEW_DRIVER_WORDS[driver];
   const captain = fact?.state === "open" && driver === "captain";
   // With Point at on the pointer and the keys mark, and none reaches the page.
-  const takesKeys = captain && offWords === null && !point.on;
-  const input = useCaptainInput(taskId, takesKeys);
+  const takesKeys = captain && offWords === null && !point.on && moving === null;
+  const pageKey =
+    fact?.state === "open" ? JSON.stringify([fact.session, fact.generation, fact.page ?? 1]) : "";
+  const input = useCaptainInput(taskId, takesKeys, pageKey);
   useHandedOverFocus(taskId, fact, takesKeys, input.ref);
   useWantedControl(
     taskId,
@@ -709,6 +754,7 @@ export function TaskBrowserView({
     unanswered ??
     blocked ??
     (standing === "same" ? undefined : STALE_ATTACHMENT_WORDS[standing]);
+  const inputWarning = input.overloaded ? m.cardBrowserInputOverloaded() : undefined;
   // A request docks beside the page it asked about, never beside another,
   // and only while that page is the captain's; any other card docks beside
   // the page the task's browser shows, whoever drives it.
@@ -1505,23 +1551,23 @@ export function TaskBrowserView({
                   : m.cardBrowserPageWatching({ site: fact.site })
               }
               role="img"
-              style={
-                fit
+              style={{
+                display: "block",
+                flex: "none",
+                width: `var(--browser-page-width, ${TASK_BROWSER_PAGE.width}px)`,
+                height: "auto",
+                aspectRatio: `var(--browser-page-aspect, ${TASK_BROWSER_PAGE.width / TASK_BROWSER_PAGE.height})`,
+                ...(fit
                   ? {
-                      display: "block",
-                      width: "auto",
-                      height: "auto",
-                      maxWidth: "100%",
-                      maxHeight: pageMaxHeight(
+                      maxWidth: `min(100%, calc(${pageMaxHeight(
                         notice !== null,
                         sharingHeight,
                         topHeight,
                         (folded ? lineHeight + 1 : 0) + asksHeight,
-                      ),
+                      )} * var(--browser-page-aspect, ${TASK_BROWSER_PAGE.width / TASK_BROWSER_PAGE.height})))`,
                     }
-                  : // At its own size: one pixel of the picture per point.
-                    { display: "block", flex: "none" }
-              }
+                  : {}),
+              }}
             />
             {point.on && (
               <PagePointAtLayer
@@ -1587,7 +1633,13 @@ export function TaskBrowserView({
               // While the picture is held, the line says how to mark it.
               <PagePointAtHint point={point} owner={noteOwner} />
             ) : (
-              <span style={{ ...LINE, flex: 1, color: "var(--fg-2)" }}>{detail?.title}</span>
+              <span
+                role={inputWarning ? "status" : undefined}
+                title={inputWarning}
+                style={{ ...LINE, flex: 1, color: inputWarning ? "var(--warn)" : "var(--fg-2)" }}
+              >
+                {inputWarning ?? detail?.title}
+              </span>
             )}
             <button type="button" style={LINK} data-browser-record="" onClick={openRecord}>
               {m.cardBrowserRecord()}

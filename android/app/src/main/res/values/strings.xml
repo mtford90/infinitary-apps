@@ -762,6 +762,7 @@
     <string name="cardBrowserGiveWords">What should the crewmate do?</string>
     <string name="cardBrowserHandFailed">%1$s could not hand the browser over right now.</string>
     <string name="cardBrowserHttpUpdate">Infinitary on the computer this browser runs on needs an update before it can open a site over http.</string>
+    <string name="cardBrowserInputOverloaded">Some input did not reach the page. Check what went through before trying again.</string>
     <string name="cardBrowserLaunchAskGone">The first mate\'s ask to open a browser ended before this window answered it. Choose Open browser in command search instead.</string>
     <string name="cardBrowserLaunchClose">Close browser</string>
     <string name="cardBrowserLaunchCloseHint">Temporary sign-ins and history go</string>

@@ -31,6 +31,22 @@ export const taskBrowserSizeSchema = z.object({
 });
 export type TaskBrowserSize = z.infer<typeof taskBrowserSizeSchema>;
 
+/** A watch's canvas backing display, not a request to change the page's layout. */
+export const taskBrowserDisplaySchema = z.object({
+  width: z
+    .number()
+    .int()
+    .positive()
+    .max(2 * TASK_BROWSER_PAGE_MAX.width),
+  height: z
+    .number()
+    .int()
+    .positive()
+    .max(2 * TASK_BROWSER_PAGE_MAX.height),
+});
+export type TaskBrowserDisplay = z.infer<typeof taskBrowserDisplaySchema>;
+export const BROWSER_DISPLAY_CHANGE = "task-browser-display";
+
 /**
  * Pages one task browser holds at once (docs/task-browser.md, "A second
  * page"): its own, and one a page opened - a sign-in or a bank's check.
@@ -369,6 +385,7 @@ export const taskBrowserFrameSchema = z.object({
   data: z.string().max(8_000_000),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
+  resting: z.literal(true).optional(),
 });
 export type TaskBrowserFrame = z.infer<typeof taskBrowserFrameSchema>;
 

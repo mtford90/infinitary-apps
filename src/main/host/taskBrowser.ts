@@ -718,12 +718,15 @@ async function drivePage(
       await nextLoad(contents, SETTLE_MS);
     },
     ...protocolCommands(shared, state),
-    watch: (onFrame) => {
+    watch: (onFrame, rest) => {
       state.watcher = onFrame;
+      state.rest = rest;
       screencast(send, state);
       return () => {
         if (state.watcher !== onFrame) return;
         state.watcher = undefined;
+        state.rest = undefined;
+        state.restFrame.changed();
         if (!closed && protocol.isAttached()) {
           void send("Page.stopScreencast").catch(() => undefined);
         }
@@ -732,6 +735,7 @@ async function drivePage(
     resize: async (next) => {
       if (closed || contents.isDestroyed()) return;
       if (next.width === state.size.width && next.height === state.size.height) return;
+      state.restFrame.changed();
       state.size = { width: next.width, height: next.height };
       // The hidden window and the page's own viewport take the size together,
       // and a watched page streams its pictures at it.
@@ -745,6 +749,8 @@ async function drivePage(
       if (closed) return;
       closed = true;
       state.watcher = undefined;
+      state.rest = undefined;
+      state.restFrame.changed();
       endAsks(state);
       leaveSession();
       try {
