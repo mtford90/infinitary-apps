@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-stable-tag-sync",
+      "reason": "Adds a repository-only fork stable-tag candidate workflow and guarded manual merge route, with no Infinitary app behavior."
+    }
+  ]
+}
