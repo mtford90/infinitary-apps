@@ -220,7 +220,7 @@ export class Computers {
           queueMicrotask(() => {
             if (options.work.version(deviceId) !== version) return;
             const device = this.viewOf(deviceId);
-            if (device?.inReach) void this.updates.followFork(device, version);
+            if (device) void this.updates.followFork(device, version);
           });
         }
       } else this.connectedSince.delete(deviceId);

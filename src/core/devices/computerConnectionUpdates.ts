@@ -143,11 +143,14 @@ export class ComputerConnectionUpdates {
       device,
       false,
       undefined,
-      (seen) => seen.forkTrialPending === true && matches(seen),
+      (seen) => seen.takesWork && seen.forkTrialPending === true && matches(seen),
     );
     let sent = false;
     try {
-      const saved = await this.host.workSaves.save(device, undefined, { atLimit: "leave-running" });
+      const saved = await this.host.workSaves.save(device, undefined, {
+        atLimit: "leave-running",
+        forkTrial: true,
+      });
       if (saved !== "saved") {
         if (saved === "later") this.host.workSaves.sayLetGo(device, saved);
         else this.host.sayDone(device, this.updateNotConfirmed(device), "warn");
@@ -158,12 +161,12 @@ export class ComputerConnectionUpdates {
       if (archive) this.armedFork.set(device.id, { offer, archive });
       sent = true;
       const answer = forkWorkerOrders[FORK_WORKER_TRY_ORDER].response.parse(
-        await work.ask(device.id, FORK_WORKER_TRY_ORDER, [offer]),
+        await work.ask(device.id, FORK_WORKER_TRY_ORDER, [offer], { anyVersion: true }),
       );
       this.armedFork.delete(device.id);
       if (!answer.restarts || !(await back.came())) throw new Error(m.devicesForkBuildMismatch());
       const current = work.version(device.id);
-      if (!current?.forkTrialPending || !matches(current))
+      if (!current?.takesWork || !current.forkTrialPending || !matches(current))
         throw new Error(m.devicesForkBuildMismatch());
       const { accepted } = forkWorkerOrders[FORK_WORKER_ACCEPT_ORDER].response.parse(
         await work.ask(device.id, FORK_WORKER_ACCEPT_ORDER, [offer]),

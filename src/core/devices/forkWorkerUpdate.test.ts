@@ -22,11 +22,13 @@ import {
 } from "../../../tests/helpers/computerUpdateWorld";
 import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { DeviceOutOfReachError } from "../connection/connection";
 import { readInstalled } from "../helper/background";
 import { homeDialOptions } from "../helper/route";
 import { beginTrial, previousOf, trialInProgress } from "../helper/updateTrial";
 import { hostEnv } from "../hostEnv";
 import { claimLink, fetchFromHome } from "./dial";
+import { pauseTasksFor } from "./saveThere";
 
 vi.setConfig({ testTimeout: 10_000 });
 
@@ -100,7 +102,7 @@ describe("the signed fork over the paired connection", () => {
   });
 
   // INFI-20: the worker follows a committed home and keeps its prior copy until a fresh exact hello.
-  it.each(["direct", "ssh"] as const)(
+  it.each(["direct", "ssh", "older contract"] as const)(
     "saves the worker before following the committed fork over %s and accepts its exact replacement",
     async (route) => {
       const staged = bundle("the verified fork candidate");
@@ -116,12 +118,37 @@ describe("the signed fork over the paired connection", () => {
         digest: createHash("sha256").update(bytes).digest("hex"),
       };
       const build = { commit: target.commit, forkPublisher: target.publisher };
+      const crossMajor = route === "older contract";
+      const olderContract = `${Number(PROTOCOL_VERSION.split(".")[0]) - 1}.0.0`;
+      const archived = deferred<void>();
       const at = await world({
         kept: true,
         fromAnotherMac: true,
         ...(route === "ssh" ? { viaSsh: true } : {}),
         homeBuild: { app: target.version, contract: PROTOCOL_VERSION, build },
         forkWorkerTarget: () => ({ ...target, archive }),
+        ...(crossMajor
+          ? {
+              pauseTasks: async (deviceId, pause) => {
+                try {
+                  expect(at.work.inReach(deviceId)).toBe(false);
+                  await expect(
+                    at.work.ask(deviceId, "inf:session:roster", []),
+                  ).rejects.toBeInstanceOf(DeviceOutOfReachError);
+                  return await pauseTasksFor(at.work, {
+                    pauseForUpdate: async (_id, options) => {
+                      assert(options?.there && options.signal);
+                      expect(await options.there.save(options.signal)).toEqual({ stopped: [] });
+                      return "saved";
+                    },
+                  })(deviceId, pause);
+                } catch (error) {
+                  archived.reject(error as Error);
+                  throw error;
+                }
+              },
+            }
+          : {}),
       });
       const secondInvite = at.pairing.invite({ kind: "work", at: at.homeAddress });
       await at.work.settled();
@@ -140,11 +167,11 @@ describe("the signed fork over the paired connection", () => {
       const { app } = readInstalled(at.dataDir);
       assert(app);
       let armed: ForkWorkerOffer | undefined;
-      const archived = deferred<void>();
       const old = at.start(
         {
           system: { system: "macos" },
           appVersion: "0.8.18",
+          ...(crossMajor ? { protocolVersion: olderContract } : {}),
           build: { ...build, commit: "eee45086e79c04e3539841738fba8ba969dc4de6" },
           forkArchive: async (_folder, offer, signal, fetch) => {
             try {

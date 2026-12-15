@@ -100,6 +100,7 @@ export class ComputerWorkSaves {
       limitMs?: number;
       atLimit?: "go-on" | "let-go" | "leave-running";
       now?: boolean;
+      forkTrial?: boolean;
       caughtUp?: () => boolean;
       /** What this update brings the computer to: a let-go offers Update now for it alone. */
       target?: string | undefined;
@@ -153,6 +154,7 @@ export class ComputerWorkSaves {
           this.host.changed();
         },
         ...(cut ? { now: true } : {}),
+        ...(how.forkTrial ? { forkTrial: true } : {}),
       });
       const outcome = await Promise.race([saving, limit]);
       if (outcome === "saved") return "saved";

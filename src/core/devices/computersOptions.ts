@@ -57,6 +57,7 @@ export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & 
       waiting: (tasks: string[]) => void;
       caughtUp?: () => boolean;
       now?: boolean;
+      forkTrial?: boolean;
     },
   ) => Promise<"saved" | "withdrawn">;
   resumeTasks?: (deviceId: string) => void;
