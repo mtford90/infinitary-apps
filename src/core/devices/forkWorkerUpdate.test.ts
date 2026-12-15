@@ -246,7 +246,10 @@ describe("the signed fork over the paired connection", () => {
         ).rejects.toThrow();
         at.pairing.removeWhenBack(at.deviceId, true);
         await expect(
-          at.computers.update(at.deviceId, { forkCatchUp: approval.token }),
+          Promise.race([
+            at.computers.update(at.deviceId, { forkCatchUp: approval.token }),
+            archived.promise.then(() => "started an archive transfer"),
+          ]),
         ).rejects.toThrow(m.refuseNoUpdateIsAvailable());
         expect(at.crew).toEqual([]);
         at.pairing.removeWhenBack(at.deviceId, false);
