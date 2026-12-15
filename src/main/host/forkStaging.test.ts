@@ -32,7 +32,7 @@ describe("staging a fork archive", () => {
         stagingRoot,
         signal: new AbortController().signal,
         readArtifact: async () => candidate,
-        restartTrial: async () => {
+        armTrial: async () => {
           throw new Error("unexpected-fork-activation");
         },
       }).prepare(),
@@ -50,7 +50,7 @@ describe("staging a fork archive", () => {
         currentVersion: candidate.version,
         signal: new AbortController().signal,
         readArtifact: async () => candidate,
-        restartTrial: async () => {
+        armTrial: async () => {
           throw new Error("unexpected-fork-activation");
         },
       }).prepare(),

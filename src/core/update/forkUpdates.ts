@@ -15,7 +15,7 @@ export type PreparedForkUpdate = Readonly<{
 export type ForkUpdateDriver = {
   /** Retains the last verified stage if a newer artifact cannot be prepared. Never replaces the running app. */
   prepare: () => Promise<PreparedForkUpdate | null>;
-  /** Transfers the exact staged bundle to the restart trial after the crew's save. */
+  /** Arms the launcher while the prior owner is still available; the trial waits for clean release. */
   activate: (candidate: PreparedForkUpdate) => Promise<void>;
 };
 

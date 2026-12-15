@@ -62,14 +62,18 @@ function writeTrial(path: string, trial: Trial): void {
       closeSync(file);
     }
     renameSync(temporary, path);
-    const parent = openSync(dirname(path), "r");
-    try {
-      fsyncSync(parent);
-    } finally {
-      closeSync(parent);
-    }
+    syncDirectory(dirname(path));
   } finally {
     rmSync(temporary, { force: true });
+  }
+}
+
+function syncDirectory(root: string): void {
+  const directory = openSync(root, "r");
+  try {
+    fsyncSync(directory);
+  } finally {
+    closeSync(directory);
   }
 }
 
@@ -126,6 +130,11 @@ function forkActivationTrial(root: string, id: string) {
   const trial = readTrial(pending);
   if (!trial || trial.id !== id) throw new Error("fork-trial-no-longer-pending");
   const active = join(root, "active.json");
+  const committed = join(root, "committed.json");
+  const prior = readTrial(committed);
+  const published = () => sameTrial(readTrial(active), trial);
+  const acknowledged = () => sameTrial(readTrial(committed), trial);
+  const acknowledge = () => writeTrial(committed, trial);
   const receipt = join(root, `${trial.id}.health.json`);
   return {
     id: trial.id,
@@ -133,9 +142,25 @@ function forkActivationTrial(root: string, id: string) {
     commit: () => {
       if (!sameTrial(readTrial(receipt), trial)) throw new Error("fork-trial-health-mismatch");
       writeTrial(active, trial);
-      writeTrial(join(root, "committed.json"), trial);
+      acknowledge();
     },
-    committed: () => sameTrial(readTrial(active), trial),
+    acknowledged,
+    reconcileCommit: () => {
+      if (acknowledged()) return true;
+      if (!published()) return false;
+      // A rename alone is not a commit. Recover the exact visible pointer before granting work.
+      syncDirectory(root);
+      acknowledge();
+      return true;
+    },
+    restorePointer: () => {
+      if (!published()) return;
+      if (prior) writeTrial(active, prior);
+      else {
+        rmSync(active);
+        syncDirectory(root);
+      }
+    },
     /** Called after commit or after the candidate is known to have exited, never instead of either. */
     finish: () => {
       if (readTrial(pending)?.id !== trial.id) throw new Error("fork-trial-no-longer-pending");
@@ -154,12 +179,16 @@ export async function runForkActivation(
   signal?: AbortSignal,
 ): Promise<"activated" | "restored"> {
   const trial = forkActivationTrial(root, id);
-  if (trial.committed()) throw new Error("fork-trial-already-committed");
+  if (trial.acknowledged()) {
+    trial.finish();
+    return "activated";
+  }
   const watch = new AbortController();
   const cutoff = AbortSignal.timeout(UPDATE_RETURN_MS);
   const deadline = signal ? AbortSignal.any([cutoff, signal]) : cutoff;
   let child: ChildProcess | undefined;
   let exited: Promise<void> | undefined;
+  let committing = false;
   try {
     deadline.throwIfAborted();
     child = startCandidate();
@@ -179,15 +208,31 @@ export async function runForkActivation(
     deadline.throwIfAborted();
     if (candidate.exitCode !== null || candidate.signalCode !== null)
       throw new Error("fork-trial-candidate-exited");
+    committing = true;
     trial.commit();
   } catch (error) {
-    // An uncertain outcome after the pointer rename is never permission to reopen the prior build.
-    if (trial.committed()) throw error;
+    try {
+      if (
+        committing &&
+        child &&
+        child.exitCode === null &&
+        child.signalCode === null &&
+        trial.reconcileCommit()
+      ) {
+        trial.finish();
+        return "activated";
+      }
+    } catch (acknowledgmentError) {
+      if (trial.acknowledged()) throw acknowledgmentError;
+    }
+    // A previous owner cannot reopen a profile that may have released work.
+    if (trial.acknowledged()) throw error;
     if (child && exited) {
       if (child.pid !== undefined && child.exitCode === null && child.signalCode === null)
         child.kill("SIGKILL");
       await exited;
     }
+    trial.restorePointer();
     trial.finish();
     await restartPrior();
     return "restored";

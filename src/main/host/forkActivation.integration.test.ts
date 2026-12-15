@@ -3,9 +3,24 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hostEnv } from "@core/hostEnv";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { armForkActivation, forkActivationGate, runForkActivation } from "./forkActivation";
+
+const acknowledgmentFault = vi.hoisted(() => ({ remaining: 0 }));
+vi.mock("node:fs", async (load) => {
+  const original = await load<typeof import("node:fs")>();
+  return {
+    ...original,
+    renameSync(from: string, to: string) {
+      if (to.endsWith("/committed.json") && acknowledgmentFault.remaining > 0) {
+        acknowledgmentFault.remaining -= 1;
+        throw Object.assign(new Error("acknowledgment-write-interrupted"), { code: "EIO" });
+      }
+      original.renameSync(from, to);
+    },
+  };
+});
 
 const build = {
   bundle: "/Applications/Infinitary Dev.app",
@@ -17,50 +32,56 @@ const build = {
 };
 
 // INFI-14: the selected candidate must be healthy before activation releases saved work.
-it("does not release startup recovery until the armed candidate's health is committed", async () => {
-  const root = scratchDir("fork-activation-");
-  const id = await armForkActivation(root, build);
-  const active = join(root, "active.json");
-  const completeStartup = forkActivationGate(root, id, build);
-  // A visible pointer without the post-sync receipt is not activation authority.
-  writeFileSync(active, readFileSync(join(root, "pending.json")));
-  const recovery = completeStartup();
-  let released = false;
-  void recovery.then(() => {
-    released = true;
-  });
-  await new Promise<void>((resolve) => setImmediate(resolve));
-  const releasedOnVisiblePointer = released;
-  rmSync(active);
-  await expect(
-    runForkActivation(
-      root,
+it.each([0, 1])(
+  "releases startup only after acknowledgment, with %i interrupted writes",
+  async (failures) => {
+    const root = scratchDir("fork-activation-");
+    const id = await armForkActivation(root, build);
+    const active = join(root, "active.json");
+    const completeStartup = forkActivationGate(root, id, build);
+    // A visible pointer without the post-sync receipt is not activation authority.
+    writeFileSync(active, readFileSync(join(root, "pending.json")));
+    const recovery = completeStartup();
+    let released = false;
+    void recovery.then(() => {
+      released = true;
+    });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    const releasedOnVisiblePointer = released;
+    rmSync(active);
+    acknowledgmentFault.remaining = failures;
+    await expect(
+      runForkActivation(
+        root,
+        id,
+        () => {
+          const child = spawn(process.execPath, ["-"], {
+            env: hostEnv(),
+            stdio: ["pipe", "ignore", "ignore"],
+          });
+          void recovery.then(
+            () => child.stdin?.end(),
+            () => child.stdin?.end(),
+          );
+          return child;
+        },
+        async () => {
+          throw new Error("unexpected-fork-rollback");
+        },
+      ),
+    ).resolves.toBe("activated");
+    await recovery;
+    expect(releasedOnVisiblePointer).toBe(false);
+    expect(released).toBe(true);
+    expect(acknowledgmentFault.remaining).toBe(0);
+    expect(existsSync(join(root, "pending.json"))).toBe(false);
+    expect(JSON.parse(readFileSync(join(root, "active.json"), "utf8"))).toMatchObject({
       id,
-      () => {
-        const child = spawn(process.execPath, ["-"], {
-          env: hostEnv(),
-          stdio: ["pipe", "ignore", "ignore"],
-        });
-        void recovery.then(
-          () => child.stdin?.end(),
-          () => child.stdin?.end(),
-        );
-        return child;
-      },
-      async () => {
-        throw new Error("unexpected-fork-rollback");
-      },
-    ),
-  ).resolves.toBe("activated");
-  await recovery;
-  expect(releasedOnVisiblePointer).toBe(false);
-  expect(released).toBe(true);
-  expect(JSON.parse(readFileSync(join(root, "active.json"), "utf8"))).toMatchObject({
-    id,
-    commit: build.commit,
-    digest: build.digest,
-  });
-});
+      commit: build.commit,
+      digest: build.digest,
+    });
+  },
+);
 
 // INFI-14: an incompatible migration may prevent rollback and must be refused before opening the profile.
 it("refuses another build or data-format revision without acknowledging health", async () => {
@@ -136,4 +157,40 @@ it("reaps the unready trial process before reopening the prior app at the cutoff
     ),
   ).resolves.toBe("restored");
   expect(existsSync(join(root, "active.json"))).toBe(false);
+});
+
+// INFI-14: a persistently failed acknowledgment must restore the fallback without releasing work.
+it("removes the tentative pointer and restarts only after a failed acknowledgment and child exit", async () => {
+  const root = scratchDir("fork-activation-");
+  const id = await armForkActivation(root, build);
+  const ticket = readFileSync(join(root, "pending.json"));
+  let exited = false;
+  let reopened = false;
+  acknowledgmentFault.remaining = 2;
+  await expect(
+    runForkActivation(
+      root,
+      id,
+      () => {
+        const child = spawn(process.execPath, ["-"], {
+          env: hostEnv(),
+          stdio: ["pipe", "ignore", "ignore"],
+        });
+        child.once("spawn", () => writeFileSync(join(root, `${id}.health.json`), ticket));
+        child.once("close", () => {
+          exited = true;
+        });
+        return child;
+      },
+      async () => {
+        expect(exited).toBe(true);
+        expect(existsSync(join(root, "committed.json"))).toBe(false);
+        expect(existsSync(join(root, "active.json"))).toBe(false);
+        reopened = true;
+      },
+    ),
+  ).resolves.toBe("restored");
+  expect(reopened).toBe(true);
+  expect(acknowledgmentFault.remaining).toBe(0);
+  expect(existsSync(join(root, "pending.json"))).toBe(false);
 });

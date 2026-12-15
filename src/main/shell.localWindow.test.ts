@@ -183,8 +183,31 @@ describe("the window on the first mate's own computer", () => {
     const reportHealthy = vi.fn(async () => {});
     const at = homeShell({ link, readyMs: 20, beforeHomeRecovery: reportHealthy });
     await expect(at.shell.start()).rejects.toThrow("fork-trial-home-connection-unready");
-    expect(at.connection()?.localDoor()).not.toBeNull();
+    expect(at.own.attach).not.toHaveBeenCalled();
     expect(reportHealthy).not.toHaveBeenCalled();
+  });
+
+  // INFI-14: a worker already welcomed by the home cannot catch up before commit.
+  it("withholds the worker connection from dispatch while activation acknowledgment is pending", async () => {
+    const reached = Promise.withResolvers<void>();
+    const acknowledged = Promise.withResolvers<void>();
+    const at = homeShell({
+      beforeHomeRecovery: () => {
+        reached.resolve();
+        return acknowledged.promise;
+      },
+    });
+    const starting = at.shell.start();
+    try {
+      await reached.promise;
+      expect(at.connection()?.localDoor()).not.toBeNull();
+      expect(at.own.attach).not.toHaveBeenCalled();
+      expect(at.own.ssh.start).not.toHaveBeenCalled();
+    } finally {
+      acknowledged.resolve();
+      await starting;
+    }
+    expect(at.own.attach).toHaveBeenCalledExactlyOnceWith(at.connection());
   });
 
   it("asks directly, and reads everything again, once the door refuses the window", async () => {

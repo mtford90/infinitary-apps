@@ -835,11 +835,11 @@ export async function startApp(
           forkUpdates: {
             prepare: () => forkUpdates.prepare(),
             activate: async (candidate) => {
+              await forkUpdates.activate(candidate);
               if (besideRun) {
                 await shell.updateReplacing(true);
                 await shell.dispose();
               }
-              await forkUpdates.activate(candidate);
             },
           },
         }),

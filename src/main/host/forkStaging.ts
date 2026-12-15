@@ -22,7 +22,7 @@ export function forkUpdateDriver(options: {
   publisher: { teamId: string; bundleId: string };
   signal: AbortSignal;
   readArtifact: () => Promise<ForkArtifact | null>;
-  restartTrial: (candidate: PreparedForkUpdate) => Promise<void>;
+  armTrial: (candidate: PreparedForkUpdate) => Promise<void>;
 }): ForkUpdateDriver {
   let staged: PreparedForkUpdate | undefined;
   let stagedDirectory: string | undefined;
@@ -70,7 +70,7 @@ export function forkUpdateDriver(options: {
         throw new Error("fork-stage-no-longer-ready");
       restarting = true;
       try {
-        await options.restartTrial(candidate);
+        await options.armTrial(candidate);
       } catch (error) {
         restarting = false;
         throw error;
