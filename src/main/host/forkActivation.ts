@@ -222,7 +222,7 @@ function forkControlFrame(kind: "armed" | "release", id: string): string {
 }
 
 /** A release frame is necessary but not sufficient: the owner keeps the pipe open until exit. */
-export async function runForkActivationOnRelease(options: {
+async function runForkActivationOnRelease(options: {
   root: string;
   id: string;
   input: Readable;
@@ -234,18 +234,21 @@ export async function runForkActivationOnRelease(options: {
   const { root, id } = options;
   const trial = forkActivationTrial(root, id);
   if (trial.acknowledged()) throw new Error("fork-trial-already-acknowledged");
-  await options.announce(forkControlFrame("armed", id));
-  const release = forkControlFrame("release", id);
-  let received = "";
-  for await (const chunk of options.input) {
-    received += String(chunk);
-    if (!release.startsWith(received)) throw new Error("fork-trial-invalid-release");
+  let ownerExited = false;
+  try {
+    await options.announce(forkControlFrame("armed", id));
+    const release = forkControlFrame("release", id);
+    let received = "";
+    for await (const chunk of options.input) {
+      received += String(chunk);
+      if (!release.startsWith(received)) throw new Error("fork-trial-invalid-release");
+    }
+    if (received !== release) return "cancelled";
+    await options.waitForOwnerExit();
+    ownerExited = true;
+  } finally {
+    if (!ownerExited) trial.finish();
   }
-  if (received !== release) {
-    trial.finish();
-    return "cancelled";
-  }
-  await options.waitForOwnerExit();
   return runForkActivation(
     root,
     id,
@@ -329,6 +332,8 @@ export async function coordinateForkActivation(options: {
   priorExecutable: string;
   dataDir: string;
   profileArgs: readonly string[];
+  input?: Readable;
+  announce?: (ready: string) => Promise<void>;
 }): Promise<void> {
   const { owner, id, priorExecutable, dataDir, profileArgs } = options;
   const start = (executable: string, args: readonly string[]) =>
@@ -336,11 +341,13 @@ export async function coordinateForkActivation(options: {
   await runForkActivationOnRelease({
     root: forkUpdateRoot(dataDir),
     id,
-    input: process.stdin,
-    announce: (ready) =>
-      new Promise<void>((resolve, reject) => {
-        process.stdout.write(ready, (error) => (error ? reject(error) : resolve()));
-      }),
+    input: options.input ?? process.stdin,
+    announce:
+      options.announce ??
+      ((ready) =>
+        new Promise<void>((resolve, reject) => {
+          process.stdout.write(ready, (error) => (error ? reject(error) : resolve()));
+        })),
     waitForOwnerExit: async () => {
       const deadline = AbortSignal.timeout(UPDATE_RETURN_MS);
       while (processAlive(owner)) await delay(100, undefined, { signal: deadline });

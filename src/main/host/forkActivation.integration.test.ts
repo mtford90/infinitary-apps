@@ -3,16 +3,20 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { PassThrough } from "node:stream";
+import * as processLocks from "@core/helper/lock";
 import { hostEnv } from "@core/hostEnv";
 import { expect, it, vi } from "vitest";
+import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   armForkActivation,
+  coordinateForkActivation,
   forkActivationGate,
   forkOwnerHandoff,
   forkReopenTarget,
+  forkUpdateRoot,
   runForkActivation,
-  runForkActivationOnRelease,
 } from "./forkActivation";
 import { installedForkUpdateDriver } from "./forkStaging";
 
@@ -177,54 +181,64 @@ it("sweeps only obsolete stages after the last trial finishes", async () => {
 it.each([true, false])(
   "starts only with release plus owner exit (release: %s)",
   async (release) => {
-    const root = scratchDir("fork-activation-");
-    const id = await armForkActivation(root, build);
-    const owner = spawn(
-      process.execPath,
-      [
-        "-e",
-        "process.stdout.write(process.argv[1], () => process.stderr.write('written')); process.stdin.resume();",
-        release ? `release ${id}\n` : "",
-      ],
-      { env: hostEnv(), stdio: ["pipe", "pipe", "pipe"] },
-    );
-    const written = once(owner.stderr, "data");
-    const ownerExited = once(owner, "close");
-    let launched: { bundle: string; ended: boolean } | undefined;
-    const trial = runForkActivationOnRelease({
-      root,
-      id,
-      input: owner.stdout,
-      announce: async (ready) => {
-        expect(ready).toBe(`armed ${id}\n`);
-      },
-      waitForOwnerExit: async () => {
-        await ownerExited;
-      },
-      startCandidate: (bundle) => {
-        launched = { bundle, ended: owner.exitCode === 0 };
-        return spawn(process.execPath, ["scripts/prepare-fork-update.ts"], {
-          env: hostEnv(),
-          stdio: "ignore",
-        });
-      },
-      restartPrior: async () => {},
+    const dataDir = scratchDir("fork-activation-");
+    const root = forkUpdateRoot(dataDir);
+    const bundle = join(dataDir, "Infinitary Fork.app");
+    const id = await armForkActivation(root, { ...build, bundle });
+    const owner = spawn(process.execPath, ["-e", "process.stdin.resume()"], {
+      env: hostEnv(),
+      stdio: ["pipe", "ignore", "ignore"],
     });
+    const ownerExited = once(owner, "close");
+    const input = new PassThrough();
+    const watchingLiveOwner = deferred<"waiting">();
+    const processAlive = processLocks.processAlive;
+    const alive = vi.spyOn(processLocks, "processAlive").mockImplementation((pid) => {
+      const observed = processAlive(pid);
+      if (pid === owner.pid && observed) watchingLiveOwner.resolve("waiting");
+      return observed;
+    });
+    const executable = join(bundle, "Contents/MacOS/true");
+    const launchRecord = `${executable}.launched`;
     try {
-      await Promise.race([
-        written,
-        ownerExited.then(() => {
-          throw new Error("fork-test-owner-exited-before-writing");
-        }),
-      ]);
-      await new Promise<void>((resolve) => setImmediate(resolve));
+      await once(owner, "spawn");
+      if (owner.pid === undefined) throw new Error("missing-test-owner-pid");
+      mkdirSync(join(bundle, "Contents/MacOS"), { recursive: true });
+      writeFileSync(
+        executable,
+        `#!/bin/sh\nif kill -0 ${owner.pid} 2>/dev/null; then echo live; else echo exited; fi > "$0.launched"\nexit 1\n`,
+        { mode: 0o700 },
+      );
+      const trial = coordinateForkActivation({
+        dataDir,
+        id,
+        owner: owner.pid,
+        priorExecutable: "/usr/bin/true",
+        profileArgs: [],
+        input,
+        announce: async (ready) => {
+          expect(ready).toBe(`armed ${id}\n`);
+          input.end(release ? `release ${id}\n` : "");
+        },
+      });
+      try {
+        const first = await Promise.race([watchingLiveOwner.promise, trial.then(() => "finished")]);
+        expect(first).toBe(release ? "waiting" : "finished");
+        expect(owner.exitCode).toBeNull();
+        expect(existsSync(launchRecord)).toBe(false);
+      } finally {
+        owner.stdin.end();
+        await ownerExited;
+        await trial;
+      }
+      if (release) expect(readFileSync(launchRecord, "utf8")).toBe("exited\n");
+      else expect(existsSync(launchRecord)).toBe(false);
+      expect(existsSync(join(root, "pending.json"))).toBe(false);
     } finally {
       owner.stdin.end();
+      await ownerExited;
+      alive.mockRestore();
     }
-    await ownerExited;
-    await expect(trial).resolves.toBe(release ? "restored" : "cancelled");
-    expect(launched).toEqual(release ? { bundle: build.bundle, ended: true } : undefined);
-    expect(existsSync(join(root, "pending.json"))).toBe(false);
   },
 );
 
