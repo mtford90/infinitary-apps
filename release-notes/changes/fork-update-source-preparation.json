@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-update-source-preparation",
+      "reason": "Pins the source checkout used to prepare a fork update; it does not change application behavior or deploy an update."
+    }
+  ]
+}

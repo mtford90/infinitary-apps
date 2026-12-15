@@ -1633,6 +1633,8 @@
     <string name="devicesFirstMatesSwitch">一等航海士を切り替える</string>
     <string name="devicesFirstMatesSwitchNamed">一等航海士を切り替える（表示中：%1$s）</string>
     <string name="devicesFirstMatesThisComputer">このコンピュータ上</string>
+    <string name="devicesForkBuildMismatch">このMacでは別のInfinitaryビルドが動作しています。該当するフォークのビルドが動作するまで、新しい作業は引き受けません。</string>
+    <string name="devicesForkCatchUpRestart">%1$s にアップデートして再起動</string>
     <string name="devicesHomeAccountAsk">一等航海士用に、そちらに infinitary という名前のアカウントを作りますか？</string>
     <string name="devicesHomeAccountMake">作成する</string>
     <string name="devicesHomeAddressHead">別のコンピューターに私を準備する</string>
@@ -7267,6 +7269,7 @@
     <string name="updateDownloadRefused">ダウンロードを開始できませんでした（サーバーの応答: %1$s）。しばらくしてからもう一度お試しください。</string>
     <string name="updateDownloadStopped">ダウンロードが途中で止まりました。もう一度お試しください。</string>
     <string name="updateDownloadUnreachable">Infinitary がダウンロード先に接続できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="updateForkRestartWorkers">これにより、%1$s でも作業の保存後にアプリを再起動できます。</string>
     <string name="updateInstallerNoStart">インストーラーを起動できなかったため、何もインストールしませんでした。</string>
     <string name="updateLetGoFeed">Infinitary はアップデートされませんでした。%1$s 分たっても %2$s が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。</string>
     <string name="updateLetGoFeedUnnamed">Infinitary はアップデートされませんでした。%1$s 分たっても作業が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。</string>

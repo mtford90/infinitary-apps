@@ -179,6 +179,10 @@ export class DeviceUpdateNudge {
       this.forget(deviceId, "the computer was removed");
       return;
     }
+    if (device.forkBuildMismatch) {
+      this.forget(deviceId, m.devicesForkBuildMismatch());
+      return;
+    }
     const other = device.otherVersion;
     if (!other) {
       // Out of reach, its version is unknown: down without memory. On this

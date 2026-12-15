@@ -128,6 +128,10 @@
                   "type": "boolean",
                   "const": true
                 },
+                "forkTrialPending": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "systemPackage": {
                   "type": "boolean",
                   "const": true
@@ -159,6 +163,23 @@
                     "source": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "forkPublisher": {
+                      "type": "object",
+                      "properties": {
+                        "teamId": {
+                          "type": "string",
+                          "pattern": "^[A-Z0-9]{10}$"
+                        },
+                        "bundleId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$"
+                        }
+                      },
+                      "required": [
+                        "teamId",
+                        "bundleId"
+                      ]
                     }
                   }
                 },
@@ -15525,6 +15546,26 @@
                 "updateBy"
               ]
             },
+            "forkBuildMismatch": {
+              "type": "boolean",
+              "const": true
+            },
+            "forkCatchUp": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "version"
+              ]
+            },
             "workVersion": {
               "type": "string",
               "minLength": 1,
@@ -16195,6 +16236,26 @@
                 "required": [
                   "takesWork",
                   "updateBy"
+                ]
+              },
+              "forkBuildMismatch": {
+                "type": "boolean",
+                "const": true
+              },
+              "forkCatchUp": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "version"
                 ]
               },
               "workVersion": {
@@ -17110,6 +17171,10 @@
           {
             "type": "object",
             "properties": {
+              "forkCatchUp": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
               "password": {
                 "type": "string",
                 "minLength": 1,
@@ -17336,6 +17401,26 @@
                 "required": [
                   "takesWork",
                   "updateBy"
+                ]
+              },
+              "forkBuildMismatch": {
+                "type": "boolean",
+                "const": true
+              },
+              "forkCatchUp": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "version"
                 ]
               },
               "workVersion": {
@@ -19777,6 +19862,26 @@
               "updateBy"
             ]
           },
+          "forkBuildMismatch": {
+            "type": "boolean",
+            "const": true
+          },
+          "forkCatchUp": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "version"
+            ]
+          },
           "workVersion": {
             "type": "string",
             "minLength": 1,
@@ -20381,6 +20486,26 @@
               "updateBy"
             ]
           },
+          "forkBuildMismatch": {
+            "type": "boolean",
+            "const": true
+          },
+          "forkCatchUp": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "version"
+            ]
+          },
           "workVersion": {
             "type": "string",
             "minLength": 1,
@@ -20942,6 +21067,26 @@
             "required": [
               "takesWork",
               "updateBy"
+            ]
+          },
+          "forkBuildMismatch": {
+            "type": "boolean",
+            "const": true
+          },
+          "forkCatchUp": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "token",
+              "version"
             ]
           },
           "workVersion": {
@@ -21857,6 +22002,26 @@
                 "required": [
                   "takesWork",
                   "updateBy"
+                ]
+              },
+              "forkBuildMismatch": {
+                "type": "boolean",
+                "const": true
+              },
+              "forkCatchUp": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "version"
                 ]
               },
               "workVersion": {
@@ -66405,6 +66570,16 @@
               }
             ]
           },
+          "prepared": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "restartWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "updateAvailable": {
             "type": "boolean"
           },
@@ -66570,6 +66745,16 @@
                 "type": "null"
               }
             ]
+          },
+          "prepared": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "restartWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "updateAvailable": {
             "type": "boolean"
@@ -66747,6 +66932,16 @@
               }
             ]
           },
+          "prepared": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "restartWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "updateAvailable": {
             "type": "boolean"
           },
@@ -66915,6 +67110,16 @@
               "now": {
                 "type": "boolean",
                 "const": true
+              },
+              "prepared": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "restartWorkers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "additionalProperties": false
@@ -66990,6 +67195,16 @@
                 "type": "null"
               }
             ]
+          },
+          "prepared": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "restartWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "updateAvailable": {
             "type": "boolean"
@@ -130008,6 +130223,16 @@
                           }
                         ]
                       },
+                      "prepared": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "restartWorkers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
                       "updateAvailable": {
                         "type": "boolean"
                       },
@@ -162958,6 +163183,26 @@
                 "updateBy"
               ]
             },
+            "forkBuildMismatch": {
+              "type": "boolean",
+              "const": true
+            },
+            "forkCatchUp": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "version"
+              ]
+            },
             "workVersion": {
               "type": "string",
               "minLength": 1,
@@ -168926,6 +169171,142 @@
           "required": [
             "stopped",
             "withdrawn"
+          ]
+        }
+      },
+      "inf:work:try-fork-update": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "attempt": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "publisher": {
+                  "type": "object",
+                  "properties": {
+                    "teamId": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9]{10}$"
+                    },
+                    "bundleId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$"
+                    }
+                  },
+                  "required": [
+                    "teamId",
+                    "bundleId"
+                  ]
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "commit": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{40,64}$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "attempt",
+                "publisher",
+                "version",
+                "commit",
+                "digest"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "restarts": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "restarts"
+          ]
+        }
+      },
+      "inf:work:accept-fork-update": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "attempt": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "publisher": {
+                  "type": "object",
+                  "properties": {
+                    "teamId": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9]{10}$"
+                    },
+                    "bundleId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$"
+                    }
+                  },
+                  "required": [
+                    "teamId",
+                    "bundleId"
+                  ]
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "commit": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{40,64}$"
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "attempt",
+                "publisher",
+                "version",
+                "commit",
+                "digest"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "accepted": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "accepted"
           ]
         }
       },

@@ -5,6 +5,7 @@
   "updateDownloadRefused": "Bản tải xuống không bắt đầu (máy chủ trả lời {status}). Hãy thử lại sau.",
   "updateDownloadStopped": "Bản tải xuống đã dừng trước khi hoàn tất. Hãy thử lại.",
   "updateDownloadUnreachable": "Infinitary không thể liên lạc với bản tải xuống. Hãy kiểm tra kết nối của bạn rồi thử lại.",
+  "updateForkRestartWorkers": "Thao tác này cũng cho phép khởi động lại ứng dụng trên {workers} sau khi lưu công việc ở đó.",
   "updateInstallerNoStart": "Trình cài đặt không thể khởi chạy, nên chưa có gì được cài đặt.",
   "updateLetGoFeed": "Infinitary chưa được cập nhật: {tasks} vẫn đang chạy sau {minutes} phút. Công việc của bạn vẫn tiếp tục, và nút Cập nhật ngay trong bảng cập nhật sẽ cập nhật mà không chờ.",
   "updateLetGoFeedUnnamed": "Infinitary chưa được cập nhật: công việc vẫn đang chạy sau {minutes} phút. Công việc của bạn vẫn tiếp tục, và nút Cập nhật ngay trong bảng cập nhật sẽ cập nhật mà không chờ.",

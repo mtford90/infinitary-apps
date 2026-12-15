@@ -1081,6 +1081,17 @@ describe("Settings -> Devices", () => {
     expect(render({ devices: [BUILDER] })).not.toContain(`>${m.settingsDevicesMatch()}<`);
   });
 
+  // INFI-14: a fork worker needs a verified fork build, not an ordinary release Match.
+  it("shows a fork build mismatch without offering Match", () => {
+    const device: DeviceView = { ...MINI, system: "macos", inReach: true, forkBuildMismatch: true };
+    const html = render({ devices: [device] });
+    expect(html).toContain("This Mac runs a different Infinitary build.");
+    expect(html).toContain(">no new work<");
+    expect(html).not.toContain(
+      `aria-label="${m.settingsDevicesMatchNamed({ device: device.name })}"`,
+    );
+  });
+
   // INF-7554's plan, piece 2: Restart Infinitary on each computer that runs work, run from its row.
   it("offers Restart Infinitary on a computer that runs work and can be reached, and reads restarting while it runs", () => {
     const label = deviceLabel(BUILDER);

@@ -212,6 +212,7 @@ What is left to a command's own first mate is its window's absence:
 
 Every account on a computer runs the one installed app, so updating it in one account replaces the program a command runs in another.
 Once a minute the run reads which file the installed program is - its device, inode and time, so a replaced file reads as another whatever its version says - and once it is another, it says "Infinitary here was updated, so this run ends." and "Start it again to run the new version.", stops as it does on a signal, and exits 75 (`EX_TEMPFAIL`), so a starter that starts it again only after a failure starts the new version too (`followInstalledProgram`, `src/main/runCommand.ts`).
+A signed fork’s hand-installed launcher replaces itself in place with the verified committed copy for terminal commands, keeping the process, streams, signals and exit status of the original invocation.
 The program is the app's executable, or the AppImage file its runtime names (`APPIMAGE`).
 A program that cannot be read, as while an update moves the app into place, is read again a minute later.
 A development run may stand in the program with `INFINITARY_RUN_PROGRAM` and how often it is read with `INFINITARY_RUN_PROGRAM_EVERY_MS`; an installed app reads neither.

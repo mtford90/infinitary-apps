@@ -1442,6 +1442,8 @@
 "devicesFirstMatesSwitch" = "切换大副";
 "devicesFirstMatesSwitchNamed" = "切换大副，正在显示 %1$@";
 "devicesFirstMatesThisComputer" = "在这台电脑上";
+"devicesForkBuildMismatch" = "这台 Mac 正在运行不同的 Infinitary 构建。运行匹配的分支构建之前，它不会接收新任务。";
+"devicesForkCatchUpRestart" = "更新至 %1$@ 并重启";
 "devicesHomeAccountAsk" = "要在那里为你的大副建一个名为 infinitary 的账户吗？";
 "devicesHomeAccountMake" = "建立";
 "devicesHomeAddressHead" = "把我设置在另一台电脑上";
@@ -6575,6 +6577,7 @@
 "updateDownloadRefused" = "下载未能开始（服务器返回 %1$@）。请稍后重试。";
 "updateDownloadStopped" = "下载在完成前中断了。请重试。";
 "updateDownloadUnreachable" = "Infinitary 无法连接到下载地址。请检查网络连接后重试。";
+"updateForkRestartWorkers" = "这也允许在保存 %1$@ 上的工作后重启这些电脑上的应用。";
 "updateInstallerNoStart" = "安装程序无法启动，因此未安装任何内容。";
 "updateLetGoFeed" = "Infinitary 没有更新：%1$@ 分钟后 %2$@ 仍在运行。你的工作会继续，更新面板里的“立即更新”可以不等待直接更新。";
 "updateLetGoFeedUnnamed" = "Infinitary 没有更新：%1$@ 分钟后仍有工作在运行。你的工作会继续，更新面板里的“立即更新”可以不等待直接更新。";

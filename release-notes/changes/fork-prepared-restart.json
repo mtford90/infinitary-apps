@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-prepared-restart",
+      "reason": "Adds a private update reader and restart handoff for the separately stamped fork; stock builds are unchanged."
+    }
+  ]
+}

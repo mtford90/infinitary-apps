@@ -11,12 +11,16 @@ import {
 import * as m from "@shared/i18n/messages.generated";
 import { englishOf, type Said, said } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
+import { resolveTakingWork } from "@shared/workComputer";
 import { WORK_REACH_GRACE_MS, WORK_SETUP_LIVE } from "@shared/workSetup";
 import { UPDATE_SAVE_LIMIT_MS, WORK_PROGRESS_ORDER, WORK_SOURCE_ORDER } from "@shared/workUpdate";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { homeAt, PORT, shown, stops } from "../../../tests/helpers/computersHome";
 import { rowsRead } from "../../../tests/helpers/database";
+import { deferred } from "../../../tests/helpers/deferred";
+import { wiredHomeUpdates } from "../../../tests/helpers/homeUpdateWired";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { asAView } from "../askedFromAView";
 import type { WorkDeviceVersion } from "../connection/connection";
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { diagnosticsLines } from "../feedback/diagnostics";
@@ -216,6 +220,158 @@ describe("a home run from source", () => {
     const row = computers.list().find((device) => device.id === mini);
     expect(row?.otherVersion).toBeUndefined();
     expect(row?.workVersion).toBe("0.8.6-alpha.16");
+  });
+});
+
+// INFI-20: a same-version hello is not proof that the worker runs the fork update.
+describe("a packaged fork's worker", () => {
+  const build = {
+    forkPublisher: { teamId: "DEVTEAM123", bundleId: "com.getinfinitary.infinitary.dev" },
+    commit: "e1a49e60785e3c57bafb1899283b77f2e7fe18fa",
+  };
+  const home = { app: "0.8.19", contract: PROTOCOL_VERSION, build };
+
+  it("leaves a Mac running when removal starts bringing work home during its catch-up save", async () => {
+    const saving = deferred<void>();
+    const saved = deferred<"saved">();
+    const bringing = deferred<void>();
+    const brought = deferred<void>();
+    const { connection, computers, deviceId, pairing } = homeAt("192.168.65.2", home, {
+      forkWorkerTarget: () => ({
+        version: home.app,
+        publisher: build.forkPublisher,
+        commit: build.commit,
+        digest: "f253cbc826ecb76fa14fe75cdbc9d321a44effa07cd398d0bde95af8fc7358d0",
+        archive: "tests/fixtures/forge/measurement.zip",
+        workers: [],
+      }),
+      pauseTasks: async () => {
+        saving.resolve();
+        return saved.promise;
+      },
+      bringHome: async () => {
+        bringing.resolve();
+        await brought.promise;
+      },
+    });
+    const orders: string[] = [];
+    connection.link.ask = async (_device, channel) => {
+      orders.push(channel);
+      return { restarts: false };
+    };
+    pairing.noteSystem(deviceId, { system: "macos" });
+    connection.tell({ deviceId, contact: "in-reach" });
+    connection.tellVersion(deviceId, {
+      app: "0.8.18",
+      build: { ...build, commit: "eee45086e79c04e3539841738fba8ba969dc4de6" },
+      contract: PROTOCOL_VERSION,
+      takesWork: true,
+      changes: CONTRACT_CHANGES.names,
+    });
+    const offer = computers.list().find((device) => device.id === deviceId)?.forkCatchUp;
+    if (!offer) throw new Error("Expected the paired Mac’s catch-up offer");
+    const update = computers.update(deviceId, { forkCatchUp: offer.token });
+    await saving.promise;
+    const removal = computers.remove(deviceId);
+    try {
+      await bringing.promise;
+      saved.resolve("saved");
+      expect(await update).toMatchObject({ removal: "bringing-work" });
+      expect(orders).toEqual([]);
+    } finally {
+      brought.resolve();
+      await removal;
+    }
+    expect(pairing.list().some((device) => device.id === deviceId)).toBe(false);
+  });
+
+  it("holds a Mac's work and refuses release Match until the fork build matches", async () => {
+    const { connection, computers, deviceId, pairing } = homeAt("192.168.65.2", home);
+    connection.tell({ deviceId, contact: "in-reach" });
+    const hello = (reported: WorkDeviceVersion["build"], app = home.app) =>
+      connection.tellVersion(deviceId, {
+        app,
+        contract: home.contract,
+        ...(reported ? { build: reported } : {}),
+        takesWork: true,
+        changes: CONTRACT_CHANGES.names,
+      });
+    const row = () => computers.list().find((device) => device.id === deviceId);
+    expect(row()?.system).toBeUndefined();
+    hello(undefined);
+    expect(row()?.forkBuildMismatch).toBe(true);
+    expect(computers.takesNoWorkUntilUpdated(deviceId)).toBe(true);
+    await expect(computers.update(deviceId)).rejects.toThrow("matching fork build");
+    expect(() => resolveTakingWork(deviceId, computers.list())).toThrow("matching fork build");
+    pairing.noteSystem(deviceId, { system: "macos" });
+    for (const other of [
+      undefined,
+      { commit: build.commit },
+      { forkPublisher: build.forkPublisher },
+      { ...build, commit: "ac237236fd452c1b22ccb0dd37105cf15c59eef2" },
+      { ...build, forkPublisher: { ...build.forkPublisher, teamId: "Y44V95NP6K" } },
+      {
+        ...build,
+        forkPublisher: { ...build.forkPublisher, bundleId: "com.getinfinitary.infinitary" },
+      },
+      { ...build, source: true as const },
+    ]) {
+      hello(other);
+      expect(computers.takesNoWorkUntilUpdated(deviceId), JSON.stringify(other)).toBe(true);
+      expect(row()?.forkBuildMismatch).toBe(true);
+      expect(row()?.otherVersion).toBeUndefined();
+    }
+    hello(undefined, "0.8.18");
+    expect(row()).toMatchObject({ forkBuildMismatch: true });
+    expect(row()?.otherVersion).toBeUndefined();
+    await expect(computers.update(deviceId)).rejects.toThrow("matching fork build");
+    hello(build);
+    expect(computers.takesNoWorkUntilUpdated(deviceId)).toBe(false);
+    expect(row()?.forkBuildMismatch).toBeUndefined();
+
+    for (const system of ["linux", "windows"] as const) {
+      pairing.noteSystem(deviceId, { system });
+      hello(undefined);
+      expect(computers.takesNoWorkUntilUpdated(deviceId)).toBe(false);
+      expect(row()?.forkBuildMismatch).toBeUndefined();
+      expect(row()?.workVersion).toBe(home.app);
+    }
+  });
+
+  it("keeps legacy following blocked and gives a current paired Mac an unavailable update status", async () => {
+    const { pairing, computers } = homeAt("192.168.65.2", home);
+    const joined = pairing.claim(
+      {
+        code: parsePairingLink(pairing.invite({ kind: "mac" }).link).code,
+        kind: "mac",
+        name: "MacBook Pro",
+        user: { name: "steph", uid: 501 },
+        window: true,
+      },
+      shown(createKeyIdentity("MacBook Pro"), "::ffff:192.168.65.9"),
+    );
+    if (!joined.ok) throw new Error(joined.reason);
+    const view = joined.grant.deviceId;
+    pairing.noteSystem(view, { system: "macos" });
+    const { handlers, installs } = wiredHomeUpdates(computers);
+    const read = handlers["inf:home-update:status"];
+    const current = { view, changes: CONTRACT_CHANGES.names };
+    await expect(asAView(read, { view, changes: [] })).rejects.toThrow("not from afar");
+    await expect(asAView(read, current)).resolves.toMatchObject({
+      version: "0.8.13",
+      offered: null,
+      step: "fork-unavailable",
+    });
+    await expect(asAView(handlers["inf:home-update:install"], current)).rejects.toThrow(
+      "No update is available",
+    );
+    expect(installs()).toEqual([]);
+    await expect(read()).resolves.toMatchObject({ version: "0.8.13", offered: "0.8.14" });
+    pairing.noteSystem(view, { system: "windows" });
+    await expect(asAView(read, { view, changes: [] })).resolves.toMatchObject({
+      version: "0.8.13",
+      offered: "0.8.14",
+    });
   });
 });
 

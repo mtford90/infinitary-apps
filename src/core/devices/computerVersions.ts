@@ -6,6 +6,7 @@ import {
   type DeviceOtherVersion,
   type DeviceView,
   deviceControls,
+  deviceRunsWork,
   isPhone,
 } from "@shared/devices";
 import { PROTOCOL_VERSION } from "@shared/ipc";
@@ -26,6 +27,17 @@ type VersionOptions = {
  */
 export function downloadsThere(device: DeviceView, contract: string): boolean {
   return device.onThisMac !== true && device.system === "macos" && takesDownload(contract);
+}
+
+export function usesForkWorkerBuild(
+  device: DeviceView,
+  options: Pick<VersionOptions, "home">,
+): boolean {
+  return (
+    options.home?.build?.forkPublisher !== undefined &&
+    device.onThisMac !== true &&
+    (device.system === "macos" || (device.system === undefined && deviceRunsWork(device.kind)))
+  );
 }
 
 /**
@@ -61,7 +73,10 @@ export function appVersions(
       continue;
     }
     // A phone's app has versions of its own: never measured against this computer's.
-    const order = isPhone(device) || home === undefined ? null : compareSemver(app, home);
+    const order =
+      isPhone(device) || home === undefined || usesForkWorkerBuild(device, options)
+        ? null
+        : compareSemver(app, home);
     // What it said of catching up, while it is behind this computer's version and said it of that version.
     const follow = appFollows.get(device.id);
     apps.set(
@@ -104,18 +119,21 @@ export function otherVersion(
   device: DeviceView,
   version: WorkDeviceVersion,
   options: VersionOptions,
-): DeviceOtherVersion | undefined {
+): DeviceOtherVersion | { forkBuildMismatch: true } | undefined {
   const home = options.home ?? { contract: PROTOCOL_VERSION };
   // Another account on this Mac runs this Mac's own copy, whichever build it
   // names: it is compared by version alone, and never matched by build
   // (docs/devices.md, "Matching the home's build").
   const builds = !device.onThisMac;
-  const match = compareBuilds(builds ? home : { contract: home.contract, app: home.app }, {
+  const useHomeBuild =
+    builds && (!home.build?.forkPublisher || usesForkWorkerBuild(device, options));
+  const match = compareBuilds(useHomeBuild ? home : { contract: home.contract, app: home.app }, {
     contract: version.contract,
     app: version.app,
     ...(builds ? { build: version.build } : {}),
   });
   if (match.same) return undefined;
+  if (match.target === "fork") return { forkBuildMismatch: true };
   const homeCommit = builds ? sourceCommitOf(home.build) : null;
   const source = match.target === "source" && homeCommit;
   const updateBy = device.remoteLogin

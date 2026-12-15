@@ -692,6 +692,8 @@ The first mate's offer to update the same computer answers that the card is stan
 ### Updating the app open there
 
 The app open on another computer follows this computer's version by itself while nobody uses it there (`docs/view.md`, "Following the home's version"), and says each step to this computer (`inf:devices:app-follow`), kept per device while that app is connected as `appVersion.follow`.
+A fork home does not send Update app or offer an ordinary release follow target to a remote Mac.
+An older Mac view cannot separate that target from its Settings update read, so the fork home refuses that read; a current Mac view shows an unavailable update instead.
 The home keeps only what an app behind its version said of that version, and forgets it when the app goes.
 The row says the step in a strip after the app's version, beside Update app while it is offered: how much of the version it downloaded, that it waits for nobody to use it there, that it starts again, that it could not, or that it cannot by itself and what to do there (`appFollowLine`).
 Update app on the row (`inf:devices:update-app`, `appUpdateOffered`) has that app get the version at once and start again as soon as it has it, even with a window open in front there, once no words are left unsent there; it is offered while the app gets the version, waits or failed, and never while it restarts or cannot.
@@ -1694,12 +1696,30 @@ The note goes once that computer runs that version or a newer one, and when it i
 Every copy that runs work also says which build it runs in its hello (`build`, `buildIdentitySchema`, `src/shared/buildIdentity.ts`): an installed release names the commit its source index names, and a run from source says so (`source: true`) and names its commit when it has one.
 The home says its own from its starter (`starterBuild`, `src/core/devices/sourceArchive.ts`), and `compareBuilds` measures each computer against it, the one comparison the row, the update by itself and the card read:
 
-- **Two releases** compare by version, as above.
+- **Two ordinary releases** compare by version, as above.
+- **A packaged fork home and a remote Mac worker** must match on signing team, bundle identifier, and commit as well as version.
+  A mismatch holds new work and shows a build notice, with no ordinary Match, automatic update, or fallback to a released build.
+  Linux and Windows keep their existing rules when they report their system; an unclassified remote worker does not fall back to the ordinary release route.
 - **A home run from source that names its commit** is matched by commit, whatever the other runs: a computer on another commit, or on a release, carries `otherVersion.source` with that commit, and Match builds it there.
 - **A home on a release** brings a computer that runs source back to that release, as the update over the connection does.
 - **Another account on this Mac** runs this Mac's own copy, so it is compared by version alone and never matched by build: a home run from source offers it no Match for a commit, and builds no second copy there.
 
-The row says "Runs another build than this computer, which runs its code at commit 1a2b3c4." and offers one Match, which replaces Update and Install older version for every computer, installed copies too: it brings that computer to whatever the home runs, older or newer.
+For source matching, the row says "Runs another build than this computer, which runs its code at commit 1a2b3c4.".
+Where an ordinary Match is available, it replaces Update and Install older version and brings that computer to the build the home runs, older or newer.
+The fork home's Restart offer names the eligible paired Macs it also authorizes to restart.
+A change to that list makes an older click stale, and a different or newly paired Mac cannot inherit the approval.
+After the home durably acknowledges its own update, it saves work on each approved older worker before asking that worker to install the exact same build.
+If an eligible paired Mac missed that Restart, its Devices row offers to update to the version already installed on the home and restart only that Mac.
+That click binds the exact retained archive and paired identity; Match cannot approve it, and a stale offer cannot start a save.
+Removal takes precedence while the worker is saving; once the restart order goes out, removal cannot start until the home finishes that update attempt.
+A worker on another contract major can save and receive the fork update when it advertises both capabilities, but it cannot take ordinary work on that connection.
+Only that paired worker can fetch the private archive over its pinned connection route while its trial is armed.
+The worker verifies the archive and keeps its previous copy until a fresh connection reports the exact build and the home acknowledges that attempt.
+If the worker does not get that acknowledgment, its service restores its previous copy; it waits for a matching build before taking new work.
+A save that times out leaves the old worker and its work running, without offering a forced restart.
+
+A remote Mac that also controls a fork home does not follow the home's version from the ordinary release feed.
+That Mac gets no release follow target from the remote update status, even when its window predates the fork build notice.
 
 Match on a source home (`ComputerConnectionUpdates.matchSource`, `src/core/devices/computerConnectionUpdates.ts`) sends a committed source archive that a Mac builds and runs; edits not committed stay on the home.
 It refuses before anything is asked there when that computer is out of reach, is not a Mac ("Only a Mac builds Infinitary from code, and Mac mini is not a Mac."), or speaks no `source-builds` change ("Install the newest Infinitary release there, then choose Match again."), each with "It keeps the version it runs."

@@ -43,7 +43,7 @@ import {
   WORK_SETUP_ONLY,
   type WorkSetupReport,
 } from "@shared/workSetup";
-import { UPDATE_RETURN_MS } from "@shared/workUpdate";
+import { type ForkWorkerOffer, UPDATE_RETURN_MS } from "@shared/workUpdate";
 import type {
   ViewDeviceContact,
   WorkDeviceContact,
@@ -57,6 +57,7 @@ import {
   appVersions,
   otherVersion as compareOtherVersion,
   onHomeRelease,
+  usesForkWorkerBuild,
 } from "./computerVersions";
 import { ComputerWorkSaves, UpdateLetGo } from "./computerWorkSaves";
 import { installPackageOverConnection, PackageLines } from "./packageOverConnection";
@@ -176,6 +177,7 @@ export class Computers {
     this.updates = new ComputerConnectionUpdates(options, {
       updating: this.updating,
       workSaves: this.workSaves,
+      removing: (id) => this.removing.has(id) || this.options.pairing.removingWhenBack(id),
       follow: (deviceId) => this.follow(deviceId),
       unfollow: (deviceId) => this.unfollow(deviceId),
       sayUpdate: (event) => this.sayUpdate(event),
@@ -212,8 +214,17 @@ export class Computers {
       // Its connection coming or going is heard from it, for an update followed.
       this.heard(deviceId);
       if (version) this.heardVersion(deviceId, version);
-      if (version) this.noteConnected(deviceId);
-      else this.connectedSince.delete(deviceId);
+      if (version) {
+        this.noteConnected(deviceId);
+        if (this.options.forkWorkerTarget) {
+          // The connection reports its version before it reports reach.
+          queueMicrotask(() => {
+            if (options.work.version(deviceId) !== version) return;
+            const device = this.viewOf(deviceId);
+            if (device) void this.updates.followFork(device, version);
+          });
+        }
+      } else this.connectedSince.delete(deviceId);
       options.pairing.seen(deviceId, options.now());
       this.changed();
     });
@@ -228,6 +239,10 @@ export class Computers {
       this.settleCarries();
       this.changed();
     });
+  }
+
+  forkRestartWorkers(target: { version: string; commit: string }) {
+    return this.updates.forkRestartWorkers(this.list(), target);
   }
 
   /** Every device on the list, oldest first, with what the home reads of each right now. */
@@ -303,7 +318,14 @@ export class Computers {
       return {
         ...device,
         inReach,
-        ...(otherVersion ? { otherVersion } : {}),
+        ...(otherVersion
+          ? "forkBuildMismatch" in otherVersion
+            ? {
+                ...otherVersion,
+                ...(version ? { forkCatchUp: this.updates.forkCatchUp(device, version) } : {}),
+              }
+            : { otherVersion }
+          : {}),
         // On this computer's version, its work's version is said as it is.
         ...(version?.app && !otherVersion ? { workVersion: version.app } : {}),
         ...systemPackageFact(device, version),
@@ -360,6 +382,8 @@ export class Computers {
     if (!deviceRunsWork(device.kind)) return this.options.pairing.remove(deviceId);
     const { label } = devicePlace([device], deviceId);
     if (this.removing.has(deviceId)) throw new Error(`${label} is being removed already.`);
+    if (this.updates.forkRestarting(deviceId))
+      throw new Error(m.devicesRestartBusy({ device: label }));
     if (this.options.work.inReach(deviceId)) return this.removeWithWork(device);
     if (when === "when-back") {
       this.options.pairing.removeWhenBack(deviceId, true);
@@ -403,6 +427,17 @@ export class Computers {
     if (!deviceRunsWork(device.kind))
       throw new Error(`${device.name} controls your first mate, and runs no work to update.`);
     if (this.removing.has(deviceId)) throw new Error(`${deviceLabel(device)} is being removed.`);
+    if (options?.forkCatchUp) {
+      const version = this.options.work.version(deviceId);
+      if (!version || options.now) throw new Error(m.refuseNoUpdateIsAvailable());
+      await this.updates.followFork(device, version, options.forkCatchUp);
+      return this.viewOf(deviceId) ?? device;
+    }
+    if (usesForkWorkerBuild(device, this.options)) {
+      if (onHomeRelease(device, this.options.work.version(deviceId), this.options))
+        return this.updates.ranThisVersion(device);
+      throw new Error(m.devicesForkBuildMismatch());
+    }
     // No home sends a Windows PC a build: a newer Infinitary is installed there.
     if (installedThere(device)) throw new Error(installItThereWords(deviceLabel(device)));
     if (this.failedHere(deviceId))
@@ -431,7 +466,8 @@ export class Computers {
     if (!options?.address) {
       const version = this.options.work.version(deviceId);
       const other = version ? compareOtherVersion(device, version, this.options) : undefined;
-      if (other?.source) return this.updates.matchSource(device, other.source.commit, now);
+      if (other && "source" in other && other.source)
+        return this.updates.matchSource(device, other.source.commit, now);
     }
     if (device.remoteLogin || options?.address) {
       const update = this.options.updateOverRemoteLogin;
@@ -613,7 +649,8 @@ export class Computers {
     const device = this.options.pairing.list().find((entry) => entry.id === deviceId);
     const version = this.options.work.version(deviceId);
     if (!device || !buildsSourceThere(device.system)) return;
-    if (!version || !compareOtherVersion(device, version, this.options)?.source) return;
+    const other = version && compareOtherVersion(device, version, this.options);
+    if (!other || !("source" in other) || !other.source) return;
     this.options.pairing.noteSourceAllowed(deviceId);
   }
 
@@ -904,9 +941,17 @@ export class Computers {
   takesNoWorkUntilUpdated(deviceId: string): boolean {
     const version = this.options.work.version(deviceId);
     if (!version) return false;
-    if (version.takesWork) return this.options.work.lacksTurnChange(deviceId);
+    if (this.updates.isForkTrialUnacknowledged(version)) return true;
+    if (version.takesWork && !this.options.home?.build?.forkPublisher)
+      return this.options.work.lacksTurnChange(deviceId);
     const device = this.options.pairing.list().find((entry) => entry.id === deviceId);
-    return !!device && compareOtherVersion(device, version, this.options)?.than === "older";
+    const mismatch = device && compareOtherVersion(device, version, this.options);
+    if (mismatch && "forkBuildMismatch" in mismatch) return true;
+    if (device && usesForkWorkerBuild(device, this.options) && this.updating.has(deviceId))
+      return true;
+    return version.takesWork
+      ? this.options.work.lacksTurnChange(deviceId)
+      : mismatch?.than === "older";
   }
 
   /**
@@ -937,6 +982,10 @@ export class Computers {
       ? [m.devicesSourceWentBack({ device: deviceLabel(device) })]
       : remoteLoginWords.wentBack(device, failed);
     for (const line of lines) this.sayDone(device, line, "warn");
+  }
+
+  forkArchiveFor(deviceId: string, offer: ForkWorkerOffer): string | null {
+    return this.updates.forkArchiveFor(deviceId, offer);
   }
 
   private moveProjectsHome(deviceId: string): string[] {
@@ -1025,6 +1074,11 @@ export class Computers {
     this.changed();
   }
 
+  blocksReleaseFollowing(deviceId: string): boolean {
+    const device = this.options.pairing.list().find((entry) => entry.id === deviceId);
+    return device !== undefined && usesForkWorkerBuild(device, this.options);
+  }
+
   /**
    * Update on the row of an app behind this computer's version: that app,
    * connected now, catches up and starts again as soon as it has the
@@ -1032,6 +1086,7 @@ export class Computers {
    * there is from before.
    */
   updateApp(deviceId: string): boolean {
+    if (this.blocksReleaseFollowing(deviceId)) return false;
     return this.options.work.liveToView(deviceId, APP_UPDATE_LIVE, { deviceId });
   }
 

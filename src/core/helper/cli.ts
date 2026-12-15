@@ -47,7 +47,7 @@ import { removeFromHome, restartFromHome, restartInstalled, updateFromHome } fro
 import { fetchedLauncher, type HelperIO, joinHome } from "./join";
 import { moveWork } from "./moveWork";
 import type { HelperPlace } from "./place";
-import { finishRemoval, helperStatus, startHelper, workLog } from "./run";
+import { finishRemoval, helperStatus, type StartHelperOptions, startHelper, workLog } from "./run";
 import { startRunAgent } from "./runAgent";
 import { type Launcher, userUnitsDir } from "./serviceLifecycle";
 import { runsSourceBuild } from "./sourceBuild";
@@ -74,6 +74,7 @@ export type CliContext = Pick<
     version: string;
     /** Which build it runs (`buildIdentityOf`), which its hello tells the home. */
     build?: BuildIdentity;
+    forkArchive?: StartHelperOptions["forkArchive"];
     /** The folder its app was loaded from: a build of its home's source in its work folder runs from there. */
     appDir?: string;
     /** Where its data lives, and whether it runs from a packaged app. */
@@ -543,6 +544,7 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
         ...(context.processesGone ? { processesGone: context.processesGone } : {}),
         orgTelemetry: createOrgTelemetry,
         ...(context.build ? { build: context.build } : {}),
+        ...(context.forkArchive ? { forkArchive: context.forkArchive } : {}),
         ...(context.appDir && runsSourceBuild(dataDir, context.appDir, place.packaged)
           ? { sourceRun: context.appDir }
           : {}),

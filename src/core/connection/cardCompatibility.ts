@@ -117,6 +117,8 @@ const DEVICE_FIELDS = [
   "tailscaleCaller",
   "abilities",
   "phoneTailscale",
+  "forkBuildMismatch",
+  "forkCatchUp",
 ];
 
 /** A skipped question's answer marked as a skip (`card-answer-skipped.md`). */

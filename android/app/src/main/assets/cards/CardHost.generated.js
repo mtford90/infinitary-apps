@@ -52983,6 +52983,69 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `On this computer`;
   }
+  function devicesForkBuildMismatch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل هذا الـ Mac بإصدار بناء مختلف من نسخة Infinitary المتفرعة. لن يتلقى مهام جديدة حتى يعمل بالبناء المطابق.`;
+      case "de":
+        return `Auf diesem Mac läuft ein anderer Fork-Build von Infinitary. Er nimmt erst wieder neue Aufgaben an, wenn der passende Build läuft.`;
+      case "es":
+        return `Este Mac ejecuta una compilación distinta de Infinitary. No aceptará trabajo nuevo hasta ejecutar la compilación correspondiente de la bifurcación.`;
+      case "fr":
+        return `Ce Mac exécute une autre version compilée d’Infinitary. Il n’acceptera pas de nouvelles tâches tant qu’il n’exécutera pas la version correspondante de la branche dérivée.`;
+      case "ja":
+        return `このMacでは別のInfinitaryビルドが動作しています。該当するフォークのビルドが動作するまで、新しい作業は引き受けません。`;
+      case "ko":
+        return `이 Mac은 다른 Infinitary 빌드를 실행 중입니다. 일치하는 포크 빌드를 실행할 때까지 새 작업을 받지 않습니다.`;
+      case "pt-BR":
+        return `Este Mac executa uma compilação diferente do Infinitary. Ele não aceitará novos trabalhos até executar a compilação correspondente do fork.`;
+      case "ru":
+        return `На этом Mac работает другая сборка Infinitary. Он не будет брать новые задачи, пока на нём не запустится нужная сборка форка.`;
+      case "vi":
+        return `Máy Mac này đang chạy một bản dựng Infinitary khác. Máy sẽ không nhận công việc mới cho đến khi chạy đúng bản dựng của nhánh phân tách.`;
+      case "zh-Hans":
+        return `这台 Mac 正在运行不同的 Infinitary 构建。运行匹配的分支构建之前，它不会接收新任务。`;
+      case "zh-Hant":
+        return `這部 Mac 正在執行不同的 Infinitary 組建。在執行相符的分支組建前，它不會接收新工作。`;
+      case "en-XA":
+        return `[Ţĥîš Ṁáç ŕûñš á ðîƒƒéŕéñţ Îñƒîñîţáŕý ƀûîļð. Îţ ŵîļļ ñöţ ţáķé ñéŵ ŵöŕķ ûñţîļ îţ ŕûñš ţĥé ɱáţçĥîñĝ ƒöŕķ ƀûîļð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.‬`;
+    }
+    return `This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.`;
+  }
+  function devicesForkCatchUpRestart(input2) {
+    const version2 = input2.version;
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحديث إلى ${version2} وإعادة التشغيل`;
+      case "de":
+        return `Auf ${version2} aktualisieren und neu starten`;
+      case "es":
+        return `Actualizar a ${version2} y reiniciar`;
+      case "fr":
+        return `Mettre à jour vers ${version2} et redémarrer`;
+      case "ja":
+        return `${version2} にアップデートして再起動`;
+      case "ko":
+        return `${version2}(으)로 업데이트하고 재시작`;
+      case "pt-BR":
+        return `Atualizar para ${version2} e reiniciar`;
+      case "ru":
+        return `Обновить до ${version2} и перезапустить`;
+      case "vi":
+        return `Cập nhật lên ${version2} và khởi động lại`;
+      case "zh-Hans":
+        return `更新至 ${version2} 并重启`;
+      case "zh-Hant":
+        return `更新至 ${version2} 並重新啟動`;
+      case "en-XA":
+        return `[Ûþðáţé ţö ${version2} áñð ŕéšţáŕţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update to ‬${version2}‮ and restart‬`;
+    }
+    return `Update to ${version2} and restart`;
+  }
   function devicesHomeAccountAsk() {
     switch (currentLanguage()) {
       case "ar":
@@ -191654,6 +191717,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary could not reach the download. Check your connection and try again.`;
   }
+  function updateForkRestartWorkers(input2) {
+    const workers = input2.workers;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسمح هذا أيضًا بإعادة تشغيل التطبيق على ${workers} بعد حفظ العمل هناك.`;
+      case "de":
+        return `Dadurch darf die App auch auf ${workers} neu starten, nachdem die Arbeit dort gespeichert wurde.`;
+      case "es":
+        return `Esto también permite reiniciar la aplicación en ${workers} después de guardar el trabajo allí.`;
+      case "fr":
+        return `Cela permet aussi de redémarrer l’application sur ${workers} après y avoir enregistré le travail.`;
+      case "ja":
+        return `これにより、${workers} でも作業の保存後にアプリを再起動できます。`;
+      case "ko":
+        return `이렇게 하면 ${workers}에서도 작업을 저장한 뒤 앱을 다시 시작할 수 있습니다.`;
+      case "pt-BR":
+        return `Isso também permite reiniciar o aplicativo em ${workers} depois de salvar o trabalho nesses computadores.`;
+      case "ru":
+        return `Это также разрешает перезапуск приложения на ${workers} после сохранения работы там.`;
+      case "vi":
+        return `Thao tác này cũng cho phép khởi động lại ứng dụng trên ${workers} sau khi lưu công việc ở đó.`;
+      case "zh-Hans":
+        return `这也允许在保存 ${workers} 上的工作后重启这些电脑上的应用。`;
+      case "zh-Hant":
+        return `這也允許在儲存 ${workers} 上的工作後重新啟動這些電腦上的應用程式。`;
+      case "en-XA":
+        return `[Ţĥîš áļšö ļéţš ţĥé áþþ ŕéšţáŕţ öñ ${workers} áƒţéŕ šáṽîñĝ ŵöŕķ ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This also lets the app restart on ‬${workers}‮ after saving work there.‬`;
+    }
+    return `This also lets the app restart on ${workers} after saving work there.`;
+  }
   function updateInstallerNoStart() {
     switch (currentLanguage()) {
       case "ar":
@@ -198241,6 +198336,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesFirstMatesSwitch,
     devicesFirstMatesSwitchNamed,
     devicesFirstMatesThisComputer,
+    devicesForkBuildMismatch,
+    devicesForkCatchUpRestart,
     devicesHomeAccountAsk,
     devicesHomeAccountMake,
     devicesHomeAddressHead,
@@ -202371,6 +202468,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     updateDownloadRefused,
     updateDownloadStopped,
     updateDownloadUnreachable,
+    updateForkRestartWorkers,
     updateInstallerNoStart,
     updateLetGoFeed,
     updateLetGoFeedUnnamed,
@@ -203893,6 +203991,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesFirstMatesSwitch": [],
     "devicesFirstMatesSwitchNamed": ["name"],
     "devicesFirstMatesThisComputer": [],
+    "devicesForkBuildMismatch": [],
+    "devicesForkCatchUpRestart": ["version"],
     "devicesHomeAccountAsk": [],
     "devicesHomeAccountMake": [],
     "devicesHomeAddressHead": [],
@@ -208023,6 +208123,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "updateDownloadRefused": ["status"],
     "updateDownloadStopped": [],
     "updateDownloadUnreachable": [],
+    "updateForkRestartWorkers": ["workers"],
     "updateInstallerNoStart": [],
     "updateLetGoFeed": ["minutes", "tasks"],
     "updateLetGoFeedUnnamed": ["minutes"],
@@ -222189,7 +222290,12 @@ ${startersHtml()}`;
     /** The commit the build was made from: a release's source index's, or a source run's. */
     commit: string().regex(/^[a-f0-9]{40,64}$/).optional(),
     /** True for a run from source: absent for an installed release. */
-    source: literal(true).optional()
+    source: literal(true).optional(),
+    /** A packaged fork's dedicated signing team and bundle identity. */
+    forkPublisher: object({
+      teamId: string().regex(/^[A-Z0-9]{10}$/),
+      bundleId: string().regex(/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/)
+    }).optional()
   });
   const hostLabel = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
   const HOST_NAME = new RegExp(`^(?=.{1,253}$)${hostLabel}(?:\\.${hostLabel})*$`, "i");
@@ -222272,12 +222378,21 @@ ${startersHtml()}`;
     until: number().optional()
   });
   const updateLetGoSchema = object({ tasks: array(string()) });
-  strictObject({ now: literal(true).optional() });
+  const updateInstallOptionsSchema = strictObject({ now: literal(true).optional() });
+  const preparedUpdateSchema = string().regex(/^[a-f0-9]{64}$/);
+  const restartWorkersSchema = array(string());
+  updateInstallOptionsSchema.extend({
+    prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional()
+  });
   object({
     currentVersion: string(),
     /** The subscription the status was read for. */
     channel: updateChannelSchema,
     latestVersion: string().nullable(),
+    /** Binds the verified artifact and displayed restart scope for this window; never a follow target. */
+    prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional(),
     updateAvailable: boolean(),
     releaseUrl: string().nullable(),
     /**
@@ -222891,6 +223006,10 @@ ${startersHtml()}`;
      * it is out of reach, when the home cannot tell.
      */
     otherVersion: deviceOtherVersionSchema.optional(),
+    /** Connected remote Mac needs the fork's own update, not a release Match. */
+    forkBuildMismatch: literal(true).optional(),
+    /** One explicit worker restart against the exact archive the home has already installed. */
+    forkCatchUp: object({ token: string().regex(/^[a-f0-9]{64}$/), version: string() }).optional(),
     /**
      * The version of Infinitary its work runs, while connected on this
      * computer's version; one on another version says it in `otherVersion`.
@@ -223463,6 +223582,8 @@ ${startersHtml()}`;
     lineUbuntu: literal(true).optional()
   });
   strictObject({
+    /** Exact fork catch-up shown beside this paired computer, never a stock update option. */
+    forkCatchUp: string().regex(/^[a-f0-9]{64}$/).optional(),
     password: string().min(1).max(1024).optional(),
     address: remoteLoginAddressSchema.optional(),
     confirm: string().min(1).max(160).optional(),
@@ -228836,6 +228957,8 @@ ${startersHtml()}`;
          * sent. Said until the home has heard it.
          */
         failedUpdate: literal(true).optional(),
+        /** A signed fork worker still has an unacknowledged trial and cannot take new work. */
+        forkTrialPending: literal(true).optional(),
         /**
          * A Linux computer that runs work keeping no copy of its own for the
          * update order to replace, such as Ubuntu's system package

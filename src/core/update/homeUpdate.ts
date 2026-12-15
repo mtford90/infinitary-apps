@@ -144,7 +144,8 @@ export function createHomeUpdates(options: HomeUpdatesOptions): {
 
   const said = (status: UpdateStatus): HomeUpdate => {
     const install = status.install;
-    const fromAfar = install !== undefined && !install.asksPassword;
+    const fromAfar =
+      install !== undefined && !install.asksPassword && status.prepared === undefined;
     return homeUpdateOf(status, options.stops(), {
       fromAfar,
       why:

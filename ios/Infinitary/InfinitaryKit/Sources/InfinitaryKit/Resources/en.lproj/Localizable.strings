@@ -1442,6 +1442,8 @@
 "devicesFirstMatesSwitch" = "Switch first mate";
 "devicesFirstMatesSwitchNamed" = "Switch first mate, showing %1$@";
 "devicesFirstMatesThisComputer" = "On this computer";
+"devicesForkBuildMismatch" = "This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.";
+"devicesForkCatchUpRestart" = "Update to %1$@ and restart";
 "devicesHomeAccountAsk" = "Make an account named infinitary there for your first mate?";
 "devicesHomeAccountMake" = "Make it";
 "devicesHomeAddressHead" = "Set me up on another computer";
@@ -6575,6 +6577,7 @@
 "updateDownloadRefused" = "The download did not start (the server answered %1$@). Try again later.";
 "updateDownloadStopped" = "The download stopped before it finished. Try again.";
 "updateDownloadUnreachable" = "Infinitary could not reach the download. Check your connection and try again.";
+"updateForkRestartWorkers" = "This also lets the app restart on %1$@ after saving work there.";
 "updateInstallerNoStart" = "The installer could not start, so nothing was installed.";
 "updateLetGoFeed" = "Infinitary was not updated: %2$@ still ran after %1$@ minutes. Your work carries on, and Update now in the update panel updates without waiting.";
 "updateLetGoFeedUnnamed" = "Infinitary was not updated: work still ran after %1$@ minutes. Your work carries on, and Update now in the update panel updates without waiting.";

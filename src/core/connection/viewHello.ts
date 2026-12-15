@@ -32,8 +32,11 @@ import {
   USAGE_WRAPPED_OPENED,
   WORK_UPDATE_SAVING,
 } from "./cardCompatibility";
-import { listsChange } from "./contractChanges";
+import { contractChange, listsChange } from "./contractChanges";
 import { DEVICE_ABILITIES_CHANGE } from "./controlOff";
+
+const FORK_WORKER_PUBLISHER = contractChange("fork-worker-publisher");
+const FORK_WORKER_CATCH_UP = contractChange("fork-worker-catch-up");
 
 /**
  * The additions major 16 folded in that a home and a view still check of
@@ -128,6 +131,8 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, UPDATE_LET_GO_CHANGE) ? [] : ["updateLetGo"]),
     // A device's update, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, COMPUTER_UPDATING) ? [] : ["updating"]),
+    ...(listsChange(hello.changes, FORK_WORKER_PUBLISHER) ? [] : ["forkBuildMismatch"]),
+    ...(listsChange(hello.changes, FORK_WORKER_CATCH_UP) ? [] : ["forkCatchUp"]),
     // A device's restart, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, COMPUTER_RESTARTING) ? [] : ["restarting"]),
     // A device's own name under the one the person chose, which an older view's strict device list cannot read.

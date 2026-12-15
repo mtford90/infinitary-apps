@@ -1504,6 +1504,8 @@ devicesFirstMatesShownNow
 devicesFirstMatesSwitch		
 devicesFirstMatesSwitchNamed	name	
 devicesFirstMatesThisComputer		
+devicesForkBuildMismatch		
+devicesForkCatchUpRestart	version	
 devicesHomeAccountAsk		
 devicesHomeAccountMake		
 devicesHomeAddressHead		
@@ -6804,6 +6806,7 @@ updateDownloadNoWrite	folder
 updateDownloadRefused	status	
 updateDownloadStopped		
 updateDownloadUnreachable		
+updateForkRestartWorkers	workers	
 updateInstallerNoStart		
 updateLetGoFeed	minutes,tasks	
 updateLetGoFeedUnnamed	minutes	

@@ -30,6 +30,7 @@ export function offersHomeMove(device: DeviceView, settling = false): boolean {
     device.inReach === true &&
     !settling &&
     !device.otherVersion &&
+    !device.forkBuildMismatch &&
     device.removal === undefined &&
     !runsForAnotherFirstmate(device.ssh)
   );

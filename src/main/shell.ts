@@ -400,8 +400,9 @@ export class Shell {
    * it: the first mate a command started ends with its crew's work saved
    * (docs/alpha.md, "Saving work before an update").
    */
-  async updateReplacing(): Promise<void> {
-    if (this.mode?.kind === "beside") await this.mode.beside.replacing();
+  async updateReplacing(required = false): Promise<void> {
+    if (this.mode?.kind === "beside") await this.mode.beside.replacing(required);
+    else if (required) throw new Error("fork-trial-command-owner-unavailable");
   }
 
   async dispatch<C extends CoreInvokeChannel>(

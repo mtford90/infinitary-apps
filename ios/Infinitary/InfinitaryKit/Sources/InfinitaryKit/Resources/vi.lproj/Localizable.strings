@@ -1442,6 +1442,8 @@
 "devicesFirstMatesSwitch" = "Chuyển thuyền phó";
 "devicesFirstMatesSwitchNamed" = "Chuyển thuyền phó, đang hiện %1$@";
 "devicesFirstMatesThisComputer" = "Trên máy tính này";
+"devicesForkBuildMismatch" = "Máy Mac này đang chạy một bản dựng Infinitary khác. Máy sẽ không nhận công việc mới cho đến khi chạy đúng bản dựng của nhánh phân tách.";
+"devicesForkCatchUpRestart" = "Cập nhật lên %1$@ và khởi động lại";
 "devicesHomeAccountAsk" = "Tạo một tài khoản tên infinitary ở đó cho thuyền phó của bạn?";
 "devicesHomeAccountMake" = "Tạo tài khoản";
 "devicesHomeAddressHead" = "Thiết lập tôi trên một máy tính khác";
@@ -6575,6 +6577,7 @@
 "updateDownloadRefused" = "Bản tải xuống không bắt đầu (máy chủ trả lời %1$@). Hãy thử lại sau.";
 "updateDownloadStopped" = "Bản tải xuống đã dừng trước khi hoàn tất. Hãy thử lại.";
 "updateDownloadUnreachable" = "Infinitary không thể liên lạc với bản tải xuống. Hãy kiểm tra kết nối của bạn rồi thử lại.";
+"updateForkRestartWorkers" = "Thao tác này cũng cho phép khởi động lại ứng dụng trên %1$@ sau khi lưu công việc ở đó.";
 "updateInstallerNoStart" = "Trình cài đặt không thể khởi chạy, nên chưa có gì được cài đặt.";
 "updateLetGoFeed" = "Infinitary chưa được cập nhật: %2$@ vẫn đang chạy sau %1$@ phút. Công việc của bạn vẫn tiếp tục, và nút Cập nhật ngay trong bảng cập nhật sẽ cập nhật mà không chờ.";
 "updateLetGoFeedUnnamed" = "Infinitary chưa được cập nhật: công việc vẫn đang chạy sau %1$@ phút. Công việc của bạn vẫn tiếp tục, và nút Cập nhật ngay trong bảng cập nhật sẽ cập nhật mà không chờ.";

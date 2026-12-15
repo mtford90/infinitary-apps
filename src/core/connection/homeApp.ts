@@ -1,4 +1,7 @@
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { pipeline } from "node:stream/promises";
 import {
   FETCH_APP_REFUSAL_STATUS,
   FETCH_APP_SHA256_HEADER,
@@ -8,6 +11,8 @@ import {
   PAIR_BODY_MAX_BYTES,
 } from "@shared/connection";
 import { COMPUTER } from "@shared/deviceNames";
+import { deviceRunsWork } from "@shared/devices";
+import { FORK_WORKER_TRY_ORDER, forkWorkerOrders } from "@shared/workUpdate";
 import { copyStream, type FarBuild } from "../devices/farBuilds";
 import type { ConnectionOptions, PairedDevices } from "./connectionTypes";
 import type { SourceAnswerSeams } from "./homeSource";
@@ -126,4 +131,69 @@ export async function answerApp(
   }
   stream.pipe(response);
   response.once("close", stop);
+}
+
+/** The private fork ZIP is never available through a pairing code or the stock app route. */
+export async function answerForkArchive(
+  request: IncomingMessage,
+  response: ServerResponse,
+  seams: Pick<AppAnswerSeams, "readBody" | "tellSent" | "onProblem"> & {
+    admit: PairedDevices["admit"];
+    archive: NonNullable<ConnectionOptions["forkArchive"]>;
+  },
+): Promise<void> {
+  const refuse = (status: number) => {
+    request.resume();
+    response.writeHead(status, { "Cache-Control": "no-store", Connection: "close" }).end();
+  };
+  if (request.headers.origin !== undefined) return refuse(403);
+  if (request.method !== "POST") return refuse(405);
+  if (!/^application\/json(;|$)/i.test(request.headers["content-type"] ?? "")) return refuse(415);
+  if (Number(request.headers["content-length"] ?? 0) > PAIR_BODY_MAX_BYTES) return refuse(413);
+  try {
+    const device = await seams.admit(request);
+    if (!device || !deviceRunsWork(device.kind) || device.onThisMac) return refuse(403);
+    const text = await seams.readBody(request);
+    if (text === undefined) return void response.destroy();
+    if (text === null) return refuse(413);
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return refuse(400);
+    }
+    const parsed = forkWorkerOrders[FORK_WORKER_TRY_ORDER].request.safeParse([body]);
+    if (!parsed.success) return refuse(400);
+    const [offer] = parsed.data;
+    const archive = seams.archive(device.id, offer);
+    if (!archive) return refuse(404);
+    const file = await open(archive, constants.O_RDONLY | constants.O_NOFOLLOW);
+    try {
+      const info = await file.stat();
+      if (
+        !info.isFile() ||
+        info.uid !== process.getuid?.() ||
+        (info.mode & 0o077) !== 0 ||
+        seams.archive(device.id, offer) !== archive
+      )
+        return refuse(404);
+      if (response.destroyed) return;
+      response.writeHead(200, {
+        "Content-Type": FETCH_APP_TYPES.zip,
+        "Content-Length": info.size,
+        "Cache-Control": "no-store",
+        Connection: "close",
+      });
+      const stream = file.createReadStream({ autoClose: false });
+      stream.on("data", (piece) => seams.tellSent(device.id, Buffer.byteLength(piece)));
+      await pipeline(stream, response);
+    } finally {
+      await file.close();
+    }
+  } catch (error) {
+    // i18n-exempt: a connection log, not a message returned to the worker
+    seams.onProblem(`could not send private fork archive: ${String(error)}`);
+    if (response.headersSent || response.destroyed) response.destroy();
+    else refuse(404);
+  }
 }

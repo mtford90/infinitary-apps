@@ -9,7 +9,7 @@ import type {
   RemoteLoginRefusal,
   RemoteLoginUpdateOptions,
 } from "@shared/remoteLogin";
-import type { SystemPackageKind, UpdateDownload } from "@shared/workUpdate";
+import type { ForkWorkerTarget, SystemPackageKind, UpdateDownload } from "@shared/workUpdate";
 import type { WorkDevices } from "../placed/workDevices";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
@@ -57,6 +57,7 @@ export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & 
       waiting: (tasks: string[]) => void;
       caughtUp?: () => boolean;
       now?: boolean;
+      forkTrial?: boolean;
     },
   ) => Promise<"saved" | "withdrawn">;
   resumeTasks?: (deviceId: string) => void;
@@ -88,6 +89,8 @@ export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & 
    * contract it speaks - which a computer's are measured against.
    */
   home?: { app?: string; contract: string; build?: BuildIdentity };
+  /** Only the installed home whose verified activation was acknowledged can offer a fork to workers. */
+  forkWorkerTarget?: () => (ForkWorkerTarget & { archive?: string }) | null;
   /** Updates Firstmate on a computer added by its address, over Remote Login (`RemoteLogin.update`). */
   updateOverRemoteLogin?: (
     deviceId: string,

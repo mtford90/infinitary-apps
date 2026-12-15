@@ -4,6 +4,17 @@ What a client of the home is written against: `docs/contract.json`, every core r
 A paired view, the helper and a native app read the same file.
 How the connection carries it is `docs/connection.md`; how a device pairs is `docs/devices.md`.
 
+## Packaged fork workers
+
+`fork-worker-publisher` lets a worker's hello name the signing team and bundle identifier of its packaged fork in the optional `build.forkPublisher` field.
+A home configured with that publisher requires the exact publisher and commit on a remote Mac worker; a matching app version alone is not enough.
+The Devices row can carry `forkBuildMismatch` instead of a version mismatch; it offers no ordinary update action.
+An older home ignores the optional hello field, and an older desktop does not receive the new Devices field.
+A remote Mac view that lists the change can read `fork-unavailable` as an open home-update step, not a version to follow.
+The fork home refuses this read on older Mac views whose ordinary release follower would otherwise use the version.
+`fork-worker-catch-up` lets the Devices row carry `forkCatchUp` for one exact retained build; a view without that change receives only the fields it knows on reads, live pushes and replay.
+The click echoes the token for that Mac, never grants permission to Match a source build, and is refused if removal is queued.
+
 ## Recent task ordering
 
 `usage-task-sort` adds an optional sort to the Recent tasks read.
