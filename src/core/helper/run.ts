@@ -1208,6 +1208,17 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // On the home's own Mac the home is always at loopback (`homeDialOptions`):
   // no other route or announcement is a way to it, and none is kept.
   const routesFor = (dialing: DeviceGrant) => !homePlace(dialing, options.interfaces).thisMac;
+  const pairedRoute = (grant: DeviceGrant) => {
+    const remote = routesFor(grant);
+    return {
+      grant: remote ? withWindowKept(grant, joinedHome.read()?.grant) : { ...grant, also: [] },
+      options: {
+        ...homeDialOptions(dataDir, grant, options.now),
+        ...(findHome && remote ? { find: findHome } : {}),
+        ...(options.dialTailscale && remote ? { dialTailscale: options.dialTailscale } : {}),
+      },
+    };
+  };
   const forkTrialPending = () => !!options.build?.forkPublisher && trialInProgress(dataDir);
   const link: HomeLink = new HomeLink({
     grant,
@@ -1240,20 +1251,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     // announcement on the local network.
     dial:
       options.dial ??
-      ((grant, reached) =>
-        dialHome(
-          routesFor(grant)
-            ? withWindowKept(grant, joinedHome.read()?.grant)
-            : { ...grant, also: [] },
-          {
-            ...homeDialOptions(dataDir, grant, options.now),
-            reached,
-            ...(findHome && routesFor(grant) ? { find: findHome } : {}),
-            ...(options.dialTailscale && routesFor(grant)
-              ? { dialTailscale: options.dialTailscale }
-              : {}),
-          },
-        )),
+      ((grant, reached) => {
+        const route = pairedRoute(grant);
+        return dialHome(route.grant, { ...route.options, reached });
+      }),
     // Every address the home offers, kept for this computer's next run.
     onRoutes: (routes) => {
       const kept = joinedHome.read()?.grant;
@@ -1324,14 +1325,18 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           throw new Error(m.refuseNoUpdateIsAvailable());
         updating = (async () => {
           const signal = stopUpdating.signal;
-          const staged = await forkArchive(dataDir, offer, signal, (sink, fetchSignal) =>
-            fetchFromHome(
-              dialing,
+          const staged = await forkArchive(dataDir, offer, signal, (sink, fetchSignal) => {
+            const route = pairedRoute(dialing);
+            return fetchFromHome(
+              route.grant,
               sink,
-              { signal: fetchSignal },
-              { path: FETCH_FORK_PATH, body: offer },
-            ),
-          );
+              { ...route.options, signal: fetchSignal },
+              {
+                path: FETCH_FORK_PATH,
+                body: offer,
+              },
+            );
+          });
           try {
             stopUpdating.signal.throwIfAborted();
             await keepForkWorker(

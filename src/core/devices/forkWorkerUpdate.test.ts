@@ -23,6 +23,7 @@ import {
 import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { readInstalled } from "../helper/background";
+import { homeDialOptions } from "../helper/route";
 import { beginTrial, previousOf, trialInProgress } from "../helper/updateTrial";
 import { hostEnv } from "../hostEnv";
 import { claimLink, fetchFromHome } from "./dial";
@@ -99,87 +100,96 @@ describe("the signed fork over the paired connection", () => {
   });
 
   // INFI-20: the worker follows a committed home and keeps its prior copy until a fresh exact hello.
-  it("saves the worker before following the committed fork and accepts its exact replacement", async () => {
-    const staged = bundle("the verified fork candidate");
-    const bytes = readFileSync(
-      new URL("../../../tests/fixtures/forge/measurement.zip", import.meta.url),
-    );
-    const archive = join(scratchDir("infinitary-fork-transfer-"), "candidate.zip");
-    writeFileSync(archive, bytes, { mode: 0o600 });
-    const target = {
-      publisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
-      commit: "5def3db5804c34e5a155f2b032475b2b732c58c2",
-      version: "0.8.19",
-      digest: createHash("sha256").update(bytes).digest("hex"),
-    };
-    const build = { commit: target.commit, forkPublisher: target.publisher };
-    const at = await world({
-      kept: true,
-      fromAnotherMac: true,
-      homeBuild: { app: target.version, contract: PROTOCOL_VERSION, build },
-      forkWorkerTarget: () => ({ ...target, archive }),
-    });
-    const secondInvite = at.pairing.invite({ kind: "work", at: at.grant.at });
-    await at.work.settled();
-    const other = await claimLink(secondInvite.link, {
-      kind: "work",
-      name: "Other Mac",
-      user: BUILDER,
-    });
-    const drain = () => new Writable({ write: (_piece, _encoding, done) => done() });
-    const fetchOffer = (grant: typeof at.grant, offer: ForkWorkerOffer) =>
-      fetchFromHome(grant, drain(), {}, { path: FETCH_FORK_PATH, body: offer });
-    const { context } = standInBackground(at.dataDir);
-    const { app } = readInstalled(at.dataDir);
-    assert(app);
-    let armed: ForkWorkerOffer | undefined;
-    const archived = deferred<void>();
-    const old = at.start(
-      {
-        system: { system: "macos" },
-        appVersion: "0.8.18",
-        build: { ...build, commit: "eee45086e79c04e3539841738fba8ba969dc4de6" },
-        forkArchive: async (_folder, offer, signal, fetch) => {
-          try {
-            expect(at.crew).toEqual([`paused ${at.deviceId}`]);
-            expect(offer).toMatchObject(target);
-            armed = offer;
-            await expect(fetchOffer(other, offer)).rejects.toThrow("404");
-            await expect(fetchOffer(at.grant, { ...offer, attempt: randomUUID() })).rejects.toThrow(
-              "404",
-            );
-            const parts: Buffer[] = [];
-            await fetch(
-              new Writable({
-                write: (piece: Buffer, _encoding, done) => {
-                  parts.push(piece);
-                  done();
-                },
-              }),
-              signal,
-            );
-            expect(Buffer.concat(parts)).toEqual(bytes);
-            archived.resolve();
-            return { bundle: staged, drop: async () => {} };
-          } catch (error) {
-            archived.reject(error as Error);
-            throw error;
-          }
+  it.each(["direct", "ssh"] as const)(
+    "saves the worker before following the committed fork over %s and accepts its exact replacement",
+    async (route) => {
+      const staged = bundle("the verified fork candidate");
+      const bytes = readFileSync(
+        new URL("../../../tests/fixtures/forge/measurement.zip", import.meta.url),
+      );
+      const archive = join(scratchDir("infinitary-fork-transfer-"), "candidate.zip");
+      writeFileSync(archive, bytes, { mode: 0o600 });
+      const target = {
+        publisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
+        commit: "5def3db5804c34e5a155f2b032475b2b732c58c2",
+        version: "0.8.19",
+        digest: createHash("sha256").update(bytes).digest("hex"),
+      };
+      const build = { commit: target.commit, forkPublisher: target.publisher };
+      const at = await world({
+        kept: true,
+        fromAnotherMac: true,
+        ...(route === "ssh" ? { viaSsh: true } : {}),
+        homeBuild: { app: target.version, contract: PROTOCOL_VERSION, build },
+        forkWorkerTarget: () => ({ ...target, archive }),
+      });
+      const secondInvite = at.pairing.invite({ kind: "work", at: at.homeAddress });
+      await at.work.settled();
+      const other = await claimLink(secondInvite.link, {
+        kind: "work",
+        name: "Other Mac",
+        user: BUILDER,
+      });
+      const drain = () => new Writable({ write: (_piece, _encoding, done) => done() });
+      const fetchOffer = (grant: typeof at.grant, offer: ForkWorkerOffer) =>
+        fetchFromHome(grant, drain(), homeDialOptions(at.dataDir, grant), {
+          path: FETCH_FORK_PATH,
+          body: offer,
+        });
+      const { context } = standInBackground(at.dataDir);
+      const { app } = readInstalled(at.dataDir);
+      assert(app);
+      let armed: ForkWorkerOffer | undefined;
+      const archived = deferred<void>();
+      const old = at.start(
+        {
+          system: { system: "macos" },
+          appVersion: "0.8.18",
+          build: { ...build, commit: "eee45086e79c04e3539841738fba8ba969dc4de6" },
+          forkArchive: async (_folder, offer, signal, fetch) => {
+            try {
+              expect(at.crew).toEqual([`paused ${at.deviceId}`]);
+              expect(offer).toMatchObject(target);
+              armed = offer;
+              await expect(fetchOffer(other, offer)).rejects.toThrow("404");
+              await expect(
+                fetchOffer(at.grant, { ...offer, attempt: randomUUID() }),
+              ).rejects.toThrow("404");
+              const beforeFetch = at.forwardedDials();
+              const parts: Buffer[] = [];
+              await fetch(
+                new Writable({
+                  write: (piece: Buffer, _encoding, done) => {
+                    parts.push(piece);
+                    done();
+                  },
+                }),
+                signal,
+              );
+              expect(Buffer.concat(parts)).toEqual(bytes);
+              if (beforeFetch !== undefined) expect(at.forwardedDials()).toBe(beforeFetch + 1);
+              archived.resolve();
+              return { bundle: staged, drop: async () => {} };
+            } catch (error) {
+              archived.reject(error as Error);
+              throw error;
+            }
+          },
         },
-      },
-      context,
-    );
-    await archived.promise;
-    expect(await old.ended).toBe("updated");
-    expect(existsSync(previousOf(app))).toBe(true);
-    at.start({ system: { system: "macos" }, appVersion: target.version, build }, context);
-    await expect.poll(() => at.crew).toEqual([`paused ${at.deviceId}`, `resumed ${at.deviceId}`]);
-    expect(at.kept()).toBe("the verified fork candidate");
-    expect(existsSync(previousOf(app))).toBe(false);
-    expect(at.computers.takesNoWorkUntilUpdated(at.deviceId)).toBe(false);
-    assert(armed);
-    await expect(fetchOffer(at.grant, armed)).rejects.toThrow("404");
-  });
+        context,
+      );
+      await archived.promise;
+      expect(await old.ended).toBe("updated");
+      expect(existsSync(previousOf(app))).toBe(true);
+      at.start({ system: { system: "macos" }, appVersion: target.version, build }, context);
+      await expect.poll(() => at.crew).toEqual([`paused ${at.deviceId}`, `resumed ${at.deviceId}`]);
+      expect(at.kept()).toBe("the verified fork candidate");
+      expect(existsSync(previousOf(app))).toBe(false);
+      expect(at.computers.takesNoWorkUntilUpdated(at.deviceId)).toBe(false);
+      assert(armed);
+      await expect(fetchOffer(at.grant, armed)).rejects.toThrow("404");
+    },
+  );
 
   // INFI-20: an unacknowledged fork worker restores only its own saved app.
   it.each([false, true])(

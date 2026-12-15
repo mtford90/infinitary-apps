@@ -17,6 +17,8 @@ import { assert } from "vitest";
 import { startConnection } from "../../src/core/connection/connection";
 import { Computers, type DeviceUpdateEvent } from "../../src/core/devices/computers";
 import { DeviceUpdateNudge } from "../../src/core/devices/deviceUpdateNudge";
+import { claimLink } from "../../src/core/devices/dial";
+import { JoinedHome } from "../../src/core/devices/joinedHome";
 import { DevicePairing } from "../../src/core/devices/pairing";
 import type { CoreDispatch } from "../../src/core/dispatcher";
 import { CoreEventBus } from "../../src/core/events";
@@ -26,6 +28,7 @@ import {
   writeInstalled,
 } from "../../src/core/helper/background";
 import { joinHome, keepApp } from "../../src/core/helper/join";
+import { HomeRoute } from "../../src/core/helper/route";
 import { type HelperRun, type StartHelperOptions, startHelper } from "../../src/core/helper/run";
 import { WorkDevices } from "../../src/core/placed/workDevices";
 import { openDatabase } from "../../src/core/storage/db";
@@ -33,6 +36,7 @@ import { TaskService } from "../../src/core/tasks/taskService";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry";
 import { claimedPort } from "./claimedPort";
 import { scratchDir } from "./scratchDirs";
+import { forwardSocket } from "./socketForward";
 
 /** This Mac's version of Firstmate in these tests. */
 export const HOME_APP = "0.1.29";
@@ -89,6 +93,7 @@ export async function world(
     inDataFolder?: boolean;
     /** It joined from another Mac, as a command run there joins, so this Mac does not run its app. */
     fromAnotherMac?: boolean;
+    viaSsh?: true;
     /**
      * Where this Mac's version is published for a Mac to download itself;
      * none for an unpublished one, or the lookup itself when a case holds it.
@@ -298,22 +303,44 @@ export async function world(
     work.onVersion((deviceId) => nudge?.refresh(deviceId));
   }
 
-  const { link } = pairing.invite(
-    { kind: "work", at: `127.0.0.1:${port}` },
-    options.remoteLogin ? { remoteLogin: options.remoteLogin } : {},
-  );
+  const { link } = options.viaSsh
+    ? pairing.invite(
+        { kind: "work" },
+        { remoteLogin: "builder@mini.local", via: "ssh", locality: "elsewhere" },
+      )
+    : pairing.invite(
+        { kind: "work", at: `127.0.0.1:${port}` },
+        options.remoteLogin ? { remoteLogin: options.remoteLogin } : {},
+      );
   await connection.settled();
   const appData = scratchDir("infinitary-update-computer-");
   const dataDir = options.inDataFolder ? join(appData, "firstmate-3000", "work") : appData;
-  const joined = await joinHome({
-    text: link,
-    dataDir,
-    io: { say: () => {}, ask: async () => "yes" },
-    device: { name: "Mac mini", user: BUILDER },
-    timeoutMs: 2_000,
-  });
-  if (!joined.ok) throw new Error(joined.reason);
-  const deviceId = joined.grant.deviceId;
+  const device = { kind: "work", name: "Mac mini", user: BUILDER } as const;
+  const forward = options.viaSsh ? await forwardSocket(port) : undefined;
+  if (forward) stops.push(() => forward.close());
+  const grant = await (async () => {
+    if (forward) {
+      const grant = await claimLink(link, device, { target: { socket: forward.socket } });
+      new JoinedHome(dataDir).join(grant, Date.now());
+      const route = new HomeRoute(dataDir);
+      route.publish(route.begin(), {
+        socket: forward.socket,
+        homeKey: grant.homeKey,
+        deviceId: grant.deviceId,
+      });
+      return grant;
+    }
+    const joined = await joinHome({
+      text: link,
+      dataDir,
+      io: { say: () => {}, ask: async () => "yes" },
+      device,
+      timeoutMs: 2_000,
+    });
+    if (!joined.ok) throw new Error(joined.reason);
+    return joined.grant;
+  })();
+  const deviceId = grant.deviceId;
   // The join dialed once to hear the home's name; that connection goes. Waited
   // for on the list's own pushes, with no vitest wait, so a browser test's
   // command can build this world in its Node process (./letGoCardTrace.ts).
@@ -399,7 +426,9 @@ export async function world(
   return {
     computers,
     deviceId,
-    grant: joined.grant,
+    grant,
+    forwardedDials: () => forward?.carried(),
+    homeAddress: `127.0.0.1:${port}`,
     /** This Mac's own data folder: its pairing, task record and journal. */
     userData,
     appData,
