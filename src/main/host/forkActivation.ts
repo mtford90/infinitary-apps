@@ -1,5 +1,6 @@
-import type { ChildProcess } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import {
   closeSync,
   fsyncSync,
@@ -11,7 +12,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { mkdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import type { Readable } from "node:stream";
+import { setTimeout as delay } from "node:timers/promises";
+import { processAlive } from "@core/helper/lock";
+import { hostEnv } from "@core/hostEnv";
 import { DATABASE_VERSION } from "@core/storage/db";
 import { PERSISTED_FORMAT_REVISION } from "@core/storage/savedDataCompatibility";
 import type { PreparedForkUpdate } from "@core/update/forkUpdates";
@@ -168,6 +173,7 @@ function forkActivationTrial(root: string, id: string) {
   const receipt = join(root, `${trial.id}.health.json`);
   return {
     id: trial.id,
+    bundle: trial.bundle,
     waitForHealth: (signal: AbortSignal) => waitForTrial(root, receipt, trial, signal),
     commit: () => {
       if (!sameTrial(readTrial(receipt), trial)) throw new Error("fork-trial-health-mismatch");
@@ -198,6 +204,75 @@ function forkActivationTrial(root: string, id: string) {
       rmSync(pending);
     },
   };
+}
+
+/** A release frame is necessary but not sufficient: the owner keeps the pipe open until exit. */
+export async function runForkActivationOnRelease(options: {
+  root: string;
+  id: string;
+  input: Readable;
+  announce: (ready: string) => Promise<void>;
+  waitForOwnerExit: () => Promise<void>;
+  startCandidate: (bundle: string) => ChildProcess;
+  restartPrior: () => Promise<void>;
+}): Promise<"activated" | "restored" | "cancelled"> {
+  const { root, id } = options;
+  const trial = forkActivationTrial(root, id);
+  if (trial.acknowledged()) throw new Error("fork-trial-already-acknowledged");
+  await options.announce(`armed ${id}\n`);
+  const release = `release ${id}\n`;
+  let received = "";
+  for await (const chunk of options.input) {
+    received += String(chunk);
+    if (!release.startsWith(received)) throw new Error("fork-trial-invalid-release");
+  }
+  if (received !== release) {
+    trial.finish();
+    return "cancelled";
+  }
+  await options.waitForOwnerExit();
+  return runForkActivation(
+    root,
+    id,
+    () => options.startCandidate(trial.bundle),
+    options.restartPrior,
+  );
+}
+
+/** Runs in the signed background executable; it never opens the profile's services. */
+export async function coordinateForkActivation(options: {
+  owner: number;
+  id: string;
+  priorExecutable: string;
+  dataDir: string;
+  profileArgs: readonly string[];
+}): Promise<void> {
+  const { owner, id, priorExecutable, dataDir, profileArgs } = options;
+  const start = (executable: string, args: readonly string[]) =>
+    spawn(executable, args, { env: hostEnv(), stdio: "ignore", detached: true });
+  await runForkActivationOnRelease({
+    root: join(dataDir, "fork-update"),
+    id,
+    input: process.stdin,
+    announce: (ready) =>
+      new Promise<void>((resolve, reject) => {
+        process.stdout.write(ready, (error) => (error ? reject(error) : resolve()));
+      }),
+    waitForOwnerExit: async () => {
+      const deadline = AbortSignal.timeout(UPDATE_RETURN_MS);
+      while (processAlive(owner)) await delay(100, undefined, { signal: deadline });
+    },
+    startCandidate: (bundle) =>
+      start(join(bundle, "Contents", "MacOS", basename(priorExecutable)), [
+        ...profileArgs,
+        `--fork-trial=${id}`,
+      ]),
+    restartPrior: async () => {
+      const child = start(priorExecutable, profileArgs);
+      await once(child, "spawn");
+      child.unref();
+    },
+  });
 }
 
 /** The launcher calls this only after the old process has closed the profile. */

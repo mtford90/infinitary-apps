@@ -61,8 +61,11 @@ The fork checker offers Restart only after preparation, and the local control se
 A safe-save cancellation or timeout does not enter the activation trial; unlike an ordinary release, the fork checker never offers to cut running work to restart.
 The status poll refreshes a fork offer on the installed update interval and keeps the version visible if a newer check fails.
 A window beside a command saves and hands over that command's work before entering the fork trial.
+The packaged trial checks the exact bundle, version, embedded commit and profile format before running app startup.
+It refuses a profile that already has an owner rather than launching beside that owner or restarting it.
 The desktop trial holds boot work until the home connection opens and the launcher acknowledges a synced activation pointer.
-The staging and restart interfaces do not configure a packaged private artifact reader or trial launcher by themselves.
+The supervisor needs both the owner's exact release message and proof of exit before starting the trial; closing the release channel without that message cancels the trial.
+The staging and restart interfaces do not configure a packaged private artifact reader or start the supervisor by themselves.
 The disposable producer-to-preparation check advances local `stable` after saving the real merge command’s stdout and verifies the prepared checkout still contains the saved commit.
 That check proves the local consumer contract, not live forge provenance or readiness to deploy.
 

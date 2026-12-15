@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hostEnv } from "@core/hostEnv";
@@ -11,6 +12,7 @@ import {
   forkOwnerHandoff,
   forkReopenTarget,
   runForkActivation,
+  runForkActivationOnRelease,
 } from "./forkActivation";
 
 const acknowledgmentFault = vi.hoisted(() => ({ remaining: 0, directorySyncs: 0 }));
@@ -102,6 +104,61 @@ it.each([0, 1])(
       commit: build.commit,
       digest: build.digest,
     });
+  },
+);
+
+// INFI-20: a saved profile cannot be handed to another copy until its prior owner has released it.
+it.each([true, false])(
+  "starts only with release plus owner exit (release: %s)",
+  async (release) => {
+    const root = scratchDir("fork-activation-");
+    const id = await armForkActivation(root, build);
+    const owner = spawn(
+      process.execPath,
+      [
+        "-e",
+        "process.stdout.write(process.argv[1], () => process.stderr.write('written')); process.stdin.resume();",
+        release ? `release ${id}\n` : "",
+      ],
+      { env: hostEnv(), stdio: ["pipe", "pipe", "pipe"] },
+    );
+    const written = once(owner.stderr, "data");
+    const ownerExited = once(owner, "close");
+    let launched: { bundle: string; ended: boolean } | undefined;
+    const trial = runForkActivationOnRelease({
+      root,
+      id,
+      input: owner.stdout,
+      announce: async (ready) => {
+        expect(ready).toBe(`armed ${id}\n`);
+      },
+      waitForOwnerExit: async () => {
+        await ownerExited;
+      },
+      startCandidate: (bundle) => {
+        launched = { bundle, ended: owner.exitCode === 0 };
+        return spawn(process.execPath, ["scripts/prepare-fork-update.ts"], {
+          env: hostEnv(),
+          stdio: "ignore",
+        });
+      },
+      restartPrior: async () => {},
+    });
+    try {
+      await Promise.race([
+        written,
+        ownerExited.then(() => {
+          throw new Error("fork-test-owner-exited-before-writing");
+        }),
+      ]);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    } finally {
+      owner.stdin.end();
+    }
+    await ownerExited;
+    await expect(trial).resolves.toBe(release ? "restored" : "cancelled");
+    expect(launched).toEqual(release ? { bundle: build.bundle, ended: true } : undefined);
+    expect(existsSync(join(root, "pending.json"))).toBe(false);
   },
 );
 
