@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { deferred } from "../../../tests/helpers/deferred";
 import { heldReading, heldReads } from "../../../tests/helpers/heldPageReading";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type FakePage, harness, shownForm } from "../../../tests/helpers/taskBrowserStandIn";
@@ -107,4 +108,44 @@ describe("a paired view reaches nothing of a browser the captain opened", () => 
       ok: false,
     });
   });
+});
+
+it("keeps the first docked reply when two #928 Return requests overlap", async () => {
+  const h = harness();
+  const task = "t1";
+  await h.browsers.forTask(task).navigate({ url: "http://localhost:5173/sign-up" });
+  expect(await h.browsers.takeControl(task)).toEqual({ ok: true });
+  const page = h.pages[0] as FakePage;
+  const settling = deferred<void>();
+  const moved = deferred<void>();
+  page.settle = () => {
+    settling.resolve();
+    return moved.promise;
+  };
+  const writes: (string | null)[] = [];
+  const handlers = browserViewHandlers(
+    {
+      browsers: h.browsers,
+      supervisor: {
+        cardActions: {
+          holdReturnWords: (_task: string, words: string | null) => writes.push(words),
+        },
+      },
+    } as unknown as CoreServices,
+    "No task browsers here.",
+  );
+  const handle = { session: h.browsers.session, generation: 1 };
+  const original = "I used my work email.";
+  const accepted = handlers["inf:browser:return"](task, handle, { words: original });
+  await settling.promise;
+  expect(
+    await asAView(() =>
+      handlers["inf:browser:return"](task, handle, { words: "I used my personal email." }),
+    ),
+  ).toMatchObject({ ok: false });
+  expect(writes).toEqual([original]);
+  moved.resolve();
+  expect(await accepted).toMatchObject({ ok: true });
+  expect(h.returned).toHaveLength(1);
+  expect(writes).toEqual([original]);
 });

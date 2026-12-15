@@ -12,11 +12,13 @@ import { Button } from "../design";
  */
 export function TaskBrowserHttpOffer({
   taskId,
+  viewScope,
   url,
   off,
   onRefusal,
 }: {
   taskId: string;
+  viewScope?: string;
   /** What the captain typed, or the page's own plain-http address. */
   url: string;
   /** Why changes are off on this window, as every other control here says. */
@@ -28,7 +30,11 @@ export function TaskBrowserHttpOffer({
   const open = async () => {
     setSending(true);
     try {
-      const answer = await window.infinitary.browser.input(taskId, { kind: "http", url });
+      const answer = await window.infinitary.browser.input(taskId, {
+        kind: "http",
+        url,
+        viewScope,
+      });
       if (!answer.ok) onRefusal(answer.text);
     } catch (caught) {
       onRefusal((caught instanceof Error && caught.message) || m.cardBrowserAddressFailed());

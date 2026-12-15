@@ -49,6 +49,7 @@ export function addressRest(url: string): string {
 
 export function TaskBrowserAddress({
   taskId,
+  viewScope,
   url,
   site,
   notSecure,
@@ -61,6 +62,7 @@ export function TaskBrowserAddress({
   onPendingDone,
 }: {
   taskId: string;
+  viewScope?: string;
   url: string;
   site: string;
   /** The page is a website over plain http: the field says Not secure before its host. */
@@ -98,13 +100,17 @@ export function TaskBrowserAddress({
     setDraft(null);
     page()?.focus();
   };
-  const open = async (typed: string) => {
+  const open = async (typed: string, scope: string | undefined) => {
     const turn = ++sent.current;
     setSending(true);
     onRefusal(null);
     let refusal: AddressRefusal | null = null;
     try {
-      const answer = await window.infinitary.browser.input(taskId, { kind: "open", url: typed });
+      const answer = await window.infinitary.browser.input(taskId, {
+        kind: "open",
+        url: typed,
+        viewScope: scope,
+      });
       if (!answer.ok)
         refusal = { text: answer.text, typed, ...(answer.http ? { http: typed } : {}) };
     } catch (caught) {
@@ -126,8 +132,9 @@ export function TaskBrowserAddress({
   useEffect(() => {
     if (!typable || !pending) return;
     onPendingDone?.();
-    // An asked address opens where it stands: the keys stay where the captain left them.
-    if ("open" in pending) void opening.current(pending.open);
+    // The one-shot launch names this private browser, not a painted frame. Its initial resize
+    // may supersede the frame before the address reaches the host.
+    if ("open" in pending) void opening.current(pending.open, undefined);
     else field.current?.focus();
   }, [typable, pending, onPendingDone]);
   const label = useRestLabelWith(
@@ -153,7 +160,7 @@ export function TaskBrowserAddress({
         event.preventDefault();
         const typed = (draft ?? "").trim();
         if (!typable || !typed) return;
-        void open(typed);
+        void open(typed, viewScope);
       },
     },
   );

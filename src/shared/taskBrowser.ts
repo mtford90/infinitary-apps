@@ -31,6 +31,22 @@ export const taskBrowserSizeSchema = z.object({
 });
 export type TaskBrowserSize = z.infer<typeof taskBrowserSizeSchema>;
 
+/** A watch's canvas backing display, not a request to change the page's layout. */
+export const taskBrowserDisplaySchema = z.object({
+  width: z
+    .number()
+    .int()
+    .positive()
+    .max(2 * TASK_BROWSER_PAGE_MAX.width),
+  height: z
+    .number()
+    .int()
+    .positive()
+    .max(2 * TASK_BROWSER_PAGE_MAX.height),
+});
+export type TaskBrowserDisplay = z.infer<typeof taskBrowserDisplaySchema>;
+export const BROWSER_DISPLAY_CHANGE = "task-browser-display";
+
 /**
  * Pages one task browser holds at once (docs/task-browser.md, "A second
  * page"): its own, and one a page opened - a sign-in or a bank's check.
@@ -234,6 +250,7 @@ export type TaskBrowserBlock = (typeof TASK_BROWSER_BLOCKS)[number];
 export const taskBrowserFactSchema = z.discriminatedUnion("state", [
   z.object({
     state: z.literal("open"),
+    viewScope: z.uuid().optional(),
     /** The current page's host and port, as the address names them (`localhost:5173`). */
     site: z.string(),
     url: z.string(),
@@ -369,6 +386,8 @@ export const taskBrowserFrameSchema = z.object({
   data: z.string().max(8_000_000),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
+  resting: z.literal(true).optional(),
+  viewScope: z.uuid().optional(),
 });
 export type TaskBrowserFrame = z.infer<typeof taskBrowserFrameSchema>;
 
@@ -390,6 +409,8 @@ const modifiers = z.number().int().min(0).max(15);
 export const taskBrowserInputSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("pointer"),
+    viewScope: z.uuid().optional(),
+    receipt: z.uuid().optional(),
     type: z.enum(["move", "down", "up"]),
     ...pagePoint,
     button: z.enum(["none", "left", "middle", "right"]),
@@ -398,6 +419,8 @@ export const taskBrowserInputSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("wheel"),
+    viewScope: z.uuid().optional(),
+    receipt: z.uuid().optional(),
     ...pagePoint,
     deltaX: z.number().min(-10_000).max(10_000),
     deltaY: z.number().min(-10_000).max(10_000),
@@ -405,6 +428,8 @@ export const taskBrowserInputSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("key"),
+    viewScope: z.uuid().optional(),
+    receipt: z.uuid().optional(),
     type: z.enum(["down", "up"]),
     key: z.string().min(1).max(32),
     code: z.string().max(32),
@@ -420,14 +445,28 @@ export const taskBrowserInputSchema = z.discriminatedUnion("kind", [
      */
     clipboard: z.string().max(TASK_BROWSER_PASTE_MAX).optional(),
   }),
-  z.object({ kind: z.literal("go"), go: z.enum(["back", "forward", "reload"]) }),
+  z.object({ kind: z.literal("effects"), viewScope: z.uuid(), receipt: z.uuid() }),
+  z.object({ kind: z.literal("cancel-pointer"), viewScope: z.uuid() }),
+  z.object({
+    kind: z.literal("go"),
+    viewScope: z.uuid().optional(),
+    go: z.enum(["back", "forward", "reload"]),
+  }),
   /** The captain's pick in the page selector: the page his input and the crewmate's next look go to. */
-  z.object({ kind: z.literal("page"), page: z.number().int().min(1).max(TASK_BROWSER_PAGES_MAX) }),
+  z.object({
+    kind: z.literal("page"),
+    viewScope: z.uuid().optional(),
+    page: z.number().int().min(1).max(TASK_BROWSER_PAGES_MAX),
+  }),
   /**
    * What the captain typed or pasted in the address field, as typed: the
    * page's computer reads it. Like a paste, it fits one connection frame.
    */
-  z.object({ kind: z.literal("open"), url: z.string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
+  z.object({
+    kind: z.literal("open"),
+    viewScope: z.uuid().optional(),
+    url: z.string().min(1).max(TASK_BROWSER_PASTE_MAX),
+  }),
   /**
    * The captain's Open over http on the line under the row
    * (docs/task-browser.md, "Open over http"): what they typed whose https did
@@ -435,7 +474,11 @@ export const taskBrowserInputSchema = z.discriminatedUnion("kind", [
    * computer reads it again and allows its origin over http until Return
    * control or a stop.
    */
-  z.object({ kind: z.literal("http"), url: z.string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
+  z.object({
+    kind: z.literal("http"),
+    viewScope: z.uuid().optional(),
+    url: z.string().min(1).max(TASK_BROWSER_PASTE_MAX),
+  }),
 ]);
 export type TaskBrowserInput = z.infer<typeof taskBrowserInputSchema>;
 
@@ -557,6 +600,7 @@ export const taskBrowserInputResultSchema = z.union([
     ok: z.literal(true),
     copied: z.string().max(TASK_BROWSER_PASTE_MAX).optional(),
     menu: z.literal(true).optional(),
+    effects: z.literal(true).optional(),
   }),
   /**
    * `http`: a typed address whose https did not answer, so the line may offer

@@ -24259,6 +24259,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary on the computer this browser runs on needs an update before it can open a site over http.`;
   }
+  function cardBrowserInputOverloaded() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تصل بعض إجراءاتك إلى الصفحة. تحقّق مما وصل قبل المحاولة مرة أخرى.`;
+      case "de":
+        return `Einige Eingaben haben die Seite nicht erreicht. Prüfe vor einem erneuten Versuch, was angekommen ist.`;
+      case "es":
+        return `Algunas acciones no llegaron a la página. Comprueba cuáles llegaron antes de volver a intentarlo.`;
+      case "fr":
+        return `Certaines actions n’ont pas atteint la page. Vérifiez lesquelles ont abouti avant de réessayer.`;
+      case "ja":
+        return `一部の操作がページに届きませんでした。やり直す前に、反映された操作を確認してください。`;
+      case "ko":
+        return `일부 입력이 페이지에 전달되지 않았어요. 다시 시도하기 전에 어떤 입력이 전달되었는지 확인하세요.`;
+      case "pt-BR":
+        return `Algumas ações não chegaram à página. Confira quais foram recebidas antes de tentar novamente.`;
+      case "ru":
+        return `Некоторые действия не дошли до страницы. Перед повторной попыткой проверьте, какие действия выполнены.`;
+      case "vi":
+        return `Một số thao tác không đến được trang. Hãy kiểm tra những thao tác đã được nhận trước khi thử lại.`;
+      case "zh-Hans":
+        return `有些操作未传到页面。重试前，请先确认哪些操作已生效。`;
+      case "zh-Hant":
+        return `有些操作未傳到頁面。再次嘗試前，請先確認哪些操作已生效。`;
+      case "en-XA":
+        return `[Šöɱé îñþûţ ðîð ñöţ ŕéáçĥ ţĥé þáĝé. Çĥéçķ ŵĥáţ ŵéñţ ţĥŕöûĝĥ ƀéƒöŕé ţŕýîñĝ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Some input did not reach the page. Check what went through before trying again.‬`;
+    }
+    return `Some input did not reach the page. Check what went through before trying again.`;
+  }
   function cardBrowserLaunchAskGone() {
     switch (currentLanguage()) {
       case "ar":
@@ -197378,6 +197409,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserGiveWords,
     cardBrowserHandFailed,
     cardBrowserHttpUpdate,
+    cardBrowserInputOverloaded,
     cardBrowserLaunchAskGone,
     cardBrowserLaunchClose,
     cardBrowserLaunchCloseHint,
@@ -203029,6 +203061,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserGiveWords": [],
     "cardBrowserHandFailed": ["place"],
     "cardBrowserHttpUpdate": [],
+    "cardBrowserInputOverloaded": [],
     "cardBrowserLaunchAskGone": [],
     "cardBrowserLaunchClose": [],
     "cardBrowserLaunchCloseHint": [],
@@ -229004,6 +229037,10 @@ ${startersHtml()}`;
     width: number().int().min(TASK_BROWSER_PAGE_MIN.width).max(TASK_BROWSER_PAGE_MAX.width),
     height: number().int().min(TASK_BROWSER_PAGE_MIN.height).max(TASK_BROWSER_PAGE_MAX.height)
   });
+  const taskBrowserDisplaySchema = object({
+    width: number().int().positive().max(2 * TASK_BROWSER_PAGE_MAX.width),
+    height: number().int().positive().max(2 * TASK_BROWSER_PAGE_MAX.height)
+  });
   const TASK_BROWSER_PAGES_MAX = 2;
   const TASK_BROWSER_STOPS = ["captain", "crewmate", "idle", "gone", "task-closed"];
   const browserIdentity = {
@@ -229056,6 +229093,7 @@ ${startersHtml()}`;
   const taskBrowserFactSchema = discriminatedUnion("state", [
     object({
       state: literal("open"),
+      viewScope: uuid().optional(),
       /** The current page's host and port, as the address names them (`localhost:5173`). */
       site: string(),
       url: string(),
@@ -229187,7 +229225,9 @@ ${startersHtml()}`;
     taskId: string().min(1).max(64),
     data: string().max(8e6),
     width: number().int().positive(),
-    height: number().int().positive()
+    height: number().int().positive(),
+    resting: literal(true).optional(),
+    viewScope: uuid().optional()
   });
   const pagePoint = {
     x: number().min(0).max(TASK_BROWSER_PAGE_MAX.width),
@@ -229197,6 +229237,8 @@ ${startersHtml()}`;
   const taskBrowserInputSchema = discriminatedUnion("kind", [
     object({
       kind: literal("pointer"),
+      viewScope: uuid().optional(),
+      receipt: uuid().optional(),
       type: _enum(["move", "down", "up"]),
       ...pagePoint,
       button: _enum(["none", "left", "middle", "right"]),
@@ -229205,6 +229247,8 @@ ${startersHtml()}`;
     }),
     object({
       kind: literal("wheel"),
+      viewScope: uuid().optional(),
+      receipt: uuid().optional(),
       ...pagePoint,
       deltaX: number().min(-1e4).max(1e4),
       deltaY: number().min(-1e4).max(1e4),
@@ -229212,6 +229256,8 @@ ${startersHtml()}`;
     }),
     object({
       kind: literal("key"),
+      viewScope: uuid().optional(),
+      receipt: uuid().optional(),
       type: _enum(["down", "up"]),
       key: string().min(1).max(32),
       code: string().max(32),
@@ -229227,14 +229273,28 @@ ${startersHtml()}`;
        */
       clipboard: string().max(TASK_BROWSER_PASTE_MAX).optional()
     }),
-    object({ kind: literal("go"), go: _enum(["back", "forward", "reload"]) }),
+    object({ kind: literal("effects"), viewScope: uuid(), receipt: uuid() }),
+    object({ kind: literal("cancel-pointer"), viewScope: uuid() }),
+    object({
+      kind: literal("go"),
+      viewScope: uuid().optional(),
+      go: _enum(["back", "forward", "reload"])
+    }),
     /** The captain's pick in the page selector: the page his input and the crewmate's next look go to. */
-    object({ kind: literal("page"), page: number().int().min(1).max(TASK_BROWSER_PAGES_MAX) }),
+    object({
+      kind: literal("page"),
+      viewScope: uuid().optional(),
+      page: number().int().min(1).max(TASK_BROWSER_PAGES_MAX)
+    }),
     /**
      * What the captain typed or pasted in the address field, as typed: the
      * page's computer reads it. Like a paste, it fits one connection frame.
      */
-    object({ kind: literal("open"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
+    object({
+      kind: literal("open"),
+      viewScope: uuid().optional(),
+      url: string().min(1).max(TASK_BROWSER_PASTE_MAX)
+    }),
     /**
      * The captain's Open over http on the line under the row
      * (docs/task-browser.md, "Open over http"): what they typed whose https did
@@ -229242,7 +229302,11 @@ ${startersHtml()}`;
      * computer reads it again and allows its origin over http until Return
      * control or a stop.
      */
-    object({ kind: literal("http"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) })
+    object({
+      kind: literal("http"),
+      viewScope: uuid().optional(),
+      url: string().min(1).max(TASK_BROWSER_PASTE_MAX)
+    })
   ]);
   const taskBrowserHandleSchema = object({
     session: string().min(1).max(64),
@@ -229300,7 +229364,8 @@ ${startersHtml()}`;
     object({
       ok: literal(true),
       copied: string().max(TASK_BROWSER_PASTE_MAX).optional(),
-      menu: literal(true).optional()
+      menu: literal(true).optional(),
+      effects: literal(true).optional()
     }),
     /**
      * `http`: a typed address whose https did not answer, so the line may offer
@@ -230715,7 +230780,7 @@ ${startersHtml()}`;
     // `inf:browser:frame`, until it unwatches, its window reloads or closes, or
     // its connection goes. False when there is no browser to watch.
     "inf:browser:watch": {
-      request: tuple([string().min(1).max(64)]),
+      request: tuple([string().min(1).max(64), taskBrowserDisplaySchema.optional()]),
       response: object({ watching: boolean() })
     },
     "inf:browser:unwatch": {

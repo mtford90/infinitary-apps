@@ -733,6 +733,7 @@
     <string name="cardBrowserGiveWords">Thủy thủ nên làm gì?</string>
     <string name="cardBrowserHandFailed">%1$s không thể bàn giao trình duyệt ngay lúc này.</string>
     <string name="cardBrowserHttpUpdate">Infinitary trên máy tính chạy trình duyệt này cần được cập nhật trước khi có thể mở trang qua http.</string>
+    <string name="cardBrowserInputOverloaded">Một số thao tác không đến được trang. Hãy kiểm tra những thao tác đã được nhận trước khi thử lại.</string>
     <string name="cardBrowserLaunchAskGone">Yêu cầu mở trình duyệt của thuyền phó đã hết hạn trước khi cửa sổ này trả lời. Hãy chọn Mở trình duyệt trong tìm kiếm lệnh.</string>
     <string name="cardBrowserLaunchClose">Đóng trình duyệt</string>
     <string name="cardBrowserLaunchCloseHint">Các đăng nhập tạm thời và lịch sử sẽ bị xóa</string>

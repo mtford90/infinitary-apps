@@ -45,6 +45,7 @@ import {
   titleOf,
   toldApp,
 } from "./browserRecord";
+import { resizeBrowserPages, restartBrowserWatch, startBrowserWatch } from "./browserWatch";
 import { CaptainInput } from "./captainInput";
 import { type ConnectionGuardHandle, startConnectionGuard } from "./connectionGuard";
 import { CrewmateCommands, refused } from "./crewmateCommands";
@@ -286,6 +287,7 @@ export class TaskBrowsers {
     this.session = options.session ?? randomUUID();
     // The core exists before its owners; they read each other through it once built.
     const core: BrowsersCore = {
+      renewView: (taskId, browser, start) => this.renewView(taskId, browser, start),
       options: this.options,
       session: this.session,
       browsers: this.browsers,
@@ -430,6 +432,7 @@ export class TaskBrowsers {
     const many = browser.pages.length > 1;
     return {
       state: "open",
+      viewScope: browser.viewScope,
       site: siteOf(url),
       url,
       title: this.viewTitle(browser, browser.current),
@@ -540,7 +543,8 @@ export class TaskBrowsers {
       browser.cancelIdle = undefined;
       browser.cancelGrace?.();
       browser.cancelGrace = undefined;
-      this.startWatching(taskId, browser);
+      if (sinks.size > 1 && sink.display?.()) this.displayChanged(taskId);
+      else startBrowserWatch(this.browsers, this.watchers, taskId, browser);
       // The captain looks at its page: whether anything answers there.
       if (sinks.size === 1) void this.outages.checkAnswers(taskId, browser, { wake: true });
     }
@@ -719,7 +723,6 @@ export class TaskBrowsers {
     return this.control.returnControl(taskId, handle, options);
   }
 
-  /** The captain's own input while holding the page (`captainInput.ts`). */
   captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
     return this.disabled()
       ? Promise.resolve(browserPolicyResult())
@@ -1259,6 +1262,7 @@ export class TaskBrowsers {
       current: first,
       guard: undefined as unknown as ConnectionGuardHandle,
       firstUrl: url,
+      viewScope: randomUUID(),
       generation: (this.generations.get(taskId) ?? 0) + 1,
       booksFrom: (this.books.get(taskId) ?? 0) + 1,
       origins: new Set(),
@@ -1320,7 +1324,7 @@ export class TaskBrowsers {
     this.options.kept?.remove(taskId);
     this.options.note?.(taskId, opened);
     // A view already watching this task sees the new page from its start.
-    if (this.watchers.has(taskId)) this.startWatching(taskId, browser);
+    if (this.watchers.has(taskId)) startBrowserWatch(this.browsers, this.watchers, taskId, browser);
     this.options.onChange?.(taskId);
     return browser;
   }
@@ -1472,9 +1476,7 @@ export class TaskBrowsers {
       browser.kept = undefined;
       browser.passed = undefined;
     }
-    browser.stopWatching?.();
-    browser.stopWatching = undefined;
-    if (this.watchers.has(taskId)) this.startWatching(taskId, browser);
+    this.renewView(taskId, browser);
     // A second page first; the first page's close ends an empty context's site data.
     for (const old of [...before].reverse()) {
       try {
@@ -1490,7 +1492,6 @@ export class TaskBrowsers {
     return outcome;
   }
 
-  /** Take a page another page opened off the browser; the first page goes only with it. */
   private dropPage(taskId: string, browser: Browser, entry: PageEntry): void {
     const index = browser.pages.indexOf(entry);
     if (index <= 0) return;
@@ -1499,14 +1500,17 @@ export class TaskBrowsers {
     this.options.onChange?.(taskId);
   }
 
-  /** The page the crewmate's commands, the captain's input and every view go to. */
   private select(taskId: string, browser: Browser, entry: PageEntry): void {
     if (browser.current === entry) return;
+    void browser.current.page.cancelPointer?.();
     browser.current = entry;
-    browser.stopWatching?.();
-    browser.stopWatching = undefined;
-    if (this.watchers.has(taskId)) this.startWatching(taskId, browser);
+    this.renewView(taskId, browser);
+  }
+
+  private renewView(taskId: string, browser: Browser, start = true): void {
+    browser.viewScope = randomUUID();
     this.options.onChange?.(taskId);
+    restartBrowserWatch(this.browsers, this.watchers, taskId, browser, start);
   }
 
   /**
@@ -1646,16 +1650,6 @@ export class TaskBrowsers {
     );
   }
 
-  /** Pictures of the task's current page to everyone watching it, once per page. */
-  private startWatching(taskId: string, browser: Browser): void {
-    if (browser.stopWatching) return;
-    const entry = browser.current;
-    browser.stopWatching = entry.page.watch((frame) => {
-      if (this.browsers.get(taskId) !== browser || browser.current !== entry) return;
-      for (const sink of this.watchers.get(taskId) ?? []) sink(frame);
-    });
-  }
-
   private async reopenNow(
     taskId: string,
     cancelled: () => boolean,
@@ -1770,13 +1764,17 @@ export class TaskBrowsers {
     void this.steady.run(browser, async () => {
       this.resizing.delete(browser);
       if (this.browsers.get(taskId) !== browser) return;
-      const size = this.pageSize(taskId);
-      if (sameSize(browser.size, size)) return;
-      browser.size = size;
-      await Promise.all(
-        browser.pages.map((entry) => entry.page.resize({ ...size }).catch(() => undefined)),
+      return resizeBrowserPages(
+        browser,
+        this.pageSize(taskId),
+        () => this.renewView(taskId, browser, false),
+        () => restartBrowserWatch(this.browsers, this.watchers, taskId, browser),
       );
     });
+  }
+
+  displayChanged(taskId: string): void {
+    this.browsers.get(taskId)?.current.page.refreshDisplay?.();
   }
 
   /** A new page's book of refs, numbered after every book its task has had in this run. */

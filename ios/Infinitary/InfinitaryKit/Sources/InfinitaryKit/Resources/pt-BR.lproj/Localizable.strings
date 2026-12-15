@@ -644,6 +644,7 @@
 "cardBrowserGiveWords" = "O que o tripulante deve fazer?";
 "cardBrowserHandFailed" = "%1$@ não conseguiu passar o navegador agora.";
 "cardBrowserHttpUpdate" = "O Infinitary no computador em que este navegador roda precisa de uma atualização antes de poder abrir um site por http.";
+"cardBrowserInputOverloaded" = "Algumas ações não chegaram à página. Confira quais foram recebidas antes de tentar novamente.";
 "cardBrowserLaunchAskGone" = "O pedido do imediato para abrir um navegador terminou antes que esta janela respondesse. Escolha Abrir navegador na busca de comandos.";
 "cardBrowserLaunchClose" = "Fechar o navegador";
 "cardBrowserLaunchCloseHint" = "Os logins temporários e o histórico somem";

@@ -50,6 +50,9 @@ When a page the task needs asks whether it is a person, the crewmate asks you ([
 
 ## Watch it work
 
+On high-density desktop displays, text and fine details in the built-in browser become sharper when the page settles. The page layout and where you click stay the same.
+The browser uses the ordinary stream when extra detail does not fit.
+
 Open the task's card and choose its **Browser** tab, which reads **Browser** and the page's title.
 From a card about the task, **Show Browser** in command search opens it too, with a crewmate's card beside the page.
 A crewmate's card can also carry a button, such as "Try it" or "View booking", that opens the browser beside that card.

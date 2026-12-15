@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { WorkInvokeChannel } from "@shared/ipc";
-import type { TaskBrowserCommandResult } from "@shared/taskBrowser";
+import type { TaskBrowserCommandResult, TaskBrowserDisplay } from "@shared/taskBrowser";
 import { workRequests } from "@shared/work";
 import {
   type BrowserOrderChannel,
@@ -94,7 +94,11 @@ export type ComputerBrowsersOptions = {
   log: (line: string) => void;
 };
 
-type Watching = { sink: BrowserFrameSink; unwatch: () => void };
+type Watching = {
+  sink: BrowserFrameSink;
+  unwatch: () => void;
+  display?: TaskBrowserDisplay | undefined;
+};
 
 /** A home that hears a page nothing answers at (`page-unanswered.md`). */
 const PAGE_UNANSWERED = contractChange("page-unanswered");
@@ -316,8 +320,9 @@ export class ComputerBrowsers {
           ),
         };
       case "inf:task-browser:watch": {
-        const [{ task, watching }] = request as BrowserOrderRequest<"inf:task-browser:watch">;
-        if (watching && !this.disabled()) this.watch(task);
+        const [{ task, watching, display }] =
+          request as BrowserOrderRequest<"inf:task-browser:watch">;
+        if (watching && !this.disabled()) this.watch(task, display);
         else this.unwatch(task);
         return { ok: true };
       }
@@ -421,16 +426,26 @@ export class ComputerBrowsers {
     }
   }
 
-  private watch(task: string): void {
-    if (this.watching.has(task)) return;
+  private watch(task: string, display?: TaskBrowserDisplay): void {
+    const known = this.watching.get(task);
+    if (known) {
+      if (known.display?.width !== display?.width || known.display?.height !== display?.height) {
+        known.display = display;
+        this.browsers.displayChanged(task);
+      }
+      return;
+    }
     const sink: BrowserFrameSink = (frame) => this.sendFrame(task, frame);
-    this.watching.set(task, { sink, unwatch: this.browsers.watch(task, sink) });
+    sink.display = () => this.watching.get(task)?.display;
+    this.watching.set(task, { sink, display, unwatch: this.browsers.watch(task, sink) });
   }
 
   private unwatch(task: string): void {
     const watch = this.watching.get(task);
     if (!watch) return;
     this.watching.delete(task);
+    const sending = this.sending.get(task);
+    if (sending) delete sending.next;
     watch.unwatch();
   }
 

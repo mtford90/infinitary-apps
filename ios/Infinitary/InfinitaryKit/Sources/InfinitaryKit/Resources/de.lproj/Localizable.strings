@@ -644,6 +644,7 @@
 "cardBrowserGiveWords" = "Was soll das Crewmitglied tun?";
 "cardBrowserHandFailed" = "%1$@ konnte den Browser gerade nicht übergeben.";
 "cardBrowserHttpUpdate" = "Infinitary auf dem Computer, auf dem dieser Browser läuft, braucht ein Update, bevor es eine Seite über http öffnen kann.";
+"cardBrowserInputOverloaded" = "Einige Eingaben haben die Seite nicht erreicht. Prüfe vor einem erneuten Versuch, was angekommen ist.";
 "cardBrowserLaunchAskGone" = "Die Bitte des ersten Offiziers, einen Browser zu öffnen, ist abgelaufen, bevor dieses Fenster sie beantwortet hat. Wähle stattdessen Browser öffnen in der Befehlssuche.";
 "cardBrowserLaunchClose" = "Browser schließen";
 "cardBrowserLaunchCloseHint" = "Vorübergehende Anmeldungen und der Verlauf verschwinden";

@@ -65,7 +65,7 @@ export class PageEvents {
     const live = (): boolean => this.core.browsers.get(taskId) === browser;
     const notices = browser.notices;
     return {
-      onNavigated: (url) => {
+      onNavigated: (url, sameDocument) => {
         entry.refs = this.core.newBook(taskId);
         entry.answered = undefined;
         // A picture Point at holds shows the document before this one.
@@ -82,7 +82,10 @@ export class PageEvents {
         } else if (browser.kept) this.core.grants.openedKept(browser, url);
         // A browser the captain opened carries the sign-in they named out as its page moves.
         if (browser.launched) void this.core.grants.keepLaunched(taskId, browser);
-        if (live()) this.core.options.onChange?.(taskId);
+        if (live() && browser.current === entry) {
+          if (sameDocument && browser.control === "captain") void entry.page.cancelPointer?.();
+          this.core.renewView(taskId, browser);
+        } else if (live()) this.core.options.onChange?.(taskId);
       },
       onLoadFailed: () => {
         // The captain's view reads the page's address again, and says why it is blocked.

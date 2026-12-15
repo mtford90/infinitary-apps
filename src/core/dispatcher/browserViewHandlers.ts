@@ -41,6 +41,7 @@ export function browserViewHandlers(
     askedFromAView() && services.browsers?.isLaunched(taskId)
       ? { ok: false, text: m.cardBrowserLaunchOnlyHere() }
       : undefined;
+  const returning = new Set<string>();
   return {
     // The captain's own input while they have control (docs/task-browser.md,
     // "Taking control"): refused unless he holds the browser; nothing here
@@ -86,12 +87,21 @@ export function browserViewHandlers(
       const refused = viewRefused(taskId);
       if (refused) return refused;
       if (!services.browsers) return { ok: false, text: noBrowsers };
+      if (returning.has(taskId))
+        return { ok: false, text: m.cardBrowserHandFailed({ place: "Infinitary" }) };
       const { words, ...rest } = options ?? {};
       const cardActions = services.supervisor.cardActions;
-      cardActions.holdReturnWords(taskId, words ?? null);
-      const result = await services.browsers.returnControl(taskId, handle, rest);
-      if (!result.ok) cardActions.holdReturnWords(taskId, null);
-      return result;
+      returning.add(taskId);
+      let returned = false;
+      try {
+        cardActions.holdReturnWords(taskId, words ?? null);
+        const result = await services.browsers.returnControl(taskId, handle, rest);
+        returned = result.ok;
+        return result;
+      } finally {
+        if (!returned) cardActions.holdReturnWords(taskId, null);
+        returning.delete(taskId);
+      }
     },
 
     // The captain's Open browser, and this computer's window's answer to the

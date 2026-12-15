@@ -644,6 +644,7 @@
 "cardBrowserGiveWords" = "What should the crewmate do?";
 "cardBrowserHandFailed" = "%1$@ could not hand the browser over right now.";
 "cardBrowserHttpUpdate" = "Infinitary on the computer this browser runs on needs an update before it can open a site over http.";
+"cardBrowserInputOverloaded" = "Some input did not reach the page. Check what went through before trying again.";
 "cardBrowserLaunchAskGone" = "The first mate's ask to open a browser ended before this window answered it. Choose Open browser in command search instead.";
 "cardBrowserLaunchClose" = "Close browser";
 "cardBrowserLaunchCloseHint" = "Temporary sign-ins and history go";

@@ -27,7 +27,7 @@ export type TaskTab =
   | { kind: "files"; label: string; count: number }
   | { kind: "activity"; label: string }
   | { kind: "crewmate"; label: string }
-  | { kind: "browser"; label: string; page: number };
+  | { kind: "browser"; label: string; page: number; viewScope?: string };
 
 export type ShownTab = TaskTab["kind"];
 
@@ -113,6 +113,7 @@ export function taskTabsOf(
         kind: "browser",
         label: browserTabLabel(page.title),
         page: index + 1,
+        ...(browser.viewScope ? { viewScope: browser.viewScope } : {}),
       }),
     ),
   ];
@@ -243,7 +244,12 @@ export function goToTab(taskId: string, tab: TaskTab, shown: ShownTab, byKey: bo
   if (byKey && tab.kind !== shown) askTabFocus();
   if (tab.kind === "browser") {
     if (shown !== "browser") shell.openBrowserView(taskId, from);
-    else void window.infinitary.browser.input(taskId, { kind: "page", page: tab.page });
+    else
+      void window.infinitary.browser.input(taskId, {
+        kind: "page",
+        page: tab.page,
+        viewScope: tab.viewScope,
+      });
   } else if (tab.kind === "crewmate") shell.openCrewmateView(taskId, from);
   else shell.openRecord(taskId, from, tab.kind);
 }

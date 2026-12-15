@@ -6,12 +6,14 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { FoundTools } from "@shared/connection";
 import electronPath from "electron";
+import type { BrowserFrameSink } from "../../src/core/browser/taskBrowsers";
 import { CLAUDE_CONTROL_PROFILE } from "../../src/core/claude/claudeQueryCore";
 import { DevicePairing } from "../../src/core/devices/pairing";
 import { helperWords } from "../../src/core/helper/words";
 import { writeLoginShellStub } from "../../src/core/loginShellStub";
 import { crewmatePlacedDir, crewmateSessionsDir } from "../../src/core/paths";
 import { PI_CONTROL_PROFILE } from "../../src/core/pi/controlProfile";
+import { readPicture } from "../../src/core/pictureFormat";
 import { PlacedBrowsers } from "../../src/core/placed/placedBrowsers";
 import { couldNotStartOf, seedTask } from "../../src/core/tasks/seedTask";
 import { git } from "../../src/core/workspace/git";
@@ -550,6 +552,11 @@ const PICK_PAGE = `<!doctype html><title>Sign up</title>
 <script>document.getElementById("name").addEventListener("input", (event) => {
   fetch("/typed", { method: "POST", body: event.target.value });
 });
+const send = document.getElementById("send");
+send.addEventListener("pointerdown", event => send.setPointerCapture(event.pointerId));
+for (const event of ["gotpointercapture", "lostpointercapture", "pointerup", "click"]) {
+  send.addEventListener(event, () => fetch("/press/" + event, { method: "POST" }));
+}
 setInterval(async () => {
   document.getElementById("ready").textContent = await (await fetch("/ready")).text();
 }, 200);</script>`;
@@ -620,8 +627,14 @@ test("a part of a page picked from the home in a task's built-in browser on a co
     log: () => {},
   });
   let typed = "";
+  const press: string[] = [];
   let agent = "";
   const server = createServer((request, response) => {
+    if (request.url?.startsWith("/press/")) {
+      press.push(request.url.slice("/press/".length));
+      response.end();
+      return;
+    }
     if (request.url === "/typed") {
       let body = "";
       request.on("data", (chunk) => {
@@ -723,6 +736,100 @@ test("a part of a page picked from the home in a task's built-in browser on a co
       expect(said).toContain('on button "Send"');
       expect(said).toContain('element <input>, selector "input#name"');
       expect(said).not.toContain(TYPED_NAME);
+    });
+
+    await test.step("#928: the home gets a denser frame and controls the resized page on the worker", async () => {
+      const placed = browsersThere();
+      const task = "t-sign-up";
+      let frame: Parameters<BrowserFrameSink>[0] | undefined;
+      const receive: BrowserFrameSink = (picture) => {
+        frame = picture;
+      };
+      let density: { width: number; height: number } | undefined;
+      receive.display = () => density;
+      const unwatch = placed.watch(task, receive);
+      try {
+        await expect.poll(() => frame?.width ?? 0).toBeGreaterThan(0);
+        if (!frame) throw new Error("The helper sent no ordinary JPEG");
+        const layout = { width: frame.width, height: frame.height };
+        density = { width: 2 * layout.width, height: 2 * layout.height };
+        placed.displayChanged(task);
+        const jpegSize = () => {
+          if (!frame?.resting) return;
+          const picture = readPicture(Buffer.from(frame.data, "base64"));
+          if (picture?.format.extension === "jpg") return picture.size;
+        };
+        await expect.poll(jpegSize).toEqual(density);
+        expect(frame).toMatchObject(layout);
+        const previous = frame?.viewScope;
+        expect(previous).toEqual(expect.any(String));
+        expect(await placed.takeControl(task)).toEqual({ ok: true });
+        await expect.poll(() => frame?.viewScope).not.toEqual(previous);
+        const taken = frame?.viewScope;
+        expect(taken).toEqual(expect.any(String));
+        const drag = {
+          kind: "pointer",
+          button: "left",
+          x: 100,
+          y: 120,
+          clickCount: 1,
+          modifiers: 0,
+        } as const;
+        expect(
+          await placed.captainInput(task, { ...drag, type: "down", viewScope: taken }),
+        ).toMatchObject({ ok: true });
+        expect(
+          await placed.captainInput(task, { ...drag, x: 102, type: "move", viewScope: taken }),
+        ).toMatchObject({ ok: true });
+        await expect.poll(() => press).toEqual(["gotpointercapture"]);
+        const room = { width: 960, height: 600 };
+        placed.sizeView(task, receive, room);
+        await expect
+          .poll(() => frame && { width: frame.width, height: frame.height })
+          .toEqual(room);
+        const viewScope = frame?.viewScope;
+        expect(viewScope).toEqual(expect.any(String));
+        expect(viewScope).not.toEqual(taken);
+        expect(
+          await placed.captainInput(task, { ...drag, type: "up", viewScope: taken }),
+        ).toMatchObject({ ok: false });
+        await expect.poll(() => press).toEqual(["gotpointercapture", "lostpointercapture"]);
+
+        const pointer = {
+          kind: "pointer",
+          button: "left",
+          x: 294,
+          y: 52,
+          clickCount: 1,
+          modifiers: 0,
+        } as const;
+        for (const retired of [previous, taken]) {
+          expect(
+            await placed.captainInput(task, { ...pointer, type: "down", viewScope: retired }),
+          ).toMatchObject({ ok: false });
+        }
+        for (const type of ["down", "up"] as const)
+          expect(await placed.captainInput(task, { ...pointer, type, viewScope })).toMatchObject({
+            ok: true,
+          });
+        for (const type of ["down", "up"] as const)
+          expect(
+            await placed.captainInput(task, {
+              kind: "key",
+              type,
+              key: "7",
+              code: "Digit7",
+              keyCode: 55,
+              modifiers: 0,
+              text: "7",
+              viewScope,
+            }),
+          ).toMatchObject({ ok: true });
+        await expect.poll(() => typed).toBe(`${TYPED_NAME}7`);
+        expect(press).toEqual(["gotpointercapture", "lostpointercapture"]);
+      } finally {
+        unwatch();
+      }
     });
   } finally {
     there?.dispose();

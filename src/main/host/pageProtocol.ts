@@ -20,12 +20,14 @@ import {
   type HostBrowserInputAnswer,
   type HostBrowserOpen,
   type HostBrowserPage,
+  type HostBrowserRest,
   type HostBrowserViewport,
   type HostCookie,
   type HostPageEvents,
   type HostPageStorage,
 } from "@core/host";
 import { TASK_BROWSER_PASTE_MAX } from "@shared/taskBrowser";
+import { BrowserRestFrame } from "./browserRestFrame";
 import { pageElements } from "./pageGrab";
 import { cropPng } from "./pngCrop";
 import { PageFrames, type SessionSend } from "./taskBrowserFrames";
@@ -437,6 +439,8 @@ export type PageClipboard = {
 export type ProtocolState = {
   size: HostBrowserViewport;
   watcher: ((frame: HostBrowserFrame) => void) | undefined;
+  rest?: HostBrowserRest | undefined;
+  restFrame: BrowserRestFrame;
   pickerBinding: string;
   /** The guard's function the host answers an ask through, in the asking document. */
   answerName: string;
@@ -446,6 +450,11 @@ export type ProtocolState = {
   copying: Copying;
   /** The captain's last input to reach the page, which the next one waits for. */
   inputs: Promise<void>;
+  pointer?: { x: number; y: number; buttons: number };
+  documentRevision: number;
+  watchRevision: number;
+  watchAfter?: number;
+  capturing?: boolean;
   frames: PageFrames;
   /** A picture's stream (`streamPicture`): every frame goes to it, none to the watcher. */
   picture?: (png: Buffer) => void;
@@ -489,11 +498,14 @@ export function protocolState(
   const state: ProtocolState = {
     size: { width: size.width, height: size.height },
     watcher: undefined,
+    restFrame: new BrowserRestFrame(),
     pickerBinding: `b${randomUUID().replaceAll("-", "")}`,
     answerName: `a${randomUUID().replaceAll("-", "")}`,
     asking: new Map(),
     copying: { writes: 0, wrote: 0, copied: 0, menu: false },
     inputs: Promise.resolve(),
+    watchRevision: 0,
+    documentRevision: 0,
     frames: new PageFrames(
       page.sendTo,
       (sessionId) => prepareDocument(page, state, sessionId),
@@ -557,6 +569,14 @@ export function protocolMessage(
   sessionId?: string,
 ): boolean {
   const { sendTo, events } = page;
+  if (
+    !sessionId &&
+    method === "Page.frameNavigated" &&
+    !(params.frame as { parentId?: string } | undefined)?.parentId
+  ) {
+    state.documentRevision++;
+    state.pointer = undefined;
+  }
   if (method === "Page.fileChooserOpened") {
     events.onFileChooser({
       target: state.frames.targetOf(Number(params.backendNodeId), sessionId),
@@ -630,12 +650,34 @@ export function protocolMessage(
       state.picture(Buffer.from(String(params.data ?? ""), "base64"));
       return true;
     }
-    const metadata = params.metadata as { deviceWidth?: number; deviceHeight?: number };
-    state.watcher?.({
-      data: String(params.data ?? ""),
-      width: Math.round(metadata?.deviceWidth ?? state.size.width),
-      height: Math.round(metadata?.deviceHeight ?? state.size.height),
-    });
+    const metadata = params.metadata as {
+      deviceWidth?: number;
+      deviceHeight?: number;
+      timestamp?: number;
+    };
+    // Chromium may label an old encode with its current session ID. Its metadata
+    // timestamp is set before encoding, on this computer's clock.
+    if (
+      state.capturing ||
+      (state.watchAfter !== undefined &&
+        !(typeof metadata?.timestamp === "number" && metadata.timestamp > state.watchAfter))
+    )
+      return true;
+    const width = Math.round(metadata?.deviceWidth ?? state.size.width);
+    const height = Math.round(metadata?.deviceHeight ?? state.size.height);
+    if (width !== state.size.width || height !== state.size.height) return true;
+    const motion = { data: String(params.data ?? ""), width, height };
+    const rest = state.rest;
+    if (
+      !rest ||
+      state.restFrame.offer(
+        pageSend(page),
+        motion,
+        () => (state.rest === rest && !state.picture && page.alive() ? rest.scale() : 0),
+        rest.show,
+      )
+    )
+      state.watcher?.(motion);
     return true;
   }
   if (method === "Network.requestWillBeSent") {
@@ -790,11 +832,12 @@ export function layOut(send: ProtocolSend, state: ProtocolState): Promise<unknow
 }
 
 /**
- * Ask for the page's picture stream. A stream asked for while a new
- * document commits may be lost with the old one, so a watched page asks
- * again once its document is in.
+ * The watcher only receives pictures captured after its stream was started.
  */
-export function screencast(send: ProtocolSend, state: ProtocolState): void {
+function screencast(send: ProtocolSend, state: ProtocolState): void {
+  if (state.capturing || !state.watcher) return;
+  state.watchAfter = Date.now() / 1000;
+  state.restFrame.changed();
   void send("Page.startScreencast", {
     format: "jpeg",
     quality: WATCH_QUALITY,
@@ -811,12 +854,14 @@ export function screencast(send: ProtocolSend, state: ProtocolState): void {
  * at the size of that moment.
  */
 export async function restream(send: ProtocolSend, state: ProtocolState): Promise<void> {
-  const watcher = state.watcher;
-  if (!watcher || state.picture) return;
+  state.restFrame.changed();
+  if (!state.watcher || state.capturing) return;
+  const revision = ++state.watchRevision;
+  state.watchAfter = Infinity;
   await send("Page.stopScreencast").catch(() => undefined);
   // A watcher that left or came anew during the stop, or a picture begun in
   // it, already has the stream it needs.
-  if (state.watcher === watcher && !state.picture) screencast(send, state);
+  if (revision === state.watchRevision) screencast(send, state);
 }
 
 /** How long a wait for the page to draw lasts before it goes on anyway, since a page Chrome stopped drawing never answers. */
@@ -902,6 +947,9 @@ export async function streamCapture(
   signal: AbortSignal,
 ): Promise<{ png: Buffer; width: number; height: number } | null> {
   const answer = (png: Buffer) => ({ png, ...pngSize(png) });
+  state.capturing = true;
+  state.watchRevision++;
+  state.restFrame.changed();
   try {
     if (options.target !== undefined) {
       const at = await box(options.target);
@@ -920,7 +968,8 @@ export async function streamCapture(
     // picture's size, and only a frame at that size is taken.
     return answer(await wholePage(send, state, signal));
   } finally {
-    if (state.watcher) screencast(send, state);
+    state.capturing = false;
+    if (state.watcher) await restream(send, state);
   }
 }
 
@@ -975,6 +1024,8 @@ export type ProtocolCommands = Pick<
   | "choose"
   | "capture"
   | "input"
+  | "refreshDisplay"
+  | "cancelPointer"
   | "layout"
   | "snapshot"
   | "nodeAt"
@@ -1195,6 +1246,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       return value ?? { kind: "not-a-list" };
     },
     capture: async ({ fullPage, target }) => {
+      state.restFrame.changed();
       const size = state.size;
       // A clip is in document coordinates, so the visible page starts where
       // the page is scrolled to, never at the document's top: a clip at
@@ -1231,7 +1283,31 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       return { png, ...pngSize(png) };
     },
     ...pageElements((method, params) => sendTo(method, params), page.alive),
+    refreshDisplay: () => state.restFrame.refresh(),
+    cancelPointer: (current) => {
+      const document = state.documentRevision;
+      const same = () => document === state.documentRevision && (current?.() ?? true);
+      const end = state.inputs.then(async () => {
+        const pointer = state.pointer;
+        if (!pointer || !same()) return;
+        await send("Input.cancelDragging").catch(() => undefined);
+        if (state.pointer !== pointer || !same()) return;
+        state.pointer = undefined;
+        // Blink treats a zero-button move as a release outside the page: it drops
+        // pointer capture without firing pointerup, mouseup or a click.
+        await send("Input.dispatchMouseEvent", {
+          type: "mouseMoved",
+          x: pointer.x,
+          y: pointer.y,
+          button: "none",
+          buttons: 0,
+        }).catch(() => undefined);
+      });
+      state.inputs = end.catch(() => undefined);
+      return end;
+    },
     input: async (input, options) => {
+      state.restFrame.changed();
       const copying = state.copying;
       const pressed = (input.kind === "pointer" || input.kind === "key") && input.type === "down";
       const copyKey =
@@ -1243,6 +1319,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       const carry = options?.carry === true;
       let putBack: PutBack | undefined;
       let held = "";
+      let dispatched = false;
       // What the guard had told when this input reached the page, so a later
       // input never hides what the page did after this one.
       let since = { wrote: copying.wrote, copied: copying.copied };
@@ -1252,8 +1329,10 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       // overtakes the press that waits for its site's grant; each is issued
       // without waiting for the one before it to run.
       const turn = state.inputs.then(async () => {
+        if (options?.current && !options.current()) return;
         // The site his press reaches may write the clipboard while he holds the browser.
         if (pressed) await page.grants.allowWrites(originOf(page.url())).catch(() => undefined);
+        if (options?.current && !options.current()) return;
         if (watched) since = { wrote: copying.wrote, copied: copying.copied };
         if (input.kind === "pointer" && input.button === "right" && input.type === "down") {
           copying.menu = false;
@@ -1272,14 +1351,25 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
           }
         }
         if (carry && watched && !putBack) held = page.clipboard.readText();
+        if (input.kind === "pointer") {
+          const old = state.pointer?.buttons ?? 0;
+          const button = POINTER_BUTTONS[input.button] ?? 0;
+          const buttons =
+            input.type === "down" ? old | button : input.type === "up" ? old & ~button : button;
+          state.pointer = buttons ? { x: input.x, y: input.y, buttons } : undefined;
+        }
+        dispatched = true;
         ran = dispatchInput(input);
         // What the guard told while the input ran arrives ahead of this answer.
         if (watched) synced = send("Runtime.evaluate", { expression: "0" }).catch(() => undefined);
       });
       state.inputs = turn.catch(() => undefined);
       await turn;
+      if (!dispatched) return {};
+      const menu = input.kind === "pointer" && input.button === "right" && input.type === "up";
       await ran;
       await synced;
+      options?.dispatched?.(menu || (carry && watched));
       const answer: HostBrowserInputAnswer = {};
       if (input.kind === "pointer" && input.button === "right" && input.type === "up") {
         if (copying.menu) answer.menu = true;

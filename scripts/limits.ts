@@ -1088,6 +1088,13 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/sshConnection.ts": {
     SSH_MESSAGE_MAX_BYTES: physical("a longer line ends the SSH session; the app's own lines stay short"),
   },
+  "src/core/browser/captainInput.ts": {
+    BROWSER_INPUT_EFFECTS_MAX: physical("the browser holds one bounded window of unclaimed clipboard and menu replies"),
+  },
+  "src/main/host/browserRestFrame.ts": {
+    PIXEL_BUDGET: physical("a denser encode uses at most four ordinary page buffers; the ordinary stream remains"),
+    JPEG_BASE64_BUDGET: physical("the resting JPEG must leave link capacity for control; the ordinary stream remains"),
+  },
   "src/shared/taskBrowser.ts": {
     TASK_BROWSER_PAGE_MIN: physical("the view's room is clamped up to it; the page lays out there"),
     TASK_BROWSER_PAGE_MAX: physical("the view's room is clamped down to it; the page lays out there"),

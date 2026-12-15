@@ -105,6 +105,7 @@
   "cardBrowserGiveWords": "船員要做什麼？",
   "cardBrowserHandFailed": "{place} 現在無法交出瀏覽器。",
   "cardBrowserHttpUpdate": "執行這個瀏覽器的電腦上的 Infinitary 需要更新，才能透過 http 開啟網站。",
+  "cardBrowserInputOverloaded": "有些操作未傳到頁面。再次嘗試前，請先確認哪些操作已生效。",
   "cardBrowserLaunchAskGone": "大副開啟瀏覽器的請求在這個視窗回應前已結束。請改在指令搜尋中選擇「開啟瀏覽器」。",
   "cardBrowserLaunchClose": "關閉瀏覽器",
   "cardBrowserLaunchCloseHint": "暫時的登入和瀏覽紀錄都會清除",

@@ -50,7 +50,6 @@ import {
   protocolMessage,
   protocolState,
   restream,
-  screencast,
 } from "./pageProtocol";
 import { googleSignInHeaders } from "./taskBrowserRequestIdentity";
 
@@ -642,9 +641,6 @@ async function drivePage(
   await prepareProtocolPage(shared, state);
 
   let lastStatus: number | undefined;
-  const watchAgain = (): void => {
-    if (state.watcher) screencast(send, state);
-  };
   let lastNav = "";
   contents.on("did-navigate", (_event, url, status) => {
     lastStatus = status > 0 ? status : undefined;
@@ -652,7 +648,6 @@ async function drivePage(
     // before a reload are gone.
     lastNav = url;
     events.onNavigated(url);
-    watchAgain();
   });
   // A same-document move (history.pushState, a site's own navigation) does
   // not load a new document, and did-navigate does not fire for it. The
@@ -665,9 +660,8 @@ async function drivePage(
   contents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
     if (!isMainFrame || url === lastNav) return;
     lastNav = url;
-    events.onNavigated(url);
+    events.onNavigated(url, true);
   });
-  contents.on("did-finish-load", watchAgain);
   contents.on("render-process-gone", (_event, details) => events.onGone(details.reason));
   let closed = false;
   // A page another page opened may close itself, as a bank's check does once
@@ -718,13 +712,16 @@ async function drivePage(
       await nextLoad(contents, SETTLE_MS);
     },
     ...protocolCommands(shared, state),
-    watch: (onFrame) => {
+    watch: (onFrame, rest) => {
       state.watcher = onFrame;
-      screencast(send, state);
+      state.rest = rest;
+      void restream(send, state);
       return () => {
         if (state.watcher !== onFrame) return;
         state.watcher = undefined;
-        if (!closed && protocol.isAttached()) {
+        state.rest = undefined;
+        state.restFrame.changed();
+        if (!closed && !state.capturing && protocol.isAttached()) {
           void send("Page.stopScreencast").catch(() => undefined);
         }
       };
@@ -732,6 +729,7 @@ async function drivePage(
     resize: async (next) => {
       if (closed || contents.isDestroyed()) return;
       if (next.width === state.size.width && next.height === state.size.height) return;
+      state.restFrame.changed();
       state.size = { width: next.width, height: next.height };
       // The hidden window and the page's own viewport take the size together,
       // and a watched page streams its pictures at it.
@@ -745,6 +743,8 @@ async function drivePage(
       if (closed) return;
       closed = true;
       state.watcher = undefined;
+      state.rest = undefined;
+      state.restFrame.changed();
       endAsks(state);
       leaveSession();
       try {

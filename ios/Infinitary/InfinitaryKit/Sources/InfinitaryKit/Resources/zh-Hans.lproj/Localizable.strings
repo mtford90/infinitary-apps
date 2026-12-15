@@ -644,6 +644,7 @@
 "cardBrowserGiveWords" = "船员要做什么？";
 "cardBrowserHandFailed" = "%1$@ 暂时无法交出浏览器。";
 "cardBrowserHttpUpdate" = "运行这个浏览器的电脑上的 Infinitary 需要更新，才能通过 http 打开网站。";
+"cardBrowserInputOverloaded" = "有些操作未传到页面。重试前，请先确认哪些操作已生效。";
 "cardBrowserLaunchAskGone" = "大副打开浏览器的请求在此窗口回应前已结束。请改为在命令搜索中选择“打开浏览器”。";
 "cardBrowserLaunchClose" = "关闭浏览器";
 "cardBrowserLaunchCloseHint" = "临时登录和历史记录都会清除";

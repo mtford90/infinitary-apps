@@ -672,6 +672,7 @@ cardBrowserGiveTo
 cardBrowserGiveWords		
 cardBrowserHandFailed	place	
 cardBrowserHttpUpdate		
+cardBrowserInputOverloaded		
 cardBrowserLaunchAskGone		
 cardBrowserLaunchClose		
 cardBrowserLaunchCloseHint		

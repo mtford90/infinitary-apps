@@ -571,6 +571,7 @@
   {"said":{"m":"cardBrowserGiveWords"},"words":"What should the crewmate do?"},
   {"said":{"m":"cardBrowserHandFailed","a":{"place":"‹place›"}},"words":"‹place› could not hand the browser over right now."},
   {"said":{"m":"cardBrowserHttpUpdate"},"words":"Infinitary on the computer this browser runs on needs an update before it can open a site over http."},
+  {"said":{"m":"cardBrowserInputOverloaded"},"words":"Some input did not reach the page. Check what went through before trying again."},
   {"said":{"m":"cardBrowserLaunchAskGone"},"words":"The first mate's ask to open a browser ended before this window answered it. Choose Open browser in command search instead."},
   {"said":{"m":"cardBrowserLaunchClose"},"words":"Close browser"},
   {"said":{"m":"cardBrowserLaunchCloseHint"},"words":"Temporary sign-ins and history go"},
