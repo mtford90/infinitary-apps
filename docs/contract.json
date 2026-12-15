@@ -159,6 +159,23 @@
                     "source": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "forkPublisher": {
+                      "type": "object",
+                      "properties": {
+                        "teamId": {
+                          "type": "string",
+                          "pattern": "^[A-Z0-9]{10}$"
+                        },
+                        "bundleId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$"
+                        }
+                      },
+                      "required": [
+                        "teamId",
+                        "bundleId"
+                      ]
                     }
                   }
                 },

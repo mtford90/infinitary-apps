@@ -219,6 +219,47 @@ describe("a home run from source", () => {
   });
 });
 
+// INFI-20: a same-version hello is not proof that the worker runs the fork update.
+describe("a packaged fork's worker", () => {
+  it("holds work until the hello names the exact publisher and commit", () => {
+    const build = {
+      forkPublisher: { teamId: "DEVTEAM123", bundleId: "com.getinfinitary.infinitary.dev" },
+      commit: "e1a49e60785e3c57bafb1899283b77f2e7fe18fa",
+    };
+    const home = { app: "0.8.19", contract: PROTOCOL_VERSION, build };
+    const { connection, computers, deviceId } = homeAt("192.168.65.2", home);
+    connection.tell({ deviceId, contact: "in-reach" });
+    const hello = (reported: WorkDeviceVersion["build"]) =>
+      connection.tellVersion(deviceId, {
+        app: home.app,
+        contract: home.contract,
+        ...(reported ? { build: reported } : {}),
+        takesWork: true,
+        changes: CONTRACT_CHANGES.names,
+      });
+    const row = () => computers.list().find((device) => device.id === deviceId);
+    for (const other of [
+      undefined,
+      { commit: build.commit },
+      { forkPublisher: build.forkPublisher },
+      { ...build, commit: "ac237236fd452c1b22ccb0dd37105cf15c59eef2" },
+      { ...build, forkPublisher: { ...build.forkPublisher, teamId: "Y44V95NP6K" } },
+      {
+        ...build,
+        forkPublisher: { ...build.forkPublisher, bundleId: "com.getinfinitary.infinitary" },
+      },
+      { ...build, source: true as const },
+    ]) {
+      hello(other);
+      expect(computers.takesNoWorkUntilUpdated(deviceId), JSON.stringify(other)).toBe(true);
+      expect(row()?.otherVersion).toMatchObject({ app: home.app, takesWork: false });
+    }
+    hello(build);
+    expect(computers.takesNoWorkUntilUpdated(deviceId)).toBe(false);
+    expect(row()?.otherVersion).toBeUndefined();
+  });
+});
+
 /**
  * A computer on this Mac's major whose hello lacks a change a crewmate turn
  * there needs (INF-5442 behavior 3): a task started there would only wait

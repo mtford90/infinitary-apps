@@ -904,9 +904,15 @@ export class Computers {
   takesNoWorkUntilUpdated(deviceId: string): boolean {
     const version = this.options.work.version(deviceId);
     if (!version) return false;
-    if (version.takesWork) return this.options.work.lacksTurnChange(deviceId);
+    if (version.takesWork && !this.options.home?.build?.forkPublisher)
+      return this.options.work.lacksTurnChange(deviceId);
     const device = this.options.pairing.list().find((entry) => entry.id === deviceId);
-    return !!device && compareOtherVersion(device, version, this.options)?.than === "older";
+    const mismatch = device && compareOtherVersion(device, version, this.options);
+    if (device && !device.onThisMac && this.options.home?.build?.forkPublisher && mismatch)
+      return true;
+    return version.takesWork
+      ? this.options.work.lacksTurnChange(deviceId)
+      : mismatch?.than === "older";
   }
 
   /**

@@ -4,6 +4,12 @@ What a client of the home is written against: `docs/contract.json`, every core r
 A paired view, the helper and a native app read the same file.
 How the connection carries it is `docs/connection.md`; how a device pairs is `docs/devices.md`.
 
+## Packaged fork workers
+
+`fork-worker-publisher` lets a worker's hello name the signing team and bundle identifier of its packaged fork in the optional `build.forkPublisher` field.
+A home configured with that publisher requires the exact publisher and commit on a remote worker; a matching app version alone is not enough.
+An older home ignores the optional field.
+
 ## Recent task ordering
 
 `usage-task-sort` adds an optional sort to the Recent tasks read.

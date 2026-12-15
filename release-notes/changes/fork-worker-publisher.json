@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-worker-publisher",
+      "reason": "Adds the publisher and commit comparison used by a separately configured fork; existing releases do not supply a fork publisher."
+    }
+  ]
+}

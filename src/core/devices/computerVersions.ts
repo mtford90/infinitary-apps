@@ -126,7 +126,10 @@ export function otherVersion(
   return {
     ...(version.app !== undefined ? { app: version.app } : {}),
     ...(match.than ? { than: match.than } : {}),
-    takesWork: version.takesWork && !options.work.lacksTurnChange(device.id),
+    takesWork:
+      !(builds && home.build?.forkPublisher) &&
+      version.takesWork &&
+      !options.work.lacksTurnChange(device.id),
     updateBy,
     ...(source ? { source: { commit: homeCommit } } : {}),
     ...(!source && updateBy === "connection" && downloadsThere(device, version.contract)

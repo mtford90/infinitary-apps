@@ -16,6 +16,13 @@ export const buildIdentitySchema = z.object({
     .optional(),
   /** True for a run from source: absent for an installed release. */
   source: z.literal(true).optional(),
+  /** A packaged fork's dedicated signing team and bundle identity. */
+  forkPublisher: z
+    .object({
+      teamId: z.string().regex(/^[A-Z0-9]{10}$/),
+      bundleId: z.string().regex(/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/),
+    })
+    .optional(),
 });
 export type BuildIdentity = z.infer<typeof buildIdentitySchema>;
 
@@ -50,14 +57,31 @@ const orderOf = (order: number | null): "older" | "newer" | undefined =>
   order ? (order < 0 ? "older" : "newer") : undefined;
 
 /**
- * Compares a computer's build with the home's (`BuildMatch`). Two releases
- * compare by version as they always have. A home run from source names its
+ * Compares a computer's build with the home's (`BuildMatch`). Published
+ * releases compare by version; a signed fork requires its exact publisher
+ * and commit as well. A home run from source names its
  * commit (only `pnpm dev`'s starter gives a home a build), and is matched by
  * commit, whatever the other runs. A home on a release brings a computer
  * that runs source back to that release.
  */
 export function compareBuilds(home: BuildSide, other: BuildSide): BuildMatch {
   const contracts = orderOf(compareSemver(other.contract, home.contract));
+  const publisher = home.build?.forkPublisher;
+  if (publisher) {
+    const worker = other.build;
+    if (
+      !worker?.source &&
+      worker?.forkPublisher?.teamId === publisher.teamId &&
+      worker.forkPublisher.bundleId === publisher.bundleId &&
+      home.build?.commit !== undefined &&
+      worker.commit === home.build.commit &&
+      home.app !== undefined &&
+      other.app === home.app
+    )
+      return { same: true };
+    const order = home.app && other.app ? orderOf(compareSemver(other.app, home.app)) : contracts;
+    return { same: false, target: "release", ...(order ? { than: order } : {}) };
+  }
   const homeCommit = sourceCommitOf(home.build);
   if (homeCommit) {
     if (sourceCommitOf(other.build) === homeCommit) return { same: true };
