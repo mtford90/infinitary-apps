@@ -380,13 +380,7 @@ export function enqueue(record: BatchRecord, rawApproved: BatchChange): BatchRec
     heldMember && bound.open?.members.length === 1 && bound.open.members[0]?.head !== approved.head;
   if (supersedes && bound.open) {
     const held = bound.open.members[0] as BatchMember;
-    const sent = sendBack(
-      bound,
-      approved.taskId,
-      held,
-      SUPERSEDED_HELD_REASON,
-      approved.at,
-    ).record;
+    const sent = sendBack(bound, approved.taskId, held, SUPERSEDED_HELD_REASON, approved.at).record;
     return {
       ...sent,
       line: [...sent.line.filter((entry) => entry.taskId !== approved.taskId), approved].sort(
