@@ -28,7 +28,7 @@ describe("staging a fork archive", () => {
     copyFileSync(fixture("phone-logs-sample.zip"), kept);
     await expect(
       stageForkBundle({ ...candidate, stagingRoot, signal: new AbortController().signal }),
-    ).rejects.toThrow("The fork archive digest does not match.");
+    ).rejects.toThrow("fork-archive-digest-mismatch");
     expect(readdirSync(stagingRoot)).toEqual(["candidate-previous"]);
     expect(readFileSync(kept)).toEqual(otherBytes);
   });
@@ -42,7 +42,7 @@ describe("staging a fork archive", () => {
         currentVersion: candidate.version,
         signal: new AbortController().signal,
       }),
-    ).rejects.toThrow("The fork candidate does not name a newer pinned build.");
+    ).rejects.toThrow("fork-candidate-not-newer");
     expect(readdirSync(root)).toEqual([]);
   });
 });

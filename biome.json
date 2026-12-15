@@ -662,6 +662,7 @@
         "!tests/fork-stable-sync-publisher-guard.test.ts",
         "!tests/fork-stable-sync.test.ts",
         "!tests/fork-update-source.test.ts",
+        "!src/main/host/forkActivation.integration.test.ts",
         "!tests/batch-read.test.ts",
         "!tests/batch-confirm-action.test.ts",
         "!tests/batch-regenerate.test.ts",

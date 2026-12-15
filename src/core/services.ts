@@ -157,7 +157,12 @@ export async function createServices(
   emit: CoreEventSink,
   // `paused`: a home stopped mid-move starts no timer, recovery or quota reading (docs/devices.md, "The stop").
   // `accepted`: told once the saved data is accepted, before anything starts; it may throw to start nothing.
-  options: { computerLanguage?: string; paused?: boolean; accepted?: () => void } = {},
+  options: {
+    computerLanguage?: string;
+    paused?: boolean;
+    accepted?: () => void;
+    beforeWorkRecovery?: () => Promise<void>;
+  } = {},
 ): Promise<CoreServices> {
   const startTimings = new StartTimings();
   const paths = appPathsFor(host.app.userDataDir);
@@ -1110,6 +1115,9 @@ export async function createServices(
     repos,
     ticker,
   });
+  // The profile, crew, plugins and device services are open, but the first boot
+  // sweep can dispatch work. A trial waits here for its exact activation commit.
+  if (options.beforeWorkRecovery) await options.beforeWorkRecovery();
   // The boot sweep (R1): overdue parked decisions return, and time gates
   // that passed while the app was closed dispatch once, now.
   void supervisor.watch.sweepGates(ticker.now());

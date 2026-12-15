@@ -217972,12 +217972,18 @@ ${FRAME_KEYBOARD_SCRIPT}
     until: number().optional()
   });
   const updateLetGoSchema = object({ tasks: array(string()) });
-  strictObject({ now: literal(true).optional() });
+  const updateInstallOptionsSchema = strictObject({ now: literal(true).optional() });
+  const preparedUpdateSchema = string().regex(/^[a-f0-9]{64}$/);
+  updateInstallOptionsSchema.extend({
+    prepared: preparedUpdateSchema.optional()
+  });
   object({
     currentVersion: string(),
     /** The subscription the status was read for. */
     channel: updateChannelSchema,
     latestVersion: string().nullable(),
+    /** Digest of the verified artifact offered for this local restart; never a follow target. */
+    prepared: preparedUpdateSchema.optional(),
     updateAvailable: boolean(),
     releaseUrl: string().nullable(),
     /**

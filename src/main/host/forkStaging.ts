@@ -35,7 +35,7 @@ export function forkUpdateDriver(options: {
         if (!artifact) return staged ?? null;
         if (staged?.digest === artifact.sha256) {
           if (staged.version !== artifact.version || staged.commit !== artifact.commit)
-            throw new Error("The fork artifact metadata changed for the same archive.");
+            throw new Error("fork-artifact-metadata-mismatch");
           return staged;
         }
         const { bundle } = await stageForkBundle({
@@ -59,7 +59,7 @@ export function forkUpdateDriver(options: {
     },
     activate: async (candidate) => {
       if (pending || restarting || candidate !== staged)
-        throw new Error("The selected fork bundle is no longer the verified stage.");
+        throw new Error("fork-stage-no-longer-ready");
       restarting = true;
       try {
         await options.restartTrial(candidate);
@@ -120,7 +120,7 @@ export async function stageForkBundle(options: {
     !GIT_COMMIT.test(commit) ||
     !isNewerVersion(version, options.currentVersion)
   )
-    throw new Error("The fork candidate does not name a newer pinned build.");
+    throw new Error("fork-candidate-not-newer");
   const publisher = buildIdentitySchema.shape.forkPublisher.unwrap().parse(options.publisher);
   signal.throwIfAborted();
   await mkdir(options.stagingRoot, { recursive: true, mode: 0o700 });
@@ -130,7 +130,7 @@ export async function stageForkBundle(options: {
     await copyFile(archive, zip, constants.COPYFILE_EXCL);
     const hash = createHash("sha256");
     for await (const part of createReadStream(zip, { signal })) hash.update(part);
-    if (hash.digest("hex") !== sha256) throw new Error("The fork archive digest does not match.");
+    if (hash.digest("hex") !== sha256) throw new Error("fork-archive-digest-mismatch");
 
     const unpacked = join(directory, "unpacked");
     const command = (file: string, args: string[]) =>
@@ -140,9 +140,9 @@ export async function stageForkBundle(options: {
       entry.name.endsWith(".app"),
     );
     const entry = bundles[0];
-    if (bundles.length !== 1 || !entry?.isDirectory())
-      throw new Error("The fork archive must contain one app bundle.");
+    if (bundles.length !== 1 || !entry?.isDirectory()) throw new Error("fork-archive-bundle-count");
     const bundle = join(unpacked, entry.name);
+    // i18n-exempt: Developer ID requirement syntax read by codesign, never displayed.
     const requirement = [
       "anchor apple generic",
       `identifier "${publisher.bundleId}"`,
@@ -168,9 +168,9 @@ export async function stageForkBundle(options: {
       bundle,
     ]);
     if (!/^source=Notarized Developer ID\r?$/m.test(assessed.stderr))
-      throw new Error("Gatekeeper did not recognize the fork's notarization.");
+      throw new Error("fork-notarization-not-recognized");
 
-    const resourcesPath = join(bundle, "Contents", "Resources");
+    const resourcesPath = join(bundle, "Contents/Resources");
     const build = readSelfSourceIdentity({
       isPackaged: true,
       resourcesPath,
@@ -178,19 +178,19 @@ export async function stageForkBundle(options: {
       version,
       computer: "",
     });
-    if (build.commit !== commit)
-      throw new Error("The fork bundle does not contain the pinned commit.");
+    if (build.commit !== commit) throw new Error("fork-bundle-commit-mismatch");
     const plist = join(bundle, "Contents", "Info.plist");
+    // i18n-exempt: command syntax read by PlistBuddy, never displayed.
     const plistField = async (field: "CFBundleShortVersionString" | "CFBundleExecutable") =>
       (await command("/usr/libexec/PlistBuddy", ["-c", `Print :${field}`, plist])).stdout.trim();
     if ((await plistField("CFBundleShortVersionString")) !== version)
-      throw new Error("The fork bundle does not contain the pinned version.");
+      throw new Error("fork-bundle-version-mismatch");
     const executable = await plistField("CFBundleExecutable");
     if (
       !/^[A-Za-z0-9][A-Za-z0-9 .-]*$/.test(executable) ||
       !(await isUniversalMacExecutable(join(bundle, "Contents", "MacOS", executable)))
     )
-      throw new Error("The fork bundle must run on both Intel and Apple silicon Macs.");
+      throw new Error("fork-bundle-not-universal");
     await rm(zip);
     signal.throwIfAborted();
     return { directory, bundle };

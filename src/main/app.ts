@@ -243,6 +243,8 @@ export async function startApp(
   run: RunStart | null = null,
   capabilities: Pick<ElectronHostOptions, "secrets" | "forkUpdates"> & {
     started?: (core: Core) => void;
+    /** The trial launcher verifies the package and profile before handing over this gate. */
+    forkTrial?: () => Promise<void>;
   } = {},
 ): Promise<void> {
   const windowless = run !== null;
@@ -1073,6 +1075,7 @@ export async function startApp(
           await devHold("RUN_START_HOLD");
           const core = await startCore(voiceHost, {
             startedByCommand: windowless,
+            ...(capabilities.forkTrial ? { beforeWorkRecovery: capabilities.forkTrial } : {}),
             // A run reads the stops asked of it once its saved data is accepted, before its first
             // mate starts; one a stop already reached starts nothing.
             ...(windowless

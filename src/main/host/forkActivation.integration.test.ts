@@ -1,0 +1,124 @@
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { hostEnv } from "@core/hostEnv";
+import { expect, it } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import {
+  armForkActivation,
+  forkActivationGate,
+  forkActivationTrial,
+  runForkActivation,
+} from "./forkActivation";
+
+const build = {
+  bundle: "/Applications/Infinitary Dev.app",
+  commit: "e1a49e60785e3c57bafb1899283b77f2e7fe18fa",
+  version: "0.8.19",
+  digest: createHash("sha256")
+    .update(readFileSync(new URL("../../../tests/fixtures/forge/measurement.zip", import.meta.url)))
+    .digest("hex"),
+};
+
+// INFI-14: the selected candidate must be healthy before activation releases saved work.
+it("does not release startup recovery until the armed candidate's health is committed", async () => {
+  const root = scratchDir("fork-activation-");
+  const id = await armForkActivation(root, build);
+  const trial = forkActivationTrial(root, id);
+  expect(() => trial.commit()).toThrow("fork-trial-health-mismatch");
+  const recovery = forkActivationGate(root, id, build)();
+  await trial.waitForHealth(AbortSignal.timeout(1000));
+  expect(existsSync(join(root, "active.json"))).toBe(false);
+  let released = false;
+  void recovery.then(() => {
+    released = true;
+  });
+  await Promise.resolve();
+  expect(released).toBe(false);
+  trial.commit();
+  trial.finish();
+  await recovery;
+  expect(released).toBe(true);
+  expect(JSON.parse(readFileSync(join(root, "active.json"), "utf8"))).toMatchObject({
+    id,
+    commit: build.commit,
+    digest: build.digest,
+  });
+});
+
+// INFI-14: an incompatible migration may prevent rollback and must be refused before opening the profile.
+it("refuses another build or data-format revision without acknowledging health", async () => {
+  const root = scratchDir("fork-activation-");
+  const id = await armForkActivation(root, build);
+  expect(() =>
+    forkActivationGate(root, id, { ...build, commit: "df7f49162c068ef534a0e65dc101cc5d667797e5" }),
+  ).toThrow("fork-trial-build-or-profile-mismatch");
+  const pending = join(root, "pending.json");
+  const trial = JSON.parse(readFileSync(pending, "utf8"));
+  writeFileSync(pending, JSON.stringify({ ...trial, database: trial.database + 1 }));
+  expect(() => forkActivationGate(root, id, build)).toThrow("fork-trial-build-or-profile-mismatch");
+  expect(existsSync(join(root, `${id}.health.json`))).toBe(false);
+});
+
+// INFI-14: the old app restores only after the failed candidate releases the profile.
+it("starts the prior app only after the candidate process closes without reporting health", async () => {
+  const root = scratchDir("fork-activation-");
+  const id = await armForkActivation(root, build);
+  let candidateClosed = false;
+  let priorStarts = 0;
+  await expect(
+    runForkActivation(
+      root,
+      id,
+      () => {
+        // The real preparer refuses to proceed without pinned provenance and a mirror.
+        const child = spawn(process.execPath, ["scripts/prepare-fork-update.ts"], {
+          env: hostEnv(),
+          stdio: "ignore",
+        });
+        child.once("close", () => {
+          candidateClosed = true;
+        });
+        return child;
+      },
+      async () => {
+        expect(candidateClosed).toBe(true);
+        priorStarts += 1;
+      },
+    ),
+  ).resolves.toBe("restored");
+  expect(priorStarts).toBe(1);
+  expect(existsSync(join(root, "active.json"))).toBe(false);
+  expect(existsSync(join(root, "pending.json"))).toBe(false);
+});
+
+// INFI-14: a candidate that misses startup health cannot keep the profile or run beside fallback.
+it("reaps the unready trial process before reopening the prior app at the cutoff", async () => {
+  const root = scratchDir("fork-activation-");
+  const id = await armForkActivation(root, build);
+  const cutoff = new AbortController();
+  let stoppedBy: NodeJS.Signals | null = null;
+  await expect(
+    runForkActivation(
+      root,
+      id,
+      () => {
+        const child = spawn(process.execPath, ["-"], {
+          env: hostEnv(),
+          stdio: ["pipe", "ignore", "ignore"],
+        });
+        child.once("spawn", () => cutoff.abort());
+        child.once("close", (_code, signal) => {
+          stoppedBy = signal;
+        });
+        return child;
+      },
+      async () => {
+        expect(stoppedBy).toBe("SIGKILL");
+      },
+      cutoff.signal,
+    ),
+  ).resolves.toBe("restored");
+  expect(existsSync(join(root, "active.json"))).toBe(false);
+});

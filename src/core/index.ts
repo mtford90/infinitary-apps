@@ -70,6 +70,8 @@ export type CoreOptions = {
    * one already stopping throws, so the core starts nothing.
    */
   accepted?: () => void;
+  /** A fork trial acknowledges a loaded profile but cannot recover work until activation commits. */
+  beforeWorkRecovery?: () => Promise<void>;
 };
 
 export async function startCore(given: HostCapabilities, options: CoreOptions = {}): Promise<Core> {
@@ -132,6 +134,7 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
     ...(options.computerLanguage ? { computerLanguage: options.computerLanguage } : {}),
     ...(paused ? { paused } : {}),
     ...(options.accepted ? { accepted: options.accepted } : {}),
+    ...(options.beforeWorkRecovery ? { beforeWorkRecovery: options.beforeWorkRecovery } : {}),
   });
   let standbys: Standbys | undefined;
   const homeMove = options.onHomeMoved
