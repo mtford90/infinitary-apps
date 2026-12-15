@@ -10,6 +10,8 @@ How the connection carries it is `docs/connection.md`; how a device pairs is `do
 A home configured with that publisher requires the exact publisher and commit on a remote Mac worker; a matching app version alone is not enough.
 The Devices row can carry `forkBuildMismatch` instead of a version mismatch; it offers no ordinary update action.
 An older home ignores the optional hello field, and an older desktop does not receive the new Devices field.
+A remote Mac view that lists the change can read `fork-unavailable` as an open home-update step, not a version to follow.
+The fork home refuses this read on older Mac views whose ordinary release follower would otherwise use the version.
 
 ## Recent task ordering
 

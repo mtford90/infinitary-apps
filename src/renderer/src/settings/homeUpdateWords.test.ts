@@ -45,6 +45,13 @@ describe("the first mate's computer's update row", () => {
     );
   });
 
+  // INFI-14: a paired Mac must not be offered an ordinary restart for a fork update.
+  it("explains the unavailable fork update without offering an install", () => {
+    const unavailable: HomeUpdate = { ...OFFERED, step: "fork-unavailable", offered: null };
+    expect(homeUpdateLine(unavailable, "Mac mini")).toBe("No update is available");
+    expect(homeUpdateOffersUpdate(unavailable)).toBe(false);
+  });
+
   it("confirms against the running work, the jobs and that nothing undoes it from here", () => {
     expect(homeUpdateConfirm(OFFERED, "Mac mini")).toEqual({
       title: "Update Mac mini to 0.7.2-alpha.590?",

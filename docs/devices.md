@@ -692,6 +692,8 @@ The first mate's offer to update the same computer answers that the card is stan
 ### Updating the app open there
 
 The app open on another computer follows this computer's version by itself while nobody uses it there (`docs/view.md`, "Following the home's version"), and says each step to this computer (`inf:devices:app-follow`), kept per device while that app is connected as `appVersion.follow`.
+A fork home does not send Update app or offer an ordinary release follow target to a remote Mac.
+An older Mac view cannot separate that target from its Settings update read, so the fork home refuses that read; a current Mac view shows an unavailable update instead.
 The home keeps only what an app behind its version said of that version, and forgets it when the app goes.
 The row says the step in a strip after the app's version, beside Update app while it is offered: how much of the version it downloaded, that it waits for nobody to use it there, that it starts again, that it could not, or that it cannot by itself and what to do there (`appFollowLine`).
 Update app on the row (`inf:devices:update-app`, `appUpdateOffered`) has that app get the version at once and start again as soon as it has it, even with a window open in front there, once no words are left unsent there; it is offered while the app gets the version, waits or failed, and never while it restarts or cannot.
@@ -1705,7 +1707,7 @@ The home says its own from its starter (`starterBuild`, `src/core/devices/source
 For source matching, the row says "Runs another build than this computer, which runs its code at commit 1a2b3c4.".
 Where an ordinary Match is available, it replaces Update and Install older version and brings that computer to the build the home runs, older or newer.
 A remote Mac that also controls a fork home does not follow the home's version from the ordinary release feed.
-That Mac cannot use the legacy remote update status to read a follow target, even when its window predates the fork build notice.
+That Mac gets no release follow target from the remote update status, even when its window predates the fork build notice.
 
 Match on a source home (`ComputerConnectionUpdates.matchSource`, `src/core/devices/computerConnectionUpdates.ts`) sends a committed source archive that a Mac builds and runs; edits not committed stay on the home.
 It refuses before anything is asked there when that computer is out of reach, is not a Mac ("Only a Mac builds Infinitary from code, and Mac mini is not a Mac."), or speaks no `source-builds` change ("Install the newest Infinitary release there, then choose Match again."), each with "It keeps the version it runs."

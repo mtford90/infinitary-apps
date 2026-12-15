@@ -283,7 +283,7 @@ describe("a packaged fork's worker", () => {
     }
   });
 
-  it("does not give a dual-role Mac's older view a version to follow from the release feed", async () => {
+  it("keeps legacy following blocked and gives a current paired Mac an unavailable update status", async () => {
     const { pairing, computers } = homeAt("192.168.65.2", home);
     const joined = pairing.claim(
       {
@@ -298,12 +298,19 @@ describe("a packaged fork's worker", () => {
     if (!joined.ok) throw new Error(joined.reason);
     const view = joined.grant.deviceId;
     pairing.noteSystem(view, { system: "macos" });
-    const { handlers } = wiredHomeUpdates(computers);
+    const { handlers, installs } = wiredHomeUpdates(computers);
     const read = handlers["inf:home-update:status"];
+    const current = { view, changes: CONTRACT_CHANGES.names };
     await expect(asAView(read, { view, changes: [] })).rejects.toThrow("not from afar");
-    await expect(asAView(read, { view, changes: CONTRACT_CHANGES.names })).rejects.toThrow(
-      "not from afar",
+    await expect(asAView(read, current)).resolves.toMatchObject({
+      version: "0.8.13",
+      offered: null,
+      step: "fork-unavailable",
+    });
+    await expect(asAView(handlers["inf:home-update:install"], current)).rejects.toThrow(
+      "No update is available",
     );
+    expect(installs()).toEqual([]);
     await expect(read()).resolves.toMatchObject({ version: "0.8.13", offered: "0.8.14" });
     pairing.noteSystem(view, { system: "windows" });
     await expect(asAView(read, { view, changes: [] })).resolves.toMatchObject({

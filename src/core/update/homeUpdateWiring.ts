@@ -1,8 +1,12 @@
+import { FORK_UPDATE_UNAVAILABLE, type HomeUpdate } from "@shared/homeUpdate";
 import * as m from "@shared/i18n/messages.generated";
 import type { UpdateInstallOptions } from "@shared/update";
-import { askingView } from "../askedFromAView";
+import { askingView, askingViewLists } from "../askedFromAView";
+import { contractChange } from "../connection/contractChanges";
 import type { CoreDispatcherOptions } from "../dispatcher";
 import { createHomeUpdates } from "./homeUpdate";
+
+const FORK_WORKER_PUBLISHER = contractChange("fork-worker-publisher");
 
 /**
  * This computer's own update as the core answers it (docs/view.md, "Updating
@@ -46,17 +50,31 @@ export function dispatcherHomeUpdates({ services, host, emit, ownWindow }: CoreD
     const id = askingView();
     return id ? services.devices.list().find((device) => device.id === id)?.name : undefined;
   };
+  const forkView = (): boolean => {
+    const id = askingView();
+    return id !== undefined && services.computers.blocksReleaseFollowing(id);
+  };
   return {
     "inf:update:status": () => homeUpdates.own(),
-    "inf:home-update:status": async () => {
-      const id = askingView();
+    "inf:home-update:status": async (): Promise<HomeUpdate> => {
+      if (!forkView()) return homeUpdates.status();
       // Older desktop followers treat any version on this route as permission to follow it.
-      if (id && services.computers.blocksReleaseFollowing(id))
-        throw new Error(m.viewHomeUpdateAtComputer());
-      return homeUpdates.status();
+      if (!askingViewLists(FORK_WORKER_PUBLISHER)) throw new Error(m.viewHomeUpdateAtComputer());
+      const { version, channel, stops } = await homeUpdates.status();
+      return {
+        version,
+        channel,
+        stops,
+        step: FORK_UPDATE_UNAVAILABLE,
+        offered: null,
+        waitingFor: [],
+        problem: null,
+      };
     },
-    "inf:home-update:install": (options?: UpdateInstallOptions) =>
-      homeUpdates.install(askingViewName(), options),
+    "inf:home-update:install": async (options?: UpdateInstallOptions) => {
+      if (forkView()) throw new Error(m.refuseNoUpdateIsAvailable());
+      return homeUpdates.install(askingViewName(), options);
+    },
     "inf:home-update:later": () => homeUpdates.later(),
   };
 }

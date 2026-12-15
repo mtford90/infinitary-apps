@@ -1,4 +1,4 @@
-import type { HomeUpdate } from "@shared/homeUpdate";
+import { FORK_UPDATE_UNAVAILABLE, type HomeUpdate } from "@shared/homeUpdate";
 import { formatList, formatNumber, formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { UPDATE_SAVE_LIMIT_MS } from "@shared/workUpdate";
@@ -36,6 +36,8 @@ export function homeUpdateLine(update: HomeUpdate, name: string): string {
       const offered = m.viewHomeUpdateOffered({ name, version: update.offered });
       return update.letGo ? `${offered} ${homeUpdateLetGoLine(update.letGo.tasks)}` : offered;
     }
+    case FORK_UPDATE_UNAVAILABLE:
+      return m.refuseNoUpdateIsAvailable();
     case "elsewhere":
       return update.problem ?? current;
     case "starting":
