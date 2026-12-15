@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { FoundTools } from "@shared/connection";
 import electronPath from "electron";
+import type { BrowserFrameSink } from "../../src/core/browser/taskBrowsers";
 import { CLAUDE_CONTROL_PROFILE } from "../../src/core/claude/claudeQueryCore";
 import { DevicePairing } from "../../src/core/devices/pairing";
 import { helperWords } from "../../src/core/helper/words";
@@ -723,6 +724,61 @@ test("a part of a page picked from the home in a task's built-in browser on a co
       expect(said).toContain('on button "Send"');
       expect(said).toContain('element <input>, selector "input#name"');
       expect(said).not.toContain(TYPED_NAME);
+    });
+
+    await test.step("#928: the home gets a denser frame and controls the resized page on the worker", async () => {
+      const placed = browsersThere();
+      const task = "t-sign-up";
+      let frame: Parameters<BrowserFrameSink>[0] | undefined;
+      const receive: BrowserFrameSink = (picture) => {
+        frame = picture;
+      };
+      receive.display = () => ({ width: 2560, height: 1600 });
+      const unwatch = placed.watch(task, receive);
+      try {
+        await expect.poll(() => frame?.resting).toBe(true);
+        const previous = frame?.viewScope;
+        expect(previous).toEqual(expect.any(String));
+        expect(await placed.takeControl(task)).toEqual({ ok: true });
+        const room = { width: 960, height: 600 };
+        placed.sizeView(task, receive, room);
+        await expect
+          .poll(() => frame && { width: frame.width, height: frame.height })
+          .toEqual(room);
+        const viewScope = frame?.viewScope;
+        expect(viewScope).not.toEqual(previous);
+        const pointer = {
+          kind: "pointer",
+          button: "left",
+          x: 294,
+          y: 52,
+          clickCount: 1,
+          modifiers: 0,
+        } as const;
+        expect(
+          await placed.captainInput(task, { ...pointer, type: "down", viewScope: previous }),
+        ).toMatchObject({ ok: false });
+        for (const type of ["down", "up"] as const)
+          expect(await placed.captainInput(task, { ...pointer, type, viewScope })).toMatchObject({
+            ok: true,
+          });
+        for (const type of ["down", "up"] as const)
+          expect(
+            await placed.captainInput(task, {
+              kind: "key",
+              type,
+              key: "7",
+              code: "Digit7",
+              keyCode: 55,
+              modifiers: 0,
+              text: "7",
+              viewScope,
+            }),
+          ).toMatchObject({ ok: true });
+        await expect.poll(() => typed).toBe(`${TYPED_NAME}7`);
+      } finally {
+        unwatch();
+      }
     });
   } finally {
     there?.dispose();

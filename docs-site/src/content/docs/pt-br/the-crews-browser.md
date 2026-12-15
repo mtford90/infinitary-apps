@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "dd0f3bffcd6ebd2b"
+    "c1113991937e3e10"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -78,6 +78,7 @@ Quando uma página de que a tarefa precisa pergunta se ele é uma pessoa, o trip
 ## Acompanhar o trabalho {#watch-it-work}
 
 Em telas de computador com alta densidade de pixels, o texto e os detalhes do navegador integrado ficam mais nítidos quando a página para de mudar. O layout da página e os pontos de clique não mudam.
+O navegador usa a transmissão normal se a imagem mais detalhada for grande demais.
 
 Abra o cartão da tarefa e escolha a aba **Navegador**, que mostra **Navegador** e o título da página.
 A partir de um cartão sobre a tarefa, **Mostrar Navegador** na busca de comandos também o abre, com o cartão de um tripulante ao lado da página.

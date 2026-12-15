@@ -75,7 +75,6 @@ import {
   PagePointAtHint,
   PagePointAtLayer,
   usePagePointAt,
-  type WatchedPage,
 } from "./BrowserPointAt";
 import { columnTargets, columnTo } from "./browserRequest";
 import { CrewmateView } from "./CrewmateView";
@@ -327,10 +326,13 @@ function bitmapOf(
  * (the hold's `show`) takes the streamed one's place, so the captain points at what is picked
  * and sent.
  */
-function useWatchedPage(taskId: string): WatchedPage {
+function useWatchedPage(taskId: string) {
+  const scope = useRef<string | undefined>(undefined);
+  const [paintedScope, setPaintedScope] = useState<string | undefined>(undefined);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const latest = useRef<TaskBrowserFrame | null>(null);
   const waiting = useRef<TaskBrowserFrame | null>(null);
+  const offered = useRef<TaskBrowserFrame | null>(null);
   const shown = useRef<TaskBrowserFrame | null>(null);
   const held = useRef(false);
   const painting = useRef(false);
@@ -349,7 +351,11 @@ function useWatchedPage(taskId: string): WatchedPage {
         const epoch = watchEpoch.current;
         try {
           const bitmap = await bitmapOf(next);
-          if (canvas.current !== target || watchEpoch.current !== epoch) {
+          if (
+            canvas.current !== target ||
+            watchEpoch.current !== epoch ||
+            next.viewScope !== scope.current
+          ) {
             bitmap.close();
             continue;
           }
@@ -360,6 +366,7 @@ function useWatchedPage(taskId: string): WatchedPage {
             break;
           }
           shown.current = next;
+          setPaintedScope(next.viewScope);
           if (target.width !== bitmap.width) target.width = bitmap.width;
           if (target.height !== bitmap.height) target.height = bitmap.height;
           target.getContext("2d")?.drawImage(bitmap, 0, 0);
@@ -387,6 +394,10 @@ function useWatchedPage(taskId: string): WatchedPage {
   useEffect(() => {
     const off = window.infinitary.browser.onFrame((frame) => {
       if (frame.taskId !== taskId) return;
+      if (frame.viewScope !== scope.current) {
+        offered.current = frame;
+        return;
+      }
       latest.current = frame;
       waiting.current = frame;
       void paint();
@@ -396,11 +407,31 @@ function useWatchedPage(taskId: string): WatchedPage {
       off();
       watchEpoch.current++;
       latest.current = null;
+      offered.current = null;
       waiting.current = null;
       shown.current = null;
       void window.infinitary.browser.unwatch(taskId).catch(() => undefined);
     };
   }, [taskId, paint]);
+
+  const holds = useRef(0);
+  const setScope = useCallback(
+    (next: string | undefined) => {
+      if (scope.current === next) return;
+      scope.current = next;
+      watchEpoch.current++;
+      holds.current++;
+      held.current = false;
+      shown.current = null;
+      const node = canvas.current;
+      node?.getContext("2d")?.clearRect(0, 0, node.width, node.height);
+      latest.current = offered.current?.viewScope === next ? offered.current : null;
+      offered.current = null;
+      waiting.current = latest.current;
+      void paint();
+    },
+    [paint],
+  );
 
   const mount = useCallback(
     (node: HTMLCanvasElement | null) => {
@@ -432,15 +463,13 @@ function useWatchedPage(taskId: string): WatchedPage {
         observer.disconnect();
         window.removeEventListener("resize", display);
       };
-      if (latest.current) {
+      if (latest.current && latest.current.viewScope === scope.current) {
         waiting.current = latest.current;
         void paint();
       }
     },
     [paint, taskId],
   );
-  // Each hold is numbered: a picture shown for one hold never paints over a later one.
-  const holds = useRef(0);
   const show = useCallback(async (png: string, hold: number): Promise<boolean> => {
     const target = canvas.current;
     const current = () => held.current && holds.current === hold && canvas.current === target;
@@ -476,7 +505,10 @@ function useWatchedPage(taskId: string): WatchedPage {
     },
     [paint, show],
   );
-  return useMemo(() => ({ canvas: mount, hold }), [mount, hold]);
+  return useMemo(
+    () => ({ canvas: mount, hold, setScope, paintedScope }),
+    [mount, hold, setScope, paintedScope],
+  );
 }
 
 /** How long the view's room holds still before the page lays out at it again. */
@@ -682,6 +714,9 @@ export function TaskBrowserView({
     if (browserDisabled && !launchedHere) returnToRecord(taskId, from);
   }, [browserDisabled, launchedHere, returnToRecord, taskId, from]);
   const fact = launched ? launched.fact : detail?.browser;
+  const viewScope = fact?.state === "open" ? fact.viewScope : undefined;
+  const setScope = watch.setScope;
+  useLayoutEffect(() => setScope(viewScope), [setScope, viewScope]);
   const pendingDone = useCallback(() => launchPendingDone(taskId), [taskId]);
   // No crewmate reads a browser the captain opened at the check's own size,
   // so its page always lays out at the room its view gives it.
@@ -690,10 +725,17 @@ export function TaskBrowserView({
   const who = VIEW_DRIVER_WORDS[driver];
   const captain = fact?.state === "open" && driver === "captain";
   // With Point at on the pointer and the keys mark, and none reaches the page.
-  const takesKeys = captain && offWords === null && !point.on && moving === null;
+  const takesKeys =
+    captain &&
+    offWords === null &&
+    !point.on &&
+    moving === null &&
+    (viewScope === undefined || viewScope === watch.paintedScope);
   const pageKey =
-    fact?.state === "open" ? JSON.stringify([fact.session, fact.generation, fact.page ?? 1]) : "";
-  const input = useCaptainInput(taskId, takesKeys, pageKey);
+    fact?.state === "open"
+      ? JSON.stringify([fact.session, fact.generation, fact.page ?? 1, fact.url, captain])
+      : "";
+  const input = useCaptainInput(taskId, takesKeys, pageKey, viewScope);
   useHandedOverFocus(taskId, fact, takesKeys, input.ref);
   useWantedControl(
     taskId,
@@ -843,6 +885,7 @@ export function TaskBrowserView({
             </span>
             <TaskBrowserHttpOffer
               taskId={taskId}
+              viewScope={viewScope}
               url={httpUrl}
               off={offWords ?? undefined}
               onRefusal={(text) => setAddressRefusal({ text })}
@@ -1068,7 +1111,7 @@ export function TaskBrowserView({
           setRefusal(null);
           // A move the browser refused - one that would send a form again - says why.
           void window.infinitary.browser
-            .input(taskId, { kind: "go", go })
+            .input(taskId, { kind: "go", go, viewScope })
             .then((result) => {
               if (!result.ok) setRefusal(result.text);
             })
@@ -1329,6 +1372,7 @@ export function TaskBrowserView({
               </span>
               <TaskBrowserAddress
                 taskId={taskId}
+                viewScope={viewScope}
                 url={blankPage ? "" : fact.url}
                 site={blankPage ? "" : fact.site}
                 notSecure={fact.blocked === undefined && notSecureAddress(fact.url)}
@@ -1516,6 +1560,7 @@ export function TaskBrowserView({
             // Under the captain's control the page takes the keyboard and pointer
             // as they come, unless changes are off or Point at holds its picture.
             role={captain && offWords === null && !point.on ? "application" : undefined}
+            tabIndex={captain && offWords === null && !point.on ? 0 : undefined}
             {...input.handlers}
             style={{
               // Point at's marks sit over the picture wherever it is drawn.

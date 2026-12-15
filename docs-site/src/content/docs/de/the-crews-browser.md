@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "dd0f3bffcd6ebd2b"
+    "c1113991937e3e10"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -78,6 +78,7 @@ Fragt eine Seite, die die Aufgabe braucht, ob es ein Mensch ist, fragt das Crewm
 ## Bei der Arbeit zusehen {#watch-it-work}
 
 Auf Desktop-Bildschirmen mit hoher Pixeldichte werden Text und feine Details im integrierten Browser schärfer, sobald sich die Seite nicht mehr ändert. Das Seitenlayout und die Klickpositionen bleiben gleich.
+Wenn das Bild mit mehr Details zu groß wäre, nutzt der Browser die normale Übertragung.
 
 Öffne die Karte der Aufgabe und wähl ihren Tab **Browser**, der **Browser** und den Titel der Seite zeigt.
 Auch **Browser anzeigen** in der Befehlssuche öffnet ihn, wenn du auf einer Karte zur Aufgabe bist, mit der Karte eines Crewmitglieds neben der Seite.

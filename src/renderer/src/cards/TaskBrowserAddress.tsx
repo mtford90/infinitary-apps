@@ -49,6 +49,7 @@ export function addressRest(url: string): string {
 
 export function TaskBrowserAddress({
   taskId,
+  viewScope,
   url,
   site,
   notSecure,
@@ -61,6 +62,7 @@ export function TaskBrowserAddress({
   onPendingDone,
 }: {
   taskId: string;
+  viewScope?: string;
   url: string;
   site: string;
   /** The page is a website over plain http: the field says Not secure before its host. */
@@ -104,7 +106,11 @@ export function TaskBrowserAddress({
     onRefusal(null);
     let refusal: AddressRefusal | null = null;
     try {
-      const answer = await window.infinitary.browser.input(taskId, { kind: "open", url: typed });
+      const answer = await window.infinitary.browser.input(taskId, {
+        kind: "open",
+        url: typed,
+        viewScope,
+      });
       if (!answer.ok)
         refusal = { text: answer.text, typed, ...(answer.http ? { http: typed } : {}) };
     } catch (caught) {

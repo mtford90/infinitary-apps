@@ -10,11 +10,16 @@ const FORM = `<!doctype html><title>Account details</title><style>
 body { margin: 0; padding: 28px; color: #182734; background: #f0f4f5; font: 16px system-ui; }
 #receipt { position: fixed; inset: 0 auto auto 0; width: 16px; height: 16px; background: #188433; }
 label { display: block; } input { position: absolute; top: 112px; left: 200px; }
+select { position: absolute; top: 146px; left: 200px; }
 </style><span id="receipt" aria-hidden="true"></span><h1>Account details</h1>
 <p>Sign in to change your account details.</p><label>Verification code <input autocomplete="off"></label>
-<script>document.querySelector('input').addEventListener('input', ({ target }) => {
-  receipt.style.background = target.value === '2468' ? '#c81128' : '#188433';
-});</script>`;
+<label>Region <select><option>United Kingdom</option><option>France</option></select></label>
+<script>
+const code = document.querySelector('input'), region = document.querySelector('select');
+function update() { receipt.style.background = code.value === '2468' && region.value === 'France' ? '#c81128' : '#188433'; }
+code.addEventListener('input', update);
+region.addEventListener('change', update);
+</script>`;
 
 // #928: a Retina canvas needs extra pixels without moving the page's hit targets.
 test("a resting task-browser frame is sharper without moving the form", async () => {
@@ -38,7 +43,7 @@ test("a resting task-browser frame is sharper without moving the form", async ()
       const reading = () =>
         canvas.evaluate((node: HTMLCanvasElement) => {
           const css = node.getBoundingClientRect();
-          const [pageWidth, pageHeight] = (node.dataset.browserFrameSize ?? "")
+          const [pageWidth = 0, pageHeight = 0] = (node.dataset.browserFrameSize ?? "")
             .split("x")
             .map(Number);
           const pixel = node.getContext("2d")?.getImageData(3, 3, 1, 1).data;
@@ -67,6 +72,14 @@ test("a resting task-browser frame is sharper without moving the form", async ()
         },
       });
       for (const digit of "2468") await page.keyboard.press(digit);
+      await canvas.click({
+        position: {
+          x: (235 * before.css.width) / before.pageWidth,
+          y: (156 * before.css.height) / before.pageHeight,
+        },
+      });
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
       await expect
         .poll(async () => {
           const frame = await reading();

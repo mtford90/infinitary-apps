@@ -131,6 +131,7 @@ export class BrowserControl {
       }
       if (browser.control === "captain") return { ok: true };
       browser.control = "captain";
+      this.core.renewView(taskId, browser);
       browser.told = undefined;
       browser.askedApp = undefined;
       // Until he returns it, a site his input reaches may write the clipboard (docs/task-browser.md, "Copy").
@@ -176,52 +177,61 @@ export class BrowserControl {
       this.core.options.note?.(taskId, "you closed the page you opened in its browser");
       return { ok: true };
     }
+    if (browser.returning) return { ok: false, text: "Control is already going back." };
+    browser.returning = true;
     const shownSite = options.site ?? signInSite(siteOf(addressOf(browser, browser.current)));
-    return this.core.serial(taskId, async () => {
-      if (this.core.browsers.get(taskId) !== browser || browser.control !== "captain") {
-        return { ok: false, text: "This browser stopped before control went back." };
-      }
-      // A reload or a sign-in's redirect the captain started is his: the
-      // crewmate's first look is of the page it ends on.
-      await browser.current.page.settle().catch(() => undefined);
-      if (this.core.browsers.get(taskId) !== browser) {
-        return { ok: false, text: "This browser stopped before control went back." };
-      }
-      // From the kept profile, the site signed in to stays, by the captain's rule.
-      const warning = browser.kept
-        ? await this.core.grants.keep(browser, shownSite, options.automatic === true)
-        : undefined;
-      // The one fact of the captain's time the crewmate hears: a site asked for another app.
-      const askedApp = browser.askedApp;
-      browser.askedApp = undefined;
-      // Whatever a site was let use while the captain held it goes back at the return.
-      await this.core.asks.endAsks(browser);
-      const heldHttp = onAllowedHttp(browser, addressOf(browser, browser.current));
-      this.core.endHttp(browser);
-      browser.control = "crewmate";
-      const moved = browser.kept
-        ? await this.core.grants.reconcileReturned(taskId, browser)
-        : undefined;
-      if (this.core.browsers.get(taskId) !== browser) {
-        return { ok: false, text: "This browser stopped before control went back." };
-      }
-      const after = browser.request?.after;
-      // A page left on an address the browser refuses, such as a sign-in's
-      // return to a program on this computer, says why in the first look.
-      const block = this.core.pageBlockOf(browser);
-      browser.request = undefined;
-      browser.returns += 1;
-      this.handBack(taskId, browser, {
-        notice: `${RETURNED_NOTICE}${askedApp ? `\n${askedAppWords(askedApp)}` : ""}${block ? `\n${blockedPageWords(block, heldHttp)}` : ""}${moved ? `\n${moved}` : ""}`,
-        note: "you returned control of its browser",
-        returned: {
-          site: siteOf(addressOf(browser, browser.current)),
-          ...(after ? { after } : {}),
-          once: `browser-returned:${this.core.session}:${browser.generation}:${browser.returns}`,
-        },
+    return this.core
+      .serial<TaskBrowserCommandResult>(taskId, async () => {
+        if (this.core.browsers.get(taskId) !== browser || browser.control !== "captain") {
+          return { ok: false, text: "This browser stopped before control went back." };
+        }
+        this.core.renewView(taskId, browser);
+        await browser.current.page.releaseInput?.(true);
+        // A reload or a sign-in's redirect the captain started is his: the
+        // crewmate's first look is of the page it ends on.
+        await browser.current.page.settle().catch(() => undefined);
+        if (this.core.browsers.get(taskId) !== browser) {
+          return { ok: false, text: "This browser stopped before control went back." };
+        }
+        // From the kept profile, the site signed in to stays, by the captain's rule.
+        const warning = browser.kept
+          ? await this.core.grants.keep(browser, shownSite, options.automatic === true)
+          : undefined;
+        // The one fact of the captain's time the crewmate hears: a site asked for another app.
+        const askedApp = browser.askedApp;
+        browser.askedApp = undefined;
+        // Whatever a site was let use while the captain held it goes back at the return.
+        await this.core.asks.endAsks(browser);
+        const heldHttp = onAllowedHttp(browser, addressOf(browser, browser.current));
+        this.core.endHttp(browser);
+        browser.control = "crewmate";
+        this.core.renewView(taskId, browser);
+        const moved = browser.kept
+          ? await this.core.grants.reconcileReturned(taskId, browser)
+          : undefined;
+        if (this.core.browsers.get(taskId) !== browser) {
+          return { ok: false, text: "This browser stopped before control went back." };
+        }
+        const after = browser.request?.after;
+        // A page left on an address the browser refuses, such as a sign-in's
+        // return to a program on this computer, says why in the first look.
+        const block = this.core.pageBlockOf(browser);
+        browser.request = undefined;
+        browser.returns += 1;
+        this.handBack(taskId, browser, {
+          notice: `${RETURNED_NOTICE}${askedApp ? `\n${askedAppWords(askedApp)}` : ""}${block ? `\n${blockedPageWords(block, heldHttp)}` : ""}${moved ? `\n${moved}` : ""}`,
+          note: "you returned control of its browser",
+          returned: {
+            site: siteOf(addressOf(browser, browser.current)),
+            ...(after ? { after } : {}),
+            once: `browser-returned:${this.core.session}:${browser.generation}:${browser.returns}`,
+          },
+        });
+        return { ok: true, ...(warning ? { warning } : {}) };
+      })
+      .finally(() => {
+        browser.returning = false;
       });
-      return { ok: true, ...(warning ? { warning } : {}) };
-    });
   }
 
   /** A command's refusal while the captain holds the browser, or nothing. */

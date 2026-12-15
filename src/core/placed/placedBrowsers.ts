@@ -824,6 +824,7 @@ export class PlacedBrowsers implements PlacedBrowserSink {
       ok: true,
       ...(answer.copied !== undefined ? { copied: answer.copied } : {}),
       ...(answer.menu ? { menu: answer.menu } : {}),
+      ...(answer.effects ? { effects: answer.effects } : {}),
     };
   }
 
@@ -1344,6 +1345,7 @@ export class HomeBrowsers {
 
   displayChanged(taskId: string): void {
     if (this.there.holds(taskId)) this.there.displayChanged(taskId);
+    else this.local.displayChanged(taskId);
   }
 
   sizeView(taskId: string, sink: BrowserFrameSink, size: TaskBrowserSize | null): void {

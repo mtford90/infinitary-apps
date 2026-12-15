@@ -450,6 +450,7 @@ export type ProtocolState = {
   copying: Copying;
   /** The captain's last input to reach the page, which the next one waits for. */
   inputs: Promise<void>;
+  presses: Map<string, Extract<HostBrowserInput, { kind: "key" | "pointer" }>>;
   frames: PageFrames;
   /** A picture's stream (`streamPicture`): every frame goes to it, none to the watcher. */
   picture?: (png: Buffer) => void;
@@ -499,6 +500,7 @@ export function protocolState(
     asking: new Map(),
     copying: { writes: 0, wrote: 0, copied: 0, menu: false },
     inputs: Promise.resolve(),
+    presses: new Map(),
     frames: new PageFrames(
       page.sendTo,
       (sessionId) => prepareDocument(page, state, sessionId),
@@ -992,6 +994,7 @@ export type ProtocolCommands = Pick<
   | "choose"
   | "capture"
   | "input"
+  | "releaseInput"
   | "layout"
   | "snapshot"
   | "nodeAt"
@@ -1249,6 +1252,19 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       return { png, ...pngSize(png) };
     },
     ...pageElements((method, params) => sendTo(method, params), page.alive),
+    releaseInput: async (dispatch) => {
+      const remaining = [...state.presses.values()];
+      state.presses.clear();
+      if (!dispatch) return;
+      await Promise.all(
+        remaining.map((input) => {
+          if (input.kind === "pointer")
+            return dispatchInput({ ...input, type: "up", x: -1, y: -1, clickCount: 0 });
+          const { key, code, keyCode } = input;
+          return dispatchInput({ kind: "key", type: "up", key, code, keyCode, modifiers: 0 });
+        }),
+      ).catch(() => undefined);
+    },
     input: async (input, options) => {
       state.restFrame.changed();
       const copying = state.copying;
@@ -1262,6 +1278,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       const carry = options?.carry === true;
       let putBack: PutBack | undefined;
       let held = "";
+      let dispatched = false;
       // What the guard had told when this input reached the page, so a later
       // input never hides what the page did after this one.
       let since = { wrote: copying.wrote, copied: copying.copied };
@@ -1271,8 +1288,10 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       // overtakes the press that waits for its site's grant; each is issued
       // without waiting for the one before it to run.
       const turn = state.inputs.then(async () => {
+        if (options?.current && !options.current()) return;
         // The site his press reaches may write the clipboard while he holds the browser.
         if (pressed) await page.grants.allowWrites(originOf(page.url())).catch(() => undefined);
+        if (options?.current && !options.current()) return;
         if (watched) since = { wrote: copying.wrote, copied: copying.copied };
         if (input.kind === "pointer" && input.button === "right" && input.type === "down") {
           copying.menu = false;
@@ -1291,12 +1310,22 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
           }
         }
         if (carry && watched && !putBack) held = page.clipboard.readText();
+        if (input.kind === "key" || input.kind === "pointer") {
+          const key =
+            input.kind === "key" ? `key:${input.code || input.key}` : `pointer:${input.button}`;
+          if (input.type === "down") state.presses.set(key, input);
+          else if (input.type === "up") state.presses.delete(key);
+        }
+        dispatched = true;
         ran = dispatchInput(input);
         // What the guard told while the input ran arrives ahead of this answer.
         if (watched) synced = send("Runtime.evaluate", { expression: "0" }).catch(() => undefined);
       });
       state.inputs = turn.catch(() => undefined);
       await turn;
+      if (!dispatched) return {};
+      const menu = input.kind === "pointer" && input.button === "right" && input.type === "up";
+      options?.dispatched?.(menu || (carry && watched));
       await ran;
       await synced;
       const answer: HostBrowserInputAnswer = {};

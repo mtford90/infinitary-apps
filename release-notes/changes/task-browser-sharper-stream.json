@@ -5,7 +5,7 @@
       "kind": "improvement",
       "area": "tasks",
       "title": "Task browser pages look sharper on high-density displays",
-      "body": "When a page in the built-in task browser settles, text and fine details sharpen without moving the page or its controls. Older views keep receiving the ordinary stream.",
+      "body": "When a page in the built-in task browser settles, a higher-detail image can make text sharper without moving the controls. The ordinary stream stays in use if that image is too large or the view is older.",
       "docsSite": ["the-crews-browser"],
       "picture": {
         "dark": "task-browser-sharper-stream-dark.png",

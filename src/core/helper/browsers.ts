@@ -429,7 +429,10 @@ export class ComputerBrowsers {
   private watch(task: string, display?: TaskBrowserDisplay): void {
     const known = this.watching.get(task);
     if (known) {
-      known.display = display;
+      if (known.display?.width !== display?.width || known.display?.height !== display?.height) {
+        known.display = display;
+        this.browsers.displayChanged(task);
+      }
       return;
     }
     const sink: BrowserFrameSink = (frame) => this.sendFrame(task, frame);

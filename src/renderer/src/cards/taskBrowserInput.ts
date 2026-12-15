@@ -72,6 +72,7 @@ function heldButton(buttons: number): Extract<TaskBrowserInput, { kind: "pointer
   return "none";
 }
 
+type Gesture = Extract<TaskBrowserInput, { kind: "pointer" | "wheel" | "key" }>;
 type KeyInput = Extract<TaskBrowserInput, { kind: "key" }>;
 
 /** The editing keys as the page gets them when they came from the right-click menu rather than the key. */
@@ -109,16 +110,39 @@ const PASTE_KEY: Omit<KeyInput, "type"> = {
  * the window's own Copy, Paste and Select all (docs/task-browser.md, "Copy").
  * Paste comes back as the window's own paste, which carries the words.
  */
-async function sendInput(taskId: string, input: TaskBrowserInput): Promise<void> {
-  const answer = await window.infinitary.browser.input(taskId, input).catch(() => null);
-  if (!answer?.ok) return;
+async function sendInput(taskId: string, input: Gesture, current = () => true): Promise<void> {
+  const scope = input.viewScope;
+  const receipt = scope ? crypto.randomUUID() : undefined;
+  const answer = await window.infinitary.browser
+    .input(taskId, receipt ? { ...input, receipt } : input)
+    .catch(() => null);
+  if (!answer?.ok || !current()) return;
+  if (answer.effects && scope && receipt) {
+    void window.infinitary.browser
+      .input(taskId, { kind: "effects", viewScope: scope, receipt })
+      .then((effects) =>
+        effects.ok && current() ? applyReply(taskId, input, effects, current) : undefined,
+      )
+      .catch(() => undefined);
+  } else {
+    void applyReply(taskId, input, answer, current).catch(() => undefined);
+  }
+}
+
+async function applyReply(
+  taskId: string,
+  input: Gesture,
+  answer: { copied?: string; menu?: true },
+  current: () => boolean,
+): Promise<void> {
   if (answer.copied) await navigator.clipboard.writeText(answer.copied).catch(() => undefined);
   if (!answer.menu) return;
   const pick = await window.infinitary.app.browserMenu().catch(() => null);
   const key = pick === "copy" ? COPY_KEY : pick === "select-all" ? SELECT_ALL_KEY : null;
-  if (!key) return;
-  await sendInput(taskId, { ...key, type: "down" });
-  await sendInput(taskId, { ...key, type: "up" });
+  if (!key || !current()) return;
+  const { viewScope } = input;
+  await sendInput(taskId, { ...key, type: "down", viewScope }, current);
+  await sendInput(taskId, { ...key, type: "up", viewScope }, current);
 }
 
 const IN_FLIGHT = 8;
@@ -126,14 +150,13 @@ const WAITING_INPUTS = 32;
 
 type InputLane = {
   flying: number;
-  waiting: TaskBrowserInput[];
+  waiting: Gesture[];
   clipboard: boolean;
+  viewScope: string | undefined;
+  closed?: true;
 };
 
-function joinContinuous(
-  previous: TaskBrowserInput,
-  next: TaskBrowserInput,
-): TaskBrowserInput | undefined {
+function joinContinuous(previous: Gesture, next: Gesture): Gesture | undefined {
   if (
     previous.kind === "pointer" &&
     next.kind === "pointer" &&
@@ -166,46 +189,59 @@ function joinContinuous(
  * the wheel and the keys on the picture, at the page's own pixels, sent as
  * they came. Moves go at most once a frame. Nothing here keeps any of it.
  */
-export function useCaptainInput(taskId: string, enabled: boolean, pageKey: string) {
+export function useCaptainInput(
+  taskId: string,
+  enabled: boolean,
+  pageKey: string,
+  viewScope?: string,
+) {
   const area = useRef<HTMLDivElement | null>(null);
-  const pendingMove = useRef<TaskBrowserInput | null>(null);
+  const pendingMove = useRef<Gesture | null>(null);
   const frame = useRef(0);
   const keysDown = useRef(new Set<string>());
   const buttonsDown = useRef(new Set<number>());
   /** The paste key pressed and its paste not yet come: the key, sent with the words once it does. */
   const pendingPaste = useRef<Omit<KeyInput, "type"> | null>(null);
   const [overloaded, setOverloaded] = useState(false);
-  const lane = useRef<InputLane>({ flying: 0, waiting: [], clipboard: false });
+  const lane = useRef<InputLane>({
+    flying: 0,
+    waiting: [],
+    clipboard: false,
+    viewScope: undefined,
+  });
   const lastPage = useRef(pageKey);
   useLayoutEffect(() => {
     if (lastPage.current === pageKey) return;
     lastPage.current = pageKey;
-    cancelAnimationFrame(frame.current);
-    pendingMove.current = null;
-    pendingPaste.current = null;
-    keysDown.current.clear();
-    buttonsDown.current.clear();
+    setOverloaded(false);
   }, [pageKey]);
   useLayoutEffect(() => {
-    setOverloaded(false);
-    if (!enabled || !taskId || !pageKey) return;
-    const current: InputLane = { flying: 0, waiting: [], clipboard: false };
+    if (!taskId || !pageKey) return;
+    const current: InputLane = { flying: 0, waiting: [], clipboard: false, viewScope };
     lane.current = current;
     return () => {
+      current.closed = true;
       current.waiting.length = 0;
+      cancelAnimationFrame(frame.current);
+      pendingMove.current = null;
+      pendingPaste.current = null;
+      keysDown.current.clear();
+      buttonsDown.current.clear();
     };
-  }, [enabled, taskId, pageKey]);
+  }, [taskId, pageKey, viewScope]);
 
   const send = useCallback(
-    (...inputs: TaskBrowserInput[]): boolean => {
+    (...inputs: Gesture[]): boolean => {
       const current = lane.current;
+      if (current.closed) return false;
       const issue = () => {
         while (current.flying < IN_FLIGHT) {
           const input = current.waiting.shift();
           if (!input) break;
           current.flying++;
           const clipboard = input.kind === "key" && !!input.clipboard;
-          void sendInput(taskId, input)
+          const scoped = { ...input, viewScope: current.viewScope };
+          void sendInput(taskId, scoped, () => !current.closed)
             .catch(() => undefined)
             .finally(() => {
               current.flying--;
@@ -240,8 +276,6 @@ export function useCaptainInput(taskId: string, enabled: boolean, pageKey: strin
       }
       if (clipboard) current.clipboard = true;
       current.waiting.push(...inputs);
-      if (input.kind === "key" || (input.kind === "pointer" && input.type === "down"))
-        setOverloaded(false);
       issue();
       return true;
     },
@@ -332,7 +366,7 @@ export function useCaptainInput(taskId: string, enabled: boolean, pageKey: strin
     if (!point) return;
     if (type === "down") area.current?.focus({ preventScroll: true });
     if (type !== "move") event.preventDefault();
-    const input: TaskBrowserInput = {
+    const input: Gesture = {
       kind: "pointer",
       type,
       ...point,

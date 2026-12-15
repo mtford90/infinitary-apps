@@ -498,9 +498,10 @@ export type HostBrowserPage = {
    * back as `copied` (docs/task-browser.md, "Copy"). `menu` says a right
    * click was left to the browser, which shows no menu of its own.
    */
+  releaseInput?: (dispatch: boolean) => Promise<void>;
   input: (
     input: HostBrowserInput,
-    options?: { carry?: boolean },
+    options?: { carry?: boolean; current?: () => boolean; dispatched?: (effects: boolean) => void },
   ) => Promise<HostBrowserInputAnswer>;
   /**
    * The captain holds the browser (docs/task-browser.md, "Copy"): from now
@@ -617,14 +618,20 @@ export type HostPageStorage = {
 /** The captain's input as the host sends it to a page: the shared shape, less navigation and page picks. */
 export type HostBrowserInput = Exclude<
   TaskBrowserInput,
-  { kind: "go" } | { kind: "page" } | { kind: "open" } | { kind: "http" }
+  { kind: "go" | "page" | "open" | "http" | "effects" }
 >;
 
 /** What the captain's input did that his view acts on (`HostBrowserPage.input`). */
 export type HostBrowserInputAnswer = { copied?: string; menu?: true };
 
 /** One picture of a watched page: a JPEG as base64, at the page's own size. */
-export type HostBrowserFrame = { data: string; width: number; height: number; resting?: true };
+export type HostBrowserFrame = {
+  data: string;
+  width: number;
+  height: number;
+  resting?: true;
+  viewScope?: string;
+};
 
 /** The viewers that can draw a sharper JPEG at its page's unchanged CSS size. */
 export type HostBrowserRest = {

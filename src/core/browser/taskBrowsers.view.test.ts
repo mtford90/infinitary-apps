@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { FakePage, flush, harness, openPopup } from "../../../tests/helpers/taskBrowserStandIn";
-import type { HostBrowserFrame, HostLoadOutcome } from "../host";
+import type { HostBrowserFrame, HostBrowserPage, HostLoadOutcome } from "../host";
 import { KEPT_PAGE_FILE_NAME, keptPagesIn } from "./keptPages";
 import { REF_PATTERN, refusedRefWords } from "./outline";
 import type { AnswerReading } from "./pageAnswers";
@@ -32,6 +32,7 @@ describe("the captain's view of a task's browser", () => {
     await browser.navigate({ url: "http://localhost:5173/signup?step=1" });
     expect(browsers.fact("t1")).toEqual({
       state: "open",
+      viewScope: expect.any(String),
       site: "localhost:5173",
       url: "http://localhost:5173/signup?step=1",
       title: "Sign up",
@@ -85,6 +86,79 @@ describe("the captain's view of a task's browser", () => {
     expect(browsers.fact("t1")).toMatchObject({ state: "stopped", stopped: "idle" });
   });
 
+  it("rejects input and pictures from the page that a #928 browser view has left", async () => {
+    const { browsers, pages } = harness();
+    await browsers.forTask("t1").navigate({ url: "http://localhost:5173/signup" });
+    await browsers.takeControl("t1");
+    const first = pages[0] as FakePage;
+    const seen: HostBrowserFrame[] = [];
+    const unwatch = browsers.watch("t1", (frame) => seen.push(frame));
+    const firstWatch = first.watcher;
+    first.paint("signup");
+    const firstScope = seen[0]?.viewScope;
+    expect(firstScope).toEqual(expect.any(String));
+    const second = openPopup(first, "http://localhost:5173/check") as FakePage;
+    expect(await browsers.captainInput("t1", { kind: "page", page: 2 })).toEqual({ ok: true });
+    firstWatch?.({ data: "signup", ...first.size });
+    second.paint("check");
+    expect(seen.map(({ data }) => data)).toEqual(["signup", "check"]);
+    const secondScope = seen[1]?.viewScope;
+    expect(secondScope).not.toEqual(firstScope);
+    const click = {
+      kind: "pointer",
+      type: "down",
+      button: "left",
+      clickCount: 1,
+      x: 40,
+      y: 120,
+      modifiers: 0,
+    } as const;
+    expect(await browsers.captainInput("t1", { ...click, viewScope: firstScope })).toMatchObject({
+      ok: false,
+    });
+    expect(second.effects).not.toContain("input pointer down");
+    expect(await browsers.captainInput("t1", { ...click, viewScope: secondScope })).toEqual({
+      ok: true,
+    });
+    expect(second.effects).toContain("input pointer down");
+    unwatch();
+  });
+
+  it("returns #928 input credit before a remote copy finishes and delivers the copy once", async () => {
+    const { browsers, pages } = harness();
+    await browsers.forTask("t1").navigate({ url: "http://localhost:5173/signup" });
+    await browsers.takeControl("t1");
+    const fact = browsers.fact("t1");
+    if (fact?.state !== "open" || !fact.viewScope) throw new Error("No controlled page");
+    const { viewScope } = fact;
+    const copied = deferred<{ copied: string }>();
+    const page: HostBrowserPage = pages[0] as FakePage;
+    const receipt = "b33ec53c-4615-4b18-9c6d-7220237d6e17";
+    page.input = async (input, options) => {
+      if (input.kind !== "key" || input.command !== "copy") return {};
+      options?.dispatched?.(true);
+      return copied.promise;
+    };
+    const input = browsers.captainInput("t1", {
+      kind: "key",
+      type: "down",
+      code: "KeyC",
+      key: "c",
+      keyCode: 67,
+      modifiers: 4,
+      command: "copy",
+      viewScope,
+      receipt,
+    });
+    const dispatch = await Promise.race([input, flush().then(() => "still waiting")]);
+    expect(dispatch).toEqual({ ok: true, effects: true });
+    const effect = { kind: "effects", viewScope, receipt } as const;
+    const reply = browsers.captainInput("t1", effect);
+    expect(await browsers.captainInput("t1", effect)).toMatchObject({ ok: false });
+    copied.resolve({ copied: "Account details" });
+    expect(await reply).toEqual({ ok: true, copied: "Account details" });
+  });
+
   it("stops on the captain's word, tells the crewmate once, and remembers why for the captain", async () => {
     const { browsers, pages, notes } = harness();
     const browser = browsers.forTask("t1");
@@ -117,7 +191,12 @@ describe("the captain's view of a task's browser", () => {
     expect(await browsers.reopen("t1")).toEqual({ ok: true });
     expect(pages).toHaveLength(2);
     const fresh = pages[1] as FakePage;
-    expect(fresh.effects).toEqual(["watch", "load http://localhost:5173/signup"]);
+    expect(fresh.effects).toEqual([
+      "watch",
+      "load http://localhost:5173/signup",
+      "unwatch",
+      "watch",
+    ]);
     fresh.paint("again");
     expect(seen).toEqual(["again"]);
     expect(notes).toContain("t1: you opened its browser again at http://localhost:5173");

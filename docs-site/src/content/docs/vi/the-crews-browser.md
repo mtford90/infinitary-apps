@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "dd0f3bffcd6ebd2b"
+    "c1113991937e3e10"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -78,6 +78,7 @@ Khi một trang mà tác vụ cần hỏi có phải người thật không, th�
 ## Theo dõi trình duyệt làm việc {#watch-it-work}
 
 Trên màn hình máy tính có mật độ điểm ảnh cao, chữ và các chi tiết nhỏ trong trình duyệt tích hợp rõ nét hơn khi trang không còn thay đổi. Bố cục trang và vị trí bạn nhấp vẫn giữ nguyên.
+Nếu ảnh chi tiết hơn quá lớn, trình duyệt sẽ dùng luồng thông thường.
 
 Mở thẻ của tác vụ và chọn thẻ mục **Trình duyệt**, ghi **Trình duyệt** và tiêu đề của trang.
 Từ một thẻ về tác vụ đó, **Hiện Trình duyệt** trong tìm kiếm lệnh cũng mở nó, với thẻ của thủy thủ ở bên cạnh trang.
