@@ -74,9 +74,8 @@ export function forkUpdateRoot(dataDir: string): string {
 
 /** A booting home and a hand-installed fallback cannot offer an update to workers. */
 export function committedForkForWorkers(root: string, runningBundle: string) {
-  const trial = readTrial(join(root, "pending.json"));
   const committed = readTrial(join(root, "committed.json"));
-  if (!committed || committed.bundle !== runningBundle || (trial && !sameTrial(trial, committed)))
+  if (!committed || committed.bundle !== runningBundle || readTrial(join(root, "pending.json")))
     return null;
   return { digest: committed.digest, commit: committed.commit, version: committed.version };
 }
@@ -107,18 +106,13 @@ function sameTrial(observed: Trial | null, trial: Trial): boolean {
 async function pendingBlocks(
   path: string,
   pending: Trial | null,
-  committed: Trial | null,
   readBirth: ReadBirth,
 ): Promise<boolean> {
   if (!pending) return false;
   const owners = pending.owners;
   if (!owners) return true;
   if (predatesBoot(path)) return false;
-  for (const owner of [
-    owners.previous,
-    owners.coordinator,
-    ...(sameTrial(committed, pending) ? [] : [owners.candidate]),
-  ]) {
+  for (const owner of [owners.previous, owners.coordinator, owners.candidate]) {
     if (owner && (await readBirth(owner.pid)) === owner.birth) return true;
   }
   // Enrollment can advance while the native reader checks an earlier process.
@@ -231,7 +225,7 @@ export async function armForkActivation(
   const pending = join(root, "pending.json");
   const abandoned = readTrial(pending);
   // Only the current profile owner replaces an abandoned ticket. Ordinary launches just read it.
-  if (await pendingBlocks(pending, abandoned, prior, readBirth))
+  if (await pendingBlocks(pending, abandoned, readBirth))
     throw new Error("fork-trial-already-pending");
   const trial = trialSchema.parse({
     ...candidate,
@@ -241,7 +235,10 @@ export async function armForkActivation(
     ...(prior ? { fallbackBundle: prior.bundle } : {}),
     ...(owner !== undefined ? { owners: { previous: await readOwner(owner, readBirth) } } : {}),
   });
-  if (abandoned) rmSync(join(root, `${abandoned.id}.health.json`), { force: true });
+  if (abandoned) {
+    if (sameTrial(prior, abandoned)) syncDirectory(root);
+    rmSync(join(root, `${abandoned.id}.health.json`), { force: true });
+  }
   writeTrial(pending, trial);
   return trial.id;
 }
@@ -274,9 +271,11 @@ function forkActivationTrial(root: string, id: string, readBirth: ReadBirth = re
     },
     acknowledged,
     reconcileCommit: () => {
-      if (acknowledged()) return true;
+      if (acknowledged()) {
+        syncDirectory(root);
+        return true;
+      }
       if (!published()) return false;
-      // A rename alone is not a commit. Recover the exact visible pointer before granting work.
       syncDirectory(root);
       acknowledge();
       return true;
@@ -483,6 +482,7 @@ export async function runForkActivation(
 ): Promise<"activated" | "restored"> {
   const trial = forkActivationTrial(root, id, readBirth);
   if (trial.acknowledged()) {
+    trial.reconcileCommit();
     trial.finish();
     return "activated";
   }
@@ -558,7 +558,7 @@ export async function retainedForkStages(root: string): Promise<readonly string[
   const pending = join(root, "pending.json");
   const trial = readTrial(pending);
   const committed = readTrial(join(root, "committed.json"));
-  if (await pendingBlocks(pending, trial, committed, readBirthOf)) return null;
+  if (await pendingBlocks(pending, trial, readBirthOf)) return null;
   if (!committed) return [];
   return committed.fallbackBundle
     ? [committed.bundle, committed.fallbackBundle]
@@ -579,7 +579,11 @@ export async function forkReopenTarget(
   const pending = join(root, "pending.json");
   const trial = readTrial(pending);
   const committed = readTrial(join(root, "committed.json"));
-  if (await pendingBlocks(pending, trial, committed, readBirth)) return { kind: "hold" };
+  if (await pendingBlocks(pending, trial, readBirth)) return { kind: "hold" };
+  if (trial && sameTrial(committed, trial)) {
+    syncDirectory(root);
+    forkActivationTrial(root, trial.id).finish();
+  }
   if (!committed) return { kind: runningBundle === anchorBundle ? "here" : "hold" };
   if (committed.bundle === runningBundle) return { kind: "here" };
   return {
@@ -637,6 +641,13 @@ export function forkActivationGate(
   return async () => {
     const signal = AbortSignal.timeout(UPDATE_RETURN_MS);
     writeTrial(join(root, `${trial.id}.health.json`), trial);
-    await waitForTrial(root, join(root, "committed.json"), trial, signal);
+    // The coordinator removes pending only after syncing the committed pointer.
+    await waitForForkRecord(
+      root,
+      () =>
+        sameTrial(readTrial(join(root, "committed.json")), trial) &&
+        !readTrial(join(root, "pending.json")),
+      signal,
+    );
   };
 }

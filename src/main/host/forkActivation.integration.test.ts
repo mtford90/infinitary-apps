@@ -20,7 +20,12 @@ import {
 } from "./forkActivation";
 import { installedForkUpdateDriver } from "./forkStaging";
 
-const acknowledgmentFault = vi.hoisted(() => ({ remaining: 0, directorySyncs: 0 }));
+const acknowledgmentFault = vi.hoisted(() => ({
+  remaining: 0,
+  directorySyncs: 0,
+  afterRename: undefined as (() => void) | undefined,
+  afterDirectorySync: undefined as (() => void) | undefined,
+}));
 vi.mock("node:fs", async (load) => {
   const original = await load<typeof import("node:fs")>();
   return {
@@ -31,6 +36,11 @@ vi.mock("node:fs", async (load) => {
         throw Object.assign(new Error("directory-sync-interrupted"), { code: "EIO" });
       }
       original.fsyncSync(fd);
+      if (original.fstatSync(fd).isDirectory() && acknowledgmentFault.afterDirectorySync) {
+        const synced = acknowledgmentFault.afterDirectorySync;
+        acknowledgmentFault.afterDirectorySync = undefined;
+        synced();
+      }
     },
     renameSync(from: string, to: string) {
       if (to.endsWith("/committed.json") && acknowledgmentFault.remaining > 0) {
@@ -38,6 +48,12 @@ vi.mock("node:fs", async (load) => {
         throw Object.assign(new Error("acknowledgment-write-interrupted"), { code: "EIO" });
       }
       original.renameSync(from, to);
+      if (to.endsWith("/committed.json") && acknowledgmentFault.afterRename) {
+        const interrupt = acknowledgmentFault.afterRename;
+        acknowledgmentFault.afterRename = undefined;
+        interrupt();
+        acknowledgmentFault.directorySyncs += 1;
+      }
     },
   };
 });
@@ -52,9 +68,9 @@ const build = {
 };
 
 // INFI-14: the selected candidate must be healthy before activation releases saved work.
-it.each([0, 1])(
-  "releases startup only after acknowledgment, with %i interrupted writes",
-  async (failures) => {
+it.each(["none", "before rename", "after rename"])(
+  "releases startup and worker offers only after acknowledgment (interruption: %s)",
+  async (fault) => {
     const dataDir = scratchDir("fork-activation-");
     const root = forkUpdateRoot(dataDir);
     const id = await armForkActivation(root, build);
@@ -84,7 +100,17 @@ it.each([0, 1])(
     await new Promise<void>((resolve) => setImmediate(resolve));
     const releasedOnVisiblePointer = released;
     rmSync(active);
-    acknowledgmentFault.remaining = failures;
+    acknowledgmentFault.remaining = fault === "before rename" ? 1 : 0;
+    const offersBeforeSync: unknown[] = [];
+    let retriedSyncWithPending = false;
+    if (fault === "after rename") {
+      acknowledgmentFault.afterRename = () => {
+        offersBeforeSync.push(workerSource());
+        acknowledgmentFault.afterDirectorySync = () => {
+          retriedSyncWithPending = existsSync(join(root, "pending.json"));
+        };
+      };
+    }
     await expect(
       runForkActivation(
         root,
@@ -109,6 +135,11 @@ it.each([0, 1])(
     expect(releasedOnVisiblePointer).toBe(false);
     expect(released).toBe(true);
     expect(acknowledgmentFault.remaining).toBe(0);
+    expect(acknowledgmentFault.directorySyncs).toBe(0);
+    if (fault === "after rename") {
+      expect(offersBeforeSync).toEqual([null]);
+      expect(retriedSyncWithPending).toBe(true);
+    }
     expect(existsSync(join(root, "pending.json"))).toBe(false);
     expect(await forkReopenTarget(root, installer, installer)).toEqual({
       kind: "committed",
