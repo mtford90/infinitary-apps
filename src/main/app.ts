@@ -78,6 +78,7 @@ import {
   startAtLoginFor,
 } from "./host/electronHost";
 import { createElectronKeychainFile } from "./host/electronKeychain";
+import { installedForkUpdateDriver } from "./host/forkStaging";
 import {
   approverCustodyForMoves,
   nativeApproverForView,
@@ -130,6 +131,7 @@ import {
   chooseUserDataDir,
   folderSpellingFor,
   packagedFlavor,
+  packagedForkPublisher,
   readPackageJsonAt,
 } from "./userDataDir";
 import { createVoiceHelper, speechPlace } from "./voice/voiceHelper";
@@ -392,6 +394,7 @@ export async function startApp(
   let reopen: () => void = () => {};
   // The window beside a command's live pages (./livePages/windowProgram.ts), once it started.
   let livePages: WindowProgramLivePages | null = null;
+  let releasingForkOwner = false;
 
   // The data folder: the record and everything a first mate keeps. Beside a
   // run the window joins it as a view of its first mate (docs/run.md, "The
@@ -837,22 +840,46 @@ export async function startApp(
           ...(standbyLock ? { standbyLock: standbyLock.custody } : {}),
           ...(approver ? { approver } : {}),
         });
-      const forkUpdates = capabilities.forkUpdates;
+      const publisher =
+        app.isPackaged && hostPlatform() === "darwin" && !windowless && !move
+          ? packagedForkPublisher(readPackageJsonAt(app.getAppPath()))
+          : undefined;
+      const stopForkStaging = new AbortController();
+      const installedFork =
+        publisher && !capabilities.forkUpdates
+          ? installedForkUpdateDriver({
+              publisher,
+              dataDir,
+              executable: process.execPath,
+              switchProfile: userDataChoice.kind === "switch",
+              currentVersion: app.getVersion(),
+              signal: stopForkStaging.signal,
+            })
+          : undefined;
+      if (installedFork) app.once("will-quit", () => stopForkStaging.abort());
+      const forkUpdates = capabilities.forkUpdates ?? installedFork;
       const host = createElectronHost({
         resetForController: resets.forController,
         ...(forkUpdates && {
           forkUpdates: {
             prepare: () => forkUpdates.prepare(),
-            activate: (candidate) =>
-              forkUpdates.activate(
-                candidate,
-                besideRun
-                  ? async () => {
-                      await shell.updateReplacing(true);
-                      await shell.dispose();
-                    }
-                  : undefined,
-              ),
+            activate: async (candidate) => {
+              releasingForkOwner = true;
+              try {
+                await forkUpdates.activate(
+                  candidate,
+                  besideRun || installedFork
+                    ? async () => {
+                        if (besideRun) await shell.updateReplacing(true);
+                        await shell.dispose();
+                      }
+                    : undefined,
+                );
+                if (installedFork) setImmediate(() => app.quit());
+              } finally {
+                releasingForkOwner = false;
+              }
+            },
           },
         }),
         // Beside a command's first mate, that first mate ends first, with its
@@ -1457,7 +1484,7 @@ export async function startApp(
 
     app.on("window-all-closed", () => {
       // A run's only windows are hidden pages: the last of them closing is no reason to quit.
-      if (windowless) return;
+      if (windowless || releasingForkOwner) return;
       if (quitsWithWindow || !keepsWorkingClosed) {
         app.quit();
       }
@@ -1466,7 +1493,7 @@ export async function startApp(
     // app's own closing is told apart from "all closed" (./windows.ts).
     app.on("browser-window-created", (_event, created) => {
       created.once("closed", () => {
-        if (windowless) return;
+        if (windowless || releasingForkOwner) return;
         if (appWindows().length > 0 || BrowserWindow.getAllWindows().length === 0) return;
         if (quitsWithWindow || !keepsWorkingClosed) app.quit();
       });

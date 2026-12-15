@@ -34,6 +34,10 @@ const trialSchema = z.strictObject({
 });
 type Trial = z.infer<typeof trialSchema>;
 
+export function forkUpdateRoot(dataDir: string): string {
+  return join(dataDir, "fork-update");
+}
+
 function readTrial(path: string): Trial | null {
   try {
     return trialSchema.parse(JSON.parse(readFileSync(path, "utf8")));
@@ -117,6 +121,7 @@ async function waitForTrial(
 export function forkOwnerHandoff(
   arm: (candidate: PreparedForkUpdate) => Promise<{
     cancelAndRestore: () => Promise<void>;
+    release?: () => Promise<void>;
   }>,
 ) {
   let claimed = false;
@@ -134,6 +139,7 @@ export function forkOwnerHandoff(
       });
       try {
         await releaseOwner?.();
+        await armed.release?.();
       } catch (error) {
         await armed.cancelAndRestore();
         claimed = false;
@@ -239,6 +245,72 @@ export async function runForkActivationOnRelease(options: {
   );
 }
 
+/** Starts the signed coordinator while the running app still owns the profile. */
+export async function armPackagedForkActivation(options: {
+  dataDir: string;
+  executable: string;
+  switchProfile: boolean;
+  candidate: PreparedForkUpdate;
+}): Promise<{ release: () => Promise<void>; cancelAndRestore: () => Promise<void> }> {
+  const { dataDir, executable, switchProfile, candidate } = options;
+  const root = forkUpdateRoot(dataDir);
+  const id = await armForkActivation(root, candidate);
+  const args = [...(switchProfile ? [`--user-data-dir=${dataDir}`] : []), "fork-coordinate", id];
+  const child = spawn(executable, args, {
+    env: hostEnv(),
+    detached: true,
+    stdio: ["pipe", "pipe", "ignore"],
+  });
+  const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
+  const ready = `armed ${id}\n`;
+  let received = "";
+  let releaseRequested = false;
+  const abandon = async () => {
+    if (child.pid !== undefined && child.exitCode === null && child.signalCode === null)
+      child.kill();
+    await closed;
+    if (readTrial(join(root, "committed.json"))?.id === id)
+      throw new Error("fork-trial-already-acknowledged");
+    if (readTrial(join(root, "pending.json"))) forkActivationTrial(root, id).finish();
+  };
+  try {
+    const deadline = AbortSignal.timeout(UPDATE_RETURN_MS);
+    await new Promise<void>((resolve, reject) => {
+      const disappeared = () => reject(new Error("fork-supervisor-closed-before-arming"));
+      const timeout = () => reject(deadline.reason);
+      const message = (chunk: Buffer) => {
+        received += chunk.toString();
+        if (!ready.startsWith(received)) reject(new Error("fork-supervisor-arming-mismatch"));
+        else if (received === ready) resolve();
+      };
+      child.on("error", reject);
+      child.stdin.on("error", reject);
+      child.stdout.on("data", message);
+      child.once("close", disappeared);
+      deadline.addEventListener("abort", timeout, { once: true });
+      void closed.then(() => {
+        deadline.removeEventListener("abort", timeout);
+        child.stdout.off("data", message);
+      });
+    });
+  } catch (error) {
+    await abandon();
+    throw error;
+  }
+  return {
+    release: async () => {
+      if (releaseRequested) throw new Error("fork-supervisor-already-released");
+      releaseRequested = true;
+      await new Promise<void>((resolve, reject) => {
+        child.stdin.write(`release ${id}\n`, (error) => (error ? reject(error) : resolve()));
+      });
+      // The supervisor checks both EOF and parent exit; don't close stdin to send release.
+      child.unref();
+    },
+    cancelAndRestore: abandon,
+  };
+}
+
 /** Runs in the signed background executable; it never opens the profile's services. */
 export async function coordinateForkActivation(options: {
   owner: number;
@@ -251,7 +323,7 @@ export async function coordinateForkActivation(options: {
   const start = (executable: string, args: readonly string[]) =>
     spawn(executable, args, { env: hostEnv(), stdio: "ignore", detached: true });
   await runForkActivationOnRelease({
-    root: join(dataDir, "fork-update"),
+    root: forkUpdateRoot(dataDir),
     id,
     input: process.stdin,
     announce: (ready) =>

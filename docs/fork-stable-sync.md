@@ -65,7 +65,12 @@ The packaged trial checks the exact bundle, version, embedded commit and profile
 It refuses a profile that already has an owner rather than launching beside that owner or restarting it.
 The desktop trial holds boot work until the home connection opens and the launcher acknowledges a synced activation pointer.
 The supervisor needs both the owner's exact release message and proof of exit before starting the trial; closing the release channel without that message cancels the trial.
-The staging and restart interfaces do not configure a packaged private artifact reader or start the supervisor by themselves.
+The private artifact reader expects an owner-only `offer.json` with the version, commit and SHA-256 in the fork's update inbox.
+The delivery side places the complete archive under its SHA-256 filename before renaming the receipt into place.
+It does not publish the archive to a public feed or look up a newer source commit.
+The installed fork starts the supervisor only after the verified Restart offer is accepted and work has saved.
+Ordinary starts follow only the acknowledged bundle and recheck its signature and build identity before redirecting.
+A pending trial holds ordinary starts, so they cannot race the trial for the profile.
 The disposable producer-to-preparation check advances local `stable` after saving the real merge command’s stdout and verifies the prepared checkout still contains the saved commit.
 That check proves the local consumer contract, not live forge provenance or readiness to deploy.
 

@@ -1,8 +1,9 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import { constants, createReadStream } from "node:fs";
-import { copyFile, mkdir, mkdtemp, open, readdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { copyFile, mkdir, mkdtemp, open, readdir, realpath, rm } from "node:fs/promises";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { hostEnv } from "@core/hostEnv";
 import { readSelfSourceIdentity } from "@core/selfSource/resolve";
@@ -10,12 +11,149 @@ import type { ForkUpdateDriver, PreparedForkUpdate } from "@core/update/forkUpda
 import { GIT_COMMIT, SHA256 } from "@core/update/updateChannels";
 import { buildIdentitySchema } from "@shared/buildIdentity";
 import { isNewerVersion } from "@shared/semver";
+import { z } from "zod";
 
-import { forkOwnerHandoff } from "./forkActivation";
+import {
+  armPackagedForkActivation,
+  forkOwnerHandoff,
+  forkReopenTarget,
+  forkUpdateRoot,
+} from "./forkActivation";
 
 const exec = promisify(execFile);
+const run = (file: string, args: string[], signal?: AbortSignal) =>
+  exec(file, args, { env: { ...hostEnv(), LC_ALL: "C" }, signal });
+
+type Publisher = NonNullable<import("@shared/buildIdentity").BuildIdentity["forkPublisher"]>;
+
+async function verifyPublisher(bundle: string, publisher: Publisher, signal?: AbortSignal) {
+  const { bundleId, teamId } = buildIdentitySchema.shape.forkPublisher.unwrap().parse(publisher);
+  // i18n-exempt: Developer ID requirement syntax read by codesign, never displayed.
+  const requirement = [
+    "anchor apple generic",
+    `identifier "${bundleId}"`,
+    "certificate 1[field.1.2.840.113635.100.6.2.6] exists",
+    "certificate leaf[field.1.2.840.113635.100.6.1.13] exists",
+    `certificate leaf[subject.OU] = "${teamId}"`,
+  ].join(" and ");
+  await run(
+    "/usr/bin/codesign",
+    ["--verify", "--all-architectures", "--deep", "--strict", `-R=${requirement}`, bundle],
+    signal,
+  );
+}
+
+async function verifyBuild(bundle: string, version: string, commit: string, signal?: AbortSignal) {
+  const resourcesPath = join(bundle, "Contents/Resources");
+  const build = readSelfSourceIdentity({
+    isPackaged: true,
+    resourcesPath,
+    appPath: join(resourcesPath, "app.asar"),
+    version,
+    computer: "",
+  });
+  if (build.commit !== commit) throw new Error("fork-bundle-commit-mismatch");
+  const plist = join(bundle, "Contents", "Info.plist");
+  // i18n-exempt: command syntax read by PlistBuddy, never displayed.
+  const plistField = async (field: "CFBundleShortVersionString" | "CFBundleExecutable") =>
+    (await run("/usr/libexec/PlistBuddy", ["-c", `Print :${field}`, plist], signal)).stdout.trim();
+  if ((await plistField("CFBundleShortVersionString")) !== version)
+    throw new Error("fork-bundle-version-mismatch");
+  const name = await plistField("CFBundleExecutable");
+  if (!/^[A-Za-z0-9][A-Za-z0-9 .-]*$/.test(name)) throw new Error("fork-bundle-executable-invalid");
+  return join(bundle, "Contents", "MacOS", name);
+}
+
+/** The hand-installed bundle redirects normal starts before either copy opens the profile. */
+export async function followCommittedFork(options: {
+  dataDir: string;
+  runningBundle: string;
+  publisher: Publisher;
+  args: readonly string[];
+}): Promise<"here" | "hold" | "redirected"> {
+  const runningBundle = await realpath(options.runningBundle);
+  const root = forkUpdateRoot(
+    await realpath(options.dataDir).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return options.dataDir;
+      throw error;
+    }),
+  );
+  const stage = await realpath(join(root, "staged")).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return join(root, "staged");
+    throw error;
+  });
+  const inStage = (path: string) => {
+    const fromStage = relative(stage, path);
+    return (
+      !isAbsolute(fromStage) &&
+      !fromStage.startsWith(`..${sep}`) &&
+      fromStage !== ".." &&
+      fromStage !== ""
+    );
+  };
+  const target = forkReopenTarget(root, runningBundle, inStage(runningBundle) ? "" : runningBundle);
+  if (target.kind !== "committed") return target.kind;
+  const bundle = await realpath(target.bundle);
+  if (!inStage(bundle) || !bundle.endsWith(".app")) throw new Error("fork-reopen-outside-stage");
+  if (bundle === runningBundle) return "here";
+  await verifyPublisher(bundle, options.publisher);
+  const executable = await verifyBuild(bundle, target.version, target.commit);
+  const child = spawn(executable, options.args, {
+    env: hostEnv(),
+    detached: true,
+    stdio: "ignore",
+  });
+  await once(child, "spawn");
+  child.unref();
+  return "redirected";
+}
 
 type ForkArtifact = Readonly<{ archive: string; sha256: string; version: string; commit: string }>;
+
+const forkInboxReceipt = z.strictObject({
+  sha256: z.string().regex(SHA256),
+  version: z.string().min(1),
+  commit: z.string().regex(GIT_COMMIT),
+});
+
+/** The delivery side renames the receipt into place after the digest-named archive is complete. */
+export function installedForkUpdateDriver(options: {
+  dataDir: string;
+  executable: string;
+  switchProfile: boolean;
+  currentVersion: string;
+  publisher: { teamId: string; bundleId: string };
+  signal: AbortSignal;
+}): ForkUpdateDriver {
+  const root = forkUpdateRoot(options.dataDir);
+  const inbox = join(root, "inbox");
+  return forkUpdateDriver({
+    ...options,
+    stagingRoot: join(root, "staged"),
+    readArtifact: async () => {
+      const file = await open(
+        join(inbox, "offer.json"),
+        constants.O_RDONLY | constants.O_NOFOLLOW,
+      ).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      });
+      if (!file) return null;
+      try {
+        const stat = await file.stat();
+        if (!stat.isFile() || stat.uid !== process.getuid?.() || (stat.mode & 0o077) !== 0)
+          throw new Error("fork-inbox-receipt-not-private");
+        const receipt = forkInboxReceipt.parse(JSON.parse(await file.readFile("utf8")));
+        // A receipt left in place after successful activation is not a new offer.
+        if (!isNewerVersion(receipt.version, options.currentVersion)) return null;
+        return { ...receipt, archive: join(inbox, `${receipt.sha256}.zip`) };
+      } finally {
+        await file.close();
+      }
+    },
+    armTrial: (candidate) => armPackagedForkActivation({ ...options, candidate }),
+  });
+}
 
 /** The artifact reader belongs to the private delivery channel and never looks up a Git ref. */
 export function forkUpdateDriver(options: {
@@ -27,6 +165,7 @@ export function forkUpdateDriver(options: {
   armTrial: (candidate: PreparedForkUpdate) => Promise<{
     /** Disarm the exact ticket and leave or restore the prior owner before resolving. */
     cancelAndRestore: () => Promise<void>;
+    release?: () => Promise<void>;
   }>;
 }): ForkUpdateDriver {
   let staged: PreparedForkUpdate | undefined;
@@ -128,7 +267,6 @@ async function stageForkBundle(options: {
     !isNewerVersion(version, options.currentVersion)
   )
     throw new Error("fork-candidate-not-newer");
-  const publisher = buildIdentitySchema.shape.forkPublisher.unwrap().parse(options.publisher);
   signal.throwIfAborted();
   await mkdir(options.stagingRoot, { recursive: true, mode: 0o700 });
   const directory = await mkdtemp(join(options.stagingRoot, "candidate-"));
@@ -140,8 +278,7 @@ async function stageForkBundle(options: {
     if (hash.digest("hex") !== sha256) throw new Error("fork-archive-digest-mismatch");
 
     const unpacked = join(directory, "unpacked");
-    const command = (file: string, args: string[]) =>
-      exec(file, args, { env: { ...hostEnv(), LC_ALL: "C" }, signal });
+    const command = (file: string, args: string[]) => run(file, args, signal);
     await command("/usr/bin/ditto", ["-x", "-k", zip, unpacked]);
     const bundles = (await readdir(unpacked, { withFileTypes: true })).filter((entry) =>
       entry.name.endsWith(".app"),
@@ -149,22 +286,7 @@ async function stageForkBundle(options: {
     const entry = bundles[0];
     if (bundles.length !== 1 || !entry?.isDirectory()) throw new Error("fork-archive-bundle-count");
     const bundle = join(unpacked, entry.name);
-    // i18n-exempt: Developer ID requirement syntax read by codesign, never displayed.
-    const requirement = [
-      "anchor apple generic",
-      `identifier "${publisher.bundleId}"`,
-      "certificate 1[field.1.2.840.113635.100.6.2.6] exists",
-      "certificate leaf[field.1.2.840.113635.100.6.1.13] exists",
-      `certificate leaf[subject.OU] = "${publisher.teamId}"`,
-    ].join(" and ");
-    await command("/usr/bin/codesign", [
-      "--verify",
-      "--all-architectures",
-      "--deep",
-      "--strict",
-      `-R=${requirement}`,
-      bundle,
-    ]);
+    await verifyPublisher(bundle, options.publisher, signal);
     const assessed = await command("/usr/sbin/spctl", [
       "--assess",
       "--type",
@@ -177,27 +299,8 @@ async function stageForkBundle(options: {
     if (!/^source=Notarized Developer ID\r?$/m.test(assessed.stderr))
       throw new Error("fork-notarization-not-recognized");
 
-    const resourcesPath = join(bundle, "Contents/Resources");
-    const build = readSelfSourceIdentity({
-      isPackaged: true,
-      resourcesPath,
-      appPath: join(resourcesPath, "app.asar"),
-      version,
-      computer: "",
-    });
-    if (build.commit !== commit) throw new Error("fork-bundle-commit-mismatch");
-    const plist = join(bundle, "Contents", "Info.plist");
-    // i18n-exempt: command syntax read by PlistBuddy, never displayed.
-    const plistField = async (field: "CFBundleShortVersionString" | "CFBundleExecutable") =>
-      (await command("/usr/libexec/PlistBuddy", ["-c", `Print :${field}`, plist])).stdout.trim();
-    if ((await plistField("CFBundleShortVersionString")) !== version)
-      throw new Error("fork-bundle-version-mismatch");
-    const executable = await plistField("CFBundleExecutable");
-    if (
-      !/^[A-Za-z0-9][A-Za-z0-9 .-]*$/.test(executable) ||
-      !(await isUniversalMacExecutable(join(bundle, "Contents", "MacOS", executable)))
-    )
-      throw new Error("fork-bundle-not-universal");
+    const executable = await verifyBuild(bundle, version, commit, signal);
+    if (!(await isUniversalMacExecutable(executable))) throw new Error("fork-bundle-not-universal");
     await rm(zip);
     signal.throwIfAborted();
     return { directory, bundle };

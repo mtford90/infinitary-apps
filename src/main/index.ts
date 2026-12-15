@@ -183,7 +183,6 @@ async function startPackagedForkTrial(forkTrialArgument: string): Promise<void> 
   const { app } = await import("electron");
   const { packagedForkPublisher, readPackageJsonAt } = await import("./userDataDir");
   const { bundleOf } = await import("./runReopen");
-  const { join } = await import("node:path");
   const { readSelfSourceIdentity } = await import("../core/selfSource/resolve");
   const id = forkTrialArgument.slice("--fork-trial=".length);
   const appPath = app.getAppPath();
@@ -213,8 +212,8 @@ async function startPackagedForkTrial(forkTrialArgument: string): Promise<void> 
   });
   if (!commit) throw new Error("fork-trial-launch-build-unknown");
   // Reset and compile-cache code can touch the profile before the regular lock.
-  const { forkActivationGate } = await import("./host/forkActivation");
-  const forkTrial = forkActivationGate(join(await commandDataDir(), "fork-update"), id, {
+  const { forkActivationGate, forkUpdateRoot } = await import("./host/forkActivation");
+  const forkTrial = forkActivationGate(forkUpdateRoot(await commandDataDir()), id, {
     bundle,
     version,
     commit,
@@ -225,8 +224,36 @@ async function startPackagedForkTrial(forkTrialArgument: string): Promise<void> 
   await startApp(dirname(fileURLToPath(import.meta.url)), null, { forkTrial });
 }
 
+async function followInstalledFork(): Promise<void> {
+  if (hostPlatform() !== "darwin") return;
+  const { app } = await import("electron");
+  if (!app.isPackaged) return;
+  const { packagedForkPublisher, readPackageJsonAt } = await import("./userDataDir");
+  const publisher = packagedForkPublisher(readPackageJsonAt(app.getAppPath()));
+  if (!publisher) return;
+  const { bundleOf } = await import("./runReopen");
+  const runningBundle = bundleOf(process.execPath);
+  if (!runningBundle) throw new Error("fork-reopen-bundle-unknown");
+  const { followCommittedFork } = await import("./host/forkStaging");
+  const result = await followCommittedFork({
+    dataDir: await commandDataDir(),
+    runningBundle,
+    publisher,
+    args: process.argv.slice(1),
+  });
+  if (result !== "here") process.exit(0);
+}
+
 const forkTrialArgument = process.argv.slice(1).find((arg) => arg.startsWith("--fork-trial="));
 const forkCommand = commandWords(process.argv, Boolean(process.defaultApp));
+if (!forkTrialArgument && forkCommand?.[0] !== "fork-coordinate" && !word && !work) {
+  try {
+    await followInstalledFork();
+  } catch (error) {
+    console.error("[fork-update] cannot reopen the committed copy", error);
+    process.exit(1);
+  }
+}
 if (forkCommand?.[0] === "fork-coordinate") {
   try {
     const id = forkCommand[1];
