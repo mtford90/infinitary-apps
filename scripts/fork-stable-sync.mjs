@@ -290,12 +290,35 @@ function assertDefaultBranchContext() {
   }
 }
 
+function pinnedHandoffTag() {
+  const tag = process.env.FORK_SOURCE_HANDOFF_TAG;
+  if (!parseStableVersion(tag)) throw new Error("Candidate publication is disabled: the manual source handoff has no pinned bare vX.Y.Z upstream tag.");
+  return tag;
+}
+
+// While FORK_STABLE_SYNC_PUBLISH is off, a manual dispatch may still publish and merge the one upstream tag the
+// workflow pins for the source handoff; scheduled runs and every other tag stay disabled. Returns that tag, or null
+// when publication is enabled for every eligible tag.
+function publicationHandoffTag() {
+  if (process.env.FORK_STABLE_SYNC_PUBLISH === "true") return null;
+  if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch") {
+    throw new Error("Candidate publication is disabled until FORK_STABLE_SYNC_PUBLISH is true; only a manual source handoff of the pinned tag runs without it.");
+  }
+  return pinnedHandoffTag();
+}
+
+function assertHandoffTag(handoffTag, tag) {
+  if (handoffTag && tag !== handoffTag) {
+    throw new Error(`Upstream ${tag} is not the pinned source-handoff tag ${handoffTag}; another tag needs a reviewed change to the pin.`);
+  }
+}
+
 function assertCandidateWorkflowContext({ requirePublish = true } = {}) {
   assertDefaultBranchContext();
-  if (!new Set(["schedule", "workflow_dispatch"]).has(process.env.GITHUB_EVENT_NAME ?? "") ||
-      (requirePublish && process.env.FORK_STABLE_SYNC_PUBLISH !== "true")) {
-    throw new Error("Candidate validation is limited to scheduled or manual runs on the fork default branch and enabled publication.");
+  if (!new Set(["schedule", "workflow_dispatch"]).has(process.env.GITHUB_EVENT_NAME ?? "")) {
+    throw new Error("Candidate validation is limited to scheduled or manual runs on the fork default branch.");
   }
+  return requirePublish ? publicationHandoffTag() : null;
 }
 
 async function readCandidatePull(number) {
@@ -445,18 +468,23 @@ async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, 
 
 async function prepare({ publish = false } = {}) {
   assertDefaultBranchContext();
-  if (publish && process.env.FORK_STABLE_SYNC_PUBLISH !== "true") {
-    throw new Error("Candidate publication is disabled until FORK_STABLE_SYNC_PUBLISH is true.");
-  }
+  const expectedBase = process.env.FORK_STABLE_SYNC_EXPECTED_BASE ?
+    fullSha(process.env.FORK_STABLE_SYNC_EXPECTED_BASE, "Expected stable base SHA") : null;
+  const handoffTag = publish ? publicationHandoffTag() : expectedBase ? pinnedHandoffTag() : null;
+  if (handoffTag && !expectedBase) throw new Error("A manual source handoff needs the exact stable base SHA it builds on.");
   const [allReleases, branch] = await Promise.all([
     releases(), api(`/repos/${FORK}/branches/${TARGET}`),
   ]);
   const release = selectStableRelease(allReleases);
   if (!release) throw new Error("No published bare vX.Y.Z upstream stable release was found.");
+  assertHandoffTag(handoffTag, release.tag_name);
   const stableTags = upstreamStableTags();
   const tag = release.tag_name;
   const tagSha = fetchAndVerifyTag(tag);
   const stableSha = fullSha(branch?.commit?.sha, "Fork stable SHA");
+  if (expectedBase && stableSha !== expectedBase) {
+    throw new Error(`Fork stable is at ${stableSha}, not the pinned base ${expectedBase}; no candidate was prepared.`);
+  }
   git(["fetch", "--no-tags", "origin", `+refs/heads/${TARGET}:refs/remotes/fork/${TARGET}`]);
   assertStableBaseUnmoved(stableSha, git(["rev-parse", `refs/remotes/fork/${TARGET}`]).stdout);
 
@@ -562,8 +590,9 @@ async function prepare({ publish = false } = {}) {
 }
 
 async function validatePullRequest(number, expectedHeadSha) {
-  assertCandidateWorkflowContext();
+  const handoffTag = assertCandidateWorkflowContext();
   const validated = await validateCandidate(number, expectedHeadSha);
+  assertHandoffTag(handoffTag, validated.marker.tag);
   console.log(JSON.stringify({
     outcome: "candidate-valid",
     pull_number: number,
@@ -698,11 +727,12 @@ function candidateRunKey(number, headSha, kind) {
 }
 
 async function dispatchCandidateChecks(number, headSha, baseSha, branchName) {
-  assertCandidateWorkflowContext();
+  const handoffTag = assertCandidateWorkflowContext();
   const head = fullSha(headSha, "Candidate head SHA");
   const base = fullSha(baseSha, "Stable base SHA");
   const branch = String(branchName ?? "");
   const { pull, marker } = await validateCandidate(number, head, { checkMergeTree: false });
+  assertHandoffTag(handoffTag, marker.tag);
   if (pull.head.ref !== branch || pull.base.sha !== base || marker.baseSha !== base) {
     throw new Error("The candidate PR changed before its exact ref was dispatched for validation.");
   }
@@ -864,12 +894,11 @@ async function assertCandidateChecksPassed(pull, marker) {
 
 async function mergeCandidate(number, expectedHeadSha, expectedBaseSha) {
   assertDefaultBranchContext();
-  if (process.env.FORK_STABLE_SYNC_PUBLISH !== "true") {
-    throw new Error("The guarded candidate merge route is disabled until FORK_STABLE_SYNC_PUBLISH is true.");
-  }
+  const handoffTag = publicationHandoffTag();
   const expectedHead = fullSha(expectedHeadSha, "Expected candidate head SHA");
   const expectedBase = fullSha(expectedBaseSha, "Expected stable base SHA");
   const { pull, marker } = await readCandidatePull(number);
+  assertHandoffTag(handoffTag, marker.tag);
   if (pull.head.sha !== expectedHead || marker.candidateSha !== expectedHead) throw new Error("Candidate pull request head differs from the manually approved SHA.");
   if (pull.base.sha !== expectedBase || marker.baseSha !== expectedBase) throw new Error("Candidate pull request base differs from the manually approved stable SHA.");
   if (git(["rev-parse", "HEAD"]).stdout !== process.env.GITHUB_SHA) throw new Error("The merge workflow did not check out its event commit.");

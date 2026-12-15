@@ -2,9 +2,8 @@ name: fork stable-tag sync
 run-name: >-
   ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && 'Publish stable-tag candidate' || (inputs.mode == 'merge' && 'Guarded stable-tag candidate merge') || 'Preview stable-tag candidate' }}
 
+# Main carries only the manual route: no schedule starts a nightly candidate here.
 on:
-  schedule:
-    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -20,11 +19,16 @@ on:
         description: Exact candidate commit shown on the draft pull request
         type: string
       expected_base_sha:
-        description: Exact stable base shown on the draft pull request
+        description: Exact stable base shown on the draft pull request, or the base a source handoff builds on
         type: string
 
 permissions:
   contents: read
+
+env:
+  # The one upstream tag a manual source handoff may publish and merge while FORK_STABLE_SYNC_PUBLISH is off.
+  # The script refuses it once a newer eligible release exists, so a later tag needs a reviewed change here.
+  FORK_SOURCE_HANDOFF_TAG: v0.8.19
 
 concurrency:
   group: fork-stable-sync-${{ github.repository }}
@@ -51,6 +55,7 @@ jobs:
       - name: Preview without publishing
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          FORK_STABLE_SYNC_EXPECTED_BASE: ${{ inputs.expected_base_sha }}
         run: node scripts/fork-stable-sync.mjs --dry-run
 
   publish:
@@ -58,7 +63,8 @@ jobs:
       (github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish')) &&
       github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main' &&
-      vars.FORK_STABLE_SYNC_PUBLISH == 'true'
+      (vars.FORK_STABLE_SYNC_PUBLISH == 'true' ||
+      (github.event_name == 'workflow_dispatch' && inputs.expected_base_sha != ''))
     name: ${{ github.event_name == 'schedule' && 'Daily' || 'Manual request' }} · Publish draft stable-tag candidate
     runs-on: ubuntu-24.04
     permissions:
@@ -89,6 +95,7 @@ jobs:
         name: Create or reuse a draft candidate pull request
         env:
           FORK_STABLE_SYNC_PUBLISH: ${{ vars.FORK_STABLE_SYNC_PUBLISH }}
+          FORK_STABLE_SYNC_EXPECTED_BASE: ${{ inputs.expected_base_sha }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           result="$(node scripts/fork-stable-sync.mjs --publish)"
@@ -154,7 +161,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.mode == 'merge' &&
       github.repository == 'mtford90/infinitary-apps' && github.ref == 'refs/heads/main' &&
-      vars.FORK_STABLE_SYNC_PUBLISH == 'true'
+      (vars.FORK_STABLE_SYNC_PUBLISH == 'true' || inputs.expected_base_sha != '')
     name: Manual request · Guarded stable-tag candidate merge
     runs-on: ubuntu-24.04
     permissions:
@@ -177,4 +184,18 @@ jobs:
           PULL_NUMBER: ${{ inputs.pull_number }}
           EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
           EXPECTED_BASE_SHA: ${{ inputs.expected_base_sha }}
-        run: node scripts/fork-stable-sync.mjs --merge-candidate "$PULL_NUMBER" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA"
+        # The source handoff reads this exact stdout from the artifact below, so the step keeps it whole and exits as the script did.
+        run: |
+          set +e
+          node scripts/fork-stable-sync.mjs --merge-candidate "$PULL_NUMBER" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" > "$RUNNER_TEMP/merge-candidate.json"
+          status=$?
+          cat "$RUNNER_TEMP/merge-candidate.json"
+          exit "$status"
+      - name: Keep the merge result's stdout for the source handoff
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merge-candidate-stdout-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/merge-candidate.json
+          if-no-files-found: warn
+          retention-days: 90

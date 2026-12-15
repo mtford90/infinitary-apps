@@ -7,10 +7,21 @@ The workflow `.github/workflows/fork-stable-sync.yml` runs only from `main` in `
 Its selected candidate is the highest published, non-prerelease bare `vX.Y.Z`; its regression floor is the highest bare upstream tag already ancestral to fork `stable`, even if that tag is no longer a published release.
 
 Manual `preview` checks the candidate without publishing a branch, pull request, check run, or stable ref update.
+Given `expected_base_sha`, it also runs the source-handoff rechecks below without writing anything.
 
 The read-only preview follows `LINUX_RUNNER` and falls back to hosted `ubuntu-24.04`; write-capable candidate, result, and merge jobs stay on hosted `ubuntu-24.04` to keep their workflow tokens there.
 
-The scheduled and manual `publish` jobs remain disabled unless the repository variable `FORK_STABLE_SYNC_PUBLISH` is exactly `true`.
+The copy on `main` has no schedule, so nothing starts a nightly candidate.
+The `publish` and `merge` modes run for every eligible tag only when the repository variable `FORK_STABLE_SYNC_PUBLISH` is exactly `true`.
+
+## The manual source handoff
+
+While `FORK_STABLE_SYNC_PUBLISH` is unset or false, a manual dispatch from `main` can still publish and merge one candidate: the upstream tag pinned in the workflow's `FORK_SOURCE_HANDOFF_TAG`.
+A `publish` dispatch takes the exact fork `stable` SHA in `expected_base_sha` and refuses before any write if `stable` is elsewhere.
+It also refuses if the highest published bare release is not the pinned tag, so a newer release needs a reviewed change to the pin before launch.
+Candidate dispatch and the `merge` mode refuse a candidate for any other tag; every other candidate, check and merge guard on this page still applies.
+The `merge` job writes the `--merge-candidate` stdout to a file, prints it, exits with the script's status, and keeps the file as the run's `merge-candidate-stdout-<attempt>` artifact.
+Update preparation reads that artifact rather than a copy rebuilt from the log.
 
 Before setting that variable, confirm that the fork's Actions token policy permits the scoped `contents:write`, `pull-requests:write`, `actions:write`, and `checks:write` permissions, and run the read-only preview from `main`; the first publish run itself creates the bot-owned candidate PR.
 GitHub also requires the separate Workflows permission when a pushed commit changes workflow files.
@@ -50,11 +61,9 @@ The downstream update work must validate its real update-preparation entry point
 
 No workflow changes branch protection or merge rules, and no automatic merge or upstream write is available; other stable updates retain the fork's existing host rules.
 
-This stable-targeted change does not register the workflow.
-A separate, narrowly scoped rollout must put this workflow, its selector, its required `ci.yml` and `journeys.yml` dispatch inputs, and their direct tests on `main`; do not enable unrelated workflows.
-
-Verify registration in the fork's Actions workflow list: exactly one entry must match `.github/workflows/fork-stable-sync.yml` and its state must be active.
-Then run manual `preview` from `main` and confirm it makes no writes; keep `FORK_STABLE_SYNC_PUBLISH` unset or false until that succeeds and the candidate route is separately approved.
+The workflow, its selector, the `ci.yml` and `journeys.yml` dispatch inputs it needs, and their direct tests live on `main`, where GitHub registers manual workflows.
+After they land, confirm in the fork's Actions workflow list that exactly one entry matches `.github/workflows/fork-stable-sync.yml` and that it is active.
+Then run manual `preview` from `main` and confirm it makes no writes; keep `FORK_STABLE_SYNC_PUBLISH` unset or false until the nightly route is separately approved.
 
 The candidate pull request stays draft, and the guarded manual workflow rechecks the exact head, base, tree, and candidate validation before updating `stable`.
 This workflow does not change branch protection: a person with merge access could deliberately mark the draft ready and merge it through GitHub's ordinary interface.
