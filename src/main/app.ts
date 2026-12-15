@@ -870,6 +870,7 @@ export async function startApp(
       const forkUpdates = capabilities.forkUpdates ?? installedFork;
       const host = createElectronHost({
         resetForController: resets.forController,
+        ...(installedFork ? { forkWorkerSource: installedFork.workerSource } : {}),
         ...(forkUpdates && {
           forkUpdates: {
             prepare: () => forkUpdates.prepare(),
@@ -1211,6 +1212,11 @@ export async function startApp(
             build: (system, chip, kind) => core.services.farBuild(system, chip, kind),
             // What a computer matched to this run from source builds (docs/devices.md, "Matching the home's build").
             source: () => core.services.homeSource(),
+            ...(host.forkWorkerSource
+              ? {
+                  forkArchive: (id, offer) => core.services.computers.forkArchiveFor(id, offer),
+                }
+              : {}),
             ...(standInContract ? { protocolVersion: standInContract } : {}),
             ...(Number.isInteger(standInViewFloor) ? { viewFloor: standInViewFloor } : {}),
             ...(changes ? { changes } : {}),

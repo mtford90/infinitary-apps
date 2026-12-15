@@ -1,9 +1,11 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { constants, createReadStream } from "node:fs";
+import { constants, createReadStream, createWriteStream } from "node:fs";
 import { copyFile, lstat, mkdir, mkdtemp, open, readdir, realpath, rm } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
+import type { Writable } from "node:stream";
+import { finished } from "node:stream/promises";
 import { promisify } from "node:util";
 import { hostEnv } from "@core/hostEnv";
 import { readSelfSourceIdentity } from "@core/selfSource/resolve";
@@ -11,11 +13,12 @@ import type { ForkUpdateDriver, PreparedForkUpdate } from "@core/update/forkUpda
 import { GIT_COMMIT, SHA256 } from "@core/update/updateChannels";
 import { buildIdentitySchema } from "@shared/buildIdentity";
 import { isNewerVersion } from "@shared/semver";
-import type { ForkWorkerOffer } from "@shared/workUpdate";
+import type { ForkWorkerOffer, ForkWorkerTarget } from "@shared/workUpdate";
 import { z } from "zod";
 import { bundleOf } from "../runReopen";
 import {
   armPackagedForkActivation,
+  committedForkForWorkers,
   forkOwnerHandoff,
   forkReopenTarget,
   forkUpdateRoot,
@@ -171,18 +174,23 @@ export async function stageForkWorkerArchive(
   currentVersion: string,
   offer: ForkWorkerOffer,
   signal: AbortSignal,
+  fetch: (into: Writable, signal: AbortSignal) => Promise<void>,
 ) {
-  const root = forkUpdateRoot(dataDir);
-  const artifact = await readPrivateForkArtifact(root);
-  if (
-    artifact?.sha256 !== offer.digest ||
-    artifact.version !== offer.version ||
-    artifact.commit !== offer.commit
-  )
-    throw new Error("fork-worker-artifact-mismatch");
   const { bundle, directory } = await stageForkBundle({
-    ...artifact,
-    stagingRoot: join(root, "staged"),
+    archive: async (zip) => {
+      const stop = new AbortController();
+      const transfer = AbortSignal.any([signal, stop.signal]);
+      const stream = createWriteStream(zip, { flags: "wx", mode: 0o600, signal: transfer });
+      try {
+        await Promise.all([finished(stream), fetch(stream, transfer)]);
+      } finally {
+        stop.abort();
+      }
+    },
+    sha256: offer.digest,
+    version: offer.version,
+    commit: offer.commit,
+    stagingRoot: join(forkUpdateRoot(dataDir), "staged"),
     publisher: offer.publisher,
     currentVersion,
     signal,
@@ -199,10 +207,10 @@ export function installedForkUpdateDriver(options: {
   publisher: { teamId: string; bundleId: string };
   signal: AbortSignal;
   restoreOwner?: () => void | Promise<void>;
-}): ForkUpdateDriver {
+}): ForkUpdateDriver & { workerSource: () => (ForkWorkerTarget & { archive: string }) | null } {
   const root = forkUpdateRoot(options.dataDir);
   let swept = false;
-  return forkUpdateDriver({
+  const driver = forkUpdateDriver({
     ...options,
     stagingRoot: join(root, "staged"),
     readArtifact: async () => {
@@ -218,6 +226,19 @@ export function installedForkUpdateDriver(options: {
     },
     armTrial: (candidate) => armPackagedForkActivation({ ...options, candidate }),
   });
+  return {
+    ...driver,
+    workerSource: () => {
+      const bundle = bundleOf(options.executable);
+      const target = bundle && committedForkForWorkers(root, bundle);
+      if (!target || target.version !== options.currentVersion) return null;
+      return {
+        ...target,
+        publisher: options.publisher,
+        archive: join(root, "inbox", `${target.digest}.zip`),
+      };
+    },
+  };
 }
 
 /** The artifact reader belongs to the private delivery channel and never looks up a Git ref. */
@@ -318,7 +339,7 @@ async function isUniversalMacExecutable(path: string): Promise<boolean> {
  */
 async function stageForkBundle(options: {
   stagingRoot: string;
-  archive: string;
+  archive: string | ((destination: string) => Promise<void>);
   sha256: string;
   version: string;
   commit: string;
@@ -338,7 +359,8 @@ async function stageForkBundle(options: {
   const directory = await mkdtemp(join(options.stagingRoot, "candidate-"));
   try {
     const zip = join(directory, "candidate.zip");
-    await copyFile(archive, zip, constants.COPYFILE_EXCL);
+    if (typeof archive === "string") await copyFile(archive, zip, constants.COPYFILE_EXCL);
+    else await archive(zip);
     const hash = createHash("sha256");
     for await (const part of createReadStream(zip, { signal })) hash.update(part);
     if (hash.digest("hex") !== sha256) throw new Error("fork-archive-digest-mismatch");

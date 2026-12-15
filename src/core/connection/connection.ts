@@ -22,6 +22,7 @@ import {
   CONNECTION_PORT,
   clientFrameSchema,
   FETCH_APP_PATH,
+  FETCH_FORK_PATH,
   FETCH_SOURCE_PATH,
   invokeArgs,
   listedChanges,
@@ -105,7 +106,7 @@ import { CONTRACT_CHANGES, changeLists, contractChange, listsChange } from "./co
 import * as controlOff from "./controlOff";
 import { readsFrameParts } from "./frameParts";
 import { heldAsks } from "./heldAsks";
-import { answerApp } from "./homeApp";
+import { answerApp, answerForkArchive } from "./homeApp";
 import { answerSource } from "./homeSource";
 import {
   DEFAULT_JOURNAL_LIMITS,
@@ -826,6 +827,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           takesWork: client.takesWork,
           ...(hello.changes?.length ? { changes: hello.changes } : {}),
           ...(hello.failedUpdate ? { failedUpdate: hello.failedUpdate } : {}),
+          ...(hello.forkTrialPending ? { forkTrialPending: true } : {}),
           ...(hello.systemPackage && hello.canKeepCopy ? { canKeepCopy: true } : {}),
           ...(hello.keepsOwnCopy ? { keepsOwnCopy: true } : {}),
           ...(hello.systemPackage ? { systemPackage: hello.systemPackage } : {}),
@@ -1243,6 +1245,14 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           else if (!door && path === PAIR_PATH) void pair(request, response);
           else if (!door && path === FETCH_APP_PATH) void fetchApp(request, response);
           else if (!door && path === FETCH_SOURCE_PATH) void fetchSource(request, response);
+          else if (!door && path === FETCH_FORK_PATH && options.forkArchive)
+            void answerForkArchive(request, response, {
+              admit: (asked) => devices.admit(asked),
+              readBody,
+              tellSent,
+              onProblem,
+              archive: options.forkArchive,
+            });
           else
             response.writeHead(path === CONNECTION_PATH ? 426 : 404, { Connection: "close" }).end();
         });

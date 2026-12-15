@@ -11,7 +11,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { Writable } from "node:stream";
 import { workLabelOf } from "@shared/codeNames";
+import { FETCH_FORK_PATH } from "@shared/connection";
 import { WORK_DOWNLOAD_SINCE } from "@shared/contractFeatures";
 import { type DeviceView, deviceLabel } from "@shared/devices";
 import {
@@ -20,8 +22,14 @@ import {
   deviceUpdateCardId,
 } from "@shared/deviceUpdateNudge";
 import * as m from "@shared/i18n/messages.generated";
+import { PROTOCOL_VERSION } from "@shared/ipc";
 import { remoteLoginWords } from "@shared/remoteLogin";
-import { FORK_WORKER_ACCEPT_ORDER, FORK_WORKER_TRY_ORDER } from "@shared/workUpdate";
+import {
+  FORK_WORKER_ACCEPT_ORDER,
+  FORK_WORKER_TRY_ORDER,
+  type ForkWorkerOffer,
+  WORK_RESTART_ORDER,
+} from "@shared/workUpdate";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import {
@@ -55,7 +63,7 @@ import { helperWords } from "../helper/words";
 import * as platform from "../platform";
 import type { DeviceUpdateEvent } from "./computers";
 import { DeviceUpdateNudge } from "./deviceUpdateNudge";
-import { claimLink, HomeRouteMissingError } from "./dial";
+import { claimLink, fetchFromHome, HomeRouteMissingError } from "./dial";
 import { JoinedHome } from "./joinedHome";
 import { DevicePairing } from "./pairing";
 import { RemoteLoginRefusedError } from "./remoteLogin";
@@ -172,6 +180,10 @@ describe("a computer that runs work on another version of Firstmate", () => {
     });
     await expect.poll(() => at.view()?.inReach).toBe(true);
     expect(existsSync(previous)).toBe(true);
+    expect(at.computers.takesNoWorkUntilUpdated(at.deviceId)).toBe(true);
+    await expect(at.work.ask(at.deviceId, WORK_RESTART_ORDER, [])).rejects.toThrow(
+      m.devicesForkBuildMismatch(),
+    );
     await expect(
       at.work.ask(at.deviceId, FORK_WORKER_ACCEPT_ORDER, [{ ...offer, attempt: randomUUID() }]),
     ).resolves.toEqual({ accepted: false });
@@ -1511,6 +1523,80 @@ describe("a computer whose update brought a copy that does not start", () => {
     const asked = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []);
     return { context, asked, loggedOut: () => writeFileSync(away, "") };
   }
+
+  // INFI-20: the worker follows a committed home and keeps its prior copy until a fresh exact hello.
+  it("saves the worker before following the committed fork and accepts its exact replacement", async () => {
+    const staged = bundle("the verified fork candidate");
+    const bytes = readFileSync(
+      new URL("../../../tests/fixtures/forge/measurement.zip", import.meta.url),
+    );
+    const archive = join(scratchDir("infinitary-fork-transfer-"), "candidate.zip");
+    writeFileSync(archive, bytes, { mode: 0o600 });
+    const target = {
+      publisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
+      commit: "5def3db5804c34e5a155f2b032475b2b732c58c2",
+      version: "0.8.19",
+      digest: createHash("sha256").update(bytes).digest("hex"),
+    };
+    const build = { commit: target.commit, forkPublisher: target.publisher };
+    const at = await world({
+      kept: true,
+      fromAnotherMac: true,
+      homeBuild: { app: target.version, contract: PROTOCOL_VERSION, build },
+      forkWorkerTarget: () => ({ ...target, archive }),
+    });
+    const secondInvite = at.pairing.invite({ kind: "work", at: at.grant.at });
+    await at.work.settled();
+    const other = await claimLink(secondInvite.link, {
+      kind: "work",
+      name: "Other Mac",
+      user: BUILDER,
+    });
+    const drain = () => new Writable({ write: (_piece, _encoding, done) => done() });
+    const fetchOffer = (grant: typeof at.grant, offer: ForkWorkerOffer) =>
+      fetchFromHome(grant, drain(), {}, { path: FETCH_FORK_PATH, body: offer });
+    const { context } = standInBackground(at.dataDir);
+    const { app } = readInstalled(at.dataDir);
+    assert(app);
+    let armed: ForkWorkerOffer | undefined;
+    const old = at.start(
+      {
+        appVersion: "0.8.18",
+        build: { ...build, commit: "eee45086e79c04e3539841738fba8ba969dc4de6" },
+        forkArchive: async (_folder, offer, signal, fetch) => {
+          expect(at.crew).toEqual([`paused ${at.deviceId}`]);
+          expect(offer).toMatchObject(target);
+          armed = offer;
+          await expect(fetchOffer(other, offer)).rejects.toThrow("404");
+          await expect(fetchOffer(at.grant, { ...offer, attempt: randomUUID() })).rejects.toThrow(
+            "404",
+          );
+          const parts: Buffer[] = [];
+          await fetch(
+            new Writable({
+              write: (piece: Buffer, _encoding, done) => {
+                parts.push(piece);
+                done();
+              },
+            }),
+            signal,
+          );
+          expect(Buffer.concat(parts)).toEqual(bytes);
+          return { bundle: staged, drop: async () => {} };
+        },
+      },
+      context,
+    );
+    expect(await old.ended).toBe("updated");
+    expect(existsSync(previousOf(app))).toBe(true);
+    at.start({ appVersion: target.version, build }, context);
+    await expect.poll(() => at.crew).toEqual([`paused ${at.deviceId}`, `resumed ${at.deviceId}`]);
+    expect(at.kept()).toBe("the verified fork candidate");
+    expect(existsSync(previousOf(app))).toBe(false);
+    expect(at.computers.takesNoWorkUntilUpdated(at.deviceId)).toBe(false);
+    assert(armed);
+    await expect(fetchOffer(at.grant, armed)).rejects.toThrow("404");
+  });
 
   // INFI-20: an unacknowledged fork worker restores only its own saved app.
   it("keeps the prior fork worker on trial and rolls it back when the exact copy does not return", async () => {

@@ -98,6 +98,8 @@ export async function world(
      * raises its card (docs/devices.md, "Updating by itself").
      */
     nudge?: boolean;
+    homeBuild?: NonNullable<ConstructorParameters<typeof Computers>[0]["home"]>;
+    forkWorkerTarget?: NonNullable<ConstructorParameters<typeof Computers>[0]["forkWorkerTarget"]>;
     /**
      * The card stack the nudge raises its cards on, as the home hands it the
      * crew's own (`homeDevices.ts`), in place of one that only records them.
@@ -157,6 +159,9 @@ export async function world(
       port,
       name: () => "MacBook Pro",
       app: () => homeApp,
+      ...(options.forkWorkerTarget
+        ? { forkArchive: (id, offer) => computers.forkArchiveFor(id, offer) }
+        : {}),
       ...(deb || options.linuxAppImage
         ? {
             build: async (system, chip, kind) => {
@@ -206,7 +211,8 @@ export async function world(
     resumeTasks: (deviceId) => {
       crew.push(`resumed ${deviceId}`);
     },
-    home: { app: HOME_APP, contract: PROTOCOL_VERSION },
+    home: options.homeBuild ?? { app: HOME_APP, contract: PROTOCOL_VERSION },
+    ...(options.forkWorkerTarget ? { forkWorkerTarget: options.forkWorkerTarget } : {}),
     canSend: () => homeApp !== null,
     download: async () =>
       typeof options.download === "function" ? options.download() : (options.download ?? null),
@@ -389,6 +395,7 @@ export async function world(
   return {
     computers,
     deviceId,
+    grant: joined.grant,
     /** This Mac's own data folder: its pairing, task record and journal. */
     userData,
     appData,

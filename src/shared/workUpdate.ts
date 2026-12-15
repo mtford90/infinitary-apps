@@ -26,6 +26,7 @@ export const forkWorkerOfferSchema = z.strictObject({
   digest: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type ForkWorkerOffer = z.infer<typeof forkWorkerOfferSchema>;
+export type ForkWorkerTarget = Omit<ForkWorkerOffer, "attempt">;
 
 /** Only a home that heard the exact new copy can ask that trial to release its fallback. */
 export const forkWorkerOrders = {

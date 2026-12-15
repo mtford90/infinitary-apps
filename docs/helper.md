@@ -533,8 +533,10 @@ Three more routes keep a trial (below); anywhere else the replaced copy goes at 
 
 1. Keeping the new copy, the update moves the one it replaces beside it (`<app>.previous`) and writes a trial (`app/trial.json`) naming both.
 2. Once the run let the folder go, it leaves a watcher behind in the system's own shell, outside the run: in a session of its own on a Mac, and as a transient service of the user's own systemd on Linux, since the service's stop takes every process it started with it; the run waits until `systemd-run` started that service.
-3. The new copy's run ends the trial the first time it reaches the home, on any major; the old run, which kept the copy or is stopping, never does: the previous copy goes, and so does any note of an earlier one that went back.
-4. A trial still open after the update's wait (`UPDATE_RETURN_MS`, the three minutes the home waits for it) means the new copy exited at start, or started and never reached the home.
+3. For ordinary updates the new copy ends the trial the first time it reaches the home, on any major; the old run, which kept the copy or is stopping, never does.
+   A signed fork instead needs the home's acknowledgment of the exact attempt, publisher, version, commit, and archive digest after a fresh authenticated reconnect.
+   Until it gets that acknowledgment the previous copy stays, and the worker takes no new work.
+4. A trial still open after the update's wait (`UPDATE_RETURN_MS`, the three minutes the home waits for it) means the replacement did not finish its startup and acknowledgment.
    The watcher then puts the previous copy back at its path, keeps the trial as `app/went-back.json`, and has the service manager start the background again (`launchctl kickstart -k`, or `systemctl --user restart`), now from the previous copy.
 5. That run's hello says `failedUpdate`, until it first reaches the home, which then has heard it (`docs/devices.md`, "A copy that does not start").
    The hello names no version: a release bundle says only the numeric core of its version, so an alpha's would not match, and the copy that did not start is the one the home sent, at the home's own version.

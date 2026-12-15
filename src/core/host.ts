@@ -5,6 +5,7 @@ import type { ResourceMemory } from "@shared/resources";
 import type { TaskBrowserInput } from "@shared/taskBrowser";
 import type { BuildFlavor } from "@shared/userDataFolders";
 import type { VoiceDownloadProgress } from "@shared/voice";
+import type { ForkWorkerTarget } from "@shared/workUpdate";
 import type { BrowserKey } from "./browser/keys";
 import type { BrowserNode } from "./browser/outline";
 import type { PageSnapshot } from "./browser/reading";
@@ -742,6 +743,8 @@ export type HostCapabilities = {
   macUpdates?: MacUpdateDriver;
   /** Private fork preparation and activation; mutually exclusive with the ordinary Mac driver. */
   forkUpdates?: ForkUpdateDriver;
+  /** The private archive of the exact acknowledged home, never the next inbox offer. */
+  forkWorkerSource?: () => (ForkWorkerTarget & { archive: string }) | null;
   readonly notifications: HostNotifications;
   readonly presence: HostPresence;
   /** Desktop-served voice model; absent on hosts without voice capture. */

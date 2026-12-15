@@ -4,8 +4,13 @@ import { buildsSourceThere, type DeviceView, deviceLabel } from "@shared/devices
 import * as m from "@shared/i18n/messages.generated";
 import type { Said } from "@shared/i18n/said";
 import { type RemoteLoginRefusal, remoteLoginWords } from "@shared/remoteLogin";
+import { isNewerVersion } from "@shared/semver";
 import {
   downloadOrders,
+  FORK_WORKER_ACCEPT_ORDER,
+  FORK_WORKER_TRY_ORDER,
+  type ForkWorkerOffer,
+  forkWorkerOrders,
   packageCopyCheck,
   SOURCE_BUILDS_CHANGE,
   type SourceBuildStep,
@@ -21,13 +26,16 @@ import {
   type WorkSourceAnswer,
   type WorkUpdateAnswer,
 } from "@shared/workUpdate";
+import { WORK_UPDATE_SAVING } from "../connection/cardCompatibility";
 import { DeviceOutOfReachError, type WorkDeviceVersion } from "../connection/connection";
+import { contractChange, listsChange } from "../connection/contractChanges";
 import { copyCount } from "./appArchive";
 import type { ComputersOptions, DeviceUpdateEvent } from "./computersOptions";
 import {
   otherVersion as compareOtherVersion,
   downloadsThere,
   onHomeRelease,
+  usesForkWorkerBuild,
 } from "./computerVersions";
 import type { ComputerWorkSaves } from "./computerWorkSaves";
 import { RemoteLoginRefusedError } from "./remoteLogin";
@@ -68,11 +76,112 @@ export type ConnectionUpdatesHost = {
  * "Matching the home's build"), and how every update route reads that
  * computer's return on this Mac's version.
  */
+const FORK_WORKER_TRIAL = contractChange("fork-worker-trial-accept");
+
 export class ComputerConnectionUpdates {
+  private readonly triedFork = new Map<string, string>();
+  private readonly armedFork = new Map<string, { offer: ForkWorkerOffer; archive: string }>();
+  private readonly acknowledgedFork = new WeakSet<WorkDeviceVersion>();
+
   constructor(
     private readonly options: ComputersOptions,
     private readonly host: ConnectionUpdatesHost,
   ) {}
+
+  /** Only the authenticated computer asked to try this archive can fetch it. */
+  forkArchiveFor(deviceId: string, requested: ForkWorkerOffer): string | null {
+    const armed = this.armedFork.get(deviceId);
+    if (!armed) return null;
+    const { offer, archive } = armed;
+    return offer.attempt === requested.attempt &&
+      offer.digest === requested.digest &&
+      offer.version === requested.version &&
+      offer.commit === requested.commit &&
+      offer.publisher.teamId === requested.publisher.teamId &&
+      offer.publisher.bundleId === requested.publisher.bundleId
+      ? archive
+      : null;
+  }
+
+  isForkTrialUnacknowledged(version: WorkDeviceVersion): boolean {
+    return !!version.forkTrialPending && !this.acknowledgedFork.has(version);
+  }
+
+  /** Follows an acknowledged home only through a saved, exact, fresh worker trial. */
+  async followFork(device: DeviceView, version: WorkDeviceVersion): Promise<void> {
+    const target = this.options.forkWorkerTarget?.();
+    const publisher = version.build?.forkPublisher;
+    if (
+      !target ||
+      !usesForkWorkerBuild(device, this.options) ||
+      !listsChange(version.changes, FORK_WORKER_TRIAL) ||
+      !listsChange(version.changes, WORK_UPDATE_SAVING) ||
+      version.forkTrialPending ||
+      version.failedUpdate ||
+      this.options.pairing.failedUpdate(device.id) === target.version ||
+      !version.app ||
+      !isNewerVersion(target.version, version.app) ||
+      publisher?.teamId !== target.publisher.teamId ||
+      publisher?.bundleId !== target.publisher.bundleId ||
+      this.host.updating.has(device.id) ||
+      this.triedFork.get(device.id) === target.commit
+    )
+      return;
+    this.triedFork.set(device.id, target.commit);
+    this.host.updating.add(device.id);
+    this.host.follow(device.id);
+    const { work } = this.options;
+    const { archive, ...identity } = target;
+    const offer = { ...identity, attempt: randomUUID() };
+    const matches = (seen: WorkDeviceVersion) =>
+      seen.app === target.version &&
+      seen.build?.commit === target.commit &&
+      !seen.build.source &&
+      seen.build.forkPublisher?.teamId === target.publisher.teamId &&
+      seen.build.forkPublisher?.bundleId === target.publisher.bundleId;
+    const back = this.backOnThisVersion(
+      device,
+      false,
+      undefined,
+      (seen) => seen.forkTrialPending === true && matches(seen),
+    );
+    let sent = false;
+    try {
+      const saved = await this.host.workSaves.save(device, undefined, { atLimit: "leave-running" });
+      if (saved !== "saved") {
+        if (saved === "later") this.host.workSaves.sayLetGo(device, saved);
+        else this.host.sayDone(device, this.updateNotConfirmed(device), "warn");
+        return;
+      }
+      if (work.version(device.id) !== version) return;
+      back.arm();
+      if (archive) this.armedFork.set(device.id, { offer, archive });
+      sent = true;
+      const answer = forkWorkerOrders[FORK_WORKER_TRY_ORDER].response.parse(
+        await work.ask(device.id, FORK_WORKER_TRY_ORDER, [offer]),
+      );
+      this.armedFork.delete(device.id);
+      if (!answer.restarts || !(await back.came())) throw new Error(m.devicesForkBuildMismatch());
+      const current = work.version(device.id);
+      if (!current?.forkTrialPending || !matches(current))
+        throw new Error(m.devicesForkBuildMismatch());
+      const { accepted } = forkWorkerOrders[FORK_WORKER_ACCEPT_ORDER].response.parse(
+        await work.ask(device.id, FORK_WORKER_ACCEPT_ORDER, [offer]),
+      );
+      if (!accepted) throw new Error(m.devicesForkBuildMismatch());
+      this.acknowledgedFork.add(current);
+      this.ranThisVersion(device);
+    } catch {
+      if (sent) this.options.pairing.noteFailedUpdate(device.id, target.version);
+      this.host.sayDone(device, this.updateNotConfirmed(device), "warn");
+    } finally {
+      this.armedFork.delete(device.id);
+      back.cancel();
+      this.host.updating.delete(device.id);
+      this.host.unfollow(device.id);
+      this.options.resumeTasks?.(device.id);
+    }
+  }
 
   /**
    * Updating over the connection (docs/devices.md, "Updating over the
@@ -589,6 +698,7 @@ export class ComputerConnectionUpdates {
     device: DeviceView,
     release = false,
     unchangedAfterDisconnect?: (version: WorkDeviceVersion) => boolean,
+    freshMatch?: (version: WorkDeviceVersion) => boolean,
   ): {
     came: () => Promise<boolean>;
     cancel: () => void;
@@ -606,6 +716,10 @@ export class ComputerConnectionUpdates {
       if (deviceId !== device.id) return;
       if (!version) {
         disconnected ||= armed;
+        return;
+      }
+      if (freshMatch) {
+        if (disconnected) done(freshMatch(version));
         return;
       }
       if (release) {

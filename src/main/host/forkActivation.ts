@@ -46,6 +46,19 @@ export function forkUpdateRoot(dataDir: string): string {
   return join(dataDir, "fork-update");
 }
 
+/** A booting home and a hand-installed fallback cannot offer an update to workers. */
+export function committedForkForWorkers(root: string, runningBundle: string) {
+  const pending = join(root, "pending.json");
+  const committed = readTrial(join(root, "committed.json"));
+  if (
+    !committed ||
+    committed.bundle !== runningBundle ||
+    pendingBlocks(pending, readTrial(pending), committed)
+  )
+    return null;
+  return { digest: committed.digest, commit: committed.commit, version: committed.version };
+}
+
 function readTrial(path: string): Trial | null {
   try {
     return trialSchema.parse(JSON.parse(readFileSync(path, "utf8")));

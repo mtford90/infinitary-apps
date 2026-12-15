@@ -43,7 +43,7 @@ import {
   WORK_SETUP_ONLY,
   type WorkSetupReport,
 } from "@shared/workSetup";
-import { UPDATE_RETURN_MS } from "@shared/workUpdate";
+import { type ForkWorkerOffer, UPDATE_RETURN_MS } from "@shared/workUpdate";
 import type {
   ViewDeviceContact,
   WorkDeviceContact,
@@ -213,8 +213,17 @@ export class Computers {
       // Its connection coming or going is heard from it, for an update followed.
       this.heard(deviceId);
       if (version) this.heardVersion(deviceId, version);
-      if (version) this.noteConnected(deviceId);
-      else this.connectedSince.delete(deviceId);
+      if (version) {
+        this.noteConnected(deviceId);
+        if (this.options.forkWorkerTarget) {
+          // The connection reports its version before it reports reach.
+          queueMicrotask(() => {
+            if (options.work.version(deviceId) !== version) return;
+            const device = this.viewOf(deviceId);
+            if (device?.inReach) void this.updates.followFork(device, version);
+          });
+        }
+      } else this.connectedSince.delete(deviceId);
       options.pairing.seen(deviceId, options.now());
       this.changed();
     });
@@ -916,11 +925,14 @@ export class Computers {
   takesNoWorkUntilUpdated(deviceId: string): boolean {
     const version = this.options.work.version(deviceId);
     if (!version) return false;
+    if (this.updates.isForkTrialUnacknowledged(version)) return true;
     if (version.takesWork && !this.options.home?.build?.forkPublisher)
       return this.options.work.lacksTurnChange(deviceId);
     const device = this.options.pairing.list().find((entry) => entry.id === deviceId);
     const mismatch = device && compareOtherVersion(device, version, this.options);
     if (mismatch && "forkBuildMismatch" in mismatch) return true;
+    if (device && usesForkWorkerBuild(device, this.options) && this.updating.has(deviceId))
+      return true;
     return version.takesWork
       ? this.options.work.lacksTurnChange(deviceId)
       : mismatch?.than === "older";
@@ -954,6 +966,10 @@ export class Computers {
       ? [m.devicesSourceWentBack({ device: deviceLabel(device) })]
       : remoteLoginWords.wentBack(device, failed);
     for (const line of lines) this.sayDone(device, line, "warn");
+  }
+
+  forkArchiveFor(deviceId: string, offer: ForkWorkerOffer): string | null {
+    return this.updates.forkArchiveFor(deviceId, offer);
   }
 
   private moveProjectsHome(deviceId: string): string[] {

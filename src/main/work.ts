@@ -235,8 +235,8 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
     version: app.getVersion(),
     ...(forkPublisher
       ? {
-          forkArchive: (dataDir, offer, signal) =>
-            stageForkWorkerArchive(dataDir, app.getVersion(), offer, signal),
+          forkArchive: (dataDir, offer, signal, fetch) =>
+            stageForkWorkerArchive(dataDir, app.getVersion(), offer, signal, fetch),
         }
       : {}),
     processesGone: (hear) => {

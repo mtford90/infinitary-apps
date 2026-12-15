@@ -55,14 +55,27 @@ const build = {
 it.each([0, 1])(
   "releases startup only after acknowledgment, with %i interrupted writes",
   async (failures) => {
-    const root = scratchDir("fork-activation-");
+    const dataDir = scratchDir("fork-activation-");
+    const root = forkUpdateRoot(dataDir);
     const id = await armForkActivation(root, build);
     const active = join(root, "active.json");
     const installer = "/Applications/Infinitary Fork.app";
+    const publisher = { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" };
+    const sourceFor = (bundle: string) =>
+      installedForkUpdateDriver({
+        dataDir,
+        executable: join(bundle, "Contents/MacOS/Infinitary"),
+        currentVersion: build.version,
+        switchProfile: false,
+        publisher,
+        signal: new AbortController().signal,
+      }).workerSource;
+    const workerSource = sourceFor(build.bundle);
     const completeStartup = forkActivationGate(root, id, build);
     // A visible pointer without the post-sync receipt is not activation authority.
     writeFileSync(active, readFileSync(join(root, "pending.json")));
     expect(forkReopenTarget(root, installer, installer)).toEqual({ kind: "hold" });
+    expect(workerSource()).toBeNull();
     const recovery = completeStartup();
     let released = false;
     void recovery.then(() => {
@@ -104,6 +117,14 @@ it.each([0, 1])(
       version: build.version,
     });
     expect(forkReopenTarget(root, build.bundle, installer)).toEqual({ kind: "here" });
+    expect(workerSource()).toEqual({
+      publisher,
+      digest: build.digest,
+      version: build.version,
+      commit: build.commit,
+      archive: join(root, "inbox", `${build.digest}.zip`),
+    });
+    expect(sourceFor(installer)()).toBeNull();
     expect(JSON.parse(readFileSync(join(root, "active.json"), "utf8"))).toMatchObject({
       id,
       commit: build.commit,

@@ -189,7 +189,7 @@ export type DevicesCrew = {
 };
 
 export async function startHomeDevices(options: {
-  host: Pick<HostCapabilities, "app" | "resourceMemory" | "diskDiscovery">;
+  host: Pick<HostCapabilities, "app" | "resourceMemory" | "diskDiscovery" | "forkWorkerSource">;
   paths: Pick<
     AppPaths,
     "userData" | "devicesDir" | "phoneDoorDir" | "crewmatesDir" | "worktreesDir"
@@ -768,6 +768,7 @@ export async function startHomeDevices(options: {
           // A run `pnpm dev`'s starter started is matched by its commit (docs/devices.md, "Matching the home's build").
           ...(options.homeBuild ? { build: options.homeBuild } : {}),
         },
+        ...(host.forkWorkerSource ? { forkWorkerTarget: host.forkWorkerSource } : {}),
         updateOverRemoteLogin: (deviceId, update) => remoteLogin.update(deviceId, update),
         // Whether this computer has a Firstmate for that computer's system, and
         // that one got and checked before it is asked to update.

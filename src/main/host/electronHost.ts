@@ -54,6 +54,7 @@ export type ElectronHostOptions = {
   prepareUpdateRestart?: () => Promise<void>;
   /** A configured fork owns its update route instead of Squirrel. */
   forkUpdates?: HostCapabilities["forkUpdates"];
+  forkWorkerSource?: HostCapabilities["forkWorkerSource"];
   /**
    * What starts this program again once its own update replaced it, in
    * place of quitting and reopening it: Infinitary started by a command
@@ -303,7 +304,10 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     ...(onMac && packaged && !isolatedUserDataDir
       ? forkPublisher
         ? options.forkUpdates && forkCommit
-          ? { forkUpdates: options.forkUpdates }
+          ? {
+              forkUpdates: options.forkUpdates,
+              ...(options.forkWorkerSource ? { forkWorkerSource: options.forkWorkerSource } : {}),
+            }
           : {}
         : packagedFlavor(readPackage) === "release" && options.prepareUpdateRestart
           ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
