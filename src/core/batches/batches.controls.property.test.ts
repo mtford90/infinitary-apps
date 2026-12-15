@@ -560,11 +560,14 @@ async function runHeldCase(seed: number) {
       }
     }
 
+    // A held batch's only member approved at a new version is sent back for it (`enqueue`).
+    const supersedesOnlyMember =
+      step.kind === "reapprove-member" && !step.sameVersion && before.open.members.length === 1;
     // While a checks-held batch stays open on a non-answer step without an approved fix joining,
     // its member list changes only on answers (prevents silent drop on green rerun / passed).
     if (!isAnswer && sameBatch && after.open && before.open.hold?.reason === "checks") {
       const beforeFixJoining = step.kind === "approve-fix";
-      if (!beforeFixJoining) {
+      if (!beforeFixJoining && !supersedesOnlyMember) {
         expect(
           after.open.members.map((m) => [m.taskId, m.head]),
           `${where} held members changed without an answer`,
@@ -574,7 +577,7 @@ async function runHeldCase(seed: number) {
 
     // Only an answer changes the repair set's fixes, sentBack, members or declared pass
     // while the same batch stays held at the same version.
-    if (!isAnswer && sameBatch && after.open?.hold) {
+    if (!isAnswer && !supersedesOnlyMember && sameBatch && after.open?.hold) {
       expect(repairFixesOf(after), where).toEqual(repairFixesOf(before));
       if (before.open.hold && after.open.hold.head === before.open.hold.head) {
         expect(after.repairSet?.sentBack ?? [], where).toEqual(before.repairSet?.sentBack ?? []);
