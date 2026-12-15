@@ -458,7 +458,7 @@ describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", ()
     expect(JSON.parse(String(after))).toEqual([1280, 800, 3000]);
     // Ignore only the low RGB bit: Chrome's profile conversion can round the endpoints by one level.
     const top = await reading.evaluate(
-      `new Promise((done) => { const image = new Image(); image.onload = () => { const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height; const context = canvas.getContext("2d"); canvas.drawImage(image, 0, 0); done([320, 960].map((x) => Array.from(context.getImageData(x, 0, 1, 1).data, (byte, i) => i === 3 ? byte : byte >> 1))); }; image.src = "data:image/png;base64,${Buffer.from(whole?.png ?? []).toString("base64")}"; })`,
+      `new Promise((done) => { const image = new Image(); image.onload = () => { const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height; const context = canvas.getContext("2d"); context.drawImage(image, 0, 0); done([320, 960].map((x) => Array.from(context.getImageData(x, 0, 1, 1).data, (byte, i) => i === 3 ? byte : byte >> 1))); }; image.src = "data:image/png;base64,${Buffer.from(whole?.png ?? []).toString("base64")}"; })`,
     );
     expect(top).toEqual([[0, 0, 0, 255], [127, 127, 127, 255]]);
     expect(green).toMatchObject({ width: 300, height: 120 });
