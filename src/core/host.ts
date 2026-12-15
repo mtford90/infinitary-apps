@@ -10,6 +10,7 @@ import type { PageSnapshot } from "./browser/reading";
 import type { MediaProbe, TypefaceProbe } from "./pi/cardImages";
 import type { FreshAuthentication } from "./secrets/approvals";
 import type { SecretCustody } from "./secrets/custody";
+import type { ForkUpdateDriver } from "./update/forkUpdates";
 import type { MacUpdateDriver } from "./update/macUpdates";
 /**
  * The host seam (daemon study D0, data/fm3000-daemon-process-study-s1
@@ -736,6 +737,8 @@ export type HostCapabilities = {
   resetForController?: () => Promise<void>;
   /** Signed Mac update effects; absent outside an installed release. */
   macUpdates?: MacUpdateDriver;
+  /** Private fork preparation and activation; mutually exclusive with the ordinary Mac driver. */
+  forkUpdates?: ForkUpdateDriver;
   readonly notifications: HostNotifications;
   readonly presence: HostPresence;
   /** Desktop-served voice model; absent on hosts without voice capture. */

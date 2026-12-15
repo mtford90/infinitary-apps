@@ -241,7 +241,9 @@ const RUN_START_STOPPED = "stop asked before start";
 export async function startApp(
   mainDir: string,
   run: RunStart | null = null,
-  capabilities: Pick<ElectronHostOptions, "secrets"> & { started?: (core: Core) => void } = {},
+  capabilities: Pick<ElectronHostOptions, "secrets" | "forkUpdates"> & {
+    started?: (core: Core) => void;
+  } = {},
 ): Promise<void> {
   const windowless = run !== null;
   const options = run ? runOptions(run.args) : {};
@@ -826,6 +828,7 @@ export async function startApp(
         });
       const host = createElectronHost({
         resetForController: resets.forController,
+        ...(capabilities.forkUpdates ? { forkUpdates: capabilities.forkUpdates } : {}),
         // Beside a command's first mate, that first mate ends first, with its
         // crew's work saved, before this window's update replaces the copy.
         prepareUpdateRestart: async () => {
@@ -1184,6 +1187,7 @@ export async function startApp(
         // Its update channel is kept in the data folder, beside a run too.
         updates: createInstalledUpdateChecker({
           app: { ...host.app, userDataDir: dataDir },
+          ...(host.forkUpdates ? { forkDriver: host.forkUpdates } : {}),
           ...(host.macUpdates ? { macDriver: host.macUpdates } : {}),
           openExternal: (url) => host.openExternal(url),
           ...(host.relaunch ? { relaunch: host.relaunch } : {}),

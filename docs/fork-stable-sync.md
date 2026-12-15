@@ -51,6 +51,12 @@ It fetches only the recorded commit and checks that the tag name, stable base an
 It verifies the stable base and peeled tag commit are its parents, then returns the detached scratch checkout and source pins as JSON.
 If validation or checkout fails, it removes any incomplete checkout and returns no build source; the caller removes a successful checkout when finished.
 The preparation command neither verifies a signed app nor stages or deploys one.
+The packaged verifier is a separate consumer of the private artifact and its pinned version, digest and commit.
+It stages an archive outside the running app, checks its digest, Developer ID team and bundle identifier, notarization, embedded source commit and universal executable, and discards a failed stage.
+A host with a configured fork driver uses that driver instead of the ordinary Mac release updater.
+The fork checker offers Restart only after preparation, and the local control sends back the displayed artifact digest without refreshing the offer at the click.
+A safe-save cancellation or timeout does not enter the activation trial; unlike an ordinary release, the fork checker never offers to cut running work to restart.
+The staging and restart interfaces do not configure a packaged private artifact reader or trial launcher by themselves.
 The disposable producer-to-preparation check advances local `stable` after saving the real merge command’s stdout and verifies the prepared checkout still contains the saved commit.
 That check proves the local consumer contract, not live forge provenance or readiness to deploy.
 

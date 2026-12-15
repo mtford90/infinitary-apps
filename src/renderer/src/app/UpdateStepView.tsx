@@ -25,12 +25,16 @@ export function useUpdateStep(): { status: UpdateStatus | null; step: UpdateStep
   return { status, step: updateStep(status, { checking, busy, problem, later, now }) };
 }
 
-export function runUpdateStep(action: UpdateStepAction, command?: string): Promise<unknown> {
+function runUpdateStep(
+  action: UpdateStepAction,
+  command?: string,
+  prepared?: string,
+): Promise<unknown> {
   switch (action) {
     case "check":
       return checkForUpdates();
     case "install":
-      return installOfferedUpdate();
+      return installOfferedUpdate(prepared ? { prepared } : undefined);
     case "now":
       return installOfferedUpdate({ now: true });
     case "later":
@@ -222,7 +226,7 @@ function StepButton({
  */
 export function UpdateStepButtons({
   step,
-  onAction = (action) => void runUpdateStep(action),
+  onAction = (action) => void runUpdateStep(action, undefined, step.prepared),
   hook = false,
 }: {
   step: UpdateStep;

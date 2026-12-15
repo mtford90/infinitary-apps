@@ -2,6 +2,7 @@ import type { AppFollowReason, AppFollowResult } from "@shared/appFollow";
 import { settingFrom } from "@shared/envSettings";
 import { isAlphaVersion, isNewerVersion, isStableVersion, parseSemver } from "@shared/semver";
 import type {
+  LocalUpdateInstallOptions,
   UpdateChannel,
   UpdateInstallOptions,
   UpdateInstallResult,
@@ -13,6 +14,7 @@ import { hostEnv } from "../hostEnv";
 import { thisDeviceSystem } from "../platform";
 import { ACTIVE_MARK_HEADER, type ActiveMarks, createActiveMarks } from "./activeMark";
 import { DEV_STARTER_SETTING, readStarterSession } from "./devStarter";
+import { createForkUpdateChecker, type ForkUpdateDriver } from "./forkUpdates";
 import {
   createLinuxInstaller,
   INSTALLS_IN_APP,
@@ -98,7 +100,7 @@ export type UpdateChecker = {
    * Installs the offered version where the app installs its own updates,
    * then starts it; answers only when it could not.
    */
-  install: (options?: UpdateInstallOptions) => Promise<UpdateInstallResult>;
+  install: (options?: LocalUpdateInstallOptions) => Promise<UpdateInstallResult>;
   /**
    * Update later (docs/alpha.md, "Saving work before an update"): lets an
    * update go while it saves the crew's work, so nothing is replaced and
@@ -602,6 +604,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
 }
 
 export type InstalledUpdateCheckerOptions = {
+  forkDriver?: ForkUpdateDriver;
   macDriver?: MacUpdateDriver;
   app: Pick<HostAppInfo, "version" | "packaged" | "userDataDir"> &
     Partial<Pick<HostAppInfo, "platform" | "resourcesDir">>;
@@ -656,6 +659,12 @@ export function createInstalledUpdateChecker(
   options: InstalledUpdateCheckerOptions,
 ): UpdateChecker {
   const { app } = options;
+  if (options.forkDriver)
+    return createForkUpdateChecker(
+      app.version,
+      options.forkDriver,
+      createUpdateSaving(options.work),
+    );
   const env = options.env ?? process.env;
   // Dev/e2e only, like the quota endpoints: a packaged app never reads
   // these, so its update source and installed version cannot be redirected.

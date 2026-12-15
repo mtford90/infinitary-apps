@@ -1,0 +1,201 @@
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { constants, createReadStream } from "node:fs";
+import { copyFile, mkdir, mkdtemp, open, readdir, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { hostEnv } from "@core/hostEnv";
+import { readSelfSourceIdentity } from "@core/selfSource/resolve";
+import type { ForkUpdateDriver, PreparedForkUpdate } from "@core/update/forkUpdates";
+import { GIT_COMMIT, SHA256 } from "@core/update/updateChannels";
+import { buildIdentitySchema } from "@shared/buildIdentity";
+import { isNewerVersion } from "@shared/semver";
+
+const exec = promisify(execFile);
+
+type ForkArtifact = Readonly<{ archive: string; sha256: string; version: string; commit: string }>;
+
+/** The artifact reader belongs to the private delivery channel and never looks up a Git ref. */
+export function forkUpdateDriver(options: {
+  stagingRoot: string;
+  currentVersion: string;
+  publisher: { teamId: string; bundleId: string };
+  signal: AbortSignal;
+  readArtifact: () => Promise<ForkArtifact | null>;
+  restartTrial: (candidate: PreparedForkUpdate) => Promise<void>;
+}): ForkUpdateDriver {
+  let staged: PreparedForkUpdate | undefined;
+  let pending: Promise<PreparedForkUpdate | null> | undefined;
+  let restarting = false;
+  return {
+    prepare: () => {
+      if (restarting) return Promise.resolve(null);
+      pending ??= (async () => {
+        const artifact = await options.readArtifact();
+        if (!artifact) return staged ?? null;
+        if (staged?.digest === artifact.sha256) {
+          if (staged.version !== artifact.version || staged.commit !== artifact.commit)
+            throw new Error("The fork artifact metadata changed for the same archive.");
+          return staged;
+        }
+        const { bundle } = await stageForkBundle({
+          ...artifact,
+          stagingRoot: options.stagingRoot,
+          currentVersion: staged?.version ?? options.currentVersion,
+          publisher: options.publisher,
+          signal: options.signal,
+        });
+        staged = Object.freeze({
+          version: artifact.version,
+          commit: artifact.commit,
+          digest: artifact.sha256,
+          bundle,
+        });
+        return staged;
+      })().finally(() => {
+        pending = undefined;
+      });
+      return pending;
+    },
+    activate: async (candidate) => {
+      if (pending || restarting || candidate !== staged)
+        throw new Error("The selected fork bundle is no longer the verified stage.");
+      restarting = true;
+      try {
+        await options.restartTrial(candidate);
+      } catch (error) {
+        restarting = false;
+        throw error;
+      }
+    },
+  };
+}
+
+async function isUniversalMacExecutable(path: string): Promise<boolean> {
+  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    const scratch = Buffer.alloc(8);
+    if ((await file.read(scratch, 0, 8, 0)).bytesRead !== 8) return false;
+    const magic = scratch.readUInt32BE(0);
+    // Apple writes fat headers in network order, with separate 32-bit and 64-bit layouts.
+    if (magic !== 0xcafebabe && magic !== 0xcafebabf) return false;
+    const archCount = scratch.readUInt32BE(4);
+    const entrySize = magic === 0xcafebabe ? 20 : 32;
+    const { size } = await file.stat();
+    if (8 + archCount * entrySize > size) return false;
+    let intel = false;
+    let arm = false;
+    for (let index = 0; index < archCount; index++) {
+      if ((await file.read(scratch, 0, 4, 8 + index * entrySize)).bytesRead !== 4) return false;
+      const cpu = scratch.readUInt32BE(0);
+      intel ||= cpu === 0x01000007;
+      arm ||= cpu === 0x0100000c;
+      if (intel && arm) return true;
+    }
+    return false;
+  } finally {
+    await file.close();
+  }
+}
+
+/**
+ * Holds the archive whose digest came from the authenticated fork manifest.
+ * The manifest cannot pick the publisher: it comes from the running fork.
+ * Neither unpacking nor checking asks Squirrel, LaunchServices, or a running
+ * process to install the bundle. The running app remains the fallback.
+ */
+export async function stageForkBundle(options: {
+  stagingRoot: string;
+  archive: string;
+  sha256: string;
+  version: string;
+  commit: string;
+  currentVersion: string;
+  publisher: { teamId: string; bundleId: string };
+  signal: AbortSignal;
+}): Promise<{ directory: string; bundle: string }> {
+  const { archive, sha256, version, commit, signal } = options;
+  if (
+    !SHA256.test(sha256) ||
+    !GIT_COMMIT.test(commit) ||
+    !isNewerVersion(version, options.currentVersion)
+  )
+    throw new Error("The fork candidate does not name a newer pinned build.");
+  const publisher = buildIdentitySchema.shape.forkPublisher.unwrap().parse(options.publisher);
+  signal.throwIfAborted();
+  await mkdir(options.stagingRoot, { recursive: true, mode: 0o700 });
+  const directory = await mkdtemp(join(options.stagingRoot, "candidate-"));
+  try {
+    const zip = join(directory, "candidate.zip");
+    await copyFile(archive, zip, constants.COPYFILE_EXCL);
+    const hash = createHash("sha256");
+    for await (const part of createReadStream(zip, { signal })) hash.update(part);
+    if (hash.digest("hex") !== sha256) throw new Error("The fork archive digest does not match.");
+
+    const unpacked = join(directory, "unpacked");
+    const command = (file: string, args: string[]) =>
+      exec(file, args, { env: { ...hostEnv(), LC_ALL: "C" }, signal });
+    await command("/usr/bin/ditto", ["-x", "-k", zip, unpacked]);
+    const bundles = (await readdir(unpacked, { withFileTypes: true })).filter((entry) =>
+      entry.name.endsWith(".app"),
+    );
+    const entry = bundles[0];
+    if (bundles.length !== 1 || !entry?.isDirectory())
+      throw new Error("The fork archive must contain one app bundle.");
+    const bundle = join(unpacked, entry.name);
+    const requirement = [
+      "anchor apple generic",
+      `identifier "${publisher.bundleId}"`,
+      "certificate 1[field.1.2.840.113635.100.6.2.6] exists",
+      "certificate leaf[field.1.2.840.113635.100.6.1.13] exists",
+      `certificate leaf[subject.OU] = "${publisher.teamId}"`,
+    ].join(" and ");
+    await command("/usr/bin/codesign", [
+      "--verify",
+      "--all-architectures",
+      "--deep",
+      "--strict",
+      `-R=${requirement}`,
+      bundle,
+    ]);
+    const assessed = await command("/usr/sbin/spctl", [
+      "--assess",
+      "--type",
+      "execute",
+      "--ignore-cache",
+      "--no-cache",
+      "--verbose=4",
+      bundle,
+    ]);
+    if (!/^source=Notarized Developer ID\r?$/m.test(assessed.stderr))
+      throw new Error("Gatekeeper did not recognize the fork's notarization.");
+
+    const resourcesPath = join(bundle, "Contents", "Resources");
+    const build = readSelfSourceIdentity({
+      isPackaged: true,
+      resourcesPath,
+      appPath: join(resourcesPath, "app.asar"),
+      version,
+      computer: "",
+    });
+    if (build.commit !== commit)
+      throw new Error("The fork bundle does not contain the pinned commit.");
+    const plist = join(bundle, "Contents", "Info.plist");
+    const plistField = async (field: "CFBundleShortVersionString" | "CFBundleExecutable") =>
+      (await command("/usr/libexec/PlistBuddy", ["-c", `Print :${field}`, plist])).stdout.trim();
+    if ((await plistField("CFBundleShortVersionString")) !== version)
+      throw new Error("The fork bundle does not contain the pinned version.");
+    const executable = await plistField("CFBundleExecutable");
+    if (
+      !/^[A-Za-z0-9][A-Za-z0-9 .-]*$/.test(executable) ||
+      !(await isUniversalMacExecutable(join(bundle, "Contents", "MacOS", executable)))
+    )
+      throw new Error("The fork bundle must run on both Intel and Apple silicon Macs.");
+    await rm(zip);
+    signal.throwIfAborted();
+    return { directory, bundle };
+  } catch (error) {
+    await rm(directory, { recursive: true, force: true });
+    throw error;
+  }
+}

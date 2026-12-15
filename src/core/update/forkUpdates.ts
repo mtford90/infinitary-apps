@@ -1,0 +1,110 @@
+import * as m from "@shared/i18n/messages.generated";
+import type { UpdateStatus } from "@shared/update";
+import { UPDATE_LATER, UPDATE_PROBLEMS } from "@shared/updateWords";
+import type { UpdateChecker } from "./updateChecker";
+import type { UpdateSaving } from "./updateWork";
+
+/** Only the private artifact verifier creates a ready candidate. */
+export type PreparedForkUpdate = Readonly<{
+  version: string;
+  commit: string;
+  digest: string;
+  bundle: string;
+}>;
+
+export type ForkUpdateDriver = {
+  /** Retains the last verified stage if a newer artifact cannot be prepared. Never replaces the running app. */
+  prepare: () => Promise<PreparedForkUpdate | null>;
+  /** Transfers the exact staged bundle to the restart trial after the crew's save. */
+  activate: (candidate: PreparedForkUpdate) => Promise<void>;
+};
+
+export function createForkUpdateChecker(
+  version: string,
+  driver: ForkUpdateDriver,
+  saving: UpdateSaving,
+): UpdateChecker {
+  let ready: PreparedForkUpdate | null = null;
+  let checking: Promise<UpdateStatus> | undefined;
+  let installing = false;
+  let checked = false;
+  let problem: string | undefined;
+
+  function status(): UpdateStatus {
+    const work = saving.status();
+    return {
+      currentVersion: version,
+      channel: "stable",
+      latestVersion: ready?.version ?? null,
+      updateAvailable: ready !== null,
+      releaseUrl: null,
+      upgradeCommand: "",
+      phase: installing ? "installing" : ready ? "ready" : problem ? "error" : "idle",
+      ...(ready
+        ? { prepared: ready.digest, install: { asksPassword: false, restarts: true } }
+        : {}),
+      ...(work ? { work } : {}),
+      ...(problem ? { problem } : {}),
+    };
+  }
+
+  function check(): Promise<UpdateStatus> {
+    if (installing) return Promise.resolve(status());
+    if (checking) return checking;
+    checking = Promise.resolve()
+      .then(() => driver.prepare())
+      .then(
+        (candidate) => {
+          ready = candidate;
+          problem = undefined;
+          checked = true;
+        },
+        () => {
+          checked = true;
+          problem = UPDATE_PROBLEMS.checkFailed;
+        },
+      )
+      .then(() => status())
+      .finally(() => {
+        checking = undefined;
+      });
+    return checking;
+  }
+
+  return {
+    getStatus: async () => (checked || installing ? status() : check()),
+    checkNow: check,
+    openReleasePage: async () => {},
+    install: async (options) => {
+      const candidate = ready;
+      if (
+        installing ||
+        checking ||
+        !candidate ||
+        options?.prepared !== candidate.digest ||
+        options.now
+      )
+        return { ok: false, problem: m.refuseNoUpdateIsAvailable() };
+      installing = true;
+      problem = undefined;
+      let workSaved = false;
+      try {
+        workSaved = await saving.save({ target: candidate.digest });
+        if (!workSaved) return { ok: false, later: true, problem: UPDATE_LATER };
+        await driver.activate(candidate);
+        ready = null;
+        return { ok: true };
+      } catch {
+        if (workSaved) saving.release();
+        problem = UPDATE_PROBLEMS.staged;
+        return { ok: false, problem };
+      } finally {
+        installing = false;
+      }
+    },
+    later: async () => {
+      saving.later();
+      return status();
+    },
+  };
+}

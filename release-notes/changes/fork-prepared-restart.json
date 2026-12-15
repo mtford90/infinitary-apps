@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-prepared-restart",
+      "reason": "Adds preparation and restart handoff for a separately configured fork without configuring an artifact reader or activation launcher in existing builds."
+    }
+  ]
+}

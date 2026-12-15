@@ -66,6 +66,8 @@ export type UpdateStep = {
   command?: string;
   /** The offered version, as the line names it: it opens the version's release page. */
   version?: string;
+  /** Verified artifact shown with the Restart button on this step. */
+  prepared?: string;
 };
 
 /** What this window pressed, beside the status the core sends. */
@@ -137,8 +139,13 @@ export function updateStep(
   if (status.phase === "ready")
     return {
       state: "ready",
-      line: problem ?? UPDATE_STEP_WORDS.ready,
+      line:
+        problem ??
+        (status.prepared && status.latestVersion
+          ? `${available(status, status.latestVersion)} ${UPDATE_STEP_WORDS.ready}`
+          : UPDATE_STEP_WORDS.ready),
       problem: problem !== null,
+      ...(status.prepared ? { prepared: status.prepared } : {}),
       primary: {
         action: "install",
         label: UPDATE_WORDS.ready,

@@ -51,6 +51,8 @@ export type ElectronHostOptions = {
   frameLib?: HostCapabilities["frameLib"];
   /** Settle running work before Squirrel replaces and restarts this app. */
   prepareUpdateRestart?: () => Promise<void>;
+  /** A configured fork owns its update route instead of Squirrel. */
+  forkUpdates?: HostCapabilities["forkUpdates"];
   /**
    * What starts this program again once its own update replaced it, in
    * place of quitting and reopening it: Infinitary started by a command
@@ -285,9 +287,11 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     app.isPackaged &&
     !isolatedUserDataDir &&
     packagedFlavor(readPackageJsonAt(app.getAppPath())) === "release" &&
-    options.prepareUpdateRestart
-      ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
-      : {}),
+    options.forkUpdates
+      ? { forkUpdates: options.forkUpdates }
+      : options.prepareUpdateRestart
+        ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
+        : {}),
     // A development or test run may stand in a direct copy's update (macUpdateStandIn.ts),
     // which may end the program as a release's install does, past the same preparation.
     ...(() => {

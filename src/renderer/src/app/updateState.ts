@@ -1,7 +1,7 @@
 import {
   checksUpdates,
+  type LocalUpdateInstallOptions,
   type UpdateChannel,
-  type UpdateInstallOptions,
   type UpdateStatus,
 } from "@shared/update";
 import { UPDATE_LATER, UPDATE_PROBLEMS, UPDATE_STEP_WORDS } from "@shared/updateWords";
@@ -148,7 +148,7 @@ export async function chooseUpdateChannel(channel: UpdateChannel): Promise<void>
  * Installs the offered version. `now` (Update now, docs/alpha.md, "Saving
  * work before an update") cuts the running work instead of waiting for it.
  */
-export async function installOfferedUpdate(options?: UpdateInstallOptions): Promise<void> {
+export async function installOfferedUpdate(options?: LocalUpdateInstallOptions): Promise<void> {
   const own = subscription;
   useUpdateState.setState({ busy: true, installing: true, problem: null, later: null });
   const timer = setInterval(() => {
