@@ -7958,6 +7958,7 @@
     <string name="updateDownloadRefused">Загрузка не началась (сервер ответил кодом %1$s). Попробуйте позже.</string>
     <string name="updateDownloadStopped">Загрузка остановилась, не завершившись. Попробуйте снова.</string>
     <string name="updateDownloadUnreachable">Infinitary не удалось получить доступ к загрузке. Проверьте подключение и попробуйте снова.</string>
+    <string name="updateForkRestartWorkers">Это также разрешает перезапуск приложения на %1$s после сохранения работы там.</string>
     <string name="updateInstallerNoStart">Не удалось запустить установщик, поэтому ничего не установлено.</string>
     <string name="updateLetGoFeed">Обновление Infinitary не выполнено: спустя %1$s мин всё ещё шла работа (%2$s). Ваша работа продолжается, а «Обновить сейчас» в панели обновления обновит приложение без ожидания.</string>
     <string name="updateLetGoFeedUnnamed">Обновление Infinitary не выполнено: спустя %1$s мин всё ещё шла работа. Ваша работа продолжается, а «Обновить сейчас» в панели обновления обновит приложение без ожидания.</string>

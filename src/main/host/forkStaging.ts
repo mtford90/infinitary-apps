@@ -300,10 +300,10 @@ export function forkUpdateDriver(options: {
       });
       return pending;
     },
-    activate: async (candidate, releaseOwner) => {
+    activate: async (candidate, releaseOwner, workers) => {
       if (pending || handoff.claimed() || candidate !== staged)
         throw new Error("fork-stage-no-longer-ready");
-      await handoff.transfer(candidate, releaseOwner);
+      await handoff.transfer(workers?.length ? { ...candidate, workers } : candidate, releaseOwner);
     },
   };
 }

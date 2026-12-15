@@ -73,7 +73,8 @@ it.each(["none", "before rename", "after rename"])(
   async (fault) => {
     const dataDir = scratchDir("fork-activation-");
     const root = forkUpdateRoot(dataDir);
-    const id = await armForkActivation(root, build);
+    const workers = ["device-mac-mini"];
+    const id = await armForkActivation(root, { ...build, workers });
     const active = join(root, "active.json");
     const installer = "/Applications/Infinitary Fork.app";
     const publisher = { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" };
@@ -153,6 +154,7 @@ it.each(["none", "before rename", "after rename"])(
       digest: build.digest,
       version: build.version,
       commit: build.commit,
+      workers,
       archive: join(root, "inbox", `${build.digest}.zip`),
     });
     expect(sourceFor(installer)()).toBeNull();

@@ -6576,6 +6576,7 @@
 "updateDownloadRefused" = "O download não começou (o servidor respondeu %1$@). Tente de novo mais tarde.";
 "updateDownloadStopped" = "O download parou antes de terminar. Tente de novo.";
 "updateDownloadUnreachable" = "O Infinitary não conseguiu acessar o download. Verifique sua conexão e tente de novo.";
+"updateForkRestartWorkers" = "Isso também permite reiniciar o aplicativo em %1$@ depois de salvar o trabalho nesses computadores.";
 "updateInstallerNoStart" = "O instalador não conseguiu iniciar, então nada foi instalado.";
 "updateLetGoFeed" = "O Infinitary não foi atualizado: %2$@ ainda rodava depois de %1$@ minutos. Seu trabalho continua, e Atualizar agora no painel de atualização atualiza sem esperar.";
 "updateLetGoFeedUnnamed" = "O Infinitary não foi atualizado: havia trabalho rodando depois de %1$@ minutos. Seu trabalho continua, e Atualizar agora no painel de atualização atualiza sem esperar.";

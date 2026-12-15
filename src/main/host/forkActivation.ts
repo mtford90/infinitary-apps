@@ -58,6 +58,7 @@ const trialSchema = z.strictObject({
   database: z.number().int().positive(),
   persisted: z.number().int().positive(),
   fallbackBundle: z.string().min(1).optional(),
+  workers: z.array(z.string().min(1)).optional(),
   owners: z
     .strictObject({
       previous: ownerSchema,
@@ -77,7 +78,12 @@ export function committedForkForWorkers(root: string, runningBundle: string) {
   const committed = readTrial(join(root, "committed.json"));
   if (!committed || committed.bundle !== runningBundle || readTrial(join(root, "pending.json")))
     return null;
-  return { digest: committed.digest, commit: committed.commit, version: committed.version };
+  return {
+    digest: committed.digest,
+    commit: committed.commit,
+    version: committed.version,
+    workers: committed.workers ?? [],
+  };
 }
 
 function readTrial(path: string): Trial | null {
@@ -99,7 +105,8 @@ function sameTrial(observed: Trial | null, trial: Trial): boolean {
     observed.version === trial.version &&
     observed.database === trial.database &&
     observed.persisted === trial.persisted &&
-    observed.fallbackBundle === trial.fallbackBundle
+    observed.fallbackBundle === trial.fallbackBundle &&
+    JSON.stringify(observed.workers ?? []) === JSON.stringify(trial.workers ?? [])
   );
 }
 

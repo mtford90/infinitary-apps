@@ -1,3 +1,5 @@
+import { formatList } from "@shared/i18n/format";
+import * as m from "@shared/i18n/messages.generated";
 import type { UpdateStatus } from "@shared/update";
 import { UPDATE_WORDS, UPDATE_WORK_WORDS } from "@shared/updateWords";
 import { useEffect, useState } from "react";
@@ -29,12 +31,15 @@ function runUpdateStep(
   action: UpdateStepAction,
   command?: string,
   prepared?: string,
+  restartWorkers?: string[],
 ): Promise<unknown> {
   switch (action) {
     case "check":
       return checkForUpdates();
     case "install":
-      return installOfferedUpdate(prepared ? { prepared } : undefined);
+      return installOfferedUpdate(
+        prepared ? { prepared, ...(restartWorkers?.length ? { restartWorkers } : {}) } : undefined,
+      );
     case "now":
       return installOfferedUpdate({ now: true });
     case "later":
@@ -144,6 +149,14 @@ export function UpdateStepText({
           )}
         </div>
       )}
+      {!!step.restartWorkers?.length && (
+        <div
+          data-update-restart-workers=""
+          style={{ fontSize: "var(--text-sm)", color: strong ? "var(--fg-1)" : "var(--fg-2)" }}
+        >
+          {m.updateForkRestartWorkers({ workers: formatList(step.restartWorkers) })}
+        </div>
+      )}
       {step.percent !== undefined && (
         <progress
           aria-label={UPDATE_WORDS.progress}
@@ -226,7 +239,7 @@ function StepButton({
  */
 export function UpdateStepButtons({
   step,
-  onAction = (action) => void runUpdateStep(action, undefined, step.prepared),
+  onAction = (action) => void runUpdateStep(action, undefined, step.prepared, step.restartWorkers),
   hook = false,
 }: {
   step: UpdateStep;

@@ -14,7 +14,11 @@ import { hostEnv } from "../hostEnv";
 import { thisDeviceSystem } from "../platform";
 import { ACTIVE_MARK_HEADER, type ActiveMarks, createActiveMarks } from "./activeMark";
 import { DEV_STARTER_SETTING, readStarterSession } from "./devStarter";
-import { createForkUpdateChecker, type ForkUpdateDriver } from "./forkUpdates";
+import {
+  createForkUpdateChecker,
+  type ForkUpdateDriver,
+  type PreparedForkUpdate,
+} from "./forkUpdates";
 import {
   createLinuxInstaller,
   INSTALLS_IN_APP,
@@ -605,6 +609,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
 
 export type InstalledUpdateCheckerOptions = {
   forkDriver?: ForkUpdateDriver;
+  forkWorkersFor?: (candidate: PreparedForkUpdate) => readonly { id: string; name: string }[];
   macDriver?: MacUpdateDriver;
   app: Pick<HostAppInfo, "version" | "packaged" | "userDataDir"> &
     Partial<Pick<HostAppInfo, "platform" | "resourcesDir" | "forkBuild">>;
@@ -664,7 +669,10 @@ export function createInstalledUpdateChecker(
       app.version,
       options.forkDriver,
       createUpdateSaving(options.work),
-      { intervalMs: DEFAULT_INTERVAL_MS },
+      {
+        intervalMs: DEFAULT_INTERVAL_MS,
+        ...(options.forkWorkersFor ? { workersFor: options.forkWorkersFor } : {}),
+      },
     );
   const env = options.env ?? process.env;
   // Dev/e2e only, like the quota endpoints: a packaged app never reads

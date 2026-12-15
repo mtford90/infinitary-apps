@@ -240,6 +240,10 @@ export class Computers {
     });
   }
 
+  forkRestartWorkers(target: { version: string; commit: string }) {
+    return this.updates.forkRestartWorkers(this.list(), target);
+  }
+
   /** Every device on the list, oldest first, with what the home reads of each right now. */
   list(): DeviceView[] {
     const { pairing, work, tasks, repos } = this.options;

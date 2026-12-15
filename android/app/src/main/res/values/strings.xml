@@ -7498,6 +7498,7 @@
     <string name="updateDownloadRefused">The download did not start (the server answered %1$s). Try again later.</string>
     <string name="updateDownloadStopped">The download stopped before it finished. Try again.</string>
     <string name="updateDownloadUnreachable">Infinitary could not reach the download. Check your connection and try again.</string>
+    <string name="updateForkRestartWorkers">This also lets the app restart on %1$s after saving work there.</string>
     <string name="updateInstallerNoStart">The installer could not start, so nothing was installed.</string>
     <string name="updateLetGoFeed">Infinitary was not updated: %2$s still ran after %1$s minutes. Your work carries on, and Update now in the update panel updates without waiting.</string>
     <string name="updateLetGoFeedUnnamed">Infinitary was not updated: work still ran after %1$s minutes. Your work carries on, and Update now in the update panel updates without waiting.</string>

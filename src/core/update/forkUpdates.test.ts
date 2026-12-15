@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { deferred } from "../../../tests/helpers/deferred";
 import { createForkUpdateChecker, type PreparedForkUpdate } from "./forkUpdates";
 import { createHomeUpdates } from "./homeUpdate";
 import { createInstalledUpdateChecker } from "./updateChecker";
@@ -98,6 +99,61 @@ describe("a prepared fork update", () => {
     expect(events).toEqual([]);
     await expect(updater.install({ prepared: second.digest })).resolves.toEqual({ ok: true });
     expect(events).toEqual(["Saved running work", "e1a49e60785e3c57bafb1899283b77f2e7fe18fa"]);
+  });
+
+  it("refuses a stale worker list and saves only the displayed restart scope", async () => {
+    const mini = { id: "device-mini", name: "Mac mini" };
+    const studio = { id: "device-studio", name: "Mac Studio" };
+    let workerList = [mini];
+    const saveStarted = deferred<void>();
+    const saved = deferred<"saved">();
+    let holdSave = false;
+    const activations: unknown[] = [];
+    const updater = createForkUpdateChecker(
+      "0.8.17",
+      {
+        prepare: async () => second,
+        activate: async (candidate, _release, approved) => {
+          activations.push([candidate.commit, approved]);
+        },
+      },
+      createUpdateSaving({
+        save: async () => {
+          saveStarted.resolve();
+          return holdSave ? saved.promise : "saved";
+        },
+        release: () => {},
+        resuming: () => [],
+      }),
+      { intervalMs: 1_000, workersFor: () => workerList },
+    );
+    const original = await updater.checkNow();
+    expect(original.restartWorkers).toEqual(["Mac mini"]);
+    workerList = [{ id: "new-pairing-for-mini", name: mini.name }];
+    await expect(
+      updater.install({ prepared: original.prepared, restartWorkers: original.restartWorkers }),
+    ).resolves.toMatchObject({ ok: false });
+    workerList = [mini, studio];
+    await expect(
+      updater.install({ prepared: original.prepared, restartWorkers: original.restartWorkers }),
+    ).resolves.toMatchObject({
+      ok: false,
+    });
+    const current = await updater.getStatus();
+    expect(current.restartWorkers).toEqual(["Mac mini", "Mac Studio"]);
+    await expect(updater.install({ prepared: current.prepared })).resolves.toMatchObject({
+      ok: false,
+    });
+    holdSave = true;
+    const installing = updater.install({
+      prepared: current.prepared,
+      restartWorkers: current.restartWorkers,
+    });
+    await saveStarted.promise;
+    workerList = [mini, studio, { id: "device-air", name: "MacBook Air" }];
+    saved.resolve("saved");
+    await expect(installing).resolves.toEqual({ ok: true });
+    expect(activations).toEqual([[second.commit, ["device-mini", "device-studio"]]]);
   });
 
   it("keeps the staged fork after the save deadline and does not cut work or start a trial", async () => {

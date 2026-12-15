@@ -7728,6 +7728,7 @@
     <string name="updateDownloadRefused">La descarga no empezó (el servidor respondió %1$s). Inténtalo de nuevo más tarde.</string>
     <string name="updateDownloadStopped">La descarga se detuvo antes de terminar. Inténtalo de nuevo.</string>
     <string name="updateDownloadUnreachable">Infinitary no pudo acceder a la descarga. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="updateForkRestartWorkers">Esto también permite reiniciar la aplicación en %1$s después de guardar el trabajo allí.</string>
     <string name="updateInstallerNoStart">El instalador no pudo iniciarse, así que no se instaló nada.</string>
     <string name="updateLetGoFeed">Infinitary no se actualizó: %2$s seguía ejecutándose después de %1$s minutos. Tu trabajo continúa, y Actualizar ahora en el panel de actualización actualiza sin esperar.</string>
     <string name="updateLetGoFeedUnnamed">Infinitary no se actualizó: había trabajo en curso después de %1$s minutos. Tu trabajo continúa, y Actualizar ahora en el panel de actualización actualiza sin esperar.</string>

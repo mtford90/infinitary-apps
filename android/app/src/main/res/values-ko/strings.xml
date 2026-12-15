@@ -7268,6 +7268,7 @@
     <string name="updateDownloadRefused">다운로드가 시작되지 않았습니다(서버 응답: %1$s). 나중에 다시 시도하세요.</string>
     <string name="updateDownloadStopped">다운로드가 완료되기 전에 중단되었습니다. 다시 시도하세요.</string>
     <string name="updateDownloadUnreachable">Infinitary가 다운로드에 연결할 수 없습니다. 연결을 확인한 후 다시 시도하세요.</string>
+    <string name="updateForkRestartWorkers">이렇게 하면 %1$s에서도 작업을 저장한 뒤 앱을 다시 시작할 수 있습니다.</string>
     <string name="updateInstallerNoStart">설치 프로그램을 시작할 수 없어 아무것도 설치하지 않았습니다.</string>
     <string name="updateLetGoFeed">Infinitary는 업데이트되지 않았어요. %1$s분이 지나도 %2$s이 실행 중이었어요. 작업은 계속되고, 업데이트 패널의 지금 업데이트로 기다리지 않고 업데이트할 수 있어요.</string>
     <string name="updateLetGoFeedUnnamed">Infinitary는 업데이트되지 않았어요. %1$s분이 지나도 작업이 실행 중이었어요. 작업은 계속되고, 업데이트 패널의 지금 업데이트로 기다리지 않고 업데이트할 수 있어요.</string>

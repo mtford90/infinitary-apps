@@ -6811,6 +6811,7 @@ object PhoneMessages {
     fun `updateDownloadRefused`(`status`: String): String = PhoneWords.format("updateDownloadRefused", listOf(`status`))
     fun `updateDownloadStopped`(): String = PhoneWords.format("updateDownloadStopped", listOf())
     fun `updateDownloadUnreachable`(): String = PhoneWords.format("updateDownloadUnreachable", listOf())
+    fun `updateForkRestartWorkers`(`workers`: String): String = PhoneWords.format("updateForkRestartWorkers", listOf(`workers`))
     fun `updateInstallerNoStart`(): String = PhoneWords.format("updateInstallerNoStart", listOf())
     fun `updateLetGoFeed`(`minutes`: String, `tasks`: String): String = PhoneWords.format("updateLetGoFeed", listOf(`minutes`, `tasks`))
     fun `updateLetGoFeedUnnamed`(`minutes`: String): String = PhoneWords.format("updateLetGoFeedUnnamed", listOf(`minutes`))

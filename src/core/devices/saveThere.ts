@@ -23,22 +23,22 @@ const ASK_AGAIN_MS = 100;
  * (`now`) cuts its turns from here, as for one that does not save its own work.
  */
 export function pauseTasksFor(
-  work: SaveLink & Pick<WorkDevices, "onVersion">,
+  work: SaveLink & Partial<Pick<WorkDevices, "onVersion">>,
   updates: Pick<CrewUpdates, "pauseForUpdate">,
 ): NonNullable<ComputersOptions["pauseTasks"]> {
-  const forkSaveLink: SaveLink = {
+  const onVersion = work.onVersion?.bind(work);
+  const forkSaveLink: SaveLink | undefined = onVersion && {
     inReach: (id) => !!work.version(id),
     version: (id) => work.version(id),
     onWorkDevice: (listener) =>
-      work.onVersion((deviceId, version) => {
+      onVersion((deviceId, version) => {
         listener({ deviceId, contact: version ? "in-reach" : "gone" });
       }),
     ask: (id, channel, args) => work.ask(id, channel, args, { anyVersion: true }),
   };
   return (deviceId, { caughtUp, now, forkTrial, ...pause }) => {
-    const there = now
-      ? undefined
-      : saveThereFor(forkTrial ? forkSaveLink : work, deviceId, undefined, caughtUp);
+    const link = forkTrial ? forkSaveLink : work;
+    const there = now || !link ? undefined : saveThereFor(link, deviceId, undefined, caughtUp);
     if (forkTrial && !there) return Promise.reject(new DeviceOutOfReachError());
     return updates.pauseForUpdate(deviceId, {
       ...pause,

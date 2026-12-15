@@ -874,7 +874,7 @@ export async function startApp(
         ...(forkUpdates && {
           forkUpdates: {
             prepare: () => forkUpdates.prepare(),
-            activate: async (candidate) => {
+            activate: async (candidate, _releaseOwner, workers) => {
               if (forkQuitScheduled) throw new Error("fork-trial-owner-already-quitting");
               if (installedFork && besideRun && (!starter || !commandHolding(dataDir).owned))
                 throw new Error("fork-trial-command-owner-cannot-be-restored");
@@ -890,6 +890,7 @@ export async function startApp(
                         await shell.dispose();
                       }
                     : undefined,
+                  workers,
                 );
                 if (installedFork) {
                   endForGood("update");

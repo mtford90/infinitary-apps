@@ -1706,7 +1706,9 @@ The home says its own from its starter (`starterBuild`, `src/core/devices/source
 
 For source matching, the row says "Runs another build than this computer, which runs its code at commit 1a2b3c4.".
 Where an ordinary Match is available, it replaces Update and Install older version and brings that computer to the build the home runs, older or newer.
-After a fork home acknowledges its own update, it saves work on each older worker that supports fork trials before asking that worker to install the exact same build.
+The fork home's Restart offer names the eligible paired Macs it also authorizes to restart.
+A change to that list makes an older click stale, and a different or newly paired Mac cannot inherit the approval.
+After the home durably acknowledges its own update, it saves work on each approved older worker before asking that worker to install the exact same build.
 A worker on another contract major can save and receive the fork update when it advertises both capabilities, but it cannot take ordinary work on that connection.
 Only that paired worker can fetch the private archive over its pinned connection route while its trial is armed.
 The worker verifies the archive and keeps its previous copy until a fresh connection reports the exact build and the home acknowledges that attempt.

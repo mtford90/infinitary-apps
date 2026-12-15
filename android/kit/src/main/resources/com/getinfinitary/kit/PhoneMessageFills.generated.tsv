@@ -6805,6 +6805,7 @@ updateDownloadNoWrite	folder
 updateDownloadRefused	status	
 updateDownloadStopped		
 updateDownloadUnreachable		
+updateForkRestartWorkers	workers	
 updateInstallerNoStart		
 updateLetGoFeed	minutes,tasks	
 updateLetGoFeedUnnamed	minutes	

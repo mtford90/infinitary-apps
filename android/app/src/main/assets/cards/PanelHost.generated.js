@@ -191919,6 +191919,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary could not reach the download. Check your connection and try again.`;
   }
+  function updateForkRestartWorkers(input2) {
+    const workers = input2.workers;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسمح هذا أيضًا بإعادة تشغيل التطبيق على ${workers} بعد حفظ العمل هناك.`;
+      case "de":
+        return `Dadurch darf die App auch auf ${workers} neu starten, nachdem die Arbeit dort gespeichert wurde.`;
+      case "es":
+        return `Esto también permite reiniciar la aplicación en ${workers} después de guardar el trabajo allí.`;
+      case "fr":
+        return `Cela permet aussi de redémarrer l’application sur ${workers} après y avoir enregistré le travail.`;
+      case "ja":
+        return `これにより、${workers} でも作業の保存後にアプリを再起動できます。`;
+      case "ko":
+        return `이렇게 하면 ${workers}에서도 작업을 저장한 뒤 앱을 다시 시작할 수 있습니다.`;
+      case "pt-BR":
+        return `Isso também permite reiniciar o aplicativo em ${workers} depois de salvar o trabalho nesses computadores.`;
+      case "ru":
+        return `Это также разрешает перезапуск приложения на ${workers} после сохранения работы там.`;
+      case "vi":
+        return `Thao tác này cũng cho phép khởi động lại ứng dụng trên ${workers} sau khi lưu công việc ở đó.`;
+      case "zh-Hans":
+        return `这也允许在保存 ${workers} 上的工作后重启这些电脑上的应用。`;
+      case "zh-Hant":
+        return `這也允許在儲存 ${workers} 上的工作後重新啟動這些電腦上的應用程式。`;
+      case "en-XA":
+        return `[Ţĥîš áļšö ļéţš ţĥé áþþ ŕéšţáŕţ öñ ${workers} áƒţéŕ šáṽîñĝ ŵöŕķ ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This also lets the app restart on ‬${workers}‮ after saving work there.‬`;
+    }
+    return `This also lets the app restart on ${workers} after saving work there.`;
+  }
   function updateInstallerNoStart() {
     switch (currentLanguage()) {
       case "ar":
@@ -202637,6 +202669,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     updateDownloadRefused,
     updateDownloadStopped,
     updateDownloadUnreachable,
+    updateForkRestartWorkers,
     updateInstallerNoStart,
     updateLetGoFeed,
     updateLetGoFeedUnnamed,
@@ -208290,6 +208323,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "updateDownloadRefused": ["status"],
     "updateDownloadStopped": [],
     "updateDownloadUnreachable": [],
+    "updateForkRestartWorkers": ["workers"],
     "updateInstallerNoStart": [],
     "updateLetGoFeed": ["minutes", "tasks"],
     "updateLetGoFeedUnnamed": ["minutes"],
@@ -217974,16 +218008,19 @@ ${FRAME_KEYBOARD_SCRIPT}
   const updateLetGoSchema = object({ tasks: array(string()) });
   const updateInstallOptionsSchema = strictObject({ now: literal(true).optional() });
   const preparedUpdateSchema = string().regex(/^[a-f0-9]{64}$/);
+  const restartWorkersSchema = array(string());
   updateInstallOptionsSchema.extend({
-    prepared: preparedUpdateSchema.optional()
+    prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional()
   });
   object({
     currentVersion: string(),
     /** The subscription the status was read for. */
     channel: updateChannelSchema,
     latestVersion: string().nullable(),
-    /** Digest of the verified artifact offered for this local restart; never a follow target. */
+    /** Binds the verified artifact and displayed restart scope for this window; never a follow target. */
     prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional(),
     updateAvailable: boolean(),
     releaseUrl: string().nullable(),
     /**

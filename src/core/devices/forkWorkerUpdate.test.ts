@@ -10,6 +10,7 @@ import {
   FORK_WORKER_ACCEPT_ORDER,
   FORK_WORKER_TRY_ORDER,
   type ForkWorkerOffer,
+  WORK_PACKAGE_COPY_CHECK,
   WORK_RESTART_ORDER,
 } from "@shared/workUpdate";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
@@ -122,12 +123,13 @@ describe("the signed fork over the paired connection", () => {
       const crossMajor = route === "older contract";
       const olderContract = `${Number(PROTOCOL_VERSION.split(".")[0]) - 1}.0.0`;
       const archived = deferred<void>();
+      const approved: string[] = [];
       const at = await world({
         kept: true,
         fromAnotherMac: true,
         ...(route === "ssh" ? { viaSsh: true } : {}),
         homeBuild: { app: target.version, contract: PROTOCOL_VERSION, build },
-        forkWorkerTarget: () => ({ ...target, archive }),
+        forkWorkerTarget: () => ({ ...target, archive, workers: approved }),
         ...(crossMajor
           ? {
               pauseTasks: async (deviceId, pause) => {
@@ -168,6 +170,27 @@ describe("the signed fork over the paired connection", () => {
       const { app } = readInstalled(at.dataDir);
       assert(app);
       let armed: ForkWorkerOffer | undefined;
+      if (route === "direct") {
+        approved.push(other.deviceId);
+        const unapproved = at.start(
+          {
+            system: { system: "macos" },
+            appVersion: "0.8.18",
+            build: { ...build, commit: "eee45086e79c04e3539841738fba8ba969dc4de6" },
+          },
+          context,
+        );
+        await expect.poll(() => at.work.version(at.deviceId)?.app).toBe("0.8.18");
+        expect(at.computers.forkRestartWorkers(target)).toEqual([
+          { id: at.deviceId, name: "Mac mini" },
+        ]);
+        await at.work.ask(at.deviceId, WORK_PACKAGE_COPY_CHECK, []);
+        expect(at.crew).toEqual([]);
+        expect(at.kept()).toBe("the copy it kept");
+        await unapproved.stop();
+        await expect.poll(() => at.work.version(at.deviceId)).toBeUndefined();
+      }
+      approved.push(at.deviceId);
       const old = at.start(
         {
           system: { system: "macos" },

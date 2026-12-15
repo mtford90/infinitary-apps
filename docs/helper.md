@@ -533,8 +533,10 @@ Three more routes keep a trial (below); anywhere else the replaced copy goes at 
 
 1. Keeping the new copy, the update moves the one it replaces beside it (`<app>.previous`) and writes a trial (`app/trial.json`) naming both.
 2. An ordinary trial leaves a watcher in the system's own shell outside the run: in a session of its own on a Mac, or as a transient service of the user's own systemd on Linux.
-   A fork worker instead enrolls a separate login agent before switching its app.
-   The agent can finish rollback after a reboot or interruption even if the worker's launch target is missing.
+   A fork worker instead enrolls a separate login agent before publishing its trial or switching its app.
+   On the first update of a hand-installed worker, the service starts a private copy and saves its original agent file and installation record; the hand-installed app itself stays untouched.
+   The recovery agent finishes an interrupted acknowledgment or rollback, even if the worker's launch target is missing.
+   It keeps its recovery ticket until the service manager accepts the rollback restart.
 3. For ordinary updates the new copy ends the trial the first time it reaches the home, on any major; the old run, which kept the copy or is stopping, never does.
    A signed fork instead needs the home's acknowledgment of the exact attempt, publisher, version, commit, and archive digest after a fresh authenticated reconnect.
    Until it gets that acknowledgment the previous copy stays, and the worker takes no new work.

@@ -66458,6 +66458,12 @@
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
           },
+          "restartWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "updateAvailable": {
             "type": "boolean"
           },
@@ -66627,6 +66633,12 @@
           "prepared": {
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
+          },
+          "restartWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "updateAvailable": {
             "type": "boolean"
@@ -66808,6 +66820,12 @@
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
           },
+          "restartWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "updateAvailable": {
             "type": "boolean"
           },
@@ -66980,6 +66998,12 @@
               "prepared": {
                 "type": "string",
                 "pattern": "^[a-f0-9]{64}$"
+              },
+              "restartWorkers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "additionalProperties": false
@@ -67059,6 +67083,12 @@
           "prepared": {
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
+          },
+          "restartWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "updateAvailable": {
             "type": "boolean"
@@ -130080,6 +130110,12 @@
                       "prepared": {
                         "type": "string",
                         "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "restartWorkers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
                       },
                       "updateAvailable": {
                         "type": "boolean"

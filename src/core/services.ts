@@ -1561,7 +1561,12 @@ export async function createServices(
     });
   const updateChecker = createInstalledUpdateChecker({
     app: host.app,
-    ...(host.forkUpdates ? { forkDriver: host.forkUpdates } : {}),
+    ...(host.forkUpdates
+      ? {
+          forkDriver: host.forkUpdates,
+          forkWorkersFor: (candidate) => computers.forkRestartWorkers(candidate),
+        }
+      : {}),
     ...(host.macUpdates ? { macDriver: host.macUpdates } : {}),
     openExternal: (url) => host.openExternal(url),
     ...(host.relaunch ? { relaunch: host.relaunch } : {}),

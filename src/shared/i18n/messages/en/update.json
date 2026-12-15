@@ -5,6 +5,7 @@
   "updateDownloadRefused": "The download did not start (the server answered {status}). Try again later.",
   "updateDownloadStopped": "The download stopped before it finished. Try again.",
   "updateDownloadUnreachable": "Infinitary could not reach the download. Check your connection and try again.",
+  "updateForkRestartWorkers": "This also lets the app restart on {workers} after saving work there.",
   "updateInstallerNoStart": "The installer could not start, so nothing was installed.",
   "updateLetGoFeed": "Infinitary was not updated: {tasks} still ran after {minutes} minutes. Your work carries on, and Update now in the update panel updates without waiting.",
   "updateLetGoFeedUnnamed": "Infinitary was not updated: work still ran after {minutes} minutes. Your work carries on, and Update now in the update panel updates without waiting.",

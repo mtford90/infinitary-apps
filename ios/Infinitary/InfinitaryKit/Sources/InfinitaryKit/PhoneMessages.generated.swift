@@ -6811,6 +6811,7 @@ public enum PhoneMessages {
     public static func `updateDownloadRefused`(`status`: String) -> String { PhoneWords.format("updateDownloadRefused", [`status`]) }
     public static func `updateDownloadStopped`() -> String { PhoneWords.format("updateDownloadStopped", []) }
     public static func `updateDownloadUnreachable`() -> String { PhoneWords.format("updateDownloadUnreachable", []) }
+    public static func `updateForkRestartWorkers`(`workers`: String) -> String { PhoneWords.format("updateForkRestartWorkers", [`workers`]) }
     public static func `updateInstallerNoStart`() -> String { PhoneWords.format("updateInstallerNoStart", []) }
     public static func `updateLetGoFeed`(`minutes`: String, `tasks`: String) -> String { PhoneWords.format("updateLetGoFeed", [`minutes`, `tasks`]) }
     public static func `updateLetGoFeedUnnamed`(`minutes`: String) -> String { PhoneWords.format("updateLetGoFeedUnnamed", [`minutes`]) }
@@ -13781,6 +13782,7 @@ extension PhoneWords {
         "updateDownloadRefused": ["status"],
         "updateDownloadStopped": [],
         "updateDownloadUnreachable": [],
+        "updateForkRestartWorkers": ["workers"],
         "updateInstallerNoStart": [],
         "updateLetGoFeed": ["minutes", "tasks"],
         "updateLetGoFeedUnnamed": ["minutes"],

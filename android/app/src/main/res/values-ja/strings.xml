@@ -7268,6 +7268,7 @@
     <string name="updateDownloadRefused">ダウンロードを開始できませんでした（サーバーの応答: %1$s）。しばらくしてからもう一度お試しください。</string>
     <string name="updateDownloadStopped">ダウンロードが途中で止まりました。もう一度お試しください。</string>
     <string name="updateDownloadUnreachable">Infinitary がダウンロード先に接続できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="updateForkRestartWorkers">これにより、%1$s でも作業の保存後にアプリを再起動できます。</string>
     <string name="updateInstallerNoStart">インストーラーを起動できなかったため、何もインストールしませんでした。</string>
     <string name="updateLetGoFeed">Infinitary はアップデートされませんでした。%1$s 分たっても %2$s が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。</string>
     <string name="updateLetGoFeedUnnamed">Infinitary はアップデートされませんでした。%1$s 分たっても作業が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。</string>

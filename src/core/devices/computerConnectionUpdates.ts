@@ -10,6 +10,7 @@ import {
   FORK_WORKER_ACCEPT_ORDER,
   FORK_WORKER_TRY_ORDER,
   type ForkWorkerOffer,
+  type ForkWorkerTarget,
   forkWorkerOrders,
   packageCopyCheck,
   SOURCE_BUILDS_CHANGE,
@@ -107,31 +108,55 @@ export class ComputerConnectionUpdates {
     return !!version.forkTrialPending && !this.acknowledgedFork.has(version);
   }
 
+  /** Only workers that can safely follow the candidate are named in its Restart offer. */
+  forkRestartWorkers(
+    devices: readonly DeviceView[],
+    target: Pick<ForkWorkerTarget, "version" | "commit">,
+  ) {
+    const publisher = this.options.home?.build?.forkPublisher;
+    if (!publisher) return [];
+    return devices.flatMap((device) => {
+      const version = this.options.work.version(device.id);
+      return version && this.canFollowFork(device, version, { ...target, publisher })
+        ? [{ id: device.id, name: deviceLabel(device) }]
+        : [];
+    });
+  }
+
+  private canFollowFork(
+    device: DeviceView,
+    version: WorkDeviceVersion,
+    target: Pick<ForkWorkerTarget, "version" | "commit" | "publisher">,
+  ): boolean {
+    const publisher = version.build?.forkPublisher;
+    return (
+      usesForkWorkerBuild(device, this.options) &&
+      listsChange(version.changes, FORK_WORKER_TRIAL) &&
+      listsChange(version.changes, WORK_UPDATE_SAVING) &&
+      !version.forkTrialPending &&
+      !version.failedUpdate &&
+      this.options.pairing.failedUpdate(device.id) !== target.version &&
+      !!version.build?.commit &&
+      !version.build.source &&
+      !!version.app &&
+      isNewerVersion(target.version, version.app) &&
+      publisher?.teamId === target.publisher.teamId &&
+      publisher?.bundleId === target.publisher.bundleId &&
+      !this.host.updating.has(device.id) &&
+      this.triedFork.get(device.id) !== target.commit
+    );
+  }
+
   /** Follows an acknowledged home only through a saved, exact, fresh worker trial. */
   async followFork(device: DeviceView, version: WorkDeviceVersion): Promise<void> {
     const target = this.options.forkWorkerTarget?.();
-    const publisher = version.build?.forkPublisher;
-    if (
-      !target ||
-      !usesForkWorkerBuild(device, this.options) ||
-      !listsChange(version.changes, FORK_WORKER_TRIAL) ||
-      !listsChange(version.changes, WORK_UPDATE_SAVING) ||
-      version.forkTrialPending ||
-      version.failedUpdate ||
-      this.options.pairing.failedUpdate(device.id) === target.version ||
-      !version.app ||
-      !isNewerVersion(target.version, version.app) ||
-      publisher?.teamId !== target.publisher.teamId ||
-      publisher?.bundleId !== target.publisher.bundleId ||
-      this.host.updating.has(device.id) ||
-      this.triedFork.get(device.id) === target.commit
-    )
+    if (!target?.workers.includes(device.id) || !this.canFollowFork(device, version, target))
       return;
     this.triedFork.set(device.id, target.commit);
     this.host.updating.add(device.id);
     this.host.follow(device.id);
     const { work } = this.options;
-    const { archive, ...identity } = target;
+    const { archive, workers: _approvedWorkers, ...identity } = target;
     const offer = { ...identity, attempt: randomUUID() };
     const matches = (seen: WorkDeviceVersion) =>
       seen.app === target.version &&

@@ -7728,6 +7728,7 @@
     <string name="updateDownloadRefused">Le téléchargement n’a pas démarré (le serveur a répondu %1$s). Réessayez plus tard.</string>
     <string name="updateDownloadStopped">Le téléchargement s’est arrêté avant la fin. Réessayez.</string>
     <string name="updateDownloadUnreachable">Infinitary n’a pas pu accéder au téléchargement. Vérifiez votre connexion et réessayez.</string>
+    <string name="updateForkRestartWorkers">Cela permet aussi de redémarrer l’application sur %1$s après y avoir enregistré le travail.</string>
     <string name="updateInstallerNoStart">Le programme d’installation n’a pas pu démarrer ; rien n’a donc été installé.</string>
     <string name="updateLetGoFeed">Infinitary n’a pas été mis à jour : %2$s tournait encore après %1$s minutes. Votre travail continue, et Mettre à jour maintenant dans le panneau de mise à jour met à jour sans attendre.</string>
     <string name="updateLetGoFeedUnnamed">Infinitary n’a pas été mis à jour : du travail tournait encore après %1$s minutes. Votre travail continue, et Mettre à jour maintenant dans le panneau de mise à jour met à jour sans attendre.</string>
