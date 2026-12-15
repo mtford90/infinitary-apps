@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "8f9ca664fea49ec7"
+    "621fb83374b283c9"
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---
@@ -254,7 +254,7 @@ Votre second peut aussi vous en ouvrir un quand vous le lui demandez, avec l’a
 Il ne s’ouvre que dans la fenêtre d’Infinitary sur l’ordinateur où vit votre second.
 
 - Vous seul voyez la page, et la ligne sous le champ d’adresse le dit.
-  Votre second et vos équipiers ne peuvent ni la lire ni l’utiliser tant que vous ne la confiez pas à un équipier, rien de cette page n’entre dans la fiche d’une tâche, et vos autres ordinateurs et téléphones ne l’affichent pas.
+  Votre second et vos équipiers ne peuvent ni la lire ni l’utiliser, rien de cette page n’entre dans la fiche d’une tâche, et vos autres ordinateurs et téléphones ne l’affichent pas.
 - Il s’ouvre déconnecté de tout, sans rien de votre propre navigateur.
 - Sur un site pour lequel cet ordinateur garde une connexion, **Utiliser ma connexion** connecte la page.
   Cela ne se fait jamais tout seul.
@@ -270,13 +270,10 @@ Il ne s’ouvre que dans la fenêtre d’Infinitary sur l’ordinateur où vit v
 Écrivez ce que l’équipier doit faire, choisissez un nouvel équipier ou un équipier qui travaille déjà sur une tâche, puis appuyez sur **Confier** ou Entrée.
 Une tâche qui a déjà un navigateur ouvert, ou qui tourne sur un autre ordinateur, n’est pas proposée.
 
-- Si vous avez seulement regardé la page, un nouvel équipier reçoit la page elle-même, telle quelle, et le navigateur devient celui de la tâche de l’équipier.
-  Vous pouvez y reprendre le contrôle, et **Arrêter le navigateur** le ferme sans terminer la tâche.
-- Si vous avez fait davantage, comme cliquer ou taper dans la page, envoyer un formulaire, télécharger, ou utiliser ou garder une connexion, la page reste privée et ouverte pour vous.
-  L’équipier ouvre une page vierge à l’adresse que vous confirmez, qui laisse de côté la partie après `?` ou `#` et n’emporte aucune connexion ni donnée enregistrée de cette page.
+- La page reste privée et ouverte pour vous : l’équipier ne reçoit jamais la page elle-même.
+- L’équipier ouvre une page vierge à l’adresse que vous confirmez, qui laisse de côté la partie après `?` ou `#` et n’emporte aucune connexion ni donnée enregistrée de cette page.
   Un équipier qui travaille déjà sur une tâche l’ouvre dans le navigateur propre à cette tâche, où une connexion que vous avez autorisée pour cette tâche peut s’appliquer.
-  Une adresse avec une partie après `?` ou `#`, comme celle d’un lien de connexion, garde aussi la page privée, tout comme un site qui vous a connecté ou a enregistré quelque chose pendant le chargement de la page.
-- La fiche de la tâche garde vos mots avec le nom du site ou l’adresse de la page vierge, jamais le titre de la page.
+- La fiche de la tâche garde vos mots avec l’adresse de la page vierge, jamais le titre de la page.
 - L’équipier ne valide, n’achète ni n’envoie jamais rien d’important sur la page : il s’arrête à la dernière étape et vous demande.
 
 Pour parler de la page à votre second, écrivez-le vous-même dans votre message.

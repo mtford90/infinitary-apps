@@ -80536,21 +80536,15 @@
                   "give": {
                     "type": "object",
                     "properties": {
-                      "same": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "visit": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 9007199254740991
-                      },
                       "clean": {
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 8388608
                       }
-                    }
+                    },
+                    "required": [
+                      "clean"
+                    ]
                   },
                   "saved": {
                     "minItems": 1,
@@ -87749,21 +87743,15 @@
                   "give": {
                     "type": "object",
                     "properties": {
-                      "same": {
-                        "type": "boolean",
-                        "const": true
-                      },
-                      "visit": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 9007199254740991
-                      },
                       "clean": {
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 8388608
                       }
-                    }
+                    },
+                    "required": [
+                      "clean"
+                    ]
                   },
                   "saved": {
                     "minItems": 1,
@@ -88172,18 +88160,14 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 8388608
-              },
-              "visit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
               }
             },
             "required": [
               "handle",
               "site",
               "words",
-              "to"
+              "to",
+              "clean"
             ],
             "additionalProperties": false
           }
@@ -88271,53 +88255,6 @@
             "title"
           ]
         }
-      }
-    },
-    "inf:browser:own-title": {
-      "effect": "read",
-      "reach": "home",
-      "request": {
-        "type": "array",
-        "prefixItems": [
-          {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          }
-        ],
-        "items": false,
-        "minItems": 1,
-        "maxItems": 1
-      },
-      "response": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "page": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
-              },
-              "title": {
-                "type": "string",
-                "maxLength": 4096
-              },
-              "url": {
-                "type": "string",
-                "maxLength": 8388608
-              }
-            },
-            "required": [
-              "page",
-              "title",
-              "url"
-            ]
-          },
-          {
-            "type": "null"
-          }
-        ]
       }
     },
     "inf:browser:sign-ins": {
@@ -144691,21 +144628,15 @@
                           "give": {
                             "type": "object",
                             "properties": {
-                              "same": {
-                                "type": "boolean",
-                                "const": true
-                              },
-                              "visit": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
-                              },
                               "clean": {
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 8388608
                               }
                             },
+                            "required": [
+                              "clean"
+                            ],
                             "additionalProperties": false
                           },
                           "saved": {
@@ -177807,21 +177738,15 @@
                           "give": {
                             "type": "object",
                             "properties": {
-                              "same": {
-                                "type": "boolean",
-                                "const": true
-                              },
-                              "visit": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
-                              },
                               "clean": {
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 8388608
                               }
                             },
+                            "required": [
+                              "clean"
+                            ],
                             "additionalProperties": false
                           },
                           "saved": {

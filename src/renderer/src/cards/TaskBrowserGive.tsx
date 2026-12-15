@@ -26,40 +26,28 @@ const ROW: React.CSSProperties = {
 /**
  * Give to crewmate on a browser the captain opened (docs/task-browser.md,
  * "Giving a page to a crewmate"): their words for the crewmate, the
- * recipient, and what goes - the page itself while it is a plain visit and
- * the recipient is a new crewmate, otherwise a clean page at the address
+ * recipient, and the address of the clean page the crewmate opens, which
  * they confirm here, while this page stays private. Give sends it bound to
- * the handle, site, document and way the panel opened on, never a later
- * page's, so a page that changed since is refused; Escape or Cancel sends
- * nothing.
+ * the handle and site the panel opened on, never a later page's, so a page
+ * that changed since is refused; Escape or Cancel sends nothing.
  */
 export function TaskBrowserGive({
   taskId,
   fact,
   handle,
   onClose,
-  onSend,
-  onGiven,
 }: {
   taskId: string;
   fact: TaskBrowserFact & { state: "open" };
   handle: TaskBrowserHandle;
+  /** Cancel, Escape, or a Give that went through. */
   onClose: () => void;
-  /** The confirmation is on its way, or has answered without moving the page itself. */
-  onSend: (sending: boolean) => void;
-  /** The confirmation went through: `same` when the page itself went to this task's crewmate. */
-  onGiven: (same: boolean) => void;
 }) {
   const [words, setWords] = useState("");
   const [to, setTo] = useState(NEW);
   const [address, setAddress] = useState(fact.give?.clean ?? "");
   // What the captain read when the panel opened is what Give confirms.
-  const [offer] = useState(() => ({
-    handle,
-    site: fact.site,
-    same: fact.give?.same === true,
-    visit: fact.give?.visit,
-  }));
+  const [offer] = useState(() => ({ handle, site: fact.site }));
   const [recipients, setRecipients] = useState<BrowserGiveRecipient[]>([]);
   const [pending, setPending] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -80,37 +68,32 @@ export function TaskBrowserGive({
     };
   }, [taskId]);
 
-  // The page itself goes only from a plain visit, and only to a new crewmate on this task.
-  const same = offer.same && to === NEW;
   const give = async () => {
-    if (pending || words.trim() === "") return;
+    if (pending || words.trim() === "" || address.trim() === "") return;
     setPending(true);
     setRefusal(null);
-    onSend(true);
-    let movedPage = false;
+    let given = false;
     try {
       const result = await window.infinitary.browser.give(taskId, {
         handle: offer.handle,
         site: offer.site,
         words: words.trim(),
         to: to === NEW ? { kind: "new" } : { kind: "task", task: to },
-        ...(same ? { visit: offer.visit } : { clean: address.trim() }),
+        clean: address.trim(),
       });
-      if (result.ok) {
-        movedPage = same;
-        onGiven(same);
-      } else setRefusal(result.text);
+      if (result.ok) given = true;
+      else setRefusal(result.text);
     } catch {
       setRefusal(m.cardBrowserGiveFailed());
     } finally {
       setPending(false);
-      if (!movedPage) onSend(false);
     }
+    if (given) onClose();
   };
 
   return (
     <form
-      data-browser-give={same ? "same" : "clean"}
+      data-browser-give=""
       aria-label={m.cardBrowserGive()}
       onSubmit={(event) => {
         event.preventDefault();
@@ -194,26 +177,20 @@ export function TaskBrowserGive({
         </select>
       </label>
       <p data-browser-give-what="" style={{ margin: 0, color: "var(--fg-2)" }}>
-        {same
-          ? m.cardBrowserGiveSame({ site: offer.site })
-          : to === NEW
-            ? m.cardBrowserGiveKept()
-            : m.cardBrowserGiveKeptTask()}
+        {to === NEW ? m.cardBrowserGiveKept() : m.cardBrowserGiveKeptTask()}
       </p>
-      {!same && (
-        <label htmlFor={`${ids}-address`} style={ROW}>
-          {m.cardBrowserGiveAddressLabel()}
-          <Input
-            id={`${ids}-address`}
-            data-browser-give-address=""
-            mono
-            required
-            style={{ flex: 1, minWidth: 0 }}
-            value={address}
-            onChange={(event) => setAddress(event.target.value)}
-          />
-        </label>
-      )}
+      <label htmlFor={`${ids}-address`} style={ROW}>
+        {m.cardBrowserGiveAddressLabel()}
+        <Input
+          id={`${ids}-address`}
+          data-browser-give-address=""
+          mono
+          required
+          style={{ flex: 1, minWidth: 0 }}
+          value={address}
+          onChange={(event) => setAddress(event.target.value)}
+        />
+      </label>
       {refusal && (
         <p role="alert" data-browser-give-refusal="" style={{ margin: 0, color: "var(--danger)" }}>
           {refusal}
@@ -225,7 +202,7 @@ export function TaskBrowserGive({
           size="sm"
           type="submit"
           pending={pending}
-          disabled={words.trim() === "" || (!same && address.trim() === "")}
+          disabled={words.trim() === "" || address.trim() === ""}
           data-browser-give-confirm=""
         >
           {m.cardBrowserGiveConfirm()}

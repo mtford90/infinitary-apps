@@ -636,13 +636,10 @@
 "cardBrowserGiveAddressLabel" = "Dirección de la página limpia";
 "cardBrowserGiveConfirm" = "Dar";
 "cardBrowserGiveFailed" = "No se pudo dar la página y no cambió nada. Inténtalo de nuevo.";
-"cardBrowserGiveKept" = "Esta página sigue siendo privada, porque hiciste algo más que verla o el sitio guardó algo. El tripulante abre una página limpia en la dirección de abajo, sin ninguna sesión ni dato de esta página.";
+"cardBrowserGiveKept" = "Esta página sigue siendo privada. El tripulante abre una página limpia en la dirección de abajo, sin ninguna sesión ni dato de esta página.";
 "cardBrowserGiveKeptTask" = "Esta página sigue siendo privada. El tripulante de esa tarea abre la dirección de abajo en el navegador de su tarea, sin ninguna sesión ni dato de esta página; puede aplicarse una sesión que permitiste a esa tarea.";
 "cardBrowserGiveNew" = "Un tripulante nuevo";
-"cardBrowserGiveNotPlain" = "Esta página ya no es una simple visita, así que sigue siendo privada. Da una página limpia en su lugar.";
 "cardBrowserGiveRecipient" = "Esa tarea ya no puede recibir una página, porque su tripulante no está trabajando en ella. Elige otra.";
-"cardBrowserGiveSame" = "El tripulante recibe esta página de %1$@ tal como está.";
-"cardBrowserGiveSameNew" = "Solo un tripulante nuevo puede recibir esta misma página. Da a esa tarea una página limpia en su lugar.";
 "cardBrowserGiveTo" = "Dar a";
 "cardBrowserGiveWords" = "¿Qué debe hacer el tripulante?";
 "cardBrowserHandFailed" = "%1$@ no pudo ceder el navegador en este momento.";

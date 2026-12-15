@@ -106,7 +106,6 @@ const PATCH_COLUMNS = {
   seq: "seq",
   projectId: "project_id",
   parentId: "parent_id",
-  kind: "kind",
   title: "title",
   goal: "goal",
   prompt: "prompt",

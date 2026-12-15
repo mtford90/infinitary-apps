@@ -16,7 +16,6 @@ import {
 import { browserCommand } from "./commandWords";
 import { decideRequest } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
-import { checkLaunched, movedLaunched, touchLaunched, visitLaunched } from "./launchedBrowsers";
 import { clip } from "./pageNotices";
 import { isPageNoise } from "./reading";
 
@@ -66,10 +65,7 @@ export class PageEvents {
     const live = (): boolean => this.core.browsers.get(taskId) === browser;
     const notices = browser.notices;
     return {
-      onNavigated: (url, sameDocument) => {
-        visitLaunched(browser, url);
-        // A new document is no longer the one the captain gave as it was (`givenAsIs`).
-        if (!sameDocument && browser.given?.entry === entry) browser.given = undefined;
+      onNavigated: (url) => {
         entry.refs = this.core.newBook(taskId);
         entry.answered = undefined;
         // A picture Point at holds shows the document before this one.
@@ -85,16 +81,10 @@ export class PageEvents {
           void this.core.grants.readKeepAs(taskId, browser);
         } else if (browser.kept) this.core.grants.openedKept(browser, url);
         // A browser the captain opened carries the sign-in they named out as its page moves.
-        if (browser.launched) {
-          void this.core.grants.keepLaunched(taskId, browser);
-          void checkLaunched(this.core, taskId, browser);
-        }
+        if (browser.launched) void this.core.grants.keepLaunched(taskId, browser);
         if (live()) this.core.options.onChange?.(taskId);
       },
       onLoadFailed: () => {
-        // The browser's own error page replaces the document whatever was read of it.
-        movedLaunched(browser);
-        if (browser.given?.entry === entry) browser.given = undefined;
         // The captain's view reads the page's address again, and says why it is blocked.
         if (live()) this.core.options.onChange?.(taskId);
       },
@@ -113,7 +103,6 @@ export class PageEvents {
         ),
       onFileChooser: (chooser) => {
         if (!live()) return;
-        touchLaunched(browser);
         if (browser.control === "captain" || browser.control === "taking") {
           void this.captainFiles(taskId, browser, entry, chooser);
           return;
@@ -159,10 +148,7 @@ export class PageEvents {
       onClosed: () => {
         if (live()) this.leave(taskId, browser, entry, "closed itself");
       },
-      onAsk: (ask) => {
-        touchLaunched(browser);
-        return this.core.asks.pageAsked(taskId, browser, entry, ask);
-      },
+      onAsk: (ask) => this.core.asks.pageAsked(taskId, browser, entry, ask),
     };
   }
 
@@ -173,7 +159,6 @@ export class PageEvents {
    */
   private popup(taskId: string, browser: Browser, url: string): HostPopup | undefined {
     if (this.core.browsers.get(taskId) !== browser) return undefined;
-    touchLaunched(browser);
     if (browser.pages.length >= TASK_BROWSER_PAGES_MAX) {
       browser.notices.keep("popups", url ? shown(browser, url) : "a blank page");
       return undefined;

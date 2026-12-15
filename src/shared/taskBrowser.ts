@@ -271,20 +271,12 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
      */
     carries: z.literal(true).optional(),
     /**
-     * On a browser the captain opened, what Give to crewmate may hand over
-     * (docs/task-browser.md, "Giving a page to a crewmate"): `same` while
-     * its page is a plain visit that may go to a crewmate as it is, with
-     * `visit` naming the document whose site data was read as empty, and
-     * `clean`, the page's address without its query or fragment, offered for
-     * a clean page. Absent before the page shows a website.
+     * On a browser the captain opened, what Give to crewmate offers
+     * (docs/task-browser.md, "Giving a page to a crewmate"): `clean`, the
+     * page's address without its query, fragment, name or password, for a
+     * clean page the captain confirms. Absent before the page shows a website.
      */
-    give: z
-      .strictObject({
-        same: z.literal(true).optional(),
-        visit: z.number().int().min(1).optional(),
-        clean: z.string().min(1).max(TASK_BROWSER_PASTE_MAX).optional(),
-      })
-      .optional(),
+    give: z.strictObject({ clean: z.string().min(1).max(TASK_BROWSER_PASTE_MAX) }).optional(),
     /**
      * The signed-in sites this browser may use (docs/task-browser.md,
      * "Signed-in sites"): one the captain let it use on its request card,
@@ -521,10 +513,9 @@ export type BrowserLaunchedSignIn = z.infer<typeof browserLaunchedSignInSchema>;
  * The captain's Give to crewmate on a browser they opened
  * (docs/task-browser.md, "Giving a page to a crewmate"), bound to what their
  * view showed: the browser by its handle, `site`, the site its page was on,
- * and the recipient, a new crewmate or an open task's own. Without `clean`
- * the page itself goes to a new crewmate on the browser's own task, and only
- * while it still shows `visit`, the document the offer named; with it the
- * page stays private and the crewmate opens that address on a clean page.
+ * and the recipient, a new crewmate or an open task's own. The page stays
+ * private: the crewmate opens `clean`, the address the captain confirmed, on
+ * a clean page of its own.
  */
 export const browserGiveSchema = z.strictObject({
   handle: taskBrowserHandleSchema,
@@ -535,24 +526,9 @@ export const browserGiveSchema = z.strictObject({
     z.strictObject({ kind: z.literal("new") }),
     z.strictObject({ kind: z.literal("task"), task: z.string().min(1).max(64) }),
   ]),
-  clean: browserLaunchAddressSchema.optional(),
-  visit: z.number().int().min(1).optional(),
+  clean: browserLaunchAddressSchema,
 });
 export type BrowserGive = z.infer<typeof browserGiveSchema>;
-
-/**
- * The page the captain gave a crewmate as it was, as only their own window
- * reads it (docs/task-browser.md, "Giving a page to a crewmate"): its place
- * among the browser's pages, from 1, and its own title and address, which
- * every other reader of the task reads as its site and its address without
- * query or fragment.
- */
-export const browserOwnPageSchema = z.strictObject({
-  page: z.number().int().min(1),
-  title: z.string().max(4_096),
-  url: z.string().max(TASK_BROWSER_PASTE_MAX),
-});
-export type BrowserOwnPage = z.infer<typeof browserOwnPageSchema>;
 
 /** What Give to crewmate answers: the task whose crewmate got it, or why nothing moved, in words. */
 export const browserGiveResultSchema = z.union([

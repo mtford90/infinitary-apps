@@ -725,13 +725,10 @@
     <string name="cardBrowserGiveAddressLabel">乾淨網頁的網址</string>
     <string name="cardBrowserGiveConfirm">交給</string>
     <string name="cardBrowserGiveFailed">沒能交出網頁，也沒有任何變更。請再試一次。</string>
-    <string name="cardBrowserGiveKept">你對這個網頁做的不只是瀏覽，或者網站儲存了內容，所以它會保持私密。船員會在下方的網址開啟一個乾淨網頁，不帶這個網頁的任何登入或資料。</string>
+    <string name="cardBrowserGiveKept">這個網頁會保持私密。船員會在下方的網址開啟一個乾淨網頁，不帶這個網頁的任何登入或資料。</string>
     <string name="cardBrowserGiveKeptTask">這個網頁會保持私密。那個任務的船員會在該任務自己的瀏覽器中開啟下方的網址，不帶這個網頁的任何登入或資料；你允許該任務使用的登入可能會生效。</string>
     <string name="cardBrowserGiveNew">新的船員</string>
-    <string name="cardBrowserGiveNotPlain">這個網頁已不只是瀏覽，所以會保持私密。請改為交出一個乾淨網頁。</string>
     <string name="cardBrowserGiveRecipient">那個任務的船員沒有在工作，所以無法再收到網頁。請選擇其他任務。</string>
-    <string name="cardBrowserGiveSame">船員會原樣收到 %1$s 上的這個網頁。</string>
-    <string name="cardBrowserGiveSameNew">只有新的船員才能收到這個網頁本身。請改為給那個任務一個乾淨網頁。</string>
     <string name="cardBrowserGiveTo">交給</string>
     <string name="cardBrowserGiveWords">船員要做什麼？</string>
     <string name="cardBrowserHandFailed">%1$s 現在無法交出瀏覽器。</string>

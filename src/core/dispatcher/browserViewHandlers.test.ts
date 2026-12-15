@@ -62,6 +62,7 @@ describe("a paired view reaches nothing of a browser the captain opened", () => 
       site: "online.bank.example",
       words: "Download this month's statement.",
       to: { kind: "new" as const },
+      clean: "https://online.bank.example/statements",
     };
     expect(await asAView(() => handlers["inf:browser:give"]("b1", give))).toEqual(ONLY_HERE);
     expect(await asAView(() => handlers["inf:browser:give-recipients"]("b1"))).toEqual([]);
@@ -70,28 +71,6 @@ describe("a paired view reaches nothing of a browser the captain opened", () => 
     expect(await handlers["inf:browser:give"]("b1", give)).toEqual({ ok: true, taskId: "b1" });
     expect(await handlers["inf:browser:give-recipients"]("b1")).toHaveLength(1);
     expect(asked).toEqual(["give b1", "recipients b1"]);
-  });
-
-  it("cannot read the own title or address of a page the captain gave to a crewmate", async () => {
-    const asked: string[] = [];
-    const own = {
-      page: 1,
-      title: "Statement for Robin Ash",
-      url: "https://online.bank.example/statements?account=4471",
-    };
-    const browsers = {
-      ownTitle: (taskId: string) => {
-        asked.push(taskId);
-        return own;
-      },
-    };
-    const handlers = browserViewHandlers(
-      { browsers } as unknown as CoreServices,
-      "No task browsers here.",
-    );
-    expect(await asAView(() => handlers["inf:browser:own-title"]("b1"))).toBeNull();
-    expect(asked).toEqual([]);
-    expect(await handlers["inf:browser:own-title"]("b1")).toEqual(own);
   });
 
   it("gets nothing of its page from Point at in a view, where a crewmate's page still answers", async () => {

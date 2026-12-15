@@ -4,15 +4,19 @@
       "id": "give-a-page-to-a-crewmate",
       "kind": "feature",
       "title": "Give a page from your own browser to a crewmate",
-      "body": "Give to crewmate, under the address field of a browser you opened, hands work on its page to a crewmate with the words you write. If you only looked at the page, a new crewmate gets the page itself, as it is. If you did more, such as clicking or typing, or the site signed you in or saved anything, the page stays private, and the crewmate opens a clean page at an address you confirm, with none of this page's sign-ins or data. The task keeps your words and the site's name or that address, never the page's title, and the crewmate asks you before anything that submits, buys or sends.",
+      "body": "Give to crewmate, under the address field of a browser you opened, hands work on its page to a crewmate with the words you write. The page itself stays private and open for you: the crewmate opens a clean page at an address you confirm, which leaves out the part after ? or #, with none of this page's sign-ins or data. The task keeps your words and that address, never the page's title, and the crewmate asks you before anything that submits, buys or sends.",
       "area": "tasks",
       "picture": {
         "dark": "give-a-page-to-a-crewmate-dark.webp",
         "light": "give-a-page-to-a-crewmate-light.webp",
-        "alt": "A browser card showing a made-up bank's statements page with the Give to crewmate panel open: a field saying what the crewmate should do, Give to a new crewmate, the line The crewmate gets this page as it is, and Give and Cancel buttons"
+        "alt": "A browser card showing a made-up bank's statements page with the Give to crewmate panel open: a field saying what the crewmate should do, Give to a new crewmate, the line saying the page stays private and the crewmate opens a clean page, the clean page address without its session part, and Give and Cancel buttons"
       },
-      "docsSite": ["the-crews-browser"],
-      "provenance": { "origin": "change" }
+      "docsSite": [
+        "the-crews-browser"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
     }
   ],
   "exclusions": []

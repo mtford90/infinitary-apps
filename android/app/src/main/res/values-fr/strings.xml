@@ -783,13 +783,10 @@
     <string name="cardBrowserGiveAddressLabel">Adresse de la page vierge</string>
     <string name="cardBrowserGiveConfirm">Confier</string>
     <string name="cardBrowserGiveFailed">La page n’a pas pu être confiée, et rien n’a changé. Veuillez réessayer.</string>
-    <string name="cardBrowserGiveKept">Cette page reste privée, car vous avez fait plus que la regarder ou le site a enregistré quelque chose. L’équipier ouvre une page vierge à l’adresse ci-dessous, sans aucune connexion ni donnée de cette page.</string>
+    <string name="cardBrowserGiveKept">Cette page reste privée. L’équipier ouvre une page vierge à l’adresse ci-dessous, sans aucune connexion ni donnée de cette page.</string>
     <string name="cardBrowserGiveKeptTask">Cette page reste privée. L’équipier de cette tâche ouvre l’adresse ci-dessous dans le navigateur de sa tâche, sans aucune connexion ni donnée de cette page ; une connexion que vous avez autorisée pour cette tâche peut s’appliquer.</string>
     <string name="cardBrowserGiveNew">Un nouvel équipier</string>
-    <string name="cardBrowserGiveNotPlain">Cette page n’est plus une simple visite, elle reste donc privée. Confiez plutôt une page vierge.</string>
     <string name="cardBrowserGiveRecipient">Cette tâche ne peut plus recevoir de page, car son équipier n’y travaille pas. Choisissez-en une autre.</string>
-    <string name="cardBrowserGiveSame">L’équipier reçoit cette page de %1$s telle quelle.</string>
-    <string name="cardBrowserGiveSameNew">Seul un nouvel équipier peut recevoir cette page elle-même. Confiez plutôt une page vierge à cette tâche.</string>
     <string name="cardBrowserGiveTo">Confier à</string>
     <string name="cardBrowserGiveWords">Que doit faire l’équipier ?</string>
     <string name="cardBrowserHandFailed">%1$s n’a pas pu céder le navigateur pour l’instant.</string>

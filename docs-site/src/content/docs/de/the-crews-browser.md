@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "8f9ca664fea49ec7"
+    "621fb83374b283c9"
 title: Der Browser der Crew
 description: Ein Crewmitglied kann für seine Aufgabe Websites in einem eigenen Browser öffnen. Sieh ihm zu, übernimm die Steuerung, wenn eine Seite dich braucht, und entscheide, welche deiner Anmeldungen spätere Aufgaben nutzen dürfen.
 ---
@@ -254,7 +254,7 @@ Auch dein erster Offizier kann dir einen öffnen, wenn du ihn darum bittest, mit
 Er öffnet sich nur im Fenster von Infinitary auf dem Computer, auf dem dein erster Offizier lebt.
 
 - Nur du siehst die Seite, und die Zeile unter dem Adressfeld sagt es.
-  Dein erster Offizier und deine Crewmitglieder können sie weder lesen noch nutzen, bis du sie einem Crewmitglied gibst, nichts davon kommt ins Protokoll einer Aufgabe, und deine anderen Computer und Telefone zeigen sie nicht.
+  Dein erster Offizier und deine Crewmitglieder können sie weder lesen noch nutzen, nichts davon kommt ins Protokoll einer Aufgabe, und deine anderen Computer und Telefone zeigen sie nicht.
 - Er öffnet sich bei nichts angemeldet, ohne etwas aus deinem eigenen Browser.
 - Auf einer Website, für die dieser Computer eine Anmeldung behält, meldet **Meine Anmeldung nutzen** die Seite an.
   Das geschieht nie von selbst.
@@ -270,13 +270,10 @@ Er öffnet sich nur im Fenster von Infinitary auf dem Computer, auf dem dein ers
 Schreib, was das Crewmitglied tun soll, wähl ein neues Crewmitglied oder eines, das schon an einer Aufgabe arbeitet, und drück **Geben** oder Enter.
 Eine Aufgabe, die schon einen offenen Browser hat oder auf einem anderen Computer läuft, wird nicht angeboten.
 
-- Hast du dir die Seite nur angesehen, bekommt ein neues Crewmitglied die Seite selbst, so wie sie ist, und der Browser wird zum Browser seiner Aufgabe.
-  Dort kannst du wieder die Steuerung übernehmen, und **Browser stoppen** schließt ihn, ohne die Aufgabe zu beenden.
-- Hast du mehr getan, etwa in die Seite geklickt oder getippt, ein Formular gesendet, etwas heruntergeladen oder eine Anmeldung genutzt oder behalten, bleibt die Seite privat und für dich offen.
-  Das Crewmitglied öffnet eine saubere Seite an der Adresse, die du bestätigst und die den Teil nach `?` oder `#` weglässt; sie trägt keine Anmeldungen und keine gespeicherten Daten dieser Seite mit.
+- Die Seite bleibt privat und für dich offen: Das Crewmitglied bekommt nie die Seite selbst.
+- Das Crewmitglied öffnet eine saubere Seite an der Adresse, die du bestätigst und die den Teil nach `?` oder `#` weglässt; sie trägt keine Anmeldungen und keine gespeicherten Daten dieser Seite mit.
   Ein Crewmitglied, das schon an einer Aufgabe arbeitet, öffnet sie im eigenen Browser dieser Aufgabe, wo eine Anmeldung gelten kann, die du dieser Aufgabe erlaubt hast.
-  Eine Adresse mit einem Teil nach `?` oder `#`, etwa die eines Anmeldelinks, hält die Seite ebenfalls privat, ebenso eine Website, die dich beim Laden der Seite angemeldet oder etwas gespeichert hat.
-- Das Protokoll der Aufgabe behält deine Worte mit dem Namen der Website oder der Adresse der sauberen Seite, nie den Titel der Seite.
+- Das Protokoll der Aufgabe behält deine Worte mit der Adresse der sauberen Seite, nie den Titel der Seite.
 - Das Crewmitglied sendet, kauft oder verschickt auf der Seite nie etwas, das zählt: Es hält beim letzten Schritt an und fragt dich.
 
 Um deinem ersten Offizier von der Seite zu erzählen, schreib es selbst in deine Nachricht.

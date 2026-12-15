@@ -5,7 +5,6 @@ import { available } from "../app/focusRecovery";
 import { useCommandKeys } from "../app/keyHints";
 import { useRestLabel } from "../design";
 import { focusWithRing } from "../design/focus";
-import { useOwnTitle } from "./ownBrowserTitle";
 import { useStageRole } from "./SurfaceReveal";
 import {
   goToTab,
@@ -59,10 +58,9 @@ export function TaskTabStrip({
 }) {
   const role = useStageRole();
   const { crewmate, cards, files, activity } = facts;
-  const shownBrowser = useOwnTitle(taskId, browser);
   const tabs = useMemo(
-    () => taskTabsOf(shownBrowser, { crewmate, cards, files, activity }),
-    [shownBrowser, crewmate, cards, files, activity],
+    () => taskTabsOf(browser, { crewmate, cards, files, activity }),
+    [browser, crewmate, cards, files, activity],
   );
   const selected = shownTabIndex(tabs, shown, browser);
   const current = browser?.state === "open" ? (browser.page ?? 1) : 1;

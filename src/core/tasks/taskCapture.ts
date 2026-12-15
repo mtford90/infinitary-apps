@@ -14,7 +14,6 @@ import type { ConversationPage, ConversationPageRequest } from "@shared/conversa
 import { reportSummary } from "@shared/feed";
 import { said, saidLine } from "@shared/i18n/said";
 import type { LastTurn, LastTurnReply } from "@shared/lastTurn";
-import type { WorkShape } from "@shared/routingPolicy";
 import { savedTaskTitle } from "@shared/taskTitle";
 import { THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
 import {
@@ -23,7 +22,6 @@ import {
   type DeliveryFacts,
   JUDGEABLE_DELIVERY,
 } from "../orchestrator/answerDelivery";
-import type { SpawnIntent } from "../orchestrator/intentBrief";
 import type { MessageFile } from "../overflow";
 import { readSentPicture } from "../sentPictures";
 import {
@@ -1141,44 +1139,6 @@ export class TaskCapture {
     if (!row || (row.status !== "open" && row.status !== "active")) return;
     // Its open and close are the whole record; the feed hears neither.
     this.tasks.close(id, { status: "done", reason: "finished", actor: "host", feed: false });
-  }
-
-  /**
-   * The captain gave the page of a browser they opened to a crewmate
-   * (docs/task-browser.md, "Giving a page to a crewmate"): its task turns
-   * into ordinary work, open for the captain's start, with their words as
-   * its brief. Throws, writing nothing, unless it is still the running task
-   * of a browser the captain opened.
-   */
-  giveLaunchedBrowser(
-    id: string,
-    input: { title: string; prompt: string; intent: SpawnIntent; shape: WorkShape },
-  ): TaskRecord {
-    const at = this.writer.now();
-    const run = this.writer.write((): TaskRecord => {
-      const row = this.writer.mustGet(id);
-      if (
-        row.kind !== "operation" ||
-        row.status !== "active" ||
-        !this.tasks.hasNoteWith(id, LAUNCHED_BROWSER_KEY, LAUNCHED_BROWSER_MARK)
-      ) {
-        throw new Error(`Task ${id} holds no browser the captain opened.`);
-      }
-      this.writer.patch(id, {
-        kind: "work",
-        status: "open",
-        activity: null,
-        title: savedTaskTitle(input.title),
-        goal: input.intent.goal,
-        prompt: input.prompt,
-        intent: input.intent,
-        shape: input.shape,
-        startPolicy: "on-request",
-        updatedAt: at,
-      });
-      return this.writer.mustGet(id);
-    });
-    return run();
   }
 
   /**

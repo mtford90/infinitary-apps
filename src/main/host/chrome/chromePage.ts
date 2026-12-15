@@ -12,7 +12,6 @@ import {
   type AskGrants,
   endAsks,
   layOut,
-  otherSiteData,
   type PageClipboard,
   type ProtocolPage,
   pageDrawn,
@@ -190,8 +189,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
   // The last document request's method, and whether the page answers a sent form.
   let documentMethod = "GET";
   let formAnswer = false;
-  // Whether the page or a frame of it ever sent a document request other than a GET.
-  let formSent = false;
   // Whether Chrome tells the page of a certificate error before it ends the request.
   let certificatesHeard = false;
   const frames = new Set<string>([targetId]);
@@ -236,7 +233,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
     const request = params.request as { url: string; method: string };
     const top = params.resourceType === "Document" && params.frameId === targetId;
     const requestId = String(params.requestId);
-    if (params.resourceType === "Document" && request.method !== "GET") formSent = true;
     if (params.responseStatusCode !== undefined || params.responseErrorReason !== undefined) {
       answered(params, request.url, top, requestId, from);
       return;
@@ -507,7 +503,7 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       readTitle();
       if (next === lastNav) return;
       lastNav = next;
-      events.onNavigated(next, true);
+      events.onNavigated(next);
       return;
     }
     if (method === "Page.domContentEventFired") {
@@ -604,7 +600,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       await send("Storage.clearDataForOrigin", { origin, storageTypes: "local_storage" });
     }),
     session: pageStorage(send, false, async () => undefined),
-    otherSiteData: otherSiteData(send),
     url: () => url,
     title: () => title,
     load: async (next) => {
@@ -647,11 +642,9 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       await send("Page.reload");
       return done;
     },
-    sentForm: () => formSent,
     settle: async () => {
-      if (closed || !loading) return true;
+      if (closed || !loading) return;
       await nextLoad(SETTLE_MS);
-      return closed || !loading;
     },
     ...commands,
     capture: (options) =>

@@ -636,13 +636,10 @@
 "cardBrowserGiveAddressLabel" = "干净网页的地址";
 "cardBrowserGiveConfirm" = "交给";
 "cardBrowserGiveFailed" = "未能交出网页，没有任何更改。请重试。";
-"cardBrowserGiveKept" = "你对这个网页做的不只是浏览，或者网站保存了内容，所以它保持私密。船员会在下面的地址打开一个干净网页，不带这个网页的任何登录或数据。";
+"cardBrowserGiveKept" = "这个网页保持私密。船员会在下面的地址打开一个干净网页，不带这个网页的任何登录或数据。";
 "cardBrowserGiveKeptTask" = "这个网页保持私密。那个任务的船员会在该任务自己的浏览器中打开下面的地址，不带这个网页的任何登录或数据；你允许该任务使用的登录可能会生效。";
 "cardBrowserGiveNew" = "新的船员";
-"cardBrowserGiveNotPlain" = "这个网页已不只是浏览，所以保持私密。请改为交出一个干净网页。";
 "cardBrowserGiveRecipient" = "那个任务的船员没有在工作，所以无法再收到网页。请选择其他任务。";
-"cardBrowserGiveSame" = "船员会原样收到 %1$@ 上的这个网页。";
-"cardBrowserGiveSameNew" = "只有新的船员才能收到这个网页本身。请改为给那个任务一个干净网页。";
 "cardBrowserGiveTo" = "交给";
 "cardBrowserGiveWords" = "船员要做什么？";
 "cardBrowserHandFailed" = "%1$@ 暂时无法交出浏览器。";

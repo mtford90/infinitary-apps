@@ -673,10 +673,7 @@ public enum PhoneMessages {
     public static func `cardBrowserGiveKept`() -> String { PhoneWords.format("cardBrowserGiveKept", []) }
     public static func `cardBrowserGiveKeptTask`() -> String { PhoneWords.format("cardBrowserGiveKeptTask", []) }
     public static func `cardBrowserGiveNew`() -> String { PhoneWords.format("cardBrowserGiveNew", []) }
-    public static func `cardBrowserGiveNotPlain`() -> String { PhoneWords.format("cardBrowserGiveNotPlain", []) }
     public static func `cardBrowserGiveRecipient`() -> String { PhoneWords.format("cardBrowserGiveRecipient", []) }
-    public static func `cardBrowserGiveSame`(`site`: String) -> String { PhoneWords.format("cardBrowserGiveSame", [`site`]) }
-    public static func `cardBrowserGiveSameNew`() -> String { PhoneWords.format("cardBrowserGiveSameNew", []) }
     public static func `cardBrowserGiveTo`() -> String { PhoneWords.format("cardBrowserGiveTo", []) }
     public static func `cardBrowserGiveWords`() -> String { PhoneWords.format("cardBrowserGiveWords", []) }
     public static func `cardBrowserHandFailed`(`place`: String) -> String { PhoneWords.format("cardBrowserHandFailed", [`place`]) }
@@ -7644,10 +7641,7 @@ extension PhoneWords {
         "cardBrowserGiveKept": [],
         "cardBrowserGiveKeptTask": [],
         "cardBrowserGiveNew": [],
-        "cardBrowserGiveNotPlain": [],
         "cardBrowserGiveRecipient": [],
-        "cardBrowserGiveSame": ["site"],
-        "cardBrowserGiveSameNew": [],
         "cardBrowserGiveTo": [],
         "cardBrowserGiveWords": [],
         "cardBrowserHandFailed": ["place"],

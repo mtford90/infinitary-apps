@@ -636,13 +636,10 @@
 "cardBrowserGiveAddressLabel" = "Adresse de la page vierge";
 "cardBrowserGiveConfirm" = "Confier";
 "cardBrowserGiveFailed" = "La page n’a pas pu être confiée, et rien n’a changé. Veuillez réessayer.";
-"cardBrowserGiveKept" = "Cette page reste privée, car vous avez fait plus que la regarder ou le site a enregistré quelque chose. L’équipier ouvre une page vierge à l’adresse ci-dessous, sans aucune connexion ni donnée de cette page.";
+"cardBrowserGiveKept" = "Cette page reste privée. L’équipier ouvre une page vierge à l’adresse ci-dessous, sans aucune connexion ni donnée de cette page.";
 "cardBrowserGiveKeptTask" = "Cette page reste privée. L’équipier de cette tâche ouvre l’adresse ci-dessous dans le navigateur de sa tâche, sans aucune connexion ni donnée de cette page ; une connexion que vous avez autorisée pour cette tâche peut s’appliquer.";
 "cardBrowserGiveNew" = "Un nouvel équipier";
-"cardBrowserGiveNotPlain" = "Cette page n’est plus une simple visite, elle reste donc privée. Confiez plutôt une page vierge.";
 "cardBrowserGiveRecipient" = "Cette tâche ne peut plus recevoir de page, car son équipier n’y travaille pas. Choisissez-en une autre.";
-"cardBrowserGiveSame" = "L’équipier reçoit cette page de %1$@ telle quelle.";
-"cardBrowserGiveSameNew" = "Seul un nouvel équipier peut recevoir cette page elle-même. Confiez plutôt une page vierge à cette tâche.";
 "cardBrowserGiveTo" = "Confier à";
 "cardBrowserGiveWords" = "Que doit faire l’équipier ?";
 "cardBrowserHandFailed" = "%1$@ n’a pas pu céder le navigateur pour l’instant.";

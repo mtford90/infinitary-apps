@@ -21,7 +21,6 @@ import {
   browserLaunchedSignInSchema,
   browserLaunchResultSchema,
   browserLaunchSchema,
-  browserOwnPageSchema,
   savedSignInsViewSchema,
   TASK_BROWSER_ASK_ANSWERS,
   taskBrowserCommandResultSchema,
@@ -349,15 +348,6 @@ export const taskChannels = {
     reach: "home",
     request: z.tuple([z.string().min(1).max(64)]),
     response: z.array(browserGiveRecipientSchema),
-  },
-  // The page a captain gave a crewmate as it was, with its own title and
-  // address (`browserOwnPageSchema`); null once that page shows another document.
-  "inf:browser:own-title": {
-    effect: "read",
-    surface: "core",
-    reach: "home",
-    request: z.tuple([z.string().min(1).max(64)]),
-    response: browserOwnPageSchema.nullable(),
   },
   // The website sign-ins saved on this Mac for task browsers, and the
   // captain's Remove in Settings (docs/task-browser.md, "Signed-in sites").

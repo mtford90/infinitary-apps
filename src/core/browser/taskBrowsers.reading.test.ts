@@ -645,7 +645,6 @@ describe("a task's own browser", () => {
     page.settle = async () => {
       page.effects.push("settle");
       if (armed) throw new Error("Object has been destroyed");
-      return true;
     };
     const clicked = await browser.act({ action: "click", ref: "g1:e3" });
     expect(clicked.text).toContain('Clicked button "Send"');

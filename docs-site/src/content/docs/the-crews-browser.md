@@ -227,7 +227,7 @@ Your first mate can open one for you too, when you ask it to, with the address y
 It opens only in Infinitary's window on the computer where your first mate lives.
 
 - Only you can see the page, and the line under the address field says so.
-  Your first mate and crewmates cannot read it or use it until you give it to a crewmate, nothing of it goes in a task's record, and your other computers and phones do not show it.
+  Your first mate and crewmates cannot read it or use it, nothing of it goes in a task's record, and your other computers and phones do not show it.
 - It opens signed out of everything, with nothing from your own browser.
 - At a site this computer keeps a sign-in for, **Use my sign-in** signs the page in.
   It never does that by itself.
@@ -243,13 +243,10 @@ It opens only in Infinitary's window on the computer where your first mate lives
 Write what the crewmate should do, choose a new crewmate or one already working on a task, and press **Give** or Enter.
 A task that already has a browser open, or runs on another computer, is not offered.
 
-- If you only looked at the page, a new crewmate gets the page itself, as it is, and the browser becomes the browser of the crewmate's task.
-  You can take control of it again there, and **Stop browser** closes it without ending the task.
-- If you did more, such as clicking or typing in the page, sending a form, downloading, or using or keeping a sign-in, the page stays private and open for you.
-  The crewmate opens a clean page at the address you confirm, which leaves out the part after `?` or `#` and carries none of this page's sign-ins or saved data.
+- The page stays private and open for you: the crewmate never gets the page itself.
+- The crewmate opens a clean page at the address you confirm, which leaves out the part after `?` or `#` and carries none of this page's sign-ins or saved data.
   A crewmate already working on a task opens it in that task's own browser, where a sign-in you allowed that task may apply.
-  An address with a part after `?` or `#`, such as a sign-in link's, keeps the page private too, and so does a site that signed you in or saved anything as the page loaded.
-- The task's record keeps your words with the site's name or the clean page's address, never the page's title.
+- The task's record keeps your words with the clean page's address, never the page's title.
 - The crewmate never submits, buys or sends anything that matters on the page: it stops at the last step and asks you.
 
 To tell your first mate about the page, write it in your message yourself.

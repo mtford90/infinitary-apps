@@ -725,13 +725,10 @@
     <string name="cardBrowserGiveAddressLabel">새 페이지 주소</string>
     <string name="cardBrowserGiveConfirm">넘기기</string>
     <string name="cardBrowserGiveFailed">페이지를 넘기지 못했고 바뀐 것은 없어요. 다시 시도해 주세요.</string>
-    <string name="cardBrowserGiveKept">보기만 한 게 아니거나 사이트가 무언가를 저장해서 이 페이지는 비공개로 남아요. 선원은 아래 주소에서 새 페이지를 열고, 이 페이지의 로그인이나 데이터는 넘어가지 않아요.</string>
+    <string name="cardBrowserGiveKept">이 페이지는 비공개로 남아요. 선원은 아래 주소에서 새 페이지를 열고, 이 페이지의 로그인이나 데이터는 넘어가지 않아요.</string>
     <string name="cardBrowserGiveKeptTask">이 페이지는 비공개로 남아요. 그 작업의 선원은 작업 자신의 브라우저에서 아래 주소를 열고, 이 페이지의 로그인이나 데이터는 넘어가지 않아요. 그 작업에 허용한 로그인은 적용될 수 있어요.</string>
     <string name="cardBrowserGiveNew">새 선원</string>
-    <string name="cardBrowserGiveNotPlain">이 페이지는 이제 보기만 한 상태가 아니라서 비공개로 남아요. 대신 새 페이지를 넘겨 주세요.</string>
     <string name="cardBrowserGiveRecipient">그 작업의 선원이 작업 중이 아니라서 페이지를 받을 수 없어요. 다른 작업을 골라 주세요.</string>
-    <string name="cardBrowserGiveSame">선원이 %1$s의 이 페이지를 그대로 받아요.</string>
-    <string name="cardBrowserGiveSameNew">이 페이지 자체는 새 선원만 받을 수 있어요. 대신 그 작업에는 새 페이지를 넘겨 주세요.</string>
     <string name="cardBrowserGiveTo">넘길 대상</string>
     <string name="cardBrowserGiveWords">선원이 무엇을 하면 될까요?</string>
     <string name="cardBrowserHandFailed">%1$s에서 지금 브라우저를 넘겨줄 수 없었어요.</string>

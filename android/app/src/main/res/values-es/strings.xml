@@ -783,13 +783,10 @@
     <string name="cardBrowserGiveAddressLabel">Dirección de la página limpia</string>
     <string name="cardBrowserGiveConfirm">Dar</string>
     <string name="cardBrowserGiveFailed">No se pudo dar la página y no cambió nada. Inténtalo de nuevo.</string>
-    <string name="cardBrowserGiveKept">Esta página sigue siendo privada, porque hiciste algo más que verla o el sitio guardó algo. El tripulante abre una página limpia en la dirección de abajo, sin ninguna sesión ni dato de esta página.</string>
+    <string name="cardBrowserGiveKept">Esta página sigue siendo privada. El tripulante abre una página limpia en la dirección de abajo, sin ninguna sesión ni dato de esta página.</string>
     <string name="cardBrowserGiveKeptTask">Esta página sigue siendo privada. El tripulante de esa tarea abre la dirección de abajo en el navegador de su tarea, sin ninguna sesión ni dato de esta página; puede aplicarse una sesión que permitiste a esa tarea.</string>
     <string name="cardBrowserGiveNew">Un tripulante nuevo</string>
-    <string name="cardBrowserGiveNotPlain">Esta página ya no es una simple visita, así que sigue siendo privada. Da una página limpia en su lugar.</string>
     <string name="cardBrowserGiveRecipient">Esa tarea ya no puede recibir una página, porque su tripulante no está trabajando en ella. Elige otra.</string>
-    <string name="cardBrowserGiveSame">El tripulante recibe esta página de %1$s tal como está.</string>
-    <string name="cardBrowserGiveSameNew">Solo un tripulante nuevo puede recibir esta misma página. Da a esa tarea una página limpia en su lugar.</string>
     <string name="cardBrowserGiveTo">Dar a</string>
     <string name="cardBrowserGiveWords">¿Qué debe hacer el tripulante?</string>
     <string name="cardBrowserHandFailed">%1$s no pudo ceder el navegador en este momento.</string>

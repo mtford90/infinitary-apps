@@ -48,12 +48,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  launchedBrowserEnded,
-  launchedBrowserGiven,
-  launchGiving,
-  launchPendingDone,
-} from "../app/browserLaunch";
+import { launchedBrowserEnded, launchPendingDone } from "../app/browserLaunch";
 import { useCommandKeys } from "../app/keyHints";
 import { pressesSoFar } from "../app/presses";
 import { openSavedSignIns } from "../app/shellCommands";
@@ -85,7 +80,6 @@ import {
 import { columnTargets, columnTo } from "./browserRequest";
 import { CrewmateView } from "./CrewmateView";
 import { firstmateQueue, pageQueue } from "./markedPictures";
-import { useOwnTitle } from "./ownBrowserTitle";
 import { RecordPaneChrome } from "./RecordPaneChrome";
 import { recordPillToneOf } from "./recordFooter";
 import { returnWordsOf } from "./returnWords";
@@ -574,7 +568,7 @@ export function TaskBrowserView({
   const [signingIn, setSigningIn] = useState<"use" | "keep" | null>(null);
   // Give to crewmate's panel, open under the private line (docs/task-browser.md, "Giving a page to a crewmate").
   const [giving, setGiving] = useState(false);
-  // Escape or Cancel in the give panel puts focus back on the button that opened it.
+  // Give, Escape or Cancel in the give panel puts focus back on the button that opened it.
   const giveOpen = useRef<HTMLButtonElement>(null);
   const [refocusGive, setRefocusGive] = useState(false);
   useEffect(() => {
@@ -644,7 +638,7 @@ export function TaskBrowserView({
   useEffect(() => {
     if (browserDisabled && !launchedHere) returnToRecord(taskId, from);
   }, [browserDisabled, launchedHere, returnToRecord, taskId, from]);
-  const fact = useOwnTitle(taskId, launched ? launched.fact : detail?.browser);
+  const fact = launched ? launched.fact : detail?.browser;
   const pendingDone = useCallback(() => launchPendingDone(taskId), [taskId]);
   // No crewmate reads a browser the captain opened at the check's own size,
   // so its page always lays out at the room its view gives it.
@@ -1463,11 +1457,6 @@ export function TaskBrowserView({
               onClose={() => {
                 setGiving(false);
                 setRefocusGive(true);
-              }}
-              onSend={(sending) => launchGiving(taskId, sending)}
-              onGiven={(same) => {
-                setGiving(false);
-                if (same) launchedBrowserGiven(taskId);
               }}
             />
           )}

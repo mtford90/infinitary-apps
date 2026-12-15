@@ -725,13 +725,10 @@
     <string name="cardBrowserGiveAddressLabel">新しいページのアドレス</string>
     <string name="cardBrowserGiveConfirm">渡す</string>
     <string name="cardBrowserGiveFailed">ページを渡せませんでした。何も変更されていません。もう一度お試しください。</string>
-    <string name="cardBrowserGiveKept">見る以上の操作をしたか、サイトが何かを保存したため、このページは非公開のままです。乗組員は下のアドレスで新しいページを開き、このページのサインインやデータは引き継がれません。</string>
+    <string name="cardBrowserGiveKept">このページは非公開のままです。乗組員は下のアドレスで新しいページを開き、このページのサインインやデータは引き継がれません。</string>
     <string name="cardBrowserGiveKeptTask">このページは非公開のままです。そのタスクの乗組員はタスク自身のブラウザで下のアドレスを開き、このページのサインインやデータは引き継がれません。そのタスクに許可したサインインが使われることがあります。</string>
     <string name="cardBrowserGiveNew">新しい乗組員</string>
-    <string name="cardBrowserGiveNotPlain">このページはもう見るだけの状態ではないため、非公開のままです。代わりに新しいページを渡してください。</string>
     <string name="cardBrowserGiveRecipient">そのタスクの乗組員は作業していないため、ページを渡せません。別のタスクを選んでください。</string>
-    <string name="cardBrowserGiveSame">乗組員は %1$s のこのページをそのまま受け取ります。</string>
-    <string name="cardBrowserGiveSameNew">このページそのものを受け取れるのは新しい乗組員だけです。そのタスクには代わりに新しいページを渡してください。</string>
     <string name="cardBrowserGiveTo">渡す相手</string>
     <string name="cardBrowserGiveWords">乗組員にしてほしいこと</string>
     <string name="cardBrowserHandFailed">%1$s は今、ブラウザを引き渡せませんでした。</string>

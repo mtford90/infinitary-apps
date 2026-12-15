@@ -725,13 +725,10 @@
     <string name="cardBrowserGiveAddressLabel">Địa chỉ trang sạch</string>
     <string name="cardBrowserGiveConfirm">Giao</string>
     <string name="cardBrowserGiveFailed">Không thể giao trang và không có gì thay đổi. Hãy thử lại.</string>
-    <string name="cardBrowserGiveKept">Trang này vẫn riêng tư vì bạn đã làm nhiều hơn là chỉ xem hoặc trang web đã lưu điều gì đó. Thủy thủ sẽ mở một trang sạch tại địa chỉ bên dưới, không mang lượt đăng nhập hay dữ liệu nào của trang này.</string>
+    <string name="cardBrowserGiveKept">Trang này vẫn riêng tư. Thủy thủ sẽ mở một trang sạch tại địa chỉ bên dưới, không mang lượt đăng nhập hay dữ liệu nào của trang này.</string>
     <string name="cardBrowserGiveKeptTask">Trang này vẫn riêng tư. Thủy thủ của tác vụ đó sẽ mở địa chỉ bên dưới trong trình duyệt của tác vụ, không mang lượt đăng nhập hay dữ liệu nào của trang này; một lượt đăng nhập bạn đã cho phép tác vụ đó có thể được dùng.</string>
     <string name="cardBrowserGiveNew">Một thủy thủ mới</string>
-    <string name="cardBrowserGiveNotPlain">Trang này không còn là một lượt xem đơn thuần nên vẫn riêng tư. Hãy giao một trang sạch thay thế.</string>
     <string name="cardBrowserGiveRecipient">Tác vụ đó không thể nhận trang nữa vì thủy thủ của nó không làm việc trên đó. Hãy chọn tác vụ khác.</string>
-    <string name="cardBrowserGiveSame">Thủy thủ nhận trang này trên %1$s đúng như hiện tại.</string>
-    <string name="cardBrowserGiveSameNew">Chỉ thủy thủ mới có thể nhận chính trang này. Hãy giao cho tác vụ đó một trang sạch thay thế.</string>
     <string name="cardBrowserGiveTo">Giao cho</string>
     <string name="cardBrowserGiveWords">Thủy thủ nên làm gì?</string>
     <string name="cardBrowserHandFailed">%1$s không thể bàn giao trình duyệt ngay lúc này.</string>

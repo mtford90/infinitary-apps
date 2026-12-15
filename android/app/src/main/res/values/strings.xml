@@ -754,13 +754,10 @@
     <string name="cardBrowserGiveAddressLabel">Clean page address</string>
     <string name="cardBrowserGiveConfirm">Give</string>
     <string name="cardBrowserGiveFailed">The page could not be given, and nothing changed. Please try again.</string>
-    <string name="cardBrowserGiveKept">This page stays private, because you did more than look at it or the site kept something. The crewmate opens a clean page at the address below, with none of this page\'s sign-ins or data.</string>
+    <string name="cardBrowserGiveKept">This page stays private. The crewmate opens a clean page at the address below, with none of this page\'s sign-ins or data.</string>
     <string name="cardBrowserGiveKeptTask">This page stays private. That task\'s crewmate opens the address below in its own browser, with none of this page\'s sign-ins or data; a sign-in you allowed that task may apply.</string>
     <string name="cardBrowserGiveNew">A new crewmate</string>
-    <string name="cardBrowserGiveNotPlain">This page is no longer a plain visit, so it stays private. Give a clean page instead.</string>
     <string name="cardBrowserGiveRecipient">That task can no longer get a page, because its crewmate is not working on it. Choose another.</string>
-    <string name="cardBrowserGiveSame">The crewmate gets this page at %1$s as it is.</string>
-    <string name="cardBrowserGiveSameNew">Only a new crewmate can get this page itself. Give that task a clean page instead.</string>
     <string name="cardBrowserGiveTo">Give to</string>
     <string name="cardBrowserGiveWords">What should the crewmate do?</string>
     <string name="cardBrowserHandFailed">%1$s could not hand the browser over right now.</string>

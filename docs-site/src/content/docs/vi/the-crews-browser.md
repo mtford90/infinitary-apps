@@ -25,7 +25,7 @@ source:
   "#on-your-other-computers":
     "74cb53fc5e7c75ef"
   "#a-browser-of-your-own":
-    "8f9ca664fea49ec7"
+    "621fb83374b283c9"
 title: Trình duyệt của thủy thủ đoàn
 description: Một thủy thủ có thể mở trang web trong trình duyệt riêng cho tác vụ của mình. Hãy theo dõi nó, tiếp quản khi một trang cần bạn, và quyết định những đăng nhập nào của bạn mà các tác vụ sau được dùng.
 ---
@@ -254,7 +254,7 @@ Thuyền phó của bạn cũng có thể mở một trình duyệt như vậy c
 Nó chỉ mở trong cửa sổ Infinitary trên máy tính nơi thuyền phó của bạn sống.
 
 - Chỉ bạn thấy được trang này, và dòng dưới ô địa chỉ cho biết điều đó.
-  Thuyền phó và các thủy thủ của bạn không thể đọc hay dùng trang cho đến khi bạn giao trang cho một thủy thủ, không gì từ trang được đưa vào hồ sơ của một tác vụ, và các máy tính, điện thoại khác của bạn không hiển thị trang.
+  Thuyền phó và các thủy thủ của bạn không thể đọc hay dùng trang, không gì từ trang được đưa vào hồ sơ của một tác vụ, và các máy tính, điện thoại khác của bạn không hiển thị trang.
 - Nó mở ở trạng thái chưa đăng nhập vào đâu cả, không mang theo gì từ trình duyệt của bạn.
 - Ở một trang web mà máy tính này giữ đăng nhập, **Dùng đăng nhập của tôi** đăng nhập cho trang đang mở.
   Việc này không bao giờ tự xảy ra.
@@ -270,13 +270,10 @@ Nó chỉ mở trong cửa sổ Infinitary trên máy tính nơi thuyền phó c
 Viết điều thủy thủ cần làm, chọn một thủy thủ mới hoặc một thủy thủ đang làm một tác vụ, rồi nhấn **Giao** hoặc Enter.
 Một tác vụ đã có trình duyệt đang mở, hoặc chạy trên máy tính khác, sẽ không được đề xuất.
 
-- Nếu bạn chỉ xem trang, một thủy thủ mới nhận chính trang đó, nguyên như hiện tại, và trình duyệt trở thành trình duyệt của tác vụ của thủy thủ đó.
-  Ở đó bạn có thể giành lại quyền điều khiển, và **Dừng trình duyệt** đóng trình duyệt mà không kết thúc tác vụ.
-- Nếu bạn làm nhiều hơn, chẳng hạn bấm hoặc gõ trong trang, gửi biểu mẫu, tải xuống, hoặc dùng hay giữ thông tin đăng nhập, trang vẫn riêng tư và mở cho bạn.
-  Thủy thủ mở một trang sạch tại địa chỉ bạn xác nhận, địa chỉ này bỏ phần sau `?` hoặc `#`, và không mang theo lượt đăng nhập hay dữ liệu đã lưu nào của trang này.
+- Trang vẫn riêng tư và mở cho bạn: thủy thủ không bao giờ nhận chính trang đó.
+- Thủy thủ mở một trang sạch tại địa chỉ bạn xác nhận, địa chỉ này bỏ phần sau `?` hoặc `#`, và không mang theo lượt đăng nhập hay dữ liệu đã lưu nào của trang này.
   Thủy thủ đang làm một tác vụ sẽ mở nó trong trình duyệt riêng của tác vụ đó, nơi một lượt đăng nhập bạn đã cho phép tác vụ đó có thể được dùng.
-  Một địa chỉ có phần sau `?` hoặc `#`, như địa chỉ của liên kết đăng nhập, cũng giữ trang ở chế độ riêng tư, và một trang web đã đăng nhập cho bạn hoặc lưu điều gì đó khi trang đang tải cũng vậy.
-- Hồ sơ của tác vụ giữ lời của bạn cùng tên trang web hoặc địa chỉ của trang sạch, không bao giờ giữ tiêu đề của trang.
+- Hồ sơ của tác vụ giữ lời của bạn cùng địa chỉ của trang sạch, không bao giờ giữ tiêu đề của trang.
 - Thủy thủ không bao giờ gửi, mua hay chuyển đi điều gì quan trọng trên trang: thủy thủ dừng ở bước cuối và hỏi bạn.
 
 Để cho thuyền phó biết về trang này, hãy tự viết điều đó trong tin nhắn của bạn.
