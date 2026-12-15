@@ -412,10 +412,9 @@ export async function keepForkWorker(
     throw new Error("fork-worker-not-restartable");
   const previous = previousOf(app);
   if (existsSync(previous)) throw new Error("fork-worker-backup-already-exists");
-  beginTrial(dataDir, app, previous, undefined, offer);
+  await watchForkTrial(context, service, { app, previous, offer }, options.trialSeconds);
+  const releaseSwitch = reservePackageSwitch(dataDir);
   try {
-    const releaseSwitch = reservePackageSwitch(dataDir);
-    await watchForkTrial(context, service, options.trialSeconds);
     keepApp(bundle, dataDir, { previous });
     releaseSwitch();
   } catch (error) {

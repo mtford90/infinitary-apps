@@ -219,9 +219,9 @@ describe("the signed fork over the paired connection", () => {
   );
 
   // INFI-20: an unacknowledged fork worker restores only its own saved app.
-  it.each([false, true])(
-    "keeps the prior fork worker and recovers it without the replacement (interrupted restore: %s)",
-    async (interrupted) => {
+  it.each(["expiry", "missing app", "restart refused", "acknowledgment interrupted"])(
+    "finishes fork worker recovery without the original process (%s)",
+    async (state) => {
       const staged = bundle("the verified fork candidate");
       const offer = {
         attempt: randomUUID(),
@@ -233,7 +233,9 @@ describe("the signed fork over the paired connection", () => {
           .digest("hex"),
       };
       const at = await world({ kept: true, fromAnotherMac: true });
-      const { context, asked } = standInBackground(at.dataDir);
+      const { context, asked, refuseNextKickstart, trialDuringBootstrap } = standInBackground(
+        at.dataDir,
+      );
       const { app } = readInstalled(at.dataDir);
       assert(app);
       const before = at.start(
@@ -271,18 +273,32 @@ describe("the signed fork over the paired connection", () => {
       const recovery = join(appDir, `${trial.id}.rollback.sh`);
       const plist = join(agents, `${service.label}.rollback-${trial.id}.plist`);
       expect(asked()).toContain(`bootstrap gui/${context.uid} ${plist}`);
+      expect(trialDuringBootstrap()).toBe(false);
       expect(existsSync(plist)).toBe(true);
-      if (interrupted) {
-        const claim = join(appDir, `trial.json.${trial.id}`);
+      const claim = join(appDir, `trial.json.${trial.id}`);
+      const kickstart = `kickstart -k gui/${context.uid}/${service.label}`;
+      if (state === "missing app") {
         renameSync(claim, `${claim}.going`);
         renameSync(app, `${app}.failed`);
       }
-      // A fresh login starts the saved recovery agent without the retiring worker or the candidate.
-      const recovered = spawnSync("/bin/sh", [recovery], { encoding: "utf8", env: hostEnv() });
+      if (state === "acknowledgment interrupted") renameSync(claim, `${claim}.ending`);
+      const recover = () => spawnSync("/bin/sh", [recovery], { encoding: "utf8", env: hostEnv() });
+      if (state === "restart refused") {
+        refuseNextKickstart();
+        expect(recover().status).toBe(113);
+        expect(trialInProgress(at.dataDir)).toBe(true);
+        expect(existsSync(plist)).toBe(true);
+        expect(at.kept()).toBe("the copy it kept");
+      }
+      const recovered = recover();
       expect(recovered.stderr).toBe("");
       expect(recovered.status).toBe(0);
-      expect(asked()).toContain(`kickstart -k gui/${context.uid}/${service.label}`);
-      expect(at.kept()).toBe("the copy it kept");
+      const acknowledged = state === "acknowledgment interrupted";
+      expect(asked().filter((line) => line === kickstart)).toHaveLength(
+        acknowledged ? 0 : state === "restart refused" ? 2 : 1,
+      );
+      expect(at.kept()).toBe(acknowledged ? "the verified fork candidate" : "the copy it kept");
+      expect(existsSync(previousOf(app))).toBe(false);
       expect(trialInProgress(at.dataDir)).toBe(false);
       expect(existsSync(plist)).toBe(false);
       expect(existsSync(`${app}.failed`)).toBe(false);

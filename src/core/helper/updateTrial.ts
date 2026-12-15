@@ -103,7 +103,16 @@ export function beginTrial(
   fork?: ForkWorkerOffer,
 ): void {
   if (trialInProgress(dataDir)) throw new Error("An update is already on trial.");
-  const trial: Trial = {
+  writeTrial(dataDir, newTrial(app, previous, packageInstaller, fork));
+}
+
+function newTrial(
+  app: string,
+  previous: string,
+  packageInstaller?: number,
+  fork?: ForkWorkerOffer,
+): Trial {
+  return {
     version: 1,
     id: randomUUID(),
     app,
@@ -112,6 +121,9 @@ export function beginTrial(
     fork,
     ...(fork ? { forkWriter: process.pid } : {}),
   };
+}
+
+function writeTrial(dataDir: string, trial: Trial): void {
   const path = trialPath(dataDir);
   const claim = claimPath(path, trial);
   const text = `${JSON.stringify(trial, null, 2)}\n`;
@@ -169,6 +181,7 @@ function takeTrial(
       }
     }
   }
+  if (trial?.fork) syncPath(dirname(path));
   if (trial) finish?.(trial);
   rmSync(path, { force: true });
   rmSync(ending, { force: true });
@@ -304,6 +317,7 @@ export function watcherScript(
   const claim = q(at.claim);
   const going = q(`${at.claim}.going`);
   const switching = q(`${at.claim}.switching`);
+  const ending = q(`${at.claim}.ending`);
   // i18n-exempt: shell condition; the second claim check covers a switch that just released it.
   const pending = at.packageInstaller
     ? `{ [ -e ${claim} ] || [ -e ${switching} ] || [ -e ${claim} ]; }`
@@ -321,8 +335,8 @@ export function watcherScript(
     ...(at.persistentFork && at.packageInstaller
       ? [
           `while [ ! -e ${going} ] && ! mv ${claim} ${going} 2>/dev/null; do`,
+          `  if [ -e ${ending} ]; then rm -rf ${q(at.previous)} && rm -f ${trial} ${ending}; exit $?; fi`,
           `  if [ ! -e ${switching} ]; then`,
-          `    if /usr/bin/cmp -s ${trial} ${q(at.back)}; then rm -f ${trial}; exit 0; fi`,
           `    mv ${claim} ${going} 2>/dev/null || exit 0; break`,
           "  fi",
           `  if [ "$(LC_ALL=C TZ=UTC /bin/ps -o lstart= -p ${at.packageInstaller})" != ${q(at.persistentFork.writerStart)} ]; then mv ${switching} ${going} 2>/dev/null || exit 1; break; fi`,
@@ -382,11 +396,17 @@ export function watcherScript(
   lines.push(
     `rm -rf ${q(at.previous)}`,
     ...(at.persistentFork
-      ? [`mv ${going} ${q(at.back)} || exit 1`, `rm -f ${trial}`]
+      ? [`cp -p ${going} ${q(at.back)} || exit 1`]
       : [`rm -f ${trial}`, `mv ${going} ${q(at.back)}`]),
     "trap - EXIT",
   );
-  for (const command of restore.commands) lines.push(command.map(q).join(" "));
+  for (const command of restore.commands) {
+    const line = command.map(q).join(" ");
+    // i18n-exempt: a failed restart keeps the recovery job and its ticket for another attempt.
+    lines.push(at.persistentFork ? `${line} || exit $?` : line);
+  }
+  // i18n-exempt: the recovery agent retires the ticket only after the service manager accepts the restart.
+  if (at.persistentFork) lines.push(`rm -f ${trial} ${going}`);
   return lines.join("\n");
 }
 
@@ -496,11 +516,13 @@ function syncPath(path: string): void {
 export async function watchForkTrial(
   context: BackgroundContext,
   service: Service,
+  replacement: { app: string; previous: string; offer: ForkWorkerOffer },
   seconds = Math.ceil(UPDATE_RETURN_MS / 1000),
 ): Promise<void> {
   const { dataDir } = context;
+  if (trialInProgress(dataDir)) throw new Error("An update is already on trial.");
   const path = trialPath(dataDir);
-  const trial = readTrial(path);
+  const trial = newTrial(replacement.app, replacement.previous, undefined, replacement.offer);
   if (
     !("launchctl" in context) ||
     !trial.id ||
@@ -546,6 +568,10 @@ export async function watchForkTrial(
     recovery,
     [
       "(",
+      // i18n-exempt: RunAtLoad can start the recovery agent before its writer publishes the ticket.
+      `while [ ! -e ${q(path)} ] && [ "$(LC_ALL=C TZ=UTC /bin/ps -o lstart= -p ${trial.forkWriter})" = ${q(writerStart)} ]; do sleep 1; done`,
+      // i18n-exempt: the job can retire without changing either app if its writer stopped before publishing.
+      `[ -e ${q(path)} ] || exit 0`,
       commands,
       ") || exit $?",
       // i18n-exempt: shell commands for the recovery agent, not displayed messages.
@@ -554,6 +580,7 @@ export async function watchForkTrial(
       `${q(context.launchctl.program)} bootout ${q(`gui/${context.uid}/${label}`)} >/dev/null 2>&1 || :`,
     ].join("\n"),
   );
+  let enrolled = false;
   try {
     launchd.write(
       agent,
@@ -567,17 +594,16 @@ export async function watchForkTrial(
         env: {},
       }),
     );
-    for (const saved of [
-      path,
-      `${claim}.switching`,
-      recovery,
-      dirname(path),
-      agent.file,
-      dirname(agent.file),
-    ])
-      syncPath(saved);
+    for (const saved of [recovery, dirname(path), agent.file, dirname(agent.file)]) syncPath(saved);
     if (!(await launchd.bootstrap(agent))) throw new Error("fork-worker-recovery-not-enrolled");
+    enrolled = true;
+    writeTrial(dataDir, trial);
+    for (const saved of [path, claim, dirname(path)]) syncPath(saved);
   } catch (error) {
+    if (enrolled) {
+      if (existsSync(path) && readTrial(path).id === trial.id) disarmTrial(dataDir);
+      await launchd.stop(agent.label);
+    }
     rmSync(agent.file, { force: true });
     rmSync(recovery, { force: true });
     throw error;

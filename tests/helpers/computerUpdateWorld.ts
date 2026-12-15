@@ -471,9 +471,11 @@ export function standInBackground(dataDir: string) {
   const program = join(dir, "launchctl");
   // Once `loggedOut` runs, launchd knows no session there: agents start at the next login.
   const away = join(dir, "logged-out");
+  const blockedKickstart = join(dir, "refuse-kickstart");
+  const earlyTrial = join(dir, "trial-before-bootstrap");
   writeFileSync(
     program,
-    `#!/bin/sh\necho "$*" >> "${log}"\nif [ -e "${away}" ]; then case "$1" in bootstrap|print) exit 113;; esac; fi\n`,
+    `#!/bin/sh\necho "$*" >> "${log}"\nif [ -e "${away}" ]; then case "$1" in bootstrap|print) exit 113;; esac; fi\nif [ "$1" = kickstart ] && [ -e "${blockedKickstart}" ]; then rm "${blockedKickstart}"; exit 113; fi\ncase "$1:$3" in bootstrap:*.rollback-*.plist) if [ -e "${dataDir}/app/trial.json" ]; then touch "${earlyTrial}"; fi;; esac\n`,
     { mode: 0o755 },
   );
   const context: BackgroundContext = {
@@ -484,5 +486,11 @@ export function standInBackground(dataDir: string) {
     launchctl: launchctlAt(program),
   };
   const asked = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []);
-  return { context, asked, loggedOut: () => writeFileSync(away, "") };
+  return {
+    context,
+    asked,
+    loggedOut: () => writeFileSync(away, ""),
+    refuseNextKickstart: () => writeFileSync(blockedKickstart, ""),
+    trialDuringBootstrap: () => existsSync(earlyTrial),
+  };
 }
