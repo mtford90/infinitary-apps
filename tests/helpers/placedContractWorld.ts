@@ -7,6 +7,7 @@ import { DevicePairing } from "../../src/core/devices/pairing";
 import type { CoreDispatch } from "../../src/core/dispatcher";
 import { CoreEventBus } from "../../src/core/events";
 import { joinHome } from "../../src/core/helper/join";
+import type { OutboxTransportFactory } from "../../src/core/helper/outboxWriter";
 import { PlacedTasks } from "../../src/core/helper/placedTasks";
 import { type HelperRun, startHelper } from "../../src/core/helper/run";
 import { SessionHost } from "../../src/core/helper/sessionHost";
@@ -113,6 +114,7 @@ export async function placedContractWorld<T extends Pick<ContractWorld, "factory
     homeProtocolVersion?: string;
     now?: () => number;
     schedule?: (ms: number, run: () => void) => () => void;
+    outboxWriter?: OutboxTransportFactory;
     /** A native work-side case uses the production conversation composition. */
     conversations?: Parameters<typeof startHelper>[0]["conversations"];
   } = {},
@@ -213,7 +215,7 @@ export async function placedContractWorld<T extends Pick<ContractWorld, "factory
       options.conversations ??
       (async ({ dataDir: dir, ask, homeChanges, homeVersion }) => {
         const host = new SessionHost({
-          tasks: new PlacedTasks(dir),
+          tasks: new PlacedTasks(dir, undefined, options.outboxWriter),
           ask,
           // What the home's welcome listed, as the work mode hands it on.
           ...(homeChanges ? { homeChanges } : {}),
