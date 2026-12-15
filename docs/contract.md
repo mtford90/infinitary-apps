@@ -12,6 +12,8 @@ The Devices row can carry `forkBuildMismatch` instead of a version mismatch; it 
 An older home ignores the optional hello field, and an older desktop does not receive the new Devices field.
 A remote Mac view that lists the change can read `fork-unavailable` as an open home-update step, not a version to follow.
 The fork home refuses this read on older Mac views whose ordinary release follower would otherwise use the version.
+`fork-worker-catch-up` lets the Devices row carry `forkCatchUp` for one exact retained build; a view without that change receives only the fields it knows on reads, live pushes and replay.
+The click echoes the token for that Mac, never grants permission to Match a source build, and is refused if removal is queued.
 
 ## Recent task ordering
 

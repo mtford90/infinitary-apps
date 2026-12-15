@@ -136,6 +136,7 @@ export class ComputerConnectionUpdates {
       listsChange(version.changes, WORK_UPDATE_SAVING) &&
       !version.forkTrialPending &&
       !version.failedUpdate &&
+      !this.options.pairing.removingWhenBack(device.id) &&
       this.options.pairing.failedUpdate(device.id) !== target.version &&
       !!version.build?.commit &&
       !version.build.source &&
@@ -221,6 +222,7 @@ export class ComputerConnectionUpdates {
       const committed = this.options.forkWorkerTarget?.();
       if (
         work.version(device.id) !== version ||
+        this.options.pairing.removingWhenBack(device.id) ||
         committed?.digest !== target.digest ||
         committed?.archive !== archive ||
         committed?.commit !== target.commit

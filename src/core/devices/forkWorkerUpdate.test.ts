@@ -244,7 +244,12 @@ describe("the signed fork over the paired connection", () => {
         await expect(
           at.computers.update(at.deviceId, { forkCatchUp: target.digest }),
         ).rejects.toThrow();
+        at.pairing.removeWhenBack(at.deviceId, true);
+        await expect(
+          at.computers.update(at.deviceId, { forkCatchUp: approval.token }),
+        ).rejects.toThrow(m.refuseNoUpdateIsAvailable());
         expect(at.crew).toEqual([]);
+        at.pairing.removeWhenBack(at.deviceId, false);
         explicit = at.computers.update(at.deviceId, { forkCatchUp: approval.token });
       }
       await archived.promise;

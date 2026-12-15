@@ -426,8 +426,7 @@ export class Computers {
     if (this.removing.has(deviceId)) throw new Error(`${deviceLabel(device)} is being removed.`);
     if (options?.forkCatchUp) {
       const version = this.options.work.version(deviceId);
-      if (!version || options.now || device.removal === "when-back")
-        throw new Error(m.refuseNoUpdateIsAvailable());
+      if (!version || options.now) throw new Error(m.refuseNoUpdateIsAvailable());
       await this.updates.followFork(device, version, options.forkCatchUp);
       return this.viewOf(deviceId) ?? device;
     }
