@@ -293,6 +293,11 @@ export function batchStatus(place: Standing): BatchStatus {
   }
 }
 
+/** Why a held version leaves its batch when its own task approves a newer one. */
+// i18n-exempt: read by the task's crewmate, and text served to a model stays English
+const SUPERSEDED_HELD_REASON =
+  "its task approved a newer version of this change, which takes its place";
+
 /**
  * Put an approved change in line, in approval order. An earlier version of
  * the same task leaves the line and the open batch: only the approved
@@ -368,6 +373,22 @@ export function enqueue(record: BatchRecord, rawApproved: BatchChange): BatchRec
     !isFix &&
     bound.open?.hold !== undefined &&
     bound.open.members.some((entry) => entry.taskId === approved.taskId);
+  // A held batch whose only member is re-approved at a new version has nothing left to answer:
+  // the held version is superseded and the next batch can only form once this one ends, so it
+  // is sent back here with the new version waiting in line.
+  const supersedes =
+    heldMember && bound.open?.members.length === 1 && bound.open.members[0]?.head !== approved.head;
+  if (supersedes && bound.open) {
+    const held = bound.open.members[0] as BatchMember;
+    const sent = sendBack(bound, approved.taskId, held, SUPERSEDED_HELD_REASON, approved.at).record;
+    return {
+      ...sent,
+      line: [...sent.line.filter((entry) => entry.taskId !== approved.taskId), approved].sort(
+        (a, b) => a.at - b.at,
+      ),
+      leftOut: sent.leftOut.filter((entry) => entry.taskId !== approved.taskId),
+    };
+  }
   if (heldMember) {
     return {
       ...bound,
