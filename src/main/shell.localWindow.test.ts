@@ -3,6 +3,7 @@ import { type HomeConnection, startConnection } from "@core/connection/connectio
 import { JoinedHome } from "@core/devices/joinedHome";
 import { DevicePairing } from "@core/devices/pairing";
 import { describe, expect, it, vi } from "vitest";
+import { deferred } from "../../tests/helpers/deferred";
 import {
   answerInOwnWords,
   OWN_READS,
@@ -189,8 +190,8 @@ describe("the window on the first mate's own computer", () => {
 
   // INFI-14: a worker already welcomed by the home cannot catch up before commit.
   it("withholds the worker connection from dispatch while activation acknowledgment is pending", async () => {
-    const reached = Promise.withResolvers<void>();
-    const acknowledged = Promise.withResolvers<void>();
+    const reached = deferred<void>();
+    const acknowledged = deferred<void>();
     const at = homeShell({
       beforeHomeRecovery: () => {
         reached.resolve();
