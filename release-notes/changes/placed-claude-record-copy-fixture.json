@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "placed-claude-record-copy-fixture",
+      "reason": "Test-only: the placed Claude record-copy contracts use an outbox fixture that writes without flushing to disk. No app behavior changes."
+    }
+  ]
+}
