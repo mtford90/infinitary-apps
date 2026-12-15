@@ -126,13 +126,16 @@ describe("a browser the captain opens is theirs alone from its first page", () =
   it("opens the address the captain types under the usual address rules, and tells the record none of it", async () => {
     const h = onThisComputer();
     const { page } = await launched(h);
+    const before = page.effects.length;
     expect(
       await h.browsers.captainInput("t1", { kind: "open", url: "online.bank.example" }),
     ).toEqual({ ok: true });
-    expect(page.effects.at(-1)).toBe("load https://online.bank.example/");
     expect(
       await h.browsers.captainInput("t1", { kind: "open", url: "10.0.0.2/admin" }),
     ).toMatchObject({ ok: false });
+    expect(page.effects.slice(before).filter((effect) => effect.startsWith("load "))).toEqual([
+      "load https://online.bank.example/",
+    ]);
     expect(h.browsers.launchedFact("t1")).toMatchObject({ site: "online.bank.example" });
     expect(h.notes).toEqual([]);
   });
