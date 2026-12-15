@@ -212,8 +212,12 @@ async function startPackagedForkTrial(forkTrialArgument: string): Promise<void> 
   });
   if (!commit) throw new Error("fork-trial-launch-build-unknown");
   // Reset and compile-cache code can touch the profile before the regular lock.
-  const { forkActivationGate, forkUpdateRoot } = await import("./host/forkActivation");
-  const forkTrial = forkActivationGate(forkUpdateRoot(await commandDataDir()), id, {
+  const { forkActivationGate, forkUpdateRoot, waitForForkCandidate } = await import(
+    "./host/forkActivation"
+  );
+  const root = forkUpdateRoot(await commandDataDir());
+  await waitForForkCandidate(root, id);
+  const forkTrial = forkActivationGate(root, id, {
     bundle,
     version,
     commit,

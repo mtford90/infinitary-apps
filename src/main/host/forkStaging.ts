@@ -151,6 +151,7 @@ export function installedForkUpdateDriver(options: {
   currentVersion: string;
   publisher: { teamId: string; bundleId: string };
   signal: AbortSignal;
+  restoreOwner?: () => void | Promise<void>;
 }): ForkUpdateDriver {
   const root = forkUpdateRoot(options.dataDir);
   const inbox = join(root, "inbox");
@@ -196,6 +197,7 @@ export function forkUpdateDriver(options: {
   publisher: { teamId: string; bundleId: string };
   signal: AbortSignal;
   readArtifact: () => Promise<ForkArtifact | null>;
+  restoreOwner?: () => void | Promise<void>;
   armTrial: (candidate: PreparedForkUpdate) => Promise<{
     /** Disarm the exact ticket and leave or restore the prior owner before resolving. */
     cancelAndRestore: () => Promise<void>;
@@ -205,7 +207,7 @@ export function forkUpdateDriver(options: {
   let staged: PreparedForkUpdate | undefined;
   let stagedDirectory: string | undefined;
   let pending: Promise<PreparedForkUpdate | null> | undefined;
-  const handoff = forkOwnerHandoff(options.armTrial);
+  const handoff = forkOwnerHandoff(options.armTrial, options.restoreOwner);
   return {
     prepare: () => {
       if (handoff.claimed()) return Promise.resolve(null);

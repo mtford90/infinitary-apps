@@ -60,7 +60,8 @@ It enables its private driver only after reading a valid embedded commit.
 The fork checker offers Restart only after preparation, and the local control sends back the displayed artifact digest without refreshing the offer at the click.
 A safe-save cancellation or timeout does not enter the activation trial; unlike an ordinary release, the fork checker never offers to cut running work to restart.
 The status poll refreshes a fork offer on the installed update interval and keeps the version visible if a newer check fails.
-A window beside a command saves and hands over that command's work before entering the fork trial.
+A window beside a command saves and hands over that command's work only if the same service manager can restart the command.
+If the owner stopped but the handoff failed, the driver disarms the trial before restarting that owner.
 The packaged trial checks the exact bundle, version, embedded commit and profile format before running app startup.
 It refuses a profile that already has an owner rather than launching beside that owner or restarting it.
 The desktop trial holds boot work until the home connection opens and the launcher acknowledges a synced activation pointer.
@@ -70,7 +71,9 @@ The delivery side places the complete archive under its SHA-256 filename before 
 It does not publish the archive to a public feed or look up a newer source commit.
 The installed fork starts the supervisor only after the verified Restart offer is accepted and work has saved.
 Ordinary starts follow only the acknowledged bundle and recheck its signature and build identity before redirecting.
-A pending trial holds ordinary starts, so they cannot race the trial for the profile.
+A pending trial holds ordinary starts while an owner can still open or write the profile.
+After an abandoned trial, ordinary starts select the acknowledged bundle or use the hand-installed copy if no bundle was acknowledged.
+The next profile owner replaces an abandoned ticket when arming another trial.
 The packaged driver retains the acknowledged bundle and its immediate fallback and sweeps older stages when no trial is pending.
 The disposable producer-to-preparation check advances local `stable` after saving the real merge command’s stdout and verifies the prepared checkout still contains the saved commit.
 That check proves the local consumer contract, not live forge provenance or readiness to deploy.

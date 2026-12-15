@@ -15,7 +15,7 @@ import { mkdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
-import { processAlive } from "@core/helper/lock";
+import { holderAlive, processAlive } from "@core/helper/lock";
 import { hostEnv } from "@core/hostEnv";
 import { DATABASE_VERSION } from "@core/storage/db";
 import { PERSISTED_FORMAT_REVISION } from "@core/storage/savedDataCompatibility";
@@ -32,6 +32,13 @@ const trialSchema = z.strictObject({
   database: z.number().int().positive(),
   persisted: z.number().int().positive(),
   fallbackBundle: z.string().min(1).optional(),
+  owners: z
+    .strictObject({
+      previous: z.number().int().positive(),
+      coordinator: z.number().int().positive().optional(),
+      candidate: z.number().int().positive().optional(),
+    })
+    .optional(),
 });
 type Trial = z.infer<typeof trialSchema>;
 
@@ -62,6 +69,19 @@ function sameTrial(observed: Trial | null, trial: Trial): boolean {
   );
 }
 
+function pendingBlocks(path: string, pending: Trial | null, committed: Trial | null): boolean {
+  if (!pending) return false;
+  const owners = pending.owners;
+  if (!owners) return true;
+  return (
+    holderAlive(path, owners.previous) ||
+    (owners.coordinator !== undefined && holderAlive(path, owners.coordinator)) ||
+    (!sameTrial(committed, pending) &&
+      owners.candidate !== undefined &&
+      holderAlive(path, owners.candidate))
+  );
+}
+
 function writeTrial(path: string, trial: Trial): void {
   const temporary = `${path}.${randomUUID()}`;
   try {
@@ -88,13 +108,11 @@ function syncDirectory(root: string): void {
   }
 }
 
-async function waitForTrial(
+async function waitForForkRecord(
   root: string,
-  path: string,
-  trial: Trial,
+  matches: () => boolean,
   signal: AbortSignal,
 ): Promise<void> {
-  const matches = () => sameTrial(readTrial(path), trial);
   signal.throwIfAborted();
   await new Promise<void>((resolve, reject) => {
     const done = (error?: unknown) => {
@@ -119,12 +137,17 @@ async function waitForTrial(
   });
 }
 
+function waitForTrial(root: string, path: string, trial: Trial, signal: AbortSignal) {
+  return waitForForkRecord(root, () => sameTrial(readTrial(path), trial), signal);
+}
+
 /** Retains the restart claim until the launcher confirms a failed transfer was unwound. */
 export function forkOwnerHandoff(
   arm: (candidate: PreparedForkUpdate) => Promise<{
     cancelAndRestore: () => Promise<void>;
     release?: () => Promise<void>;
   }>,
+  restoreOwner?: () => void | Promise<void>,
 ) {
   let claimed = false;
   return {
@@ -144,6 +167,7 @@ export function forkOwnerHandoff(
         await armed.release?.();
       } catch (error) {
         await armed.cancelAndRestore();
+        await restoreOwner?.();
         claimed = false;
         throw error;
       }
@@ -152,20 +176,26 @@ export function forkOwnerHandoff(
 }
 
 /** One profile-local record is the activation pointer and the candidate's permission to recover. */
-export async function armForkActivation(root: string, candidate: PreparedForkUpdate) {
+export async function armForkActivation(
+  root: string,
+  candidate: PreparedForkUpdate,
+  owner?: number,
+) {
   await mkdir(root, { recursive: true, mode: 0o700 });
   const prior = readTrial(join(root, "committed.json"));
+  const pending = join(root, "pending.json");
+  const abandoned = readTrial(pending);
+  // Only the current profile owner replaces an abandoned ticket. Ordinary launches just read it.
+  if (pendingBlocks(pending, abandoned, prior)) throw new Error("fork-trial-already-pending");
   const trial = trialSchema.parse({
     ...candidate,
     id: randomUUID(),
     database: DATABASE_VERSION,
     persisted: PERSISTED_FORMAT_REVISION,
     ...(prior ? { fallbackBundle: prior.bundle } : {}),
+    ...(owner !== undefined ? { owners: { previous: owner } } : {}),
   });
-  const pending = join(root, "pending.json");
-  // The old app still holds its profile lock here. A surviving pending trial must be reconciled,
-  // not replaced with another attempt that could still be opening the same profile.
-  if (readTrial(pending)) throw new Error("fork-trial-already-pending");
+  if (abandoned) rmSync(join(root, `${abandoned.id}.health.json`), { force: true });
   writeTrial(pending, trial);
   return trial.id;
 }
@@ -184,6 +214,11 @@ function forkActivationTrial(root: string, id: string) {
   return {
     id: trial.id,
     bundle: trial.bundle,
+    keepCandidateOwner: (pid: number | undefined) => {
+      if (!trial.owners) return;
+      if (pid === undefined) throw new Error("fork-trial-candidate-not-started");
+      writeTrial(pending, { ...trial, owners: { ...trial.owners, candidate: pid } });
+    },
     waitForHealth: (signal: AbortSignal) => waitForTrial(root, receipt, trial, signal),
     commit: () => {
       if (!sameTrial(readTrial(receipt), trial)) throw new Error("fork-trial-health-mismatch");
@@ -266,7 +301,7 @@ export async function armPackagedForkActivation(options: {
 }): Promise<{ release: () => Promise<void>; cancelAndRestore: () => Promise<void> }> {
   const { dataDir, executable, switchProfile, candidate } = options;
   const root = forkUpdateRoot(dataDir);
-  const id = await armForkActivation(root, candidate);
+  const id = await armForkActivation(root, candidate, process.pid);
   const args = [...(switchProfile ? [`--user-data-dir=${dataDir}`] : []), "fork-coordinate", id];
   const child = spawn(executable, args, {
     env: hostEnv(),
@@ -336,10 +371,22 @@ export async function coordinateForkActivation(options: {
   announce?: (ready: string) => Promise<void>;
 }): Promise<void> {
   const { owner, id, priorExecutable, dataDir, profileArgs } = options;
+  const root = forkUpdateRoot(dataDir);
+  const pending = join(root, "pending.json");
+  const armed = readTrial(pending);
+  if (
+    !armed?.owners ||
+    armed.id !== id ||
+    armed.owners.previous !== owner ||
+    armed.owners.coordinator !== undefined ||
+    !holderAlive(pending, owner)
+  )
+    throw new Error("fork-supervisor-owner-mismatch");
+  writeTrial(pending, { ...armed, owners: { previous: owner, coordinator: process.pid } });
   const start = (executable: string, args: readonly string[]) =>
     spawn(executable, args, { env: hostEnv(), stdio: "ignore", detached: true });
   await runForkActivationOnRelease({
-    root: forkUpdateRoot(dataDir),
+    root,
     id,
     input: options.input ?? process.stdin,
     announce:
@@ -394,6 +441,7 @@ export async function runForkActivation(
         if (candidate.pid !== undefined) reject(error);
       });
     });
+    trial.keepCandidateOwner(candidate.pid);
     await Promise.race([
       trial.waitForHealth(AbortSignal.any([deadline, watch.signal])),
       exited.then(() => {
@@ -446,8 +494,10 @@ export async function runForkActivation(
 
 /** A stage sweep waits for the supervisor whenever an activation could still use extra bundles. */
 export function retainedForkStages(root: string): readonly string[] | null {
-  if (readTrial(join(root, "pending.json"))) return null;
+  const pending = join(root, "pending.json");
+  const trial = readTrial(pending);
   const committed = readTrial(join(root, "committed.json"));
+  if (pendingBlocks(pending, trial, committed)) return null;
   if (!committed) return [];
   return committed.fallbackBundle
     ? [committed.bundle, committed.fallbackBundle]
@@ -463,8 +513,10 @@ export function forkReopenTarget(
   | { kind: "hold" }
   | { kind: "here" }
   | { kind: "committed"; bundle: string; commit: string; version: string } {
-  if (readTrial(join(root, "pending.json"))) return { kind: "hold" };
+  const pending = join(root, "pending.json");
+  const trial = readTrial(pending);
   const committed = readTrial(join(root, "committed.json"));
+  if (pendingBlocks(pending, trial, committed)) return { kind: "hold" };
   if (!committed) return { kind: runningBundle === anchorBundle ? "here" : "hold" };
   if (committed.bundle === runningBundle) return { kind: "here" };
   return {
@@ -473,6 +525,25 @@ export function forkReopenTarget(
     commit: committed.commit,
     version: committed.version,
   };
+}
+
+/** A candidate never opens the profile before its live coordinator records its process. */
+export async function waitForForkCandidate(root: string, id: string): Promise<void> {
+  const pending = join(root, "pending.json");
+  await waitForForkRecord(
+    root,
+    () => {
+      const trial = readTrial(pending);
+      if (
+        !trial?.owners?.coordinator ||
+        trial.id !== id ||
+        !holderAlive(pending, trial.owners.coordinator)
+      )
+        throw new Error("fork-trial-coordinator-gone");
+      return trial.owners.candidate === process.pid;
+    },
+    AbortSignal.timeout(UPDATE_RETURN_MS),
+  );
 }
 
 export function forkActivationGate(

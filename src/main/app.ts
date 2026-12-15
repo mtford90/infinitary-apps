@@ -845,6 +845,8 @@ export async function startApp(
           ? packagedForkPublisher(readPackageJsonAt(app.getAppPath()))
           : undefined;
       const stopForkStaging = new AbortController();
+      let forkReleaseBegan = false;
+      let forkQuitScheduled = false;
       const installedFork =
         publisher && !capabilities.forkUpdates
           ? installedForkUpdateDriver({
@@ -854,6 +856,14 @@ export async function startApp(
               switchProfile: userDataChoice.kind === "switch",
               currentVersion: app.getVersion(),
               signal: stopForkStaging.signal,
+              restoreOwner: async () => {
+                if (!forkReleaseBegan) return;
+                if (besideRun && (!starter || !(await starter.start())))
+                  throw new Error("fork-trial-prior-command-could-not-restart");
+                relaunchWith(process.argv.slice(1), process.execPath);
+                forkQuitScheduled = true;
+                setImmediate(() => app.quit());
+              },
             })
           : undefined;
       if (installedFork) app.once("will-quit", () => stopForkStaging.abort());
@@ -864,20 +874,29 @@ export async function startApp(
           forkUpdates: {
             prepare: () => forkUpdates.prepare(),
             activate: async (candidate) => {
+              if (forkQuitScheduled) throw new Error("fork-trial-owner-already-quitting");
+              if (installedFork && besideRun && (!starter || !commandHolding(dataDir).owned))
+                throw new Error("fork-trial-command-owner-cannot-be-restored");
+              forkReleaseBegan = false;
               releasingForkOwner = true;
               try {
                 await forkUpdates.activate(
                   candidate,
                   besideRun || installedFork
                     ? async () => {
+                        forkReleaseBegan = true;
                         if (besideRun) await shell.updateReplacing(true);
                         await shell.dispose();
                       }
                     : undefined,
                 );
-                if (installedFork) setImmediate(() => app.quit());
+                if (installedFork) {
+                  endForGood("update");
+                  forkQuitScheduled = true;
+                  setImmediate(() => app.quit());
+                }
               } finally {
-                releasingForkOwner = false;
+                if (!forkQuitScheduled) releasingForkOwner = false;
               }
             },
           },

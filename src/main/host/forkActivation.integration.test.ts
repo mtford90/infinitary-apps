@@ -184,7 +184,6 @@ it.each([true, false])(
     const dataDir = scratchDir("fork-activation-");
     const root = forkUpdateRoot(dataDir);
     const bundle = join(dataDir, "Infinitary Fork.app");
-    const id = await armForkActivation(root, { ...build, bundle });
     const owner = spawn(process.execPath, ["-e", "process.stdin.resume()"], {
       env: hostEnv(),
       stdio: ["pipe", "ignore", "ignore"],
@@ -193,9 +192,10 @@ it.each([true, false])(
     const input = new PassThrough();
     const watchingLiveOwner = deferred<"waiting">();
     const processAlive = processLocks.processAlive;
+    let releaseClosed = false;
     const alive = vi.spyOn(processLocks, "processAlive").mockImplementation((pid) => {
       const observed = processAlive(pid);
-      if (pid === owner.pid && observed) watchingLiveOwner.resolve("waiting");
+      if (releaseClosed && pid === owner.pid && observed) watchingLiveOwner.resolve("waiting");
       return observed;
     });
     const executable = join(bundle, "Contents/MacOS/true");
@@ -203,6 +203,7 @@ it.each([true, false])(
     try {
       await once(owner, "spawn");
       if (owner.pid === undefined) throw new Error("missing-test-owner-pid");
+      const id = await armForkActivation(root, { ...build, bundle }, owner.pid);
       mkdirSync(join(bundle, "Contents/MacOS"), { recursive: true });
       writeFileSync(
         executable,
@@ -218,6 +219,7 @@ it.each([true, false])(
         input,
         announce: async (ready) => {
           expect(ready).toBe(`armed ${id}\n`);
+          releaseClosed = true;
           input.end(release ? `release ${id}\n` : "");
         },
       });
@@ -241,6 +243,46 @@ it.each([true, false])(
     }
   },
 );
+
+// INFI-14: a lost launcher must not strand a runnable acknowledged or prior app.
+it.each([false, true])("reconciles an abandoned trial (acknowledged: %s)", async (committed) => {
+  const root = scratchDir("fork-abandoned-");
+  const installed = "/Applications/Infinitary Fork.app";
+  const owner = spawn(process.execPath, ["-e", "process.stdin.resume()"], {
+    env: hostEnv(),
+    stdio: ["pipe", "ignore", "ignore"],
+  });
+  const ownerExited = once(owner, "close");
+  let abandoned: string;
+  try {
+    await once(owner, "spawn");
+    if (owner.pid === undefined) throw new Error("missing-test-owner-pid");
+    abandoned = await armForkActivation(root, build, owner.pid);
+    const record = readFileSync(join(root, "pending.json"));
+    writeFileSync(join(root, "active.json"), record);
+    if (committed) writeFileSync(join(root, "committed.json"), record);
+    expect(forkReopenTarget(root, installed, installed)).toEqual({ kind: "hold" });
+  } finally {
+    owner.stdin.end();
+    await ownerExited;
+  }
+  expect(forkReopenTarget(root, installed, installed)).toEqual(
+    committed
+      ? {
+          kind: "committed",
+          bundle: build.bundle,
+          version: build.version,
+          commit: build.commit,
+        }
+      : { kind: "here" },
+  );
+  expect(forkReopenTarget(root, build.bundle, installed)).toEqual({
+    kind: committed ? "here" : "hold",
+  });
+  const next = await armForkActivation(root, { ...build, version: "0.8.20" }, process.pid);
+  expect(next).not.toBe(abandoned);
+  expect(forkReopenTarget(root, installed, installed)).toEqual({ kind: "hold" });
+});
 
 // INFI-14: an incompatible migration may prevent rollback and must be refused before opening the profile.
 it("refuses another build or data-format revision without acknowledging health", async () => {
@@ -362,25 +404,47 @@ it.each(["acknowledgment rename", "directory sync"])(
   },
 );
 
-// INFI-14: a failed command handoff disarms the trial before another click may arm it.
-it("unwinds a failed owner release before making the prepared candidate restartable again", async () => {
-  const events: string[] = [];
-  const handoff = forkOwnerHandoff(async (candidate) => {
-    events.push(candidate.commit);
-    return {
-      cancelAndRestore: async () => {
-        events.push("prior owner restored");
+// INFI-14: a failed transfer must disarm the candidate before reopening the saved owner.
+it.each(["stop", "frame"] as const)(
+  "restores the prior owner after failed release: %s",
+  async (failure) => {
+    const events: string[] = [];
+    let refuse = true;
+    const handoff = forkOwnerHandoff(
+      async (candidate) => {
+        events.push(candidate.commit);
+        return {
+          release: async () => {
+            events.push("release frame");
+            if (refuse && failure === "frame") throw new Error("supervisor-closed-after-save");
+          },
+          cancelAndRestore: async () => {
+            events.push("candidate disarmed");
+          },
+        };
       },
-    };
-  });
-  await expect(
-    handoff.transfer(build, async () => {
-      events.push("owner release refused");
-      throw new Error("command-owner-disconnected");
-    }),
-  ).rejects.toThrow("command-owner-disconnected");
-  expect(handoff.claimed()).toBe(false);
-  expect(events).toEqual([build.commit, "owner release refused", "prior owner restored"]);
-  await expect(handoff.transfer(build)).resolves.toBeUndefined();
-  expect(handoff.claimed()).toBe(true);
-});
+      () => {
+        events.push("prior owner restarted");
+      },
+    );
+    await expect(
+      handoff.transfer(build, async () => {
+        events.push("stop owner");
+        if (failure === "stop") throw new Error("command-owner-disconnected");
+      }),
+    ).rejects.toThrow(
+      failure === "stop" ? "command-owner-disconnected" : "supervisor-closed-after-save",
+    );
+    expect(handoff.claimed()).toBe(false);
+    expect(events).toEqual([
+      build.commit,
+      "stop owner",
+      ...(failure === "frame" ? ["release frame"] : []),
+      "candidate disarmed",
+      "prior owner restarted",
+    ]);
+    refuse = false;
+    await expect(handoff.transfer(build)).resolves.toBeUndefined();
+    expect(handoff.claimed()).toBe(true);
+  },
+);
