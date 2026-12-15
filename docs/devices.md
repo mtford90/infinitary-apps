@@ -1697,12 +1697,15 @@ The home says its own from its starter (`starterBuild`, `src/core/devices/source
 - **Two ordinary releases** compare by version, as above.
 - **A packaged fork home and a remote Mac worker** must match on signing team, bundle identifier, and commit as well as version.
   A mismatch holds new work and shows a build notice, with no ordinary Match, automatic update, or fallback to a released build.
-  Linux and Windows keep their existing rules.
+  Linux and Windows keep their existing rules when they report their system; an unclassified remote worker does not fall back to the ordinary release route.
 - **A home run from source that names its commit** is matched by commit, whatever the other runs: a computer on another commit, or on a release, carries `otherVersion.source` with that commit, and Match builds it there.
 - **A home on a release** brings a computer that runs source back to that release, as the update over the connection does.
 - **Another account on this Mac** runs this Mac's own copy, so it is compared by version alone and never matched by build: a home run from source offers it no Match for a commit, and builds no second copy there.
 
-The row says "Runs another build than this computer, which runs its code at commit 1a2b3c4." and offers one Match, which replaces Update and Install older version for every computer, installed copies too: it brings that computer to whatever the home runs, older or newer.
+For source matching, the row says "Runs another build than this computer, which runs its code at commit 1a2b3c4.".
+Where an ordinary Match is available, it replaces Update and Install older version and brings that computer to the build the home runs, older or newer.
+A remote Mac that also controls a fork home does not follow the home's version from the ordinary release feed.
+That Mac cannot use the legacy remote update status to read a follow target, even when its window predates the fork build notice.
 
 Match on a source home (`ComputerConnectionUpdates.matchSource`, `src/core/devices/computerConnectionUpdates.ts`) sends a committed source archive that a Mac builds and runs; edits not committed stay on the home.
 It refuses before anything is asked there when that computer is out of reach, is not a Mac ("Only a Mac builds Infinitary from code, and Mac mini is not a Mac."), or speaks no `source-builds` change ("Install the newest Infinitary release there, then choose Match again."), each with "It keeps the version it runs."

@@ -6,6 +6,7 @@ import {
   type DeviceOtherVersion,
   type DeviceView,
   deviceControls,
+  deviceRunsWork,
   isPhone,
 } from "@shared/devices";
 import { PROTOCOL_VERSION } from "@shared/ipc";
@@ -35,7 +36,7 @@ export function usesForkWorkerBuild(
   return (
     options.home?.build?.forkPublisher !== undefined &&
     device.onThisMac !== true &&
-    (device.system === "macos" || (device.system === undefined && device.kind === "mac"))
+    (device.system === "macos" || (device.system === undefined && deviceRunsWork(device.kind)))
   );
 }
 
@@ -72,7 +73,10 @@ export function appVersions(
       continue;
     }
     // A phone's app has versions of its own: never measured against this computer's.
-    const order = isPhone(device) || home === undefined ? null : compareSemver(app, home);
+    const order =
+      isPhone(device) || home === undefined || usesForkWorkerBuild(device, options)
+        ? null
+        : compareSemver(app, home);
     // What it said of catching up, while it is behind this computer's version and said it of that version.
     const follow = appFollows.get(device.id);
     apps.set(

@@ -1,3 +1,4 @@
+import * as m from "@shared/i18n/messages.generated";
 import type { UpdateInstallOptions } from "@shared/update";
 import { askingView } from "../askedFromAView";
 import type { CoreDispatcherOptions } from "../dispatcher";
@@ -47,7 +48,13 @@ export function dispatcherHomeUpdates({ services, host, emit, ownWindow }: CoreD
   };
   return {
     "inf:update:status": () => homeUpdates.own(),
-    "inf:home-update:status": () => homeUpdates.status(),
+    "inf:home-update:status": async () => {
+      const id = askingView();
+      // Older desktop followers treat any version on this route as permission to follow it.
+      if (id && services.computers.blocksReleaseFollowing(id))
+        throw new Error(m.viewHomeUpdateAtComputer());
+      return homeUpdates.status();
+    },
     "inf:home-update:install": (options?: UpdateInstallOptions) =>
       homeUpdates.install(askingViewName(), options),
     "inf:home-update:later": () => homeUpdates.later(),

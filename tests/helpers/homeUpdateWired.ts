@@ -12,7 +12,9 @@ export type WindowAsk = Parameters<OwnWindow["ask"]>[0];
  * let go with work it waited for. Only the window beside that first mate,
  * which installs the copy, is stood in: it records each request it is asked.
  */
-export function wiredHomeUpdates() {
+export function wiredHomeUpdates(
+  computers?: Pick<CoreDispatcherOptions["services"]["computers"], "blocksReleaseFollowing">,
+) {
   const status: UpdateStatus = {
     currentVersion: "0.8.13",
     channel: "alpha",
@@ -38,6 +40,7 @@ export function wiredHomeUpdates() {
       supervisor: { updates: { wouldStopHere: () => ["Fix the footer"] } },
       jobs: { runningCount: () => 0 },
       devices: { list: () => [] },
+      ...(computers ? { computers } : {}),
     },
     host: { macUpdates: {} },
     emit: () => {},

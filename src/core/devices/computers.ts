@@ -1042,6 +1042,11 @@ export class Computers {
     this.changed();
   }
 
+  blocksReleaseFollowing(deviceId: string): boolean {
+    const device = this.options.pairing.list().find((entry) => entry.id === deviceId);
+    return device !== undefined && usesForkWorkerBuild(device, this.options);
+  }
+
   /**
    * Update on the row of an app behind this computer's version: that app,
    * connected now, catches up and starts again as soon as it has the
@@ -1049,6 +1054,7 @@ export class Computers {
    * there is from before.
    */
   updateApp(deviceId: string): boolean {
+    if (this.blocksReleaseFollowing(deviceId)) return false;
     return this.options.work.liveToView(deviceId, APP_UPDATE_LIVE, { deviceId });
   }
 
