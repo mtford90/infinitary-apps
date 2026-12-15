@@ -52,6 +52,8 @@ import { placedTaskFolders, worktreesDirOf } from "@shared/work";
 import { browserOrders, isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
   downloadOrders,
+  FORK_WORKER_ACCEPT_ORDER,
+  forkWorkerOrders,
   packageCopyCheck,
   packageOrders,
   restartOrders,
@@ -1284,6 +1286,23 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     },
     onInvoke: async (channel, args) => {
       if (stopped) throw new Error("This computer is stopping.");
+      if (channel === FORK_WORKER_ACCEPT_ORDER) {
+        const [accepted] = forkWorkerOrders[FORK_WORKER_ACCEPT_ORDER].request.parse(args);
+        const build = options.build;
+        if (
+          onHomeMac !== false ||
+          updating ||
+          downloading ||
+          building ||
+          build?.source ||
+          options.appVersion !== accepted.version ||
+          build?.commit !== accepted.commit ||
+          build.forkPublisher?.teamId !== accepted.publisher.teamId ||
+          build.forkPublisher?.bundleId !== accepted.publisher.bundleId
+        )
+          return { accepted: false };
+        return { accepted: endTrial(dataDir, accepted) };
+      }
       if (
         options.build?.forkPublisher &&
         onHomeMac !== true &&

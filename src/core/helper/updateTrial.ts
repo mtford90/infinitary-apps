@@ -10,7 +10,7 @@ import {
   rmSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { UPDATE_RETURN_MS } from "@shared/workUpdate";
+import { type ForkWorkerOffer, forkWorkerOfferSchema, UPDATE_RETURN_MS } from "@shared/workUpdate";
 import { z } from "zod";
 import { writePrivate } from "../devices/identity";
 import { shellWord } from "../devices/shellWord";
@@ -49,6 +49,7 @@ const trialSchema = z.strictObject({
   version: z.literal(1),
   id: z.uuid().optional(),
   packageInstaller: z.number().int().positive().optional(),
+  fork: forkWorkerOfferSchema.optional(),
   /** The copy the background starts: the new one while the trial lasts. */
   app: z.string().min(1),
   /** The copy it replaced, kept until the new one reached the home. */
@@ -91,9 +92,10 @@ export function beginTrial(
   app: string,
   previous = previousOf(app),
   packageInstaller?: number,
+  fork?: ForkWorkerOffer,
 ): void {
   if (trialInProgress(dataDir)) throw new Error("An update is already on trial.");
-  const trial: Trial = { version: 1, id: randomUUID(), app, previous, packageInstaller };
+  const trial: Trial = { version: 1, id: randomUUID(), app, previous, packageInstaller, fork };
   const path = trialPath(dataDir);
   const claim = claimPath(path, trial);
   const text = `${JSON.stringify(trial, null, 2)}\n`;
@@ -120,6 +122,7 @@ function takeTrial(
   finish?: (trial: Trial) => void,
   ownsSwitch = false,
   abandonedRollback = false,
+  accepts?: (trial: Trial | null) => boolean,
 ): "ended" | "restoring" | "none" {
   const path = trialPath(dataDir);
   const record = existsSync(path) ? path : `${path}.ending`;
@@ -130,6 +133,7 @@ function takeTrial(
   } catch {
     // A record that predates the claim, or is unreadable, uses the record itself.
   }
+  if (accepts && !accepts(trial)) return "none";
   const claim = claimPath(path, trial);
   const ending = `${claim}.ending`;
   try {
@@ -201,8 +205,21 @@ export function recoverPackageTrial(
   );
 }
 
-export function endTrial(dataDir: string): boolean {
-  if (takeTrial(dataDir, discardBackup) !== "ended") return false;
+export function endTrial(dataDir: string, accepted?: ForkWorkerOffer): boolean {
+  const matches = (trial: Trial | null) => {
+    const fork = trial?.fork;
+    if (!fork) return accepted === undefined;
+    return (
+      accepted !== undefined &&
+      accepted.attempt === fork.attempt &&
+      accepted.version === fork.version &&
+      accepted.commit === fork.commit &&
+      accepted.digest === fork.digest &&
+      accepted.publisher.teamId === fork.publisher.teamId &&
+      accepted.publisher.bundleId === fork.publisher.bundleId
+    );
+  };
+  if (takeTrial(dataDir, discardBackup, false, false, matches) !== "ended") return false;
   forgetWentBack(dataDir);
   return true;
 }

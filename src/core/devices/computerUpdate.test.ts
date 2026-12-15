@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
 import {
+  cpSync,
   existsSync,
   mkdtempSync,
   readdirSync,
@@ -19,6 +21,7 @@ import {
 } from "@shared/deviceUpdateNudge";
 import * as m from "@shared/i18n/messages.generated";
 import { remoteLoginWords } from "@shared/remoteLogin";
+import { FORK_WORKER_ACCEPT_ORDER } from "@shared/workUpdate";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import {
@@ -47,7 +50,7 @@ import {
 import { fetchedLauncher, keepApp } from "../helper/join";
 import { HomeRoute } from "../helper/route";
 import { updateHere } from "../helper/update";
-import { setAsidePath } from "../helper/updateTrial";
+import { beginTrial, previousOf, setAsidePath, trialInProgress } from "../helper/updateTrial";
 import { helperWords } from "../helper/words";
 import * as platform from "../platform";
 import type { DeviceUpdateEvent } from "./computers";
@@ -142,6 +145,46 @@ describe("a computer that runs work on another version of Firstmate", () => {
     ).rejects.toThrow(m.refuseNoUpdateIsAvailable());
     expect(at.kept()).toBe("the copy it kept");
     expect(at.view()?.inReach).toBe(true);
+  });
+
+  // INFI-20: an authenticated welcome is not enough to retire a fork worker's rollback copy.
+  it("keeps a fork trial backup until the paired home confirms the exact attempt and build", async () => {
+    const at = await world({ kept: true, fromAnotherMac: true });
+    const { app } = readInstalled(at.dataDir);
+    assert(app);
+    const previous = previousOf(app);
+    const offer = {
+      attempt: randomUUID(),
+      publisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
+      commit: "eee45086e79c04e3539841738fba8ba969dc4de6",
+      version: "0.8.19",
+      digest: createHash("sha256")
+        .update(
+          readFileSync(new URL("../../../tests/fixtures/forge/measurement.zip", import.meta.url)),
+        )
+        .digest("hex"),
+    };
+    cpSync(app, previous, { recursive: true });
+    beginTrial(at.dataDir, app, previous, undefined, offer);
+    at.start({
+      appVersion: offer.version,
+      build: { commit: offer.commit, forkPublisher: offer.publisher },
+    });
+    await expect.poll(() => at.view()?.inReach).toBe(true);
+    expect(existsSync(previous)).toBe(true);
+    await expect(
+      at.work.ask(at.deviceId, FORK_WORKER_ACCEPT_ORDER, [{ ...offer, attempt: randomUUID() }]),
+    ).resolves.toEqual({ accepted: false });
+    await expect(
+      at.work.ask(at.deviceId, FORK_WORKER_ACCEPT_ORDER, [{ ...offer, version: "0.8.18" }]),
+    ).resolves.toEqual({ accepted: false });
+    expect(existsSync(previous)).toBe(true);
+    expect(trialInProgress(at.dataDir)).toBe(true);
+    await expect(at.work.ask(at.deviceId, FORK_WORKER_ACCEPT_ORDER, [offer])).resolves.toEqual({
+      accepted: true,
+    });
+    expect(existsSync(previous)).toBe(false);
+    expect(trialInProgress(at.dataDir)).toBe(false);
   });
 
   it("is updated over the connection: it gets this Mac's Firstmate with its own key, keeps it, and starts again on this Mac's version", async () => {
