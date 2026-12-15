@@ -660,7 +660,7 @@ async function drivePage(
   contents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
     if (!isMainFrame || url === lastNav) return;
     lastNav = url;
-    events.onNavigated(url);
+    events.onNavigated(url, true);
   });
   contents.on("render-process-gone", (_event, details) => events.onGone(details.reason));
   let closed = false;

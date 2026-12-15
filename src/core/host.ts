@@ -216,8 +216,8 @@ export type HostBrowserNetwork =
  * each second page's that a page opened.
  */
 export type HostPageEvents = {
-  /** The top frame committed a new document (a link, a redirect, a script). */
-  onNavigated: (url: string) => void;
+  /** A top-frame document commit or a move within the current document. */
+  onNavigated: (url: string, sameDocument?: boolean) => void;
   /**
    * The top frame's load of `url` failed, and the page now shows the
    * browser's own error page at that address, such as its refusal of an

@@ -124,6 +124,43 @@ describe("the captain's view of a task's browser", () => {
     unwatch();
   });
 
+  it("cancels a delivered #928 press when the site changes route, before accepting another scope", async () => {
+    const { browsers, pages } = harness();
+    const address = "http://localhost:5173/signup";
+    await browsers.forTask("t1").navigate({ url: address });
+    await browsers.takeControl("t1");
+    const page = pages[0] as FakePage;
+    const fact = browsers.fact("t1");
+    if (fact?.state !== "open" || !fact.viewScope) throw new Error("No controlled page");
+    const moves: string[] = [];
+    Object.assign(page, {
+      cancelPointer: async () => {
+        moves.push("cancel");
+      },
+    });
+    const press = {
+      kind: "pointer",
+      button: "left",
+      clickCount: 1,
+      x: 100,
+      y: 120,
+      modifiers: 0,
+      viewScope: fact.viewScope,
+    } as const;
+    expect(await browsers.captainInput("t1", { ...press, type: "down" })).toMatchObject({
+      ok: true,
+    });
+    page.opened.onNavigated(`${address}#confirmation`, true);
+    expect(moves).toEqual(["cancel"]);
+    expect(await browsers.captainInput("t1", { ...press, type: "up" })).toMatchObject({
+      ok: false,
+    });
+    expect(page.effects).toContain("input pointer down");
+    expect(page.effects).not.toContain("input pointer up");
+    page.opened.onNavigated(`${address}/done`);
+    expect(moves).toEqual(["cancel"]);
+  });
+
   it("returns #928 input credit before a remote copy finishes and delivers the copy once", async () => {
     const { browsers, pages } = harness();
     await browsers.forTask("t1").navigate({ url: "http://localhost:5173/signup" });

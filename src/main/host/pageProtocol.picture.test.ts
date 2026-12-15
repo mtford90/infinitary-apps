@@ -125,7 +125,9 @@ function engine(scrollY: number) {
     input: commands.input,
     cancelPointer: commands.cancelPointer,
     mouse,
-    navigate: () => protocolMessage(shared, state, "Page.frameNavigated", {}),
+    navigate: (parentId?: string, sessionId?: string) =>
+      protocolMessage(shared, state, "Page.frameNavigated", { frame: { parentId } }, sessionId),
+    detachChild: () => protocolMessage(shared, state, "Page.frameDetached", { frameId: "child" }),
     waitForInput: (reply: Promise<void>) => {
       inputReply = reply;
     },
@@ -206,6 +208,9 @@ describe("a picture from the page's picture stream", () => {
       modifiers: 0,
     } as const;
     await page.input(grip);
+    page.navigate("top");
+    page.detachChild();
+    page.navigate(undefined, "child-session");
     await page.cancelPointer?.();
     expect(page.mouse).toMatchObject([
       { type: "mousePressed", button: "left" },

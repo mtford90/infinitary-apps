@@ -498,7 +498,7 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       readTitle();
       if (next === lastNav) return;
       lastNav = next;
-      events.onNavigated(next);
+      events.onNavigated(next, true);
       return;
     }
     if (method === "Page.domContentEventFired") {

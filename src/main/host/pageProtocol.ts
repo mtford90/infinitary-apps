@@ -569,7 +569,11 @@ export function protocolMessage(
   sessionId?: string,
 ): boolean {
   const { sendTo, events } = page;
-  if (method === "Page.frameNavigated" || method === "Page.frameDetached") {
+  if (
+    !sessionId &&
+    method === "Page.frameNavigated" &&
+    !(params.frame as { parentId?: string } | undefined)?.parentId
+  ) {
     state.documentRevision++;
     state.pointer = undefined;
   }
