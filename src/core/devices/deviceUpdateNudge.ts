@@ -180,7 +180,7 @@ export class DeviceUpdateNudge {
       return;
     }
     if (device.forkBuildMismatch) {
-      this.forget(deviceId, "the fork build needs its own update");
+      this.forget(deviceId, m.devicesForkBuildMismatch());
       return;
     }
     const other = device.otherVersion;
