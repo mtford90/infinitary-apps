@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hostEnv } from "@core/hostEnv";
 import { expect, it, vi } from "vitest";
@@ -14,6 +14,7 @@ import {
   runForkActivation,
   runForkActivationOnRelease,
 } from "./forkActivation";
+import { installedForkUpdateDriver } from "./forkStaging";
 
 const acknowledgmentFault = vi.hoisted(() => ({ remaining: 0, directorySyncs: 0 }));
 vi.mock("node:fs", async (load) => {
@@ -106,6 +107,71 @@ it.each([0, 1])(
     });
   },
 );
+
+// INFI-14: restarting keeps the working and prior copies, not every older stage.
+it("sweeps only obsolete stages after the last trial finishes", async () => {
+  const dataDir = scratchDir("fork-retention-");
+  const root = join(dataDir, "fork-update");
+  const stage = join(root, "staged");
+  mkdirSync(stage, { recursive: true });
+  const makeCopy = (version: string) => {
+    const directory = mkdtempSync(join(stage, "candidate-"));
+    const bundle = join(directory, "unpacked", "Infinitary Fork.app");
+    mkdirSync(bundle, { recursive: true });
+    return { directory, copy: { ...build, bundle, version } };
+  };
+  const obsolete = makeCopy("0.8.17");
+  const fallback = makeCopy("0.8.18");
+  const active = makeCopy("0.8.19");
+  const queued = makeCopy("0.8.20");
+  for (const { copy } of [obsolete, fallback, active]) {
+    const id = await armForkActivation(root, copy);
+    const recovery = forkActivationGate(root, id, copy)();
+    await runForkActivation(
+      root,
+      id,
+      () => {
+        const candidate = spawn(process.execPath, ["-"], {
+          env: hostEnv(),
+          stdio: ["pipe", "ignore", "ignore"],
+        });
+        void recovery.then(
+          () => candidate.stdin.end(),
+          () => candidate.stdin.end(),
+        );
+        return candidate;
+      },
+      async () => {
+        throw new Error("unexpected-fork-rollback");
+      },
+    );
+    await recovery;
+  }
+  const prepare = () =>
+    installedForkUpdateDriver({
+      dataDir,
+      executable: join(active.copy.bundle, "Contents/MacOS/Infinitary Fork"),
+      currentVersion: active.copy.version,
+      publisher: { teamId: "B6MNS4NM69", bundleId: "com.getinfinitary.infinitary.dev" },
+      switchProfile: true,
+      signal: new AbortController().signal,
+    }).prepare();
+  const pending = await armForkActivation(root, queued.copy);
+  await prepare();
+  for (const { directory } of [obsolete, fallback, active, queued])
+    expect(existsSync(directory)).toBe(true);
+  await runForkActivation(
+    root,
+    pending,
+    () => spawn(process.execPath, ["-e", "process.exit(1)"], { env: hostEnv(), stdio: "ignore" }),
+    async () => {},
+  );
+  await prepare();
+  expect(existsSync(obsolete.directory)).toBe(false);
+  expect(existsSync(queued.directory)).toBe(false);
+  expect(existsSync(active.copy.bundle)).toBe(true);
+  expect(existsSync(fallback.copy.bundle)).toBe(true);
+});
 
 // INFI-20: a saved profile cannot be handed to another copy until its prior owner has released it.
 it.each([true, false])(

@@ -2,8 +2,8 @@ import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { constants, createReadStream } from "node:fs";
-import { copyFile, mkdir, mkdtemp, open, readdir, realpath, rm } from "node:fs/promises";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { copyFile, lstat, mkdir, mkdtemp, open, readdir, realpath, rm } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
 import { hostEnv } from "@core/hostEnv";
 import { readSelfSourceIdentity } from "@core/selfSource/resolve";
@@ -12,12 +12,13 @@ import { GIT_COMMIT, SHA256 } from "@core/update/updateChannels";
 import { buildIdentitySchema } from "@shared/buildIdentity";
 import { isNewerVersion } from "@shared/semver";
 import { z } from "zod";
-
+import { bundleOf } from "../runReopen";
 import {
   armPackagedForkActivation,
   forkOwnerHandoff,
   forkReopenTarget,
   forkUpdateRoot,
+  retainedForkStages,
 } from "./forkActivation";
 
 const exec = promisify(execFile);
@@ -122,6 +123,26 @@ const forkInboxReceipt = z.strictObject({
   commit: z.string().regex(GIT_COMMIT),
 });
 
+async function retireUnusedStages(root: string, installedExecutable: string): Promise<void> {
+  const running = bundleOf(installedExecutable);
+  if (!running) return;
+  const kept = retainedForkStages(root);
+  if (!kept) return;
+  const staging = join(root, "staged");
+  const dir = await lstat(staging).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (!dir?.isDirectory()) return;
+  const protectedNames = new Set(
+    [running, ...kept].map((bundle) => basename(dirname(dirname(bundle)))),
+  );
+  for (const entry of await readdir(staging, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !/^candidate-[a-zA-Z0-9]{6}$/.test(entry.name)) continue;
+    if (!protectedNames.has(entry.name)) await rm(join(staging, entry.name), { recursive: true });
+  }
+}
+
 /** The delivery side renames the receipt into place after the digest-named archive is complete. */
 export function installedForkUpdateDriver(options: {
   dataDir: string;
@@ -133,10 +154,17 @@ export function installedForkUpdateDriver(options: {
 }): ForkUpdateDriver {
   const root = forkUpdateRoot(options.dataDir);
   const inbox = join(root, "inbox");
+  let swept = false;
   return forkUpdateDriver({
     ...options,
     stagingRoot: join(root, "staged"),
     readArtifact: async () => {
+      if (!swept) {
+        swept = true;
+        await retireUnusedStages(root, options.executable).catch((error: unknown) => {
+          console.warn("[fork-update] obsolete stage cleanup failed", error);
+        });
+      }
       const file = await open(
         join(inbox, "offer.json"),
         constants.O_RDONLY | constants.O_NOFOLLOW,

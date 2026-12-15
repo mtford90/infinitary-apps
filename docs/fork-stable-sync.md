@@ -71,6 +71,7 @@ It does not publish the archive to a public feed or look up a newer source commi
 The installed fork starts the supervisor only after the verified Restart offer is accepted and work has saved.
 Ordinary starts follow only the acknowledged bundle and recheck its signature and build identity before redirecting.
 A pending trial holds ordinary starts, so they cannot race the trial for the profile.
+The packaged driver retains the acknowledged bundle and its immediate fallback and sweeps older stages when no trial is pending.
 The disposable producer-to-preparation check advances local `stable` after saving the real merge command’s stdout and verifies the prepared checkout still contains the saved commit.
 That check proves the local consumer contract, not live forge provenance or readiness to deploy.
 

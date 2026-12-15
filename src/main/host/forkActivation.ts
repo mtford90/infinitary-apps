@@ -31,6 +31,7 @@ const trialSchema = z.strictObject({
   version: z.string().min(1),
   database: z.number().int().positive(),
   persisted: z.number().int().positive(),
+  fallbackBundle: z.string().min(1).optional(),
 });
 type Trial = z.infer<typeof trialSchema>;
 
@@ -56,7 +57,8 @@ function sameTrial(observed: Trial | null, trial: Trial): boolean {
     observed.bundle === trial.bundle &&
     observed.version === trial.version &&
     observed.database === trial.database &&
-    observed.persisted === trial.persisted
+    observed.persisted === trial.persisted &&
+    observed.fallbackBundle === trial.fallbackBundle
   );
 }
 
@@ -152,11 +154,13 @@ export function forkOwnerHandoff(
 /** One profile-local record is the activation pointer and the candidate's permission to recover. */
 export async function armForkActivation(root: string, candidate: PreparedForkUpdate) {
   await mkdir(root, { recursive: true, mode: 0o700 });
+  const prior = readTrial(join(root, "committed.json"));
   const trial = trialSchema.parse({
     ...candidate,
     id: randomUUID(),
     database: DATABASE_VERSION,
     persisted: PERSISTED_FORMAT_REVISION,
+    ...(prior ? { fallbackBundle: prior.bundle } : {}),
   });
   const pending = join(root, "pending.json");
   // The old app still holds its profile lock here. A surviving pending trial must be reconciled,
@@ -431,6 +435,16 @@ export async function runForkActivation(
   }
   trial.finish();
   return "activated";
+}
+
+/** A stage sweep waits for the supervisor whenever an activation could still use extra bundles. */
+export function retainedForkStages(root: string): readonly string[] | null {
+  if (readTrial(join(root, "pending.json"))) return null;
+  const committed = readTrial(join(root, "committed.json"));
+  if (!committed) return [];
+  return committed.fallbackBundle
+    ? [committed.bundle, committed.fallbackBundle]
+    : [committed.bundle];
 }
 
 /** Ordinary launches never recover work through a pending or merely visible activation. */
