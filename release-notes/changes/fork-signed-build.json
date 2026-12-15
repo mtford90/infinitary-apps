@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-signed-build",
+      "reason": "Adds the fork's own signed, notarized packaging overlay and script for a build installed by hand; the fork's published app and the release packaging do not change."
+    }
+  ]
+}
