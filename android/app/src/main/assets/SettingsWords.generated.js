@@ -19605,16 +19605,19 @@ ${events}` : prompt;
   const updateLetGoSchema = object({ tasks: array(string()) });
   const updateInstallOptionsSchema = strictObject({ now: literal(true).optional() });
   const preparedUpdateSchema = string().regex(/^[a-f0-9]{64}$/);
+  const restartWorkersSchema = array(string());
   updateInstallOptionsSchema.extend({
-    prepared: preparedUpdateSchema.optional()
+    prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional()
   });
   object({
     currentVersion: string(),
     /** The subscription the status was read for. */
     channel: updateChannelSchema,
     latestVersion: string().nullable(),
-    /** Digest of the verified artifact offered for this local restart; never a follow target. */
+    /** Binds the verified artifact and displayed restart scope for this window; never a follow target. */
     prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional(),
     updateAvailable: boolean(),
     releaseUrl: string().nullable(),
     /**
