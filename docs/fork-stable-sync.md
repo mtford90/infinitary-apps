@@ -86,6 +86,8 @@ The downstream update work must validate its real update-preparation entry point
 
 No workflow changes branch protection or merge rules, and no automatic merge or upstream write is available; other stable updates retain the fork's existing host rules.
 
+REST failure diagnostics identify the operation and route without logging request or response bodies. A fetch rejection is not proof that a write failed: reconcile the live state before proposing a new attempt, and never replay an unconfirmed write.
+
 The workflow, its selector, the `ci.yml` and `journeys.yml` dispatch inputs it needs, and their direct tests live on `main`, where GitHub registers manual workflows.
 After they land, confirm in the fork's Actions workflow list that exactly one entry matches `.github/workflows/fork-stable-sync.yml` and that it is active.
 Then run manual `preview` from `main` and confirm it makes no writes; keep `FORK_STABLE_SYNC_PUBLISH` unset or false until the nightly route is separately approved.

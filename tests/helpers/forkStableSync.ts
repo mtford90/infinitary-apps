@@ -156,6 +156,7 @@ type SyncFixture = {
     dispatchReceipt?: (workflow: string, id: number) => unknown;
     failCandidateCheckPost: boolean;
     failCandidateMarkerPatch: boolean;
+    recoveryMarkerResponse?: "drop" | "forbidden";
     onCheckResponse?: (method: string, check: CheckRun) => void;
     afterPullRead?: (pull: CandidatePull) => void;
     afterPublisherJobsRead?: (runId: number, attempt: number) => void | Promise<void>;
@@ -317,7 +318,12 @@ export async function createFixture(): Promise<SyncFixture> {
         if (!pull) return json({ message: "Not Found" }, 404);
         if (api.failCandidateMarkerPatch)
           return json({ message: "fixture candidate marker PATCH failure" }, 500);
+        if (api.recoveryMarkerResponse === "forbidden") {
+          response.setHeader("x-github-request-id", "A123:BC45:6789:ABCD");
+          return json({ message: "The response body must not appear in stderr" }, 403);
+        }
         pull.body = String(body?.body ?? "");
+        if (api.recoveryMarkerResponse === "drop") return response.destroy();
         return json(pull);
       }
       if (

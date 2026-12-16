@@ -438,6 +438,33 @@ describe("existing-draft recovery", () => {
     expect(writes()).toEqual(["PATCH pulls/44", "POST check-runs"]);
   });
 
+  // INFI-20: an interrupted draft write is not a receipt, even if the server applied it.
+  it.each(["drop", "forbidden"] as const)(
+    "diagnoses a %s recovery marker response safely",
+    async (mode) => {
+      const { fixture, draft, recover, writes } = await recoveryFixture();
+      const original = draft.body;
+      fixture.api.recoveryMarkerResponse = mode;
+      const result = await recover();
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe("");
+      expect(writes()).toEqual(["PATCH pulls/44"]);
+      expect(fixture.api.checkRuns).toEqual({});
+      const operation = `GitHub REST write PATCH /repos/${FORK}/pulls/44`;
+      if (mode === "drop") {
+        expect(draft.body).toBe(original.replace("49729824952", "1500"));
+        expect(result.stderr.trim()).toBe(
+          `${operation}: fetch rejected; cause=UND_ERR_SOCKET; receipt unconfirmed.`,
+        );
+      } else {
+        expect(draft.body).toBe(original);
+        expect(result.stderr.trim()).toBe(
+          `${operation}: returned HTTP 403; request-id=A123:BC45:6789:ABCD.`,
+        );
+      }
+    },
+  );
+
   it("rechecks the draft after the marker update before starting a check", async () => {
     const { fixture, recover, writes } = await recoveryFixture();
     fixture.api.afterPullRead = (pull) => {
