@@ -37,6 +37,7 @@ export const RELAY_COMMANDS: ReadonlySet<string> = new Set([
   "DOMStorage.setDOMStorageItem",
   "Emulation.setDeviceMetricsOverride",
   "Emulation.setFocusEmulationEnabled",
+  "Input.cancelDragging",
   "Input.dispatchKeyEvent",
   "Input.dispatchMouseEvent",
   "Input.insertText",

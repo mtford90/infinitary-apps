@@ -91,8 +91,7 @@ async function connectWindowHostedPage(
         case "navigated":
           url = notice.url;
           title = notice.title;
-          notifyOwner(() => events.onNavigated(notice.url));
-          if (notice.newDocument) driver?.watchAgain();
+          notifyOwner(() => events.onNavigated(notice.url, !notice.newDocument));
           break;
         case "title":
           title = notice.title;

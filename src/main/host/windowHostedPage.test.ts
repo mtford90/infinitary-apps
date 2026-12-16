@@ -94,6 +94,100 @@ it("keeps one INFI-68 window page generation and never accepts a navigation answ
   }
 });
 
+it("preserves INFI-68 drag cleanup and leaves navigation watch replacement to the background", async () => {
+  const commands: string[] = [];
+  const initialStream = deferred<void>();
+  const retriedStream = deferred<void>();
+  let streams = 0;
+  const relay = await startPageRelay({
+    key: relayKey(),
+    page: "trip-search",
+    target: {
+      send: async (method) => {
+        commands.push(method);
+        if (method === "Page.startScreencast") {
+          streams++;
+          if (streams === 1) initialStream.resolve();
+          else retriedStream.resolve();
+        }
+        return {};
+      },
+      listen: () => () => undefined,
+    },
+  });
+  let hear: Parameters<HostWindowPageProgram["open"]>[2] | undefined;
+  const onNavigated = vi.fn<HostPageEvents["onNavigated"]>();
+  try {
+    const page = await openWindowHostedPage(
+      {
+        ...pageEvents,
+        onNavigated,
+        viewport: { width: 1000, height: 700 },
+        proxy: { host: "127.0.0.1", port: 49152, username: "fixture", password: "fixture" },
+        allow: () => true,
+        onRefused: no,
+        onDownload: no,
+      },
+      {
+        signal: new AbortController().signal,
+        open: async (_order, _decide, notice) => {
+          hear = notice;
+          return relay.endpoint;
+        },
+        effect: async () => ({ ok: true }),
+        close: no,
+      },
+    );
+    if (!page || !hear) throw new Error("The compatible window did not open a page");
+    const anchor = "https://example.com/train/search#results";
+    const next = "https://example.com/train/timetable";
+    page.watch(no);
+    await initialStream.promise;
+    const start = commands.length;
+    await page.input({
+      kind: "pointer",
+      type: "down",
+      x: 100,
+      y: 120,
+      button: "left",
+      clickCount: 1,
+      modifiers: 0,
+    });
+    hear({ kind: "navigated", url: anchor, title: "Trip search", newDocument: false });
+    await page.cancelPointer?.();
+    hear({ kind: "navigated", url: next, title: "Timetable", newDocument: true });
+    // The clipboard-free move acknowledgement also drains earlier relay commands.
+    await page.input({
+      kind: "pointer",
+      type: "move",
+      x: 101,
+      y: 120,
+      button: "none",
+      clickCount: 0,
+      modifiers: 0,
+    });
+    expect.soft(onNavigated.mock.calls).toEqual([
+      [anchor, true],
+      [next, false],
+    ]);
+    expect.soft(commands.slice(start).filter((method) => method.startsWith("Input."))).toEqual([
+      "Input.dispatchMouseEvent",
+      "Input.cancelDragging",
+      "Input.dispatchMouseEvent",
+      "Input.dispatchMouseEvent",
+    ]);
+    expect.soft(commands.slice(start).filter((method) => method.includes("Screencast"))).toEqual([]);
+    hear({ kind: "load-finished" });
+    await retriedStream.promise;
+    expect(commands.slice(start).filter((method) => method.includes("Screencast"))).toEqual([
+      "Page.stopScreencast",
+      "Page.startScreencast",
+    ]);
+  } finally {
+    await relay.close();
+  }
+});
+
 it("admits the protected INFI-68 popup while Chromium holds observation and focus acknowledgements", async () => {
   const commands: string[] = [];
   const navigation = deferred<void>();
