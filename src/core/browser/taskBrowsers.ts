@@ -52,7 +52,6 @@ import { CrewmateCommands, refused } from "./crewmateCommands";
 import { checkOpenable, decidePageRequest, originKey, pageBlock } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
 import { checkedAnswer } from "./elementChecks";
-import { noteCancelledDownload, saveDownload, saveOwnDownload } from "./evidenceFiles";
 import { type HeldPage, heldAnswer, holdPage } from "./heldPage";
 import { fenceLaunched, LAUNCHED_REFUSAL, LaunchedBrowsers } from "./launchedBrowsers";
 import { type BrowserNode, RefBook } from "./outline";
@@ -1430,21 +1429,7 @@ export class TaskBrowsers {
           const words = refusalWords(refusal);
           if (!notices.refusals.includes(words)) notices.keep("refusals", words);
         },
-        onDownloadCancelled: (offer) => {
-          if (this.browsers.get(taskId) !== browser) return;
-          noteCancelledDownload(offer, notices);
-          this.options.onChange?.(taskId);
-        },
-        // A browser the captain opened saves nothing into a task's folder: only where they choose.
-        onDownload: (offer) =>
-          browser.launched
-            ? saveOwnDownload(offer, this.options.host.chooseSave, () => browser.ending === true)
-            : saveDownload(this.options.evidenceDir(taskId), offer, notices, {
-                saved: (line) => this.options.note?.(taskId, line),
-                ended: () => {
-                  if (this.browsers.get(taskId) === browser) this.options.onChange?.(taskId);
-                },
-              }),
+        ...this.events.downloadEvents(taskId, browser),
         ...this.events.pageEvents(taskId, browser, entry),
       });
       if (cancelled()) {

@@ -170,13 +170,17 @@ it("preserves INFI-68 drag cleanup and leaves navigation watch replacement to th
       [anchor, true],
       [next, false],
     ]);
-    expect.soft(commands.slice(start).filter((method) => method.startsWith("Input."))).toEqual([
-      "Input.dispatchMouseEvent",
-      "Input.cancelDragging",
-      "Input.dispatchMouseEvent",
-      "Input.dispatchMouseEvent",
-    ]);
-    expect.soft(commands.slice(start).filter((method) => method.includes("Screencast"))).toEqual([]);
+    expect
+      .soft(commands.slice(start).filter((method) => method.startsWith("Input.")))
+      .toEqual([
+        "Input.dispatchMouseEvent",
+        "Input.cancelDragging",
+        "Input.dispatchMouseEvent",
+        "Input.dispatchMouseEvent",
+      ]);
+    expect
+      .soft(commands.slice(start).filter((method) => method.includes("Screencast")))
+      .toEqual([]);
     hear({ kind: "load-finished" });
     await retriedStream.promise;
     expect(commands.slice(start).filter((method) => method.includes("Screencast"))).toEqual([

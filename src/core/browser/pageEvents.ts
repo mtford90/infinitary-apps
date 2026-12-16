@@ -1,5 +1,11 @@
 import { TASK_BROWSER_PAGES_MAX } from "@shared/taskBrowser";
-import type { HostBrowserPage, HostFileChooser, HostPageEvents, HostPopup } from "../host";
+import type {
+  HostBrowserOpen,
+  HostBrowserPage,
+  HostFileChooser,
+  HostPageEvents,
+  HostPopup,
+} from "../host";
 import { hideKeys } from "../keyFormats";
 import {
   addressOf,
@@ -16,6 +22,7 @@ import {
 import { browserCommand } from "./commandWords";
 import { decideRequest } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
+import { noteCancelledDownload, saveDownload, saveOwnDownload } from "./evidenceFiles";
 import { clip } from "./pageNotices";
 import { isPageNoise } from "./reading";
 
@@ -58,6 +65,32 @@ export class PageEvents {
     await entry.page
       .setFiles(chooser.target, chooser.multiple ? paths : paths.slice(0, 1))
       .catch(() => undefined);
+  }
+
+  downloadEvents(
+    taskId: string,
+    browser: Browser,
+  ): Pick<HostBrowserOpen, "onDownload" | "onDownloadCancelled"> {
+    const { options } = this.core;
+    const { notices } = browser;
+    const live = () => this.core.browsers.get(taskId) === browser;
+    return {
+      onDownloadCancelled: (offer) => {
+        if (!live()) return;
+        noteCancelledDownload(offer, notices);
+        options.onChange?.(taskId);
+      },
+      // A browser the captain opened saves nothing into a task's folder: only where they choose.
+      onDownload: (offer) =>
+        browser.launched
+          ? saveOwnDownload(offer, options.host.chooseSave, () => browser.ending === true)
+          : saveDownload(options.evidenceDir(taskId), offer, notices, {
+              saved: (line) => options.note?.(taskId, line),
+              ended: () => {
+                if (live()) options.onChange?.(taskId);
+              },
+            }),
+    };
   }
 
   /** One page's doings, kept for the crewmate's next answer unless the captain holds the page. */
