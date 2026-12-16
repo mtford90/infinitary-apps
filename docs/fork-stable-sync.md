@@ -29,7 +29,9 @@ When Git cannot merge the pinned tag onto fork `stable` by itself, the publish j
 That commit is a person's resolution of the same merge, made once in a task branch the fork keeps, so the publish job can fetch it by its SHA.
 Its parents must be exactly the stable base and the tag commit, in that order, and its message must be the one the job writes itself: `chore(fork-sync): merge upstream <tag>` with the tag, tag commit and stable base lines.
 The job adopts it as the candidate only for a conflicted merge of that tag onto that base; any other tag, base, parent list or message refuses before a write, and a merge Git makes alone ignores the pin.
-From there the candidate takes the same route as any other: the draft pull request, the candidate checks, the result check and the guarded merge, which keeps the true merge commit as `stable`'s new tip.
+An adopted resolution appends its full commit SHA to the candidate branch name, so a corrected resolution opens a separate draft without changing the earlier draft or branch.
+The previous tag-and-base branch name remains valid for earlier drafts and merges Git makes without a resolution.
+Every candidate takes the same route: the draft pull request, the candidate checks, the result check and the guarded merge, which keeps the true merge commit as `stable`'s new tip.
 A newer tag or a moved `stable` needs a new resolution and a reviewed change to the pin.
 
 Before setting that variable, confirm that the fork's Actions token policy permits the scoped `contents:write`, `pull-requests:write`, `actions:write`, and `checks:write` permissions, and run the read-only preview from `main`; the first publish run itself creates the bot-owned candidate PR.

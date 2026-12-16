@@ -31,7 +31,7 @@ env:
   FORK_SOURCE_HANDOFF_TAG: v0.8.19
   # The reviewed merge of that tag onto fork stable 5ae920c8ed, adopted only when Git cannot merge them alone
   # and only for that same tag and base; it lives on a kept fork branch so the publish job can fetch it.
-  FORK_SOURCE_HANDOFF_RESOLUTION: 8aa5bda6594ff2dee8a530de214eecd5190c4e28
+  FORK_SOURCE_HANDOFF_RESOLUTION: 9e202b8062766d4b8754da8b134fbaf9403608db
 
 concurrency:
   group: fork-stable-sync-${{ github.repository }}

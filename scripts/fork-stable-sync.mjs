@@ -202,6 +202,15 @@ function assertCandidateParents(provenance, parents, source) {
   }
 }
 
+function candidateBranch(tag, baseSha, resolutionSha) {
+  const prefix = `fork-stable-sync/${tag}-${baseSha.slice(0, 12)}`;
+  return resolutionSha ? `${prefix}-${resolutionSha}` : prefix;
+}
+
+function matchesCandidateBranch(branch, { tag, baseSha, candidateSha }) {
+  return branch === candidateBranch(tag, baseSha) || branch === candidateBranch(tag, baseSha, candidateSha);
+}
+
 function isOwnedCandidatePull(pull) {
   return pull.user?.login === "github-actions[bot]" &&
     pull.head?.repo?.full_name?.toLowerCase() === FORK &&
@@ -236,8 +245,7 @@ async function previousCandidatePins() {
   for (const pull of pulls.filter(isOwnedCandidatePull)) {
     const commit = await api(`/repos/${FORK}/commits/${pull.head.sha}`);
     const provenance = parseCandidateProvenance(pull.body, commit?.commit?.message, pull.head.sha);
-    const expectedBranch = provenance && `fork-stable-sync/${provenance.tag}-${provenance.baseSha.slice(0, 12)}`;
-    if (!provenance || pull.head.ref !== expectedBranch) {
+    if (!provenance || !matchesCandidateBranch(pull.head.ref, provenance)) {
       throw new Error(`Bot-owned candidate PR #${pull.number} has incomplete or inconsistent provenance.`);
     }
     const parents = Array.isArray(commit?.parents) ? commit.parents.map((parent) => parent?.sha) : [];
@@ -353,8 +361,7 @@ async function readCandidatePull(number) {
   }
   const commit = await api(`/repos/${FORK}/commits/${pull.head.sha}`);
   const marker = parseCandidateProvenance(pull.body, commit?.commit?.message, pull.head.sha);
-  const expectedBranch = marker && `fork-stable-sync/${marker.tag}-${marker.baseSha.slice(0, 12)}`;
-  if (!marker || pull.head.ref !== expectedBranch) {
+  if (!marker || !matchesCandidateBranch(pull.head.ref, marker)) {
     throw new Error(`Pull request #${number} has incomplete or inconsistent candidate provenance.`);
   }
   const parents = Array.isArray(commit?.parents) ? commit.parents.map((parent) => parent?.sha) : [];
@@ -433,7 +440,7 @@ async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, 
     const existingMessage = git(["show", "-s", "--format=%B", existingSha]).stdout;
     const provenance = parseCandidateProvenance(undefined, existingMessage, existingSha);
     if (!provenance || provenance.tag !== tag || provenance.tagSha !== tagSha ||
-        provenance.baseSha !== stableSha || existingTree !== candidateTree) {
+        provenance.baseSha !== stableSha || existingTree !== candidateTree || !matchesCandidateBranch(branchName, provenance)) {
       throw new Error(`Existing ${branchName} does not match the exact stable/tag merge; refusing to replace it.`);
     }
     assertCandidateParents(provenance, parents, `Existing ${branchName}`);
@@ -542,7 +549,6 @@ async function prepare({ publish = false } = {}) {
     return;
   }
 
-  const branchName = `fork-stable-sync/${tag}-${stableSha.slice(0, 12)}`;
   const worktree = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "fork-stable-sync-"));
   let worktreeAdded = false;
   try {
@@ -574,6 +580,7 @@ async function prepare({ publish = false } = {}) {
       );
       candidateSha = git(["rev-parse", "HEAD"], worktree).stdout;
     }
+    const branchName = candidateBranch(tag, stableSha, merge.status === 0 ? undefined : candidateSha);
     if (!isAncestor(baseTagSha, candidateSha) || !isAncestor(tagSha, candidateSha) ||
         !isAncestor(stableSha, candidateSha)) throw new Error("Candidate lost its stable or upstream tag ancestry.");
     await assertFinalRefs({ tag, tagSha, baseTag, baseTagSha, stableSha, priorPins });

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-sync-distinct-resolutions",
+      "reason": "Keeps corrected fork sync resolutions on distinct candidate branches; changes only repository CI and update preparation."
+    }
+  ]
+}
