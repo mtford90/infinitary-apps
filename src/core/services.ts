@@ -1219,6 +1219,7 @@ export async function createServices(
     runbooks,
     policyOf: devicePolicy,
   });
+  if (!options.paused) runAtBoot(() => bots.start());
   const decisionUses = { db, tasks, models: decisions, settings, ticker };
   const corrections = startCorrections({
     ...decisionUses,

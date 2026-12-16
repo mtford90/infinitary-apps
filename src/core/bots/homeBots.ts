@@ -14,7 +14,9 @@ import { Bots } from "./bots";
  * Home wiring for Bots (docs/bots.md): the one store in the app's folder,
  * the service over it, bound to the crew (its chats and runs), to the
  * Scheduler (rules whose runs go to a bot) and to the personal workspace
- * (its memory folders).
+ * (its memory folders). The caller starts the retry timer (`Bots.start`)
+ * with the home's boot work, which an update trial holds, since a delivery
+ * or a retired chat writes saved records.
  */
 export function startHomeBots({
   userData,
@@ -107,6 +109,5 @@ export function startHomeBots({
   });
   supervisor.bindBots(bots);
   scheduler.bindBots(bots);
-  bots.start();
   return bots;
 }

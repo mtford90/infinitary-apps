@@ -70,6 +70,7 @@ async function pairedRun(text: string, files: Record<string, string | Buffer>) {
     scheduler,
     personal,
   });
+  bots.start();
   started.push({ bots, personal });
   const written = scratchDir("infinitary-bots-there-");
   const paths = Object.entries(files).map(([name, bytes]) => {

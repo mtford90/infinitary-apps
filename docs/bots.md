@@ -7,6 +7,7 @@ It is not a second crew: every conversation of a bot is an ordinary task on its 
 ## One owner
 
 `Bots` (`src/core/bots/bots.ts`) over `BotStore` (`src/core/bots/botStore.ts`) is the only writer, built once on the home at start (`startHomeBots`, `src/core/bots/homeBots.ts`).
+Its retry timer starts with the home's boot work, so a desktop update trial holds deliveries and retired chats until activation, and a home stopped mid-move starts none (`docs/fork-stable-sync.md`, `docs/devices.md`, "The stop").
 The store keeps `bots/bots.json` under the profile, every bot with the task of its chat, the rules whose runs go to it, its open runs and the words still waiting for its chat, and one `bots/<id>/chat.jsonl` per bot, one chat line per row.
 It needs no database migration ("Saved data" below).
 A `bots.json` that cannot be read stays as it is: the list reads empty, and every change refuses with words saying so instead of writing over it.

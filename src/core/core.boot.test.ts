@@ -17,6 +17,7 @@ import { MOCK_PROVIDER_ID, mockModelsJson } from "../../tests/e2e/mockModels";
 import { fakeHost, listening, quotaFixture, waitFor } from "../../tests/helpers/bootedCore";
 import { recordNewerMigration } from "../../tests/helpers/database";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
+import { Bots } from "./bots/bots";
 import { PrivateSites } from "./browser/privateSites";
 import { WebSignIns } from "./browser/webSignIns";
 import { createKeyIdentity } from "./devices/identity";
@@ -1350,5 +1351,39 @@ describe("Batched pull requests across the update that starts it off", () => {
       offerInUse(BATCHED_PULL_REQUESTS_OFFER, ["meter"]),
     );
     expect(await batches(next)).toBe(true);
+  }, 60_000);
+});
+
+/**
+ * docs/fork-stable-sync.md: "The desktop trial holds boot work until the
+ * home connection opens and the launcher acknowledges a synced activation
+ * pointer." The bots' retry timer delivers saved words and closes replaced
+ * chats, so it waits with the rest (docs/bots.md, "One owner").
+ */
+describe("the bots' retry timer during an update trial", () => {
+  let core: Core | undefined;
+  let userDataDir: string;
+
+  afterEach(async () => {
+    await core?.dispose();
+    core = undefined;
+    await catalogRefreshesSettled();
+    vi.restoreAllMocks();
+    rmSync(userDataDir, { recursive: true, force: true });
+  });
+
+  it("starts only once the trial releases the boot work", async () => {
+    userDataDir = scratchDir("infinitary-bots-boot-");
+    process.env.PI_OFFLINE = "1";
+    const start = vi.spyOn(Bots.prototype, "start");
+    let release: (() => void) | undefined;
+    core = await startCore(fakeHost(userDataDir).host, {
+      holdBootWork: (given) => {
+        release = given;
+      },
+    });
+    expect(start).not.toHaveBeenCalled();
+    release?.();
+    expect(start).toHaveBeenCalledTimes(1);
   }, 60_000);
 });

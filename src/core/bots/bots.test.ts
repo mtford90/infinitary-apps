@@ -92,6 +92,7 @@ function world(
       },
     },
   });
+  bots.start();
   started.push(bots);
   return { ...h, crewmate, scheduler, fired, saved, bots };
 }
