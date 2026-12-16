@@ -662,6 +662,7 @@
         "!tests/failure-annotations.test.ts",
         "!tests/fork-source-handoff.test.ts",
         "!tests/fork-source-handoff-resolution.test.ts",
+        "!tests/fork-stable-sync-check-record.test.ts",
         "!tests/fork-stable-sync-publisher-guard.test.ts",
         "!tests/fork-stable-sync.test.ts",
         "!tests/batch-read.test.ts",

@@ -64,6 +64,7 @@ It requires a positive exact CI run ID before sending the journeys request and a
 It stores both IDs with the candidate result instead of searching by title.
 Both the starting and completed checks keep the full attempt JSON in `output.text` and its SHA-256 digest prefixed with `sha256:` in `external_id` (71 characters within GitHub's 255-character limit).
 The publisher and recorder verify the write response and then read the check back by ID, refusing any change to its identity, state or attempt data.
+A refusal names which answer it read (the write response, the read-back after the write, or the read before completing) and each differing field with its expected and observed values; it prints an observed value only as a short plain token and otherwise gives its length.
 Before completing a check, the recorder matches its starting record to the current publisher run, attempt and candidate pins.
 The merge guard verifies the digest before reading the completed record and checking its pins; it rejects missing, truncated or inconsistent records.
 The result job waits for those exact runs, checks their canonical workflow paths, `@ref`, head, branch, attempt, and conclusion, then reads the Linux build jobs for that exact CI attempt.
