@@ -236,6 +236,8 @@ export function startPlacedHome(options: {
   reachOf?: (deviceId: string) => ComputerReach;
   /** Whether the home follows that computer's update now (`Computers.updatingOf`). Absent, never. */
   updatingOf?: (deviceId: string) => boolean;
+  /** Whether a computer takes no new work until it is updated (`Computers.takesNoWorkUntilUpdated`). Absent, every computer takes it. */
+  takesNoWorkUntilUpdated?: (deviceId: string) => boolean;
   /**
    * What a task's conversation runs on here, for a task that moves home,
    * which keeps its working copy in this Mac's real workspace; absent,
@@ -554,6 +556,9 @@ export function startPlacedHome(options: {
     ...(options.reachOf ? { reachOf: options.reachOf } : {}),
     ...(options.policyOf ? { policyOf: options.policyOf } : {}),
     ...(options.updatingOf ? { updatingOf: options.updatingOf } : {}),
+    ...(options.takesNoWorkUntilUpdated
+      ? { takesNoWorkUntilUpdated: options.takesNoWorkUntilUpdated }
+      : {}),
     ...(files ? { files } : {}),
     ...(options.programProcess ? { programProcess: options.programProcess } : {}),
     ...(composed

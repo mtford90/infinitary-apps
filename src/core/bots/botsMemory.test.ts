@@ -12,7 +12,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { disposeRuntimes, harness } from "../../../tests/helpers/personalExtensionsHarness";
-import { api, model, placedWorldHooks, said, world } from "../../../tests/helpers/placedWorld";
+import {
+  api,
+  heldForUpdateNow,
+  model,
+  placedWorldHooks,
+  said,
+  world,
+} from "../../../tests/helpers/placedWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { Scheduler } from "../orchestrator/scheduler";
 import { PersonalExtensions } from "../personal/personalExtensions";
@@ -32,6 +39,7 @@ placedWorldHooks({ now: () => Date.now(), reset: () => {} });
 
 const started: { bots: Bots; personal: PersonalExtensions }[] = [];
 afterEach(() => {
+  heldForUpdateNow.clear();
   for (const { bots, personal } of started.splice(0)) {
     bots.dispose();
     personal.dispose();
@@ -45,10 +53,16 @@ const git = (dir: string, ...args: string[]) =>
 /**
  * A home with a computer joined to it, a real personal workspace and a bot
  * that runs there, whose crewmate writes `files` in a folder of its own on
- * that computer and reports them with `text`.
+ * that computer and reports them with `text`. `held` has that computer take
+ * no new work until it is updated when the rule fires.
  */
-async function pairedRun(text: string, files: Record<string, string | Buffer>) {
+async function pairedRun(
+  text: string,
+  files: Record<string, string | Buffer>,
+  options: { held?: boolean } = {},
+) {
   const at = await world();
+  if (options.held) heldForUpdateNow.add(at.deviceId);
   const home = at.home();
   const p = await harness();
   const personal = await PersonalExtensions.start({ ...p, watch: false });
@@ -129,6 +143,41 @@ describe("a bot's run on a paired computer", () => {
       from: "bot",
       text: expect.stringContaining("Week 50 written down."),
     });
+  });
+
+  // A fork worker whose update this Mac has not acknowledged takes no new
+  // work (docs/fork-stable-sync.md); a bot's run for it keeps its place there.
+  it("waits on its computer while that computer takes no new work until updated, then runs there and saves its memory", async () => {
+    const asked = api.requests.length;
+    const w = await pairedRun(
+      "Week 51 written down.",
+      {
+        "memory.json": JSON.stringify([{ path: "findings.md", file: "findings.md" }]),
+        "findings.md": "Week 51: the Welsh lesson kept every learner.\n",
+      },
+      { held: true },
+    );
+
+    await expect
+      .poll(() => w.home.tasks.get(w.run.id)?.deviceId, { timeout: 15_000 })
+      .toBe(w.at.deviceId);
+    await w.home.supervisor.watch.sweepGates(Date.now());
+    const held = w.home.tasks.get(w.run.id);
+    expect(held?.status).toBe("open");
+    expect(held && w.home.supervisor.placement.taskPlace(held)).toMatchObject({ noNewWork: true });
+    expect(api.requests).toHaveLength(asked);
+    expect(existsSync(join(w.workspace, "bots/insights/findings.md"))).toBe(false);
+    expect(git(w.workspace, "rev-parse", "HEAD")).toBe(w.before);
+
+    heldForUpdateNow.delete(w.at.deviceId);
+    await w.home.supervisor.watch.sweepGates(Date.now());
+
+    await expect.poll(() => w.home.tasks.get(w.run.id)?.status, { timeout: 15_000 }).toBe("done");
+    expect(w.home.tasks.get(w.run.id)?.deviceId).toBe(w.at.deviceId);
+    expect(readFileSync(join(w.workspace, "bots/insights/findings.md"), "utf8")).toBe(
+      "Week 51: the Welsh lesson kept every learner.\n",
+    );
+    expect(git(w.workspace, "rev-list", "--count", `${w.before}..HEAD`)).toBe("1");
   });
 
   it("refuses a report that names one path twice, and saves nothing", async () => {
