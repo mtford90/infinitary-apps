@@ -36,7 +36,7 @@ describe("the fork stable-sync publisher guard", () => {
         GITHUB_RUN_ATTEMPT: "2",
         FORK_STABLE_SYNC_PUBLISH: "true",
       },
-      "--publish",
+      "--publish-general",
     );
     expect(failedRerun.status).not.toBe(0);
     expect(failedRerun.stderr).toContain("fixture candidate marker PATCH failure");

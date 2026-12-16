@@ -15,6 +15,9 @@ const FORK_SYNC_WORKFLOW_PATH = ".github/workflows/fork-stable-sync.yml";
 const PUBLISH_RUN_TITLE = "Publish stable-tag candidate";
 const PUBLISH_JOB_SUFFIX = " · Publish draft stable-tag candidate";
 const API = process.env.GITHUB_API_URL ?? "https://api.github.com";
+const RECOVERY_ONLY = process.env.FORK_SOURCE_HANDOFF_RECOVERY_ONLY === "true";
+const RECOVERY_PULL = 44;
+const ORIGINAL_PUBLISHER = { publisherRunId: 49729824952, publisherAttempt: 1 };
 const CANDIDATE_CHECK = "Fork stable sync · Candidate validation";
 const BOT_GIT_CONFIG = [
   "-c",
@@ -409,8 +412,12 @@ async function validateCandidateAfterPublishHistory(number, expectedHeadSha) {
   return { pull, marker };
 }
 
+function candidateMarker({ tag, tagSha, baseSha, candidateSha, publisherRunId, publisherAttempt }) {
+  return `<!-- fork-stable-sync tag=${tag} tag-sha=${tagSha} base-sha=${baseSha} candidate-sha=${candidateSha} publish-run=${publisherRunId} publish-attempt=${publisherAttempt} -->`;
+}
+
 function candidateBody({ tag, tagSha, baseSha, candidateSha, publisherRunId, publisherAttempt }) {
-  const marker = `<!-- fork-stable-sync tag=${tag} tag-sha=${tagSha} base-sha=${baseSha} candidate-sha=${candidateSha} publish-run=${publisherRunId} publish-attempt=${publisherAttempt} -->`;
+  const marker = candidateMarker({ tag, tagSha, baseSha, candidateSha, publisherRunId, publisherAttempt });
   return [
     `## Upstream stable-tag candidate`,
     "",
@@ -424,13 +431,60 @@ function candidateBody({ tag, tagSha, baseSha, candidateSha, publisherRunId, pub
   ].join("\n");
 }
 
-async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha }) {
-  const publisherRunId = Number(process.env.GITHUB_RUN_ID);
-  const publisherAttempt = Number(process.env.GITHUB_RUN_ATTEMPT);
-  if (!Number.isSafeInteger(publisherRunId) || publisherRunId < 1 ||
-      !Number.isSafeInteger(publisherAttempt) || publisherAttempt < 1) {
-    throw new Error("Candidate publish run identity is missing.");
+function publisherIdentity() {
+  const { run_id, attempt } = currentPublisher();
+  return { publisherRunId: run_id, publisherAttempt: attempt };
+}
+
+function assertRecoveryPull(pull, candidate, publisher) {
+  const expected = { ...candidate, ...publisher };
+  const marker = parseCandidateMarker(pull?.body);
+  if (pull?.number !== RECOVERY_PULL || !isOwnedCandidatePull(pull) || pull.state !== "open" ||
+      pull.draft !== true || pull.merged !== false || pull.base.repo?.full_name !== FORK ||
+      pull.head.ref !== candidate.branch || pull.head.sha !== candidate.candidateSha || pull.base.sha !== candidate.baseSha ||
+      !marker || !sameCandidateProvenance(marker, expected) || !pull.body.includes(candidateMarker(expected))) {
+    throw new Error(`Recovery requires the exact open bot draft #${RECOVERY_PULL} and publisher ${publisher.publisherRunId}:${publisher.publisherAttempt}.`);
   }
+}
+
+// The reviewed resolution fixes both parents, hence the full base and upstream commit, not just the branch prefix.
+async function readRecoveryDraft({ pull_number, head_sha, base_sha, branch }, publisher) {
+  const tag = pinnedHandoffTag();
+  if (pull_number !== RECOVERY_PULL || head_sha !== pinnedResolution() || branch !== candidateBranch(tag, base_sha, head_sha)) {
+    throw new Error(`Recovery requires the pinned resolution branch of draft #${RECOVERY_PULL}.`);
+  }
+  const [baseSha, tagSha] = git(["show", "-s", "--format=%P", head_sha]).stdout.split(" ");
+  assertStableBaseUnmoved(base_sha, baseSha);
+  const candidate = { tag, tagSha, baseSha, candidateSha: head_sha, branch };
+  const ref = `refs/heads/${branch}`;
+  const refs = git(["ls-remote", "--heads", "origin", ref, `refs/heads/${TARGET}`]).stdout.split("\n");
+  if (!refs.includes(`${head_sha}\t${ref}`) || !refs.includes(`${baseSha}\trefs/heads/${TARGET}`)) {
+    throw new Error("The exact recovery branch or stable base is missing or changed.");
+  }
+  const pull = await api(`/repos/${FORK}/pulls/${RECOVERY_PULL}`);
+  assertRecoveryPull(pull, candidate, publisher);
+  return { pull, candidate };
+}
+
+async function recoverCandidate({ branchName, stableSha, candidateSha }) {
+  if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch" || process.env.FORK_STABLE_SYNC_EXPECTED_BASE !== stableSha) {
+    throw new Error("Draft recovery needs a manual request at the exact stable base.");
+  }
+  const publisher = publisherIdentity();
+  if (publisher.publisherRunId === ORIGINAL_PUBLISHER.publisherRunId) throw new Error("Recovery needs a fresh publisher run.");
+  const { pull, candidate } = await readRecoveryDraft({
+    pull_number: RECOVERY_PULL, head_sha: candidateSha, base_sha: stableSha, branch: branchName,
+  }, ORIGINAL_PUBLISHER);
+  const body = pull.body.replace(candidateMarker({ ...candidate, ...ORIGINAL_PUBLISHER }), candidateMarker({ ...candidate, ...publisher }));
+  const updated = await api(`/repos/${FORK}/pulls/${RECOVERY_PULL}`, { method: "PATCH", body: { body } });
+  assertRecoveryPull(updated, candidate, publisher);
+  if (updated.body !== body) throw new Error("GitHub did not save the exact recovery marker update.");
+  return { pull: updated, candidateSha, created: false };
+}
+
+async function publishGeneralCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha }) {
+  if (RECOVERY_ONLY) throw new Error("General publication is disabled during draft recovery.");
+  const { publisherRunId, publisherAttempt } = publisherIdentity();
   const remote = git(["ls-remote", "origin", `refs/heads/${branchName}`]).stdout;
   const existingSha = remote ? remote.split("\t")[0] : null;
   if (existingSha) {
@@ -466,6 +520,9 @@ async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, 
   }
   const open = sameBranch.find((pull) => pull.state === "open");
   if (open) {
+    if (open.number === RECOVERY_PULL || open.draft !== true || open.base.sha !== stableSha) {
+      throw new Error(`Pull request #${open.number} is not available for general publication.`);
+    }
     const message = git(["show", "-s", "--format=%B", candidateSha]).stdout;
     const provenance = parseCandidateProvenance(open.body, message, open.head.sha);
     if (!provenance || open.head.sha !== candidateSha || provenance.baseSha !== stableSha ||
@@ -498,7 +555,7 @@ async function publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, 
   return { pull, candidateSha, created: true };
 }
 
-async function prepare({ publish = false } = {}) {
+async function prepare(publish) {
   assertDefaultBranchContext();
   const expectedBase = process.env.FORK_STABLE_SYNC_EXPECTED_BASE ?
     fullSha(process.env.FORK_STABLE_SYNC_EXPECTED_BASE, "Expected stable base SHA") : null;
@@ -600,7 +657,7 @@ async function prepare({ publish = false } = {}) {
       return;
     }
 
-    const result = await publishCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha });
+    const result = await publish({ branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha });
     await assertFinalRefs({ tag, tagSha, baseTag, baseTagSha, stableSha, priorPins });
     const candidateCheckId = await startCandidateResultCheck({
       pullNumber: result.pull.number,
@@ -658,10 +715,9 @@ function workflowRunKey(run) {
   return `${id}:${attempt}`;
 }
 
-function dispatchedRunId(response, workflow) {
-  const value = response !== null && typeof response === "object" ? response.workflow_run_id : response;
+function dispatchedRunId(value, workflow) {
   const id = Number(value);
-  if (!Number.isSafeInteger(id) || id < 1) {
+  if ((typeof value !== "number" && typeof value !== "string") || String(id) !== String(value) || !Number.isSafeInteger(id) || id < 1) {
     throw new Error(`GitHub did not return the exact ${workflow} workflow run ID for the dispatch.`);
   }
   return id;
@@ -776,10 +832,14 @@ async function dispatchCandidateChecks(number, headSha, baseSha, branchName) {
   }
   const ciRunKey = candidateRunKey(number, head, "ci");
   const journeysRunKey = candidateRunKey(number, head, "journeys");
+  const candidate = { pull_number: number, head_sha: head, base_sha: base, branch };
+  if (RECOVERY_ONLY || number === RECOVERY_PULL) await readRecoveryDraft(candidate, publisherIdentity());
   const ciDispatch = await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.ci.dispatch}/dispatches`, {
     method: "POST",
     body: { ref: branch, inputs: { candidate_run: ciRunKey }, return_run_details: true },
   });
+  const ciRunId = dispatchedRunId(ciDispatch?.workflow_run_id, "ci.yml");
+  if (RECOVERY_ONLY || number === RECOVERY_PULL) await readRecoveryDraft(candidate, publisherIdentity());
   const journeysDispatch = await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.journeys.dispatch}/dispatches`, {
     method: "POST",
     body: { ref: branch, inputs: { candidate_run: journeysRunKey, files: CANDIDATE_JOURNEYS, platforms: "both", base }, return_run_details: true },
@@ -789,8 +849,8 @@ async function dispatchCandidateChecks(number, headSha, baseSha, branchName) {
     candidate_sha: head,
     pull_number: number,
     branch,
-    ci_run_id: dispatchedRunId(ciDispatch, "ci.yml"),
-    journeys_run_id: dispatchedRunId(journeysDispatch, "journeys.yml"),
+    ci_run_id: ciRunId,
+    journeys_run_id: dispatchedRunId(journeysDispatch?.workflow_run_id, "journeys.yml"),
     ci_run_key: ciRunKey,
     journeys_run_key: journeysRunKey,
   }));
@@ -1076,14 +1136,18 @@ function assertCandidateRunKey(key, number, headSha, kind) {
   return key;
 }
 
-function startingCandidatePins(candidate) {
+function currentPublisher() {
   const runId = Number(process.env.GITHUB_RUN_ID);
   const runAttempt = Number(process.env.GITHUB_RUN_ATTEMPT);
   if (String(runId) !== process.env.GITHUB_RUN_ID || String(runAttempt) !== process.env.GITHUB_RUN_ATTEMPT ||
       !Number.isSafeInteger(runId) || runId < 1 || !Number.isSafeInteger(runAttempt) || runAttempt < 1) {
     throw new Error("Candidate check run identity is missing.");
   }
-  return { version: 1, publisher: { run_id: runId, attempt: runAttempt }, candidate };
+  return { run_id: runId, attempt: runAttempt };
+}
+
+function startingCandidatePins(candidate) {
+  return { version: 1, publisher: currentPublisher(), candidate };
 }
 
 function assertCandidateRecord(check, id, pins, conclusion) {
@@ -1106,6 +1170,7 @@ async function writeCandidateRecord({ pins, title, summary, conclusion = null, s
   const server = process.env.GITHUB_SERVER_URL ?? "https://github.com";
   const text = JSON.stringify(pins);
   const path = `/repos/${FORK}/check-runs`;
+  if (RECOVERY_ONLY || pins.candidate.pull_number === RECOVERY_PULL) await readRecoveryDraft(pins.candidate, publisherIdentity());
   const result = await api(checkId ? `${path}/${checkId}` : path, {
     method: checkId ? "PATCH" : "POST",
     body: {
@@ -1247,13 +1312,14 @@ async function recordCandidateDispatchFailure(number, headSha, baseSha, branchNa
 }
 
 function usage() {
-  console.error("Usage: fork-stable-sync.mjs --dry-run | --publish | --validate-candidate PULL HEAD_SHA | --dispatch-candidate-checks PULL HEAD_SHA BASE_SHA BRANCH | --record-candidate-check PULL HEAD_SHA BASE_SHA BRANCH CI_RUN_ID JOURNEYS_RUN_ID CI_RUN_KEY JOURNEYS_RUN_KEY | --record-candidate-dispatch-failure PULL HEAD_SHA BASE_SHA BRANCH | --merge-candidate PULL HEAD_SHA BASE_SHA");
+  console.error("Usage: fork-stable-sync.mjs --dry-run | --publish | --publish-general | --validate-candidate PULL HEAD_SHA | --dispatch-candidate-checks PULL HEAD_SHA BASE_SHA BRANCH | --record-candidate-check PULL HEAD_SHA BASE_SHA BRANCH CI_RUN_ID JOURNEYS_RUN_ID CI_RUN_KEY JOURNEYS_RUN_KEY | --record-candidate-dispatch-failure PULL HEAD_SHA BASE_SHA BRANCH | --merge-candidate PULL HEAD_SHA BASE_SHA");
   process.exitCode = 2;
 }
 
 async function main(args) {
   if (args.length === 1 && args[0] === "--dry-run") return prepare();
-  if (args.length === 1 && args[0] === "--publish") return prepare({ publish: true });
+  if (args.length === 1 && args[0] === "--publish") return prepare(recoverCandidate);
+  if (args.length === 1 && args[0] === "--publish-general") return prepare(publishGeneralCandidate);
   if (args.length === 3 && args[0] === "--validate-candidate") {
     return validatePullRequest(Number(args[1]), args[2]);
   }

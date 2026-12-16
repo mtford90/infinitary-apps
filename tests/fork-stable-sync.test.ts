@@ -316,7 +316,7 @@ describe("the requested fork stable-tag sync", () => {
         GITHUB_RUN_ATTEMPT: "1",
         FORK_STABLE_SYNC_PUBLISH: "true",
       },
-      "--publish",
+      "--publish-general",
     );
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("Fork stable moved during candidate preparation");
@@ -511,7 +511,7 @@ describe("the requested fork stable-tag sync", () => {
         GITHUB_RUN_ATTEMPT: "1",
         FORK_STABLE_SYNC_PUBLISH: "true",
       },
-      "--publish",
+      "--publish-general",
     );
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("in_progress candidate check external_id");
@@ -677,7 +677,7 @@ describe("the requested fork stable-tag sync", () => {
         GITHUB_RUN_ATTEMPT: "1",
         FORK_STABLE_SYNC_PUBLISH: "true",
       },
-      "--publish",
+      "--publish-general",
     );
     expect(failedPublish.status).not.toBe(0);
     expect(failedPublish.stderr).toContain("fixture candidate check POST failure");
@@ -713,7 +713,7 @@ describe("the requested fork stable-tag sync", () => {
         GITHUB_RUN_ATTEMPT: "1",
         FORK_STABLE_SYNC_PUBLISH: "true",
       },
-      "--publish",
+      "--publish-general",
     );
     expect(failedPublish.status).not.toBe(0);
     expect(failedPublish.stderr).toContain("fixture candidate marker PATCH failure");
@@ -1276,7 +1276,7 @@ describe("the requested fork stable-tag sync", () => {
         GITHUB_SERVER_URL: "https://github.com",
         FORK_STABLE_SYNC_PUBLISH: "true",
       },
-      "--publish",
+      "--publish-general",
     );
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("workflow file push requires Workflows permission");
@@ -1655,7 +1655,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(workflow.jobs.publish?.permissions).toEqual({
       actions: "write",
       checks: "write",
-      contents: "write",
+      contents: "read",
       "pull-requests": "write",
     });
     expect(workflow.jobs["candidate-result"]?.permissions).toEqual({
@@ -1741,9 +1741,9 @@ describe("the requested fork stable-tag sync", () => {
     expect(starts("merge", manual, { mode: "merge", expected_base_sha: "" })).toBe(false);
 
     const publishScript = workflow.jobs.publish?.steps?.find((step) =>
-      step.name?.includes("Create or reuse"),
+      step.name?.includes("Recover the pinned draft"),
     );
-    expect(publishScript?.run).toContain("--publish");
+    expect(publishScript?.run).toContain("fork-stable-sync.mjs --publish)");
     const dispatchScript = workflow.jobs.publish?.steps?.find((step) =>
       step.name?.includes("Dispatch only"),
     );

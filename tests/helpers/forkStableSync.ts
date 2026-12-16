@@ -90,7 +90,7 @@ type CandidatePull = {
   number: number;
   user: { login: string };
   head: { repo: { full_name: string }; ref: string; sha: string };
-  base: { ref: string; sha: string };
+  base: { ref: string; sha: string; repo?: { full_name: string } };
   body: string;
   state: "open" | "closed";
   draft: boolean;
@@ -153,6 +153,7 @@ type SyncFixture = {
     workflowConclusions: Record<string, string | null>;
     suppressedWorkflowDispatches: Set<string>;
     failedWorkflowDispatches: Set<string>;
+    dispatchReceipt?: (workflow: string, id: number) => unknown;
     failCandidateCheckPost: boolean;
     failCandidateMarkerPatch: boolean;
     onCheckResponse?: (method: string, check: CheckRun) => void;
@@ -386,6 +387,7 @@ export async function createFixture(): Promise<SyncFixture> {
                 },
               ]
             : [];
+        if (api.dispatchReceipt) return json(api.dispatchReceipt(workflowName, id));
         return json({ workflow_run_id: id, run_url: runUrl, html_url: htmlUrl });
       }
       const actionJobsMatch = new RegExp(
@@ -517,7 +519,7 @@ export async function createFixture(): Promise<SyncFixture> {
     env.GIT_CONFIG_COUNT = "5";
     env.GIT_CONFIG_KEY_4 = `url.${pathToFileURL(upstreamBare).href}.insteadOf`;
     env.GIT_CONFIG_VALUE_4 = UPSTREAM_URL;
-    const isPublish = args[0] === "--publish";
+    const isPublish = args[0] === "--publish" || args[0] === "--publish-general";
     const runId = Number(env.GITHUB_RUN_ID);
     const attempt = Number(env.GITHUB_RUN_ATTEMPT ?? 1);
     const publisherJobName =
@@ -689,7 +691,7 @@ export async function publish(fixture: SyncFixture, runId = "1200", attempt = "1
       GITHUB_SERVER_URL: "https://github.com",
       FORK_STABLE_SYNC_PUBLISH: "true",
     },
-    "--publish",
+    "--publish-general",
   );
   expect(result.status, result.stderr).toBe(0);
   const published = JSON.parse(result.stdout.trim()) as {
@@ -763,6 +765,7 @@ export async function recordCandidateCheck(
     ci_run_key: string;
     journeys_run_key: string;
   },
+  workflowEnv?: NodeJS.ProcessEnv,
 ) {
   return fixture.runWithEnv(
     {
@@ -771,6 +774,7 @@ export async function recordCandidateCheck(
       GITHUB_RUN_ATTEMPT: String(output.validation_attempt),
       GITHUB_SERVER_URL: "https://github.com",
       FORK_STABLE_SYNC_PUBLISH: "true",
+      ...workflowEnv,
     },
     "--record-candidate-check",
     String(output.pull_number),

@@ -13,6 +13,7 @@ import {
   recordCandidateCheck,
   SELECTED_TAG,
 } from "./helpers/forkStableSync";
+import { loadYamlFile } from "./helpers/releaseWorkflows";
 
 const sourceHandoffValidator = new Ajv2020({
   strict: true,
@@ -137,7 +138,7 @@ describe("a pinned resolution of a conflicted source handoff", () => {
         GITHUB_SERVER_URL: "https://github.com",
         FORK_STABLE_SYNC_EXPECTED_BASE: stableSha,
       },
-      "--publish",
+      "--publish-general",
     );
     expect(published.status, published.stderr).toBe(0);
     const output = {
@@ -308,4 +309,186 @@ describe("a pinned resolution of a conflicted source handoff", () => {
       `${fixture.baseSha} ${fixture.tagSha}`,
     );
   });
+});
+
+// The interrupted source handoff already has a draft and a published resolution. Losing either
+// must not turn recovery into permission to publish a new candidate.
+async function recoveryFixture() {
+  const fixture = await createFixture();
+  const { work, stableSha } = conflictingStable(fixture);
+  const head = resolution(work, [stableSha, fixture.tagSha], {
+    tag: SELECTED_TAG,
+    tagSha: fixture.tagSha,
+    baseSha: stableSha,
+  });
+  const branch = `fork-stable-sync/${SELECTED_TAG}-${stableSha.slice(0, 12)}-${head}`;
+  git(work, "push", "origin", `${head}:refs/heads/${branch}`);
+  const draft: Fixture["api"]["pulls"][number] = {
+    number: 44,
+    user: { login: "github-actions[bot]" },
+    head: { repo: { full_name: FORK }, ref: branch, sha: head },
+    base: { ref: "stable", sha: stableSha, repo: { full_name: FORK } },
+    body: `Keep this note.\n<!-- fork-stable-sync tag=${SELECTED_TAG} tag-sha=${fixture.tagSha} base-sha=${stableSha} candidate-sha=${head} publish-run=49729824952 publish-attempt=1 -->`,
+    state: "open",
+    draft: true,
+    merged: false,
+    html_url: `https://github.com/${FORK}/pull/44`,
+  };
+  fixture.api.pulls.push(draft);
+  const workflow = loadYamlFile(".github/workflows/fork-stable-sync.yml") as {
+    env: Record<string, string>;
+  };
+  const env = {
+    ...workflow.env,
+    ...handoff,
+    FORK_STABLE_SYNC_PUBLISH: "",
+    FORK_SOURCE_HANDOFF_RESOLUTION: head,
+    FORK_STABLE_SYNC_EXPECTED_BASE: stableSha,
+    GITHUB_RUN_ID: "1500",
+    GITHUB_RUN_ATTEMPT: "1",
+  };
+  const recover = () => fixture.runWithEnv(env, "--publish");
+  const dispatch = () =>
+    fixture.runWithEnv(env, "--dispatch-candidate-checks", "44", head, stableSha, branch);
+  const writes = () =>
+    fixture.api.requests
+      .filter(({ method }) => method !== "GET")
+      .map(({ method, path }) => `${method} ${path.replace(`/repos/${FORK}/`, "")}`);
+  return { fixture, draft, recover, dispatch, writes, head, branch, env };
+}
+
+describe("existing-draft recovery", () => {
+  it.each([
+    "missing branch",
+    "moved branch",
+    "missing pull",
+    "replacement pull",
+    "wrong number",
+    "not a draft",
+    "closed",
+    "different owner",
+    "different head repo",
+    "different base repo",
+    "different branch",
+    "different head",
+    "different base",
+    "different target",
+    "different publisher",
+    "different attempt",
+    "missing publisher",
+  ])("refuses %s before writing", async (drift) => {
+    const { fixture, draft, recover, writes, branch } = await recoveryFixture();
+    const ref = `refs/heads/${branch}`;
+    if (drift === "missing branch") git(fixture.forkBare, "update-ref", "-d", ref);
+    if (drift === "moved branch") git(fixture.forkBare, "update-ref", ref, fixture.baseSha);
+    if (drift === "missing pull") fixture.api.pulls.length = 0;
+    if (drift === "replacement pull") draft.number = 45;
+    // Drift after the list used for historical tag pins, at the authoritative read by number.
+    fixture.api.afterPullRead = (pull) => {
+      if (drift === "wrong number") pull.number = 45;
+      if (drift === "not a draft") pull.draft = false;
+      if (drift === "closed") pull.state = "closed";
+      if (drift === "different owner") pull.user.login = "another-bot[bot]";
+      if (drift === "different head repo") pull.head.repo.full_name = "another/fork";
+      if (drift === "different base repo") pull.base.repo = { full_name: "another/fork" };
+      if (drift === "different branch") pull.head.ref = branch.slice(0, -41);
+      if (drift === "different head") pull.head.sha = fixture.baseSha;
+      if (drift === "different base") pull.base.sha = fixture.baseSha;
+      if (drift === "different target") pull.base.ref = "main";
+      if (drift === "different publisher")
+        pull.body = pull.body.replace("49729824952", "49729824953");
+      if (drift === "different attempt") pull.body = pull.body.replace("attempt=1", "attempt=2");
+      if (drift === "missing publisher")
+        pull.body = pull.body.replace(" publish-run=49729824952 publish-attempt=1", "");
+    };
+    const refs = () => git(fixture.forkBare, "show-ref", "--heads");
+    const before = refs();
+    const result = await recover();
+    expect(writes()).toEqual([]);
+    expect(refs()).toBe(before);
+    expect(result.status, result.stderr).toBe(1);
+  });
+
+  it("rules out general publication in the recovery workflow even without a branch or pull", async () => {
+    const { fixture, env, branch, writes } = await recoveryFixture();
+    fixture.api.pulls.length = 0;
+    git(fixture.forkBare, "update-ref", "-d", `refs/heads/${branch}`);
+    const result = await fixture.runWithEnv(env, "--publish-general");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("General publication is disabled");
+    expect(writes()).toEqual([]);
+    expect(
+      git(fixture.forkBare, "for-each-ref", "--format=%(refname)", `refs/heads/${branch}`),
+    ).toBe("");
+  });
+
+  it("changes only the original marker, starts a fresh check and refuses a second recovery", async () => {
+    const { draft, recover, writes, head, branch } = await recoveryFixture();
+    const original = draft.body;
+    const result = await recover();
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      created: false,
+      pull_number: 44,
+      candidate_sha: head,
+      branch,
+    });
+    expect(draft.body).toBe(original.replace("49729824952", "1500"));
+    expect((await recover()).status).toBe(1);
+    expect(writes()).toEqual(["PATCH pulls/44", "POST check-runs"]);
+  });
+
+  it("rechecks the draft after the marker update before starting a check", async () => {
+    const { fixture, recover, writes } = await recoveryFixture();
+    fixture.api.afterPullRead = (pull) => {
+      if (pull.body.includes("publish-run=1500")) pull.draft = false;
+    };
+    expect((await recover()).status).toBe(1);
+    expect(writes()).toEqual(["PATCH pulls/44"]);
+  });
+
+  it.each(["ci", "journeys", "changed marker", "valid"])(
+    "checks dispatch receipts in order: %s",
+    async (scenario) => {
+      const { fixture, draft, recover, dispatch, writes, env } = await recoveryFixture();
+      const result = await recover();
+      expect(result.status, result.stderr).toBe(0);
+      fixture.api.dispatchReceipt = (workflow, id) => {
+        if (scenario === "changed marker")
+          draft.body = draft.body.replace("publish-run=1500", "publish-run=1501");
+        if (workflow === scenario) return workflow === "ci" ? {} : { workflow_run_id: true };
+        return { workflow_run_id: id };
+      };
+      const dispatched = await dispatch();
+      const expected = [
+        "PATCH pulls/44",
+        "POST check-runs",
+        "POST actions/workflows/ci.yml/dispatches",
+      ];
+      if (scenario === "journeys" || scenario === "valid")
+        expected.push("POST actions/workflows/journeys.yml/dispatches");
+      expect(writes()).toEqual(expected);
+      if (scenario === "valid") {
+        expect(dispatched.status, dispatched.stderr).toBe(0);
+        const receipts = JSON.parse(dispatched.stdout);
+        expect(receipts).toMatchObject({ ci_run_id: 9001, journeys_run_id: 9002 });
+        createPullMergeRef(fixture, draft);
+        const published = JSON.parse(result.stdout);
+        const recorded = await recordCandidateCheck(
+          fixture,
+          { ...published, validation_run_id: 1500, validation_attempt: 1 },
+          receipts,
+          env,
+        );
+        expect(recorded.status, recorded.stderr).toBe(0);
+        expect(writes()).toEqual([...expected, `PATCH check-runs/${published.candidate_check_id}`]);
+        expect(fixture.api.checkRuns[draft.head.sha]?.at(-1)?.conclusion).toBe("success");
+      } else {
+        expect(dispatched.status).toBe(1);
+        expect(dispatched.stdout).toBe("");
+        if (scenario !== "changed marker")
+          expect(dispatched.stderr).toContain(`${scenario}.yml workflow run ID`);
+      }
+    },
+  );
 });

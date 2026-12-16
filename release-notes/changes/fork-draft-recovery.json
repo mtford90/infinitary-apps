@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-draft-recovery",
+      "reason": "Restrict the fork's manual publisher to recovery of one existing draft and check each workflow receipt in order. This changes no app behavior."
+    }
+  ]
+}
