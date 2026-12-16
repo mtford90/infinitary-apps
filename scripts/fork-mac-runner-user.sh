@@ -58,7 +58,12 @@ echo "Home of $CREW_USER is now $(stat -f %Sp "$CREW_HOME")."
 
 if ! id "$RUNNER_USER" >/dev/null 2>&1; then
   echo "Creating the standard user $RUNNER_USER. Choose its password; you type it again to log it in."
-  sysadminctl -addUser "$RUNNER_USER" -fullName "Fork CI runner" -password -
+  # sysadminctl's own password prompt echoes what is typed.
+  if [ -t 0 ]; then trap 'stty echo' EXIT; stty -echo; fi
+  # It can end with a non-fatal Error:-14987 having made the user, so the id
+  # check below decides whether it worked.
+  sysadminctl -addUser "$RUNNER_USER" -fullName "Fork CI runner" -password - || true
+  if [ -t 0 ]; then stty echo; trap - EXIT; echo; fi
 fi
 id "$RUNNER_USER" >/dev/null 2>&1 || die "the user $RUNNER_USER was not created."
 if dseditgroup -o checkmember -m "$RUNNER_USER" admin >/dev/null 2>&1; then
