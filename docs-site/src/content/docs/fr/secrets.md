@@ -11,23 +11,23 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "d83049a93bf0ec27"
+    "0669465f7061d586"
   "#when-several-runs-wait":
-    "91f56ece7698f8c7"
+    "9a2d13b3580ea915"
   "#saved-decisions":
     "764dcaf5f8b2a097"
   "#approve-from-your-phone":
-    "891d80216ffce79a"
+    "b52e6b6584befbef"
   "#move-secrets-from-another-tool":
-    "7b2810b82d0fe005"
+    "7d70b65ca7f3fe05"
   "#bring-selected-fields-from-1password":
     "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
-    "b44ee82ee559b556"
+    "027ef3c0cb929478"
   "#when-your-computer-cannot-confirm-you":
-    "e25a1622fc331f16"
+    "44b4eb3914c7fc03"
   "#when-secrets-cannot-open":
     "8afb7d7f8c1f1271"
   "#signed-in-sites":
@@ -126,7 +126,8 @@ Choisissez ensuite :
 - **Seulement cette fois** donne le secret à cette exécution seulement.
 - **Autoriser pour cette tâche** le donne à cette exécution, et permet au même programme, comme python3, d’utiliser de nouveau le même secret pour cette tâche, avec n’importe quels arguments ou script.
   Cela dure jusqu’à ce que la tâche se ferme, qu’Infinitary redémarre, que vous remplaciez le secret ou que vous appuyiez sur **Mettre fin à l’accès** sur la ligne du secret dans Réglages → Secrets.
-  Ce choix n’est proposé que dans la fenêtre de l’ordinateur où se trouve votre second, et jamais pour un secret réglé pour demander à chaque fois.
+  Ce choix n’est proposé que pour la tâche d’un équipier, et jamais pour un secret réglé pour demander à chaque fois.
+  Vous pouvez aussi le choisir sur un téléphone, un Mac ou un PC Windows qui approuve l’utilisation des secrets, pour qu’une série d’exécutions d’un même script dans une tâche ne vous demande qu’une fois.
   Quand le programme s’exécute sur un autre ordinateur qui exécute du travail, il ne couvre que les exécutions de ce programme depuis cette tâche sur cet ordinateur, et la ligne à côté du bouton nomme l’ordinateur.
 - **Toujours autoriser** le donne à cette exécution et enregistre cette exécution exacte, pour n’importe quelle tâche : le même programme, les mêmes fichiers, arguments et dossier.
   Une exécution dans la copie de travail d’une tâche est enregistrée par sa place dans le projet, donc une autre tâche du même projet peut la lancer sans changement, sur cet ordinateur ou sur n’importe quel ordinateur qui exécute votre travail.
@@ -161,7 +162,8 @@ Une seule confirmation autorise chaque exécution cochée, chacune exactement co
 **Autoriser pour chaque tâche** et **Toujours autoriser** n’apparaissent que lorsque chaque exécution de la carte pourrait les recevoir, et chaque exécution garde la sienne.
 Une exécution qui demande pendant que la carte est affichée la rejoint, et un clic sur la carte telle qu’elle était avant ne fait rien : relisez-la, puis choisissez.
 Une demande qu’Infinitary fait pour lui-même, et non pour un équipier, garde sa propre carte.
-Un téléphone, un Mac ou un PC Windows qui approuve pour cet ordinateur autorise une exécution cochée par clic.
+Un téléphone, un Mac ou un PC Windows qui approuve pour cet ordinateur autorise toutes les exécutions cochées en un clic et une confirmation sur cet appareil, comme Face ID, Touch ID ou Windows Hello, pour cette fois ou pour chaque tâche.
+Un appareil dont Infinitary est plus ancien autorise une exécution cochée par clic.
 
 ## Décisions enregistrées {#saved-decisions}
 
@@ -180,9 +182,9 @@ Vous pouvez autoriser une utilisation depuis votre iPhone ou votre iPad quand vo
 3. Choisissez **Comparer les codes**, et vérifiez que le code de la carte sur votre ordinateur correspond à celui des Réglages du téléphone.
 4. Choisissez **Confirmer et autoriser** sur votre ordinateur, qui vous demande de confirmer.
 
-Dès lors, la carte d’une demande sur le téléphone propose **Seulement cette fois** et **Pas maintenant**.
+Dès lors, la carte d’une demande sur le téléphone propose **Seulement cette fois** et **Pas maintenant**, ainsi que **Autoriser pour cette tâche** quand la carte le propose.
 Chaque autorisation demande Face ID, Touch ID ou le code du téléphone.
-Une décision qui autorise toujours une exécution, ou l’autorise pour une tâche, ne se prend que sur votre ordinateur.
+Une décision qui autorise toujours une exécution, ou l’autorise pendant 10 minutes, ne se prend que sur votre ordinateur.
 Un Mac qui contrôle votre second depuis ailleurs peut aussi approuver des utilisations, configuré de la même façon depuis sa ligne.
 Un PC Windows le peut aussi, avec Windows Hello pour chaque autorisation.
 Si Windows Hello n’est pas configuré sur ce PC, sa ligne indique de le configurer d’abord là-bas ; votre mot de passe Windows n’approuve jamais à sa place.
@@ -208,6 +210,7 @@ Si l’outil se trouve sur un autre de vos ordinateurs qui exécutent du travail
 La carte s’affiche toujours sur l’ordinateur où vit votre second, avec une ligne **Sur l’ordinateur** qui nomme l’ordinateur où la commande s’exécute.
 Quand vous choisissez **Importer dans Secrets**, cet ordinateur exécute la commande et n’envoie que les secrets que vous avez cochés, une seule fois, par la connexion entre vos ordinateurs.
 **Le lire** envoie une fois chaque valeur que contient le fichier, pour que la carte puisse lister leurs noms, et Secrets ne garde toujours que ce que vous cochez.
+Quand cette commande a besoin d’une clé que Secrets conserve, vous confirmez de la même façon, et Infinitary envoie la clé à cet ordinateur pour cette seule exécution.
 
 ### Importer des champs sélectionnés depuis 1Password {#bring-selected-fields-from-1password}
 
@@ -227,6 +230,7 @@ Voir [Intégrations](/fr/integrations/).
 ## Historique d’utilisation et sauvegardes {#use-history-and-backups}
 
 **Historique d’utilisation** liste chaque utilisation : quels secrets, la raison, le programme, comment elle a été autorisée et comment elle s’est terminée, jamais une valeur.
+Les utilisations que l’app fait d’elle-même avec une clé ou une connexion que vous lui avez donnée, comme **Recherche web** ou un modèle de décision, affichent les dix plus récentes une par une et comptent les plus anciennes sur une ligne par jour, avec leur issue.
 Il reste jusqu’à ce que vous le supprimiez, avec **Exporter l’historique** et **Supprimer l’historique**.
 
 **Sauvegarde et restauration** propose **Enregistrer une sauvegarde chiffrée**, qui enregistre une copie chiffrée et une clé de récupération séparée.
@@ -238,9 +242,10 @@ Conservez-les à l’écart l’une de l’autre : quiconque a les deux peut li
 Certains ordinateurs n’ont aucun moyen de confirmer que c’est vous, comme un ordinateur Linux qui exécute l’AppImage.
 Là, Secrets garde toujours les connexions d’**Intégrations**, mais aucune nouvelle utilisation par votre équipage ne peut être autorisée.
 Un avis en haut de la section Secrets le dit, et comment changer cela, par exemple en installant le paquet .deb, .rpm ou Arch.
+Sur un ordinateur Linux avec le paquet .deb, .rpm ou Arch qui n’a pas de bureau sur son propre écran, ou auquel vous accédez par un bureau à distance ou SSH, l’avis indique plutôt de configurer un appareil qui approuve l’utilisation des secrets, comme décrit ci-dessous.
 **Ajouter un secret** et **Importer d’un autre outil** sont désactivés, tout comme **Approuve l’utilisation des secrets** dans Réglages → **Appareils** sur cet ordinateur, **Retirer** dans **Décisions enregistrées** et **Arrêter les approbations**.
 Une utilisation que vous avez enregistrée avec **Toujours autoriser** s’exécute toujours.
-Si un téléphone, un Mac ou un PC Windows approuve déjà l’utilisation des secrets, la section le nomme, tout comme chaque utilisation en attente : autorisez chaque utilisation une fois depuis celui-ci, et **Ajouter un secret** et **Importer d’un autre outil** restent activés.
+Si un téléphone, un Mac ou un PC Windows approuve déjà l’utilisation des secrets, la section le nomme, tout comme chaque utilisation en attente : autorisez chaque utilisation depuis celui-ci, une fois ou pour sa tâche, et **Ajouter un secret** et **Importer d’un autre outil** restent activés.
 Si une fenêtre liée d’un Mac ou d’un PC Windows peut déjà approuver, Retirer et Arrêter les approbations sont de nouveau disponibles dans les réglages Secrets du second.
 Répondez à la question, puis ouvrez Secrets sur l’ordinateur nommé et confirmez avec son Touch ID, son mot de passe ou Windows Hello.
 

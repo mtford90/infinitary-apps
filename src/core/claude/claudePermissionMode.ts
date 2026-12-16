@@ -18,7 +18,55 @@ export type ClaudeModePolicy = {
   autoOff: boolean;
   /** `allowManagedPermissionRulesOnly: true`: the app's own allow rule is ignored. */
   managedRulesOnly: boolean;
+  /**
+   * The command hooks the managed tier itself runs in every session, by
+   * `clientHookKey`; none when it sets `disableAllHooks`. An organization's
+   * hook Infinitary would run as well is left to the client, so it runs once.
+   */
+  clientHooks?: readonly string[];
 };
+
+/** One command hook as the managed tier and an organization's policy both name it. */
+export function clientHookKey(event: string, matcher: string, command: string): string {
+  return JSON.stringify([event, matcher, command.trim()]);
+}
+
+/**
+ * The managed tier's command hooks, as the client runs them (read from the
+ * 0.3.234 SDK's client): its `disableAllHooks: true` runs none of them, and
+ * otherwise each runs in every session whatever the session's own settings
+ * say, `disableAllHooks` included. Only one that stops every call its
+ * matcher covers counts, so the app never leaves out a hook the client
+ * would not stop a call with.
+ */
+function managedHooks(settings: Record<string, unknown>): string[] {
+  if (settings.disableAllHooks === true) return [];
+  const hooks = settings.hooks;
+  if (!hooks || typeof hooks !== "object") return [];
+  const keys: string[] = [];
+  for (const [event, groups] of Object.entries(hooks as Record<string, unknown>)) {
+    if (!Array.isArray(groups)) continue;
+    for (const group of groups) {
+      if (!group || typeof group !== "object") continue;
+      const { matcher, hooks: list } = group as { matcher?: unknown; hooks?: unknown };
+      if (!Array.isArray(list)) continue;
+      for (const hook of list) {
+        if (!hook || typeof hook !== "object") continue;
+        const { type, command, ...rest } = hook as Record<string, unknown>;
+        // The client waits on one of these for only some calls, or none: it runs in the
+        // background (async, asyncRewake), once, or only on calls its `if` rule names.
+        const partial =
+          rest.async === true ||
+          rest.asyncRewake === true ||
+          rest.once === true ||
+          rest.if !== undefined;
+        if (type === "command" && typeof command === "string" && !partial)
+          keys.push(clientHookKey(event, typeof matcher === "string" ? matcher : "", command));
+      }
+    }
+  }
+  return keys;
+}
 
 export const OPEN_CLAUDE_MODE_POLICY: ClaudeModePolicy = {
   bypassOff: false,
@@ -37,7 +85,7 @@ export type ClaudeRequestedMode = "bypassPermissions" | "auto" | "default";
 export type ClaudeModeRole = "crew" | "app-tools";
 
 /**
- * The three keys from the effective managed tier (`resolveSettings` with no
+ * The keys from the effective managed tier (`resolveSettings` with no
  * filesystem source, so only the policy tier is merged). The client turns a
  * mode off only on the exact value `"disable"` (read from the 0.3.234 SDK's
  * client), so any other value leaves it on, as in the client.
@@ -51,17 +99,21 @@ export function claudeModePolicy(effective: Settings | undefined): ClaudeModePol
     bypassOff: permissions.disableBypassPermissionsMode === "disable",
     autoOff: permissions.disableAutoMode === "disable" || settings.disableAutoMode === "disable",
     managedRulesOnly: settings.allowManagedPermissionRulesOnly === true,
+    clientHooks: managedHooks(settings),
   };
 }
 
 /**
- * Bypass when the policy allows it. Otherwise a crewmate asks for the
+ * Bypass when the policy allows it, whatever the crew's approval mode:
+ * Infinitary's own action gate decides each crewmate call in every client
+ * mode (docs/action-gate.md, "Claude"). Otherwise a crewmate asks for the
  * client's auto mode, where the client's own reviewer decides each action
- * under the company's rules, and falls back to ask-first mode, where its
- * turn stops (`notePermissionMode`), only when auto mode is off too. A
- * session that calls only the app's tools stays in ask-first mode with the
- * app's allow rule, unless the policy ignores that rule: then auto mode, so
- * the client's reviewer can let the app's tools run.
+ * under the company's rules and Infinitary's reviewer stands aside, and
+ * ask-first mode only when auto mode is off too; there the gate answers
+ * each of the client's prompts. A session that calls only the app's tools
+ * stays in ask-first mode with the app's allow rule, unless the policy
+ * ignores that rule: then auto mode, so the client's reviewer can let the
+ * app's tools run.
  */
 export function claudeRequestedMode(
   policy: ClaudeModePolicy,
@@ -74,11 +126,13 @@ export function claudeRequestedMode(
 }
 
 /**
- * Whether a session whose client reports `reported` at start still works:
- * the mode it asked for, and one in which its tools run without a yes nobody
- * can give. A crewmate in ask-first mode does not, since every command and
- * edit would wait; a session of the app's own tools does there only while
- * the app's allow rule counts.
+ * Whether a session whose client reports `reported` still works: one in
+ * which its tools run without a yes nobody can give. A crewmate's
+ * ask-first prompts are answered by the action gate, which a client gets as
+ * its prompt answerer only when it was asked for auto or ask-first mode
+ * (`claudeSessionOptions.ts`, "permissionOptions"), so a crewmate works
+ * there unless it asked for bypass; a session of the app's own tools works
+ * there only when it asked for that mode and the app's allow rule counts.
  */
 export function claudeModeWorks(
   reported: string,
@@ -87,35 +141,50 @@ export function claudeModeWorks(
   policy: ClaudeModePolicy,
 ): boolean {
   if (reported === "bypassPermissions" || reported === "auto") return true;
-  if (reported !== "default" || requested !== "default") return false;
-  return role === "app-tools" && !policy.managedRulesOnly;
+  if (reported !== "default") return false;
+  if (role === "crew") return requested !== "bypassPermissions";
+  return requested === "default" && !policy.managedRulesOnly;
 }
 
 /**
- * What an action the client's auto mode holds for a person's yes is
- * answered with: no person answers the client's own prompt, so the action is
- * refused and the crewmate is told how to ask. Served to the model.
+ * What a session does with the mode its client reports, at start or when
+ * the client moves (`ClaudeRollingSession.notePermissionMode`): it goes on
+ * where that mode works. A session that asked for bypass and runs in
+ * another mode met a policy its read before the start did not hold, such
+ * as a server-managed one the client fetched as it started, which turned
+ * bypass off: it asks for what such a policy allows instead
+ * (`bypass-turned-off`). Otherwise the policy left it in no mode that
+ * works, after it asked for auto or ask-first mode, and it stops.
  */
-export const CLAUDE_AUTO_ASK_REFUSED_TEXT =
-  // i18n-exempt: served to the crewmate, never shown.
-  "A Claude Code policy on this computer runs this session in Claude Code's auto mode, and the client held this action for a person's yes, which no one can give here. It did not run. If the task needs it, ask the captain on a consent card, naming the exact action and why. This session's client holds the same action again even after their yes, so never work around the policy: do what their answer allows without that action, or report that it is blocked";
+export type ClaudeModeVerdict = "works" | "bypass-turned-off" | "stopped";
+
+export function claudeModeVerdict(
+  reported: string,
+  requested: ClaudeRequestedMode,
+  role: ClaudeModeRole,
+  policy: ClaudeModePolicy,
+): ClaudeModeVerdict {
+  if (claudeModeWorks(reported, requested, role, policy)) return "works";
+  return requested === "bypassPermissions" ? "bypass-turned-off" : "stopped";
+}
 
 /**
- * The same refusal for a session of the app's own tools, which has no card
- * of its own to ask on.
+ * What a tool call of a session of the app's own tools is answered with
+ * when the client's auto mode holds it for a person's yes: such a session
+ * has no card of its own to ask on. A crewmate's held calls go to the
+ * action gate instead (`claudeActionGate`).
  */
 export const CLAUDE_AUTO_ASK_REFUSED_APP_TEXT =
   // i18n-exempt: served to the model, never shown.
   "A Claude Code policy on this computer runs this session in Claude Code's auto mode, and the client held this tool call for a person's yes, which no one can give here. It did not run. Say what you were trying to do in your answer instead";
 
 /**
- * The answer to every permission prompt of a session in auto mode
- * (`canUseTool`): a refusal that never interrupts the turn, so the model
- * reads why and goes on.
+ * The answer to every permission prompt of an app-tools session in auto
+ * mode (`canUseTool`): a refusal that never interrupts the turn, so the
+ * model reads why and goes on.
  */
-export function claudeAutoAskRefusal(role: ClaudeModeRole): CanUseTool {
-  const message = role === "crew" ? CLAUDE_AUTO_ASK_REFUSED_TEXT : CLAUDE_AUTO_ASK_REFUSED_APP_TEXT;
-  return async () => ({ behavior: "deny", message });
+export function claudeAutoAskRefusal(): CanUseTool {
+  return async () => ({ behavior: "deny", message: CLAUDE_AUTO_ASK_REFUSED_APP_TEXT });
 }
 
 /**

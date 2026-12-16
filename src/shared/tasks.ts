@@ -10,6 +10,7 @@ import { liveValidationSummarySchema } from "./liveValidationSummary";
 import { modelChoiceSchema } from "./modelChoice";
 import { modelReasonSchema } from "./modelReason";
 import { slotSchema } from "./modelSlots";
+import { modelSwitchViewSchema } from "./modelSwitch";
 import { personalReadSchema } from "./personalSet";
 import { placementSnapshotSchema } from "./placement";
 import { reasoningSchema } from "./reasoning";
@@ -23,6 +24,7 @@ import { taskBrowserFactSchema } from "./taskBrowser";
 import { taskCardHoldsShape } from "./taskFiles";
 import { taskPlanSchema } from "./taskPlan";
 import { effectiveTaskPoliciesSchema, taskRunsOnSchema } from "./taskPolicies";
+import { taskTimeSchema } from "./taskTime";
 import { taskWaitSchema } from "./taskWaits";
 import { timelineReadingSchema } from "./timeline";
 import { workPostureSchema } from "./workPosture";
@@ -307,11 +309,21 @@ const taskMoveAllowanceSchema = z.discriminatedUnion("ok", [
  * (docs/helper.md, "Runs on"): where it started, or where it would start
  * now. `name` is that computer as the feed names it ("Mac mini", "Running
  * as Builder"), `where` as the Tasks row reads it after the project ("on
- * Mac mini", "as Builder"). `reach` names whether open or underway work's computer is ready, connecting, or out of reach.
+ * Mac mini", "as Builder"), both in English. `said` carries the same two as
+ * facts (docs/i18n.md, "Saved facts"), which the window and the phone word in
+ * the reader's language; an older home sends none. `reach` names whether open
+ * or underway work's computer is ready, connecting, or out of reach.
  */
 export const taskPlaceSchema = z.object({
   name: z.string(),
   where: z.string(),
+  said: z
+    .object({
+      /** A computer's own name stays as it is; another user of this one is a message. */
+      name: z.union([z.string(), saidPartSchema]),
+      where: saidPartSchema,
+    })
+    .optional(),
   /** The core's one reach reading; absent on a historical task place. */
   reach: computerReachSchema.optional(),
   /** Connected on an older app, so it takes no new work until updated. */
@@ -443,8 +455,25 @@ const taskViewShape = {
    */
   movable: z.literal(true).optional(),
   computerMove: computerMoveViewSchema.optional(),
+  /**
+   * A switch of started work to another model that waits for its
+   * crewmate's turn to end or runs now (docs/task-record.md, "Switching a
+   * started task to another model"). Absent otherwise, and on an older home.
+   */
+  modelSwitch: modelSwitchViewSchema.optional(),
+  /**
+   * Started work the record's model menu may switch (docs/task-record.md,
+   * "The model menu"): it runs on a model, and where it runs is in reach.
+   */
+  modelSwitchable: z.literal(true).optional(),
   kind: taskKindSchema,
   title: z.string(),
+  /**
+   * Its name in at most three words, as its title's author wrote it
+   * (docs/task-record.md, "A task's short title"). Absent when none was
+   * written, and on an older home: a reader uses `taskShortTitle`.
+   */
+  shortTitle: z.string().optional(),
   goal: z.string().nullable(),
   /** 0 urgent .. 3 low. */
   priority: z.number(),
@@ -746,6 +775,24 @@ export type TaskBoardRead = z.infer<typeof taskBoardReadSchema>;
 /** Closed rows stay on the board this long after closing. */
 export const BOARD_RECENT_MS = 7 * 24 * 60 * 60 * 1000;
 
+/**
+ * Whether a closed task closed before the board's seven days, `at` being
+ * when the board was read. The board still holds such a task as the parent
+ * of open or recently closed work, for a put-aside card, or as a pin; it lists
+ * in no Done or Dropped lane and no "done · 7d" group or count (the captain's
+ * answer on INF-11309's review: "Take closed plans out of Done after seven
+ * days unless pinned"), while a put-aside card keeps it in Waiting on you.
+ */
+export function closedPastWeek(
+  task: { status: string; closedAt: number | null },
+  at: number,
+): boolean {
+  return (
+    (task.status === "done" || task.status === "dropped") &&
+    (task.closedAt ?? 0) < at - BOARD_RECENT_MS
+  );
+}
+
 export const taskEventViewSchema = z.object({
   id: z.number(),
   at: z.number(),
@@ -964,6 +1011,12 @@ const taskDetailObject = taskViewSchema.extend({
   activityLog: z.array(taskActivityRowSchema),
   /** Every retained source, including evidence, opened read-only from its exact reference. */
   timeline: z.array(timelineReadingSchema).optional(),
+  /**
+   * Where the task's time went, worked out at this read from the records the
+   * app keeps (the Timeline tab, docs/task-record.md "Where a task's time
+   * went"). Absent from an older home.
+   */
+  time: taskTimeSchema.optional(),
   /**
    * The last sentence the crewmate wrote in its session, with its time
    * (`CrewActions.said`): its Now line between its notes (INF-557). Absent

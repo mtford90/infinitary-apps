@@ -1,14 +1,21 @@
-import { readFile, realpath, writeFile } from "node:fs/promises";
+import { sign } from "node:crypto";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Card } from "@shared/cards";
-import { SECRET_ROW_VALUE, SECRETS_WORDS, secretRowField } from "@shared/secrets";
+import { SECRET_CARD_ROWS, SECRETS_WORDS } from "@shared/secrets";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { disposableCustody } from "../../../tests/helpers/disposableCustody";
-import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { ProtectedSecrets } from "./protected";
+import { decisionMessage, ROWS_DECISION_FORMAT, ROWS_DECISION_TASK } from "./approvals";
 import { SECRET_REQUEST_LIFETIME_MS } from "./requests";
-import { SecretsSettings } from "./settings";
-import { SECRET_CARD_ROWS } from "./useCards";
+import {
+  ask,
+  boxes,
+  cardOfUse,
+  DEVICE,
+  enrolled,
+  fixture,
+  passOf,
+  scriptFolder,
+  signRows,
+} from "./settingsTestKit";
 
 // Intent: INF-10968's approved plan, part 1, for the outside request #901
 // (approving a series of secret uses asked for the Windows password seven
@@ -22,120 +29,11 @@ import { SECRET_CARD_ROWS } from "./useCards";
 // Custody and the system confirmation are disposable stand-ins that count;
 // every program is a real one this computer runs.
 
-type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
-type Answers = { name: string; values: string[] }[];
-
-function fixture(options: { canConfirm?: boolean } = {}) {
-  const custody = disposableCustody();
-  const dir = scratchDir("secrets-shared-card-");
-  const cards: Raised[] = [];
-  const withdrawn: string[] = [];
-  const heard: { task: string; state: string }[] = [];
-  const reasons: string[] = [];
-  let confirms = 0;
-  const settings = new SecretsSettings({
-    open: (initialize) =>
-      ProtectedSecrets.open({
-        dir,
-        custody,
-        initialize,
-        environment: () => ({}),
-        authentication: {
-          available: async () => options.canConfirm !== false,
-          confirm: async (reason) => {
-            confirms += 1;
-            reasons.push(reason);
-            return true;
-          },
-        },
-      }),
-    raise: (card) => {
-      cards.push(card);
-    },
-    withdraw: (id) => {
-      withdrawn.push(id);
-    },
-    changed: () => {},
-    settled: (task, receipt) => {
-      heard.push({ task, state: receipt.state });
-    },
-    taskOpen: () => true,
-    taskTitle: (task) => `Title of ${task}`,
-  });
-  const put = (ref: string) =>
-    settings.put({
-      ref,
-      label: ref,
-      value: `invented-${ref}`,
-      expectedVersion: 0,
-      expectedRevision: null,
-      environment: "",
-    });
-  /** The newest drawing of each card still up. */
-  const up = () => {
-    const newest = new Map<string, Raised>();
-    for (const card of cards) newest.set(card.id, card);
-    return [...newest.values()].filter((card) => !withdrawn.includes(card.id));
-  };
-  const click = async (label: string, card: Raised | undefined, answers?: Answers) => {
-    const effect = card?.actions.find((action) => action.label === label)?.effect;
-    if (effect?.kind !== "host" || effect.op !== "secrets-decision" || !effect.arg)
-      throw new Error(`No trusted action labelled ${label} on ${card?.id}.`);
-    await settings.decide(effect.arg, "card", undefined, answers);
-  };
-  const state = async (request: string) =>
-    (await settings.view()).uses.find((use) => use.request === request)?.state ??
-    (await settings.view()).history.find((item) => item.request === request)?.state;
-  const ended = (request: string) =>
-    vi.waitFor(async () =>
-      expect(["completed", "failed", "denied", "cancelled"]).toContain(await state(request)),
-    );
-  return {
-    settings,
-    cards,
-    up,
-    put,
-    click,
-    state,
-    ended,
-    heard,
-    reasons,
-    confirms: () => confirms,
-  };
-}
-
-async function work() {
-  const cwd = await realpath(scratchDir("secrets-shared-card-work-"));
-  const ran = join(cwd, "ran");
-  await writeFile(join(cwd, "upload.sh"), `test -n "$KEY" && echo "$*" >> "${ran}"\n`);
-  return {
-    cwd,
-    script: join(cwd, "upload.sh"),
-    ran: async () =>
-      (await readFile(ran, "utf8").catch(() => "")).trim().split("\n").filter(Boolean).sort(),
-  };
-}
-
-type Fixture = ReturnType<typeof fixture>;
-type Work = Awaited<ReturnType<typeof work>>;
-
-const ask = (f: Fixture, w: Work, task: string, id: string, argv: string[], ref = "release-key") =>
-  f.settings
-    .commandFor({ task })
-    .inject({ id, reason: `Upload ${id}`, cwd: w.cwd, argv, env: { KEY: ref } });
-
-/** A click's reading of the boxes: each listed row ticked unless named in `unticked`. */
-const boxes = (requests: readonly string[], unticked: readonly string[] = []): Answers =>
-  requests.map((request) => ({
-    name: secretRowField(request),
-    values: unticked.includes(request) ? [] : [SECRET_ROW_VALUE],
-  }));
-
 describe("crew secret uses that wait together share one card", () => {
   it("seven tasks asking at once take one confirmation, and all seven run (lab S1)", async () => {
     const f = fixture();
     await f.put("release-key");
-    const w = await work();
+    const w = await scriptFolder();
     const asked = [];
     for (let i = 1; i <= 7; i++)
       asked.push(await ask(f, w, `task-${i}`, `u${i}`, ["/bin/sh", w.script, `--n${i}`]));
@@ -161,7 +59,7 @@ describe("crew secret uses that wait together share one card", () => {
     const f = fixture();
     await f.put("release-key");
     await f.put("other-key");
-    const w = await work();
+    const w = await scriptFolder();
     // The script run as a program of its own, through its #! line: present on Linux and macOS alike.
     const direct = join(w.cwd, "direct.sh");
     await writeFile(direct, `#!/bin/sh\n. "${w.script}"\n`, { mode: 0o755 });
@@ -190,7 +88,7 @@ describe("crew secret uses that wait together share one card", () => {
   it("an ask for the same program and secrets revises its row in place; another program joins", async () => {
     const f = fixture();
     await f.put("release-key");
-    const w = await work();
+    const w = await scriptFolder();
     const first = await ask(f, w, "one-task", "a", ["/bin/sh", w.script, "--a"]);
     const again = await ask(f, w, "one-task", "b", ["/bin/sh", w.script, "--b"]);
     expect(await f.state(first.request)).toBe("cancelled");
@@ -210,7 +108,7 @@ describe("crew secret uses that wait together share one card", () => {
     it(`${label} starts every ticked row while the oldest row's program still runs`, async () => {
       const f = fixture();
       await f.put("release-key");
-      const w = await work();
+      const w = await scriptFolder();
       const release = join(w.cwd, "release");
       const hold = join(w.cwd, "hold.sh");
       await writeFile(hold, `while [ ! -f "${release}" ]; do sleep 0.05; done\n. "${w.script}"\n`);
@@ -235,7 +133,7 @@ describe("crew secret uses that wait together share one card", () => {
     const f = fixture();
     await f.put("release-key");
     await f.put("other-key");
-    const w = await work();
+    const w = await scriptFolder();
     const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
     const b = await ask(f, w, "task-b", "b", ["/bin/sh", w.script, "--b"], "other-key");
     const c = await ask(f, w, "task-c", "c", ["/bin/bash", w.script, "--c"]);
@@ -261,7 +159,7 @@ describe("crew secret uses that wait together share one card", () => {
   it("an unticked row ends refused, and its crewmate hears it", async () => {
     const f = fixture();
     await f.put("release-key");
-    const w = await work();
+    const w = await scriptFolder();
     const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
     const b = await ask(f, w, "task-b", "b", ["/bin/sh", w.script, "--b"]);
     const c = await ask(f, w, "task-c", "c", ["/bin/sh", w.script, "--c"]);
@@ -278,7 +176,7 @@ describe("crew secret uses that wait together share one card", () => {
   it("a use that joins after the card was drawn gets nothing from its older offer", async () => {
     const f = fixture();
     await f.put("release-key");
-    const w = await work();
+    const w = await scriptFolder();
     const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
     const b = await ask(f, w, "task-b", "b", ["/bin/sh", w.script, "--b"]);
     const shown = f.up()[0];
@@ -298,7 +196,7 @@ describe("crew secret uses that wait together share one card", () => {
   it("Allow for each task gives each row its own task's allowance under one confirmation", async () => {
     const f = fixture();
     await f.put("release-key");
-    const w = await work();
+    const w = await scriptFolder();
     const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
     const b = await ask(f, w, "task-b", "b", ["/bin/bash", w.script, "--b"]);
     const card = f.up()[0];
@@ -340,7 +238,7 @@ describe("crew secret uses that wait together share one card", () => {
       "Save the Ask rule",
     );
     expect(await owner.protected.saveAuthority(proposal.authority, proof)).toBe("stored");
-    const w = await work();
+    const w = await scriptFolder();
     const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
     const b = await ask(f, w, "task-b", "b", ["/bin/bash", w.script, "--b"], "other-key");
     const card = f.up()[0];
@@ -358,7 +256,7 @@ describe("crew secret uses that wait together share one card", () => {
   it("Always allow saves each ticked row's own decision under one confirmation", async () => {
     const f = fixture();
     await f.put("release-key");
-    const w = await work();
+    const w = await scriptFolder();
     const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
     const b = await ask(f, w, "task-b", "b", ["/bin/bash", w.script, "--b"]);
     await f.click(SECRETS_WORDS.always, f.up()[0], boxes([a.request, b.request]));
@@ -374,7 +272,7 @@ describe("crew secret uses that wait together share one card", () => {
   it("Not now refuses every listed row without asking the system", async () => {
     const f = fixture();
     await f.put("release-key");
-    const w = await work();
+    const w = await scriptFolder();
     const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
     const b = await ask(f, w, "task-b", "b", ["/bin/sh", w.script, "--b"]);
     await f.click(SECRETS_WORDS.deny, f.up()[0]);
@@ -386,7 +284,7 @@ describe("crew secret uses that wait together share one card", () => {
   it("a cancelled row leaves the card, which is drawn again with the others", async () => {
     const f = fixture();
     await f.put("release-key");
-    const w = await work();
+    const w = await scriptFolder();
     const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
     const b = await ask(f, w, "task-b", "b", ["/bin/sh", w.script, "--b"]);
     const c = await ask(f, w, "task-c", "c", ["/bin/sh", w.script, "--c"]);
@@ -401,7 +299,7 @@ describe("crew secret uses that wait together share one card", () => {
   it(`a card lists at most ${SECRET_CARD_ROWS} rows; the next use starts a card that later uses join`, async () => {
     const f = fixture();
     await f.put("release-key");
-    const w = await work();
+    const w = await scriptFolder();
     for (let i = 1; i <= SECRET_CARD_ROWS + 2; i++)
       await ask(f, w, `task-${i}`, `u${i}`, ["/bin/sh", w.script, `--n${i}`]);
     expect(f.up().map((card) => card.title)).toEqual([
@@ -433,7 +331,7 @@ describe("one confirmation allows exactly the ticked uses its offer listed", () 
     for (const { rows, ticked, late } of cases) {
       const f = fixture();
       await f.put("release-key");
-      const w = await work();
+      const w = await scriptFolder();
       const listed = [];
       for (let i = 0; i < rows; i++)
         listed.push(
@@ -464,4 +362,160 @@ describe("one confirmation allows exactly the ticked uses its offer listed", () 
         expect(await f.state(request), label).toBe(ticked.includes(i) ? "completed" : "denied");
     }
   }, 600_000);
+});
+
+// INF-10968's approved plan, part 2, for the same outside request #901: an
+// approving phone, Mac or Windows PC answers a shared card with one signature
+// over its ticked rows (`infinitary-secrets-decision/2`), beside the rows it
+// read unticked. The home allows the list only when both lists together name
+// exactly the rows the card shows, rechecks each signed row, and spends every
+// nonce or none (docs/secrets.md, "Remote decisions"). The device is a real
+// P-256 key enrolled through the card's own Confirm.
+describe("an approving device answers a shared card with one signature", () => {
+  it("runs every signed row and refuses the unticked one, asking this computer nothing", async () => {
+    const f = fixture();
+    await f.put("release-key");
+    const w = await scriptFolder();
+    const key = await enrolled(f);
+    const asked = [];
+    for (let i = 1; i <= 7; i++)
+      asked.push(await ask(f, w, `task-${i}`, `u${i}`, ["/bin/sh", w.script, `--n${i}`]));
+    const requests = asked.map((one) => one.request);
+    const card = cardOfUse(f);
+    const confirms = f.confirms();
+    const signed = await signRows(f, key, requests.slice(0, 6));
+    expect(signed.approvals.formats).toEqual([ROWS_DECISION_FORMAT, ROWS_DECISION_TASK]);
+    expect(new Set(signed.approvals.waiting.map((one) => one.card))).toEqual(new Set([card]));
+    const answer = await f.settings.decideRemotely(signed.input(card, requests.slice(6)));
+    expect(["executing", "completed"]).toContain(answer.state);
+    for (const request of requests) await f.ended(request);
+    expect(f.confirms()).toBe(confirms);
+    expect(await w.ran()).toEqual(["--n1", "--n2", "--n3", "--n4", "--n5", "--n6"]);
+    const { history } = await f.settings.view();
+    const ends = requests.map((request) => {
+      const item = history.find((one) => one.request === request);
+      return [item?.state, item?.approval ?? null, item?.device ?? null];
+    });
+    expect(ends).toEqual([
+      ...Array(6).fill(["completed", "remote", DEVICE]),
+      ["denied", null, null],
+    ]);
+    expect(f.heard).toContainEqual({ task: "task-7", state: "denied" });
+    expect(f.up().filter((one) => one.id.startsWith("card-secrets-use-"))).toEqual([]);
+  });
+
+  // The reviewer's finding on part 2: a row that joined after the drawing the
+  // person pressed had no box in the press, so the device signed it as ticked.
+  it("allows nothing when a row joined after the drawing the press was on", async () => {
+    const f = fixture();
+    await f.put("release-key");
+    const w = await scriptFolder();
+    const key = await enrolled(f);
+    const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
+    const b = await ask(f, w, "task-b", "b", ["/bin/sh", w.script, "--b"]);
+    const card = cardOfUse(f);
+    const pressed = passOf(f, card);
+    const c = await ask(f, w, "task-c", "c", ["/bin/sh", w.script, "--c"]);
+    expect(cardOfUse(f)).toBe(card);
+    const signed = await signRows(f, key, [a.request, b.request, c.request], pressed);
+    expect((await f.settings.decideRemotely(signed.input(card, []))).state).toBe("waiting");
+    expect(await Promise.all([a, b, c].map((one) => f.state(one.request)))).toEqual([
+      "waiting",
+      "waiting",
+      "waiting",
+    ]);
+    expect(await w.ran()).toEqual([]);
+  });
+
+  it("allows nothing when the two lists do not name exactly the rows the card shows", async () => {
+    const f = fixture();
+    await f.put("release-key");
+    const w = await scriptFolder();
+    const key = await enrolled(f);
+    const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
+    const b = await ask(f, w, "task-b", "b", ["/bin/sh", w.script, "--b"]);
+    const c = await ask(f, w, "task-c", "c", ["/bin/sh", w.script, "--c"]);
+    const card = cardOfUse(f);
+    const signed = await signRows(f, key, [a.request, b.request]);
+    for (const refused of [[], [c.request, c.request], [c.request, "another-request"], [a.request]])
+      expect((await f.settings.decideRemotely(signed.input(card, refused))).state).toBe("waiting");
+    expect(
+      (await f.settings.decideRemotely(signed.input("card-secrets-use-another", [c.request])))
+        .state,
+    ).toBe("waiting");
+    expect(await Promise.all([a, b, c].map((one) => f.state(one.request)))).toEqual([
+      "waiting",
+      "waiting",
+      "waiting",
+    ]);
+    expect(await w.ran()).toEqual([]);
+    // Nothing was spent: the same signature with the card's whole list still allows its rows.
+    await f.settings.decideRemotely(signed.input(card, [c.request]));
+    for (const one of [a, b, c]) await f.ended(one.request);
+    expect(await w.ran()).toEqual(["--a", "--b"]);
+  });
+
+  it("allows nothing when a signed row's secret changed after the device read it", async () => {
+    const f = fixture();
+    await f.put("release-key");
+    await f.put("other-key");
+    const w = await scriptFolder();
+    const key = await enrolled(f);
+    const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
+    const b = await ask(f, w, "task-b", "b", ["/bin/sh", w.script, "--b"], "other-key");
+    const card = cardOfUse(f);
+    const signed = await signRows(f, key, [a.request, b.request]);
+    const other = (await f.settings.view()).entries.find((one) => one.ref === "other-key");
+    await f.settings.put({
+      ref: "other-key",
+      label: "other-key",
+      value: "invented-other-key-replaced",
+      expectedVersion: other?.version ?? 1,
+      expectedRevision: other?.revision ?? null,
+      environment: "",
+    });
+    await f.settings.decideRemotely(signed.input(card, []));
+    expect(await f.state(a.request)).toBe("waiting");
+    expect(await f.state(b.request)).toBe("invalidated");
+    expect(await w.ran()).toEqual([]);
+  });
+
+  it("still allows one row of a shared card from a device that signs one use at a time", async () => {
+    const f = fixture();
+    await f.put("release-key");
+    const w = await scriptFolder();
+    const key = await enrolled(f);
+    const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
+    const b = await ask(f, w, "task-b", "b", ["/bin/sh", w.script, "--b"]);
+    const approvals = await f.settings.approvals(DEVICE);
+    const row = approvals.waiting.find((one) => one.request === a.request);
+    if (!row?.nonce || !approvals.home || !approvals.device) throw new Error("No challenge.");
+    const signature = sign(
+      "sha256",
+      Buffer.from(
+        decisionMessage({
+          home: approvals.home,
+          device: DEVICE,
+          generation: approvals.device.generation,
+          request: row.request,
+          digest: row.digest,
+          nonce: row.nonce,
+          expires: row.expires,
+        }),
+      ),
+      key,
+    ).toString("base64");
+    await f.settings.decideRemotely({
+      kind: "allow",
+      device: DEVICE,
+      generation: approvals.device.generation,
+      request: a.request,
+      nonce: row.nonce,
+      signature,
+    });
+    await f.ended(a.request);
+    expect(await w.ran()).toEqual(["--a"]);
+    expect(await f.state(b.request)).toBe("waiting");
+    expect(f.up().filter((one) => one.id.startsWith("card-secrets-use-"))).toHaveLength(1);
+  });
 });

@@ -12,7 +12,7 @@ Product vision and interaction model: `.claude/skills/infinitary-design/readme.m
 ## Principles (captain; the record is `docs/principles.md`)
 
 - **Hide the machinery.** A person meets the first mate and a few settings; the fewer concepts we expose, the better.
-- **Subscriptions run through Pi**; Claude and Antigravity are the two exceptions (`docs/antigravity-client.md`).
+- **Subscriptions run through Pi**; Claude, Antigravity and Cursor (through Grok Build, crew only) are the three exceptions (`docs/principles.md`, `docs/antigravity-client.md`).
 - **The phone apps add no feature the desktop app lacks** unless the captain approves it first (`docs/ios.md`, `docs/android.md`). VoiceOver, TalkBack and other accessibility work there waits until the captain asks.
 - **The center crew animation changes on the desktop, iOS and Android apps in the same change.**
 - **Every feature works from the keyboard** (`docs/keyboard.md`, "A new feature").
@@ -22,6 +22,7 @@ Product vision and interaction model: `.claude/skills/infinitary-design/readme.m
 - **A test runs on the Mac only when it needs a Mac.**
 - **Integrations reach every surface the same way** (`docs/integrations.md`).
 - **A new feature works in every setup, and what every computer keeps is written once**; a setup stays out only for a named reason (`docs/principles.md`, `docs/helper.md`, "A new feature").
+- **The home computer updates first, only on a click; every other computer and app catches up to that version and never starts its own update** (`docs/principles.md`).
 - **The captain decides and the fleet does the work** (`docs/required-actions.md`).
 
 ## Rules no check will stop you from breaking
@@ -29,7 +30,7 @@ Product vision and interaction model: `.claude/skills/infinitary-design/readme.m
 - **Signing.** Never package with the release `electron-builder.yml`, and leave `pnpm dev`, `pnpm codesign:local` and `pnpm package:mac` to the person: they sign with this Mac's real material (`docs/local-code-signing.md`, "In a crewmate's working copy").
 - **Sign-ins.** Never let a test or probe start a real Claude sign-in or boot into the real home folders; launch through `tests/e2e/launch.ts` (`docs/e2e-contracts.md`, `docs/claude-client.md`).
 - **Tests.** Weakening, skipping or deleting a test that was there before the change waits for the captain's approval. Never run the full journey suite locally. Never call a test your change edited a flake.
-- **Pictures.** Photograph each changed view before the first edit and again after it (`docs/testing.md`, "Capturing pictures of a change").
+- **Pictures.** Photograph each changed view before the first edit and again after it, and show each reworded rule's old and new wording side by side (`docs/testing.md`, "Capturing pictures of a change").
 - **Architecture.** It is decided (`docs/architecture.md` §14): if reality contradicts a recorded decision, escalate with `needs-decision` instead of improvising.
 - **Vision.** `STRATEGY.md` holds the captain's approved vision, which says what a change should align with or resist: never change that file without the captain's deliberate ask or approval.
 - **Served text.** What the app serves to every user's first mate and crew, and what the host does on its own, speaks for every project, never for this repository's own setup (`docs/orchestrator-contract.md`, "What the served text may name").

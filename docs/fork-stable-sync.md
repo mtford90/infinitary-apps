@@ -61,7 +61,8 @@ The fork checker offers Restart only after preparation and binds the verified ar
 The local control echoes that token and the displayed names without refreshing the offer at the click; a stale pairing or changed list requires a new click.
 A safe-save cancellation or timeout does not enter the activation trial; unlike an ordinary release, the fork checker never offers to cut running work to restart.
 The status poll refreshes a fork offer on the installed update interval and keeps the version visible if a newer check fails.
-A window beside a command saves and hands over that command's work only if the same service manager can restart the command.
+A window beside a command asks that first mate to save without cutting at the deadline; if the first mate refuses the option, the window does not retry with an ordinary save.
+The window saves and hands over that command's work only if the same service manager can restart the command.
 If the owner stopped but the handoff failed, the driver disarms the trial before restarting that owner.
 The packaged trial checks the exact bundle, version, embedded commit and profile format before running app startup.
 It refuses a profile that already has an owner rather than launching beside that owner or restarting it.

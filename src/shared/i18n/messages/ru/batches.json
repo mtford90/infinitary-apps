@@ -111,6 +111,13 @@
   "batchesPanelPausedFor": "на паузе {duration}",
   "batchesPanelPausedHeading": "Новые пакеты на паузе",
   "batchesPanelPausedLine": "Вы поставили новые пакеты на паузу в {time}.",
+  "batchesPanelPracticeClashes": {
+    "plural": "count",
+    "one": "{count} конфликтует",
+    "few": "{count} конфликтуют",
+    "many": "{count} конфликтуют",
+    "other": "{count} конфликтуют"
+  },
   "batchesPanelPracticeFits": {
     "plural": "count",
     "one": "{count} подходит",
@@ -120,6 +127,7 @@
   },
   "batchesPanelPracticeHeldNote": "Проверено на снимке приостановленного пакета #{number}. Ожидающие изменения не входят в его починку.",
   "batchesPanelPracticeOnHeld": "на снимке приостановленного пакета",
+  "batchesPanelPracticeOnTrial": "на раннем прогоне",
   "batchesPanelPracticeRebuilding": {
     "plural": "count",
     "one": "{count} пересобирается",
@@ -127,6 +135,7 @@
     "many": "{count} пересобираются",
     "other": "{count} пересобираются"
   },
+  "batchesPanelPracticeTrialNote": "Проверено на раннем прогоне приостановленного пакета #{number}. Изменение с конфликтом получит просьбу пересобраться, только когда этот прогон станет версией пакета.",
   "batchesPanelPracticeUnchecked": {
     "plural": "count",
     "one": "{count} ещё не проверено",
@@ -141,6 +150,27 @@
     "many": "{count} ждут починки",
     "other": "{count} ждут починки"
   },
+  "batchesPanelPracticeWaitsBatchCombine": {
+    "plural": "count",
+    "one": "{count} ждёт повторной сборки #{number}",
+    "few": "{count} ждут повторной сборки #{number}",
+    "many": "{count} ждут повторной сборки #{number}",
+    "other": "{count} ждут повторной сборки #{number}"
+  },
+  "batchesPanelPracticeWaitsBatchRepair": {
+    "plural": "count",
+    "one": "{count} ждёт починки #{number}",
+    "few": "{count} ждут починки #{number}",
+    "many": "{count} ждут починки #{number}",
+    "other": "{count} ждут починки #{number}"
+  },
+  "batchesPanelPracticeWaitsFor": {
+    "plural": "count",
+    "one": "{count} ждёт {key}",
+    "few": "{count} ждут {key}",
+    "many": "{count} ждут {key}",
+    "other": "{count} ждут {key}"
+  },
   "batchesPanelRepairing": "чинится {duration}",
   "batchesPanelRerunPassed": "повторный запуск пройден",
   "batchesPanelResume": "Возобновить",
@@ -150,6 +180,7 @@
   "batchesPanelStateCombining": "Изменения заново объединяются на самой новой основной ветке",
   "batchesPanelStateOpening": "Открывается пул-реквест пакета",
   "batchesPanelStateQueue": "Проверки пройдены, пакет ждёт в очереди слияния вашего проекта",
+  "batchesPanelStateWaitsForWords": "Проверки пройдены; с {time} ждёт, пока член экипажа {key} ответит на ваши новые слова",
   "batchesPanelStop": "Остановить",
   "batchesPanelStopAsk": "Остановить пакет #{number}?",
   "batchesPanelStopConfirm": "Остановить пакет",
@@ -181,11 +212,16 @@
     "other": "{count} ждут"
   },
   "batchesPanelWaitingHeading": "ожидают",
-  "batchesPanelWaitsAfter": "Ждёт, пока сначала будет слита задача {key}",
+  "batchesPanelWaitsAfter": "Идёт сразу за {key}, на которой построена",
+  "batchesPanelWaitsBase": "Ждёт {key}, прежде чем пройти проверку для следующего пакета",
   "batchesPanelWaitsBatch": "Войдёт в пакет, следующий за #{number}",
+  "batchesPanelWaitsBatchCombine": "Ждёт повторной сборки #{number}, прежде чем пройти проверку для следующего пакета",
+  "batchesPanelWaitsBatchRepair": "Ждёт починки #{number}, прежде чем пройти проверку для следующего пакета",
+  "batchesPanelWaitsClashesTrial": "Конфликтует на раннем прогоне #{number}; пересоберётся, когда этот прогон станет версией пакета",
   "batchesPanelWaitsFits": "Подходит для следующего пакета",
   "batchesPanelWaitsFitsAfter": "Подходит для следующего пакета сразу после {key}",
   "batchesPanelWaitsFix": "Войдёт в приостановленный пакет как его исправление",
+  "batchesPanelWaitsForWords": "ждёт {key} {duration}",
   "batchesPanelWaitsGap": "Войдёт в следующий пакет в {time}",
   "batchesPanelWaitsNow": "Войдёт в следующий пакет",
   "batchesPanelWaitsPaused": "Войдёт в следующий пакет, когда вы запустите или возобновите новые пакеты",

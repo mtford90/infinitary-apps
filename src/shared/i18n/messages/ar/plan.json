@@ -5,6 +5,8 @@
   "planNeedPartMerged": "دمج الجزء {part}",
   "planNeedPartMergedFor": "دمج الجزء {part} (من أجل {why})",
   "planNeedStepDone": "إنهائك «{title}»",
+  "planNeedTag": "يتضمن وسمٌ ذلك العمل",
+  "planNeedTagMatching": "يتضمن وسمٌ يطابق {expression} ذلك العمل",
   "planNeedTaskApproved": "الموافقة على دمج {key} «{title}»",
   "planNeedTaskDone": "اكتمال {key} «{title}»",
   "planNeedTaskMerged": "دمج {key} «{title}»",

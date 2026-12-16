@@ -34,12 +34,13 @@ Do not share reusable runner workspaces, dependency stores, caches or deployment
 An outside contributor's pull request runs only on GitHub's hosted machines, whatever the routing variables say (`docs/testing.md`, "An outside contributor's pull request"):
 
 - the branch check and the docs site's check on hosted Ubuntu;
-- the tests the swept batch runs: the code checks, every Linux test group and journey and the Linux startup fixtures on hosted Ubuntu, and the three Mac lanes with every journey on hosted macOS;
+- the tests the swept batch runs: the code checks, every Linux test group and journey and the Linux startup fixtures on hosted Ubuntu, and the three Mac lanes on hosted macOS with every journey but the tenth desktop group's, which only the project's Mac grades and the batch runs after the click;
 - each journey file the change edits three rounds and then by itself on hosted Ubuntu, and once on hosted macOS;
 - the Windows installer's build on hosted Windows, when the change reaches it;
 - the Android app's build, JVM tests, pictures and emulator journeys on hosted Ubuntu, when the change reaches it.
 
-When a `contributors.yml` job fails or times out, `contributor-stop.yml` stops the remaining checks in that attempt, including queued Mac jobs.
+A failed test group, Mac lane or Linux journey group first runs its failed test files three more rounds on the same version in its own job, as the swept batch confirms its own, and passes when every round passes (`docs/testing.md`, "An outside contributor's pull request").
+When a `contributors.yml` job fails or times out, `contributor-stop.yml` stops the remaining checks in that attempt, including queued Mac jobs; a group under its confirm has not ended, so the stop waits for it.
 On each outside pull request attempt it reads the attempt and its jobs from hosted Ubuntu, without checking out code or taking write permission.
 It stops each reusable workflow call through its concurrency group, keyed by run, attempt and call.
 A completed attempt needs no stop; a rerun has its own groups.
@@ -55,7 +56,7 @@ So from the click on, the batch's checks run it on the project's own machines wi
    GitHub starts the contributor agreement check and the Careful review check at once, which need no run approval ("The contributor agreement check", "The Careful review check"); every other check waits for the captain's approval of the run.
    The check-file flag labels it `needs triage` ("Intake").
 2. **An intake round reads it and proposes.**
-   Six times each day an intake round runs in two steps (`docs/outside-intake.md`): first a fenced reader ("Outside intake read") lists and reads what changed since the crew last answered and returns a digest; when it lists anything, a read-only crewmate ("Outside intake round") reads that digest and the task record, drafts a reply for each item and owns the captain's card.
+   Six times each day an intake round runs (`docs/outside-intake.md`): a read-only crewmate ("Outside intake list") decides from GitHub's metadata alone which items changed since the crew last answered and splits them into batches of up to 20; a fenced reader ("Outside intake read") reads each batch and returns a digest; and a read-only crewmate ("Outside intake round") reads each digest and the task record and drafts a reply for each item, while one "Outside intake picks" task owns the captain's card.
    While either required check fails the pull request waits on its author unread.
    Once both pass, the round judges it against six criteria, among them its size, how it fits `STRATEGY.md`, an agreed need (it closes an issue the project accepted or welcomed, or fixes a bug the round confirms on `main`) and its author allowing edits by maintainers ("Which pull requests reach the review"), and drafts the reply that fits.
    It drafts no run approval: every check but the two above waits for the crew's review and the captain's click.
@@ -63,7 +64,7 @@ So from the click on, the batch's checks run it on the project's own machines wi
    A reply that plainly follows the method goes to a send task that never reads the pull request's words: it checks each draft, and sends the ones the captain's intake direction covers with no click (`docs/outside-intake.md`, "The send task").
    Anything odd, or that no direction covers, waits on a card, and the ticked replies go out.
 4. **The crew reviews it before any check runs.**
-   Once it is accepted and its file list holds a release note or exclusion and every catalog language its English words need, the round files its review while its runs wait, for up to three pull requests a round, and the first mate starts it under the intake rules' standing yes as a fresh review task naming the pull request's number, never the filed follow-up itself, unless a review of that pull request has already started and not closed ("The review" in `docs/outside-intake.md`).
+   Once it is accepted and its file list holds a release note or exclusion and every catalog language its English words need, the round files its review while its runs wait, with up to three reviews open at once, and the first mate starts it under the intake rules' standing yes as a fresh review task naming the pull request's number, never the filed follow-up itself, unless a review of that pull request has already started and not closed ("The review" in `docs/outside-intake.md`).
    A crewmate reads its whole change against `main`, never runs it, and either asks for changes on a card or shows the captain a run card: what it found, each criterion met, each check file the change edits and what that edit does, the waiting runs and about 460 hosted minutes they cost.
    The captain's click on Run its checks approves the runs waiting on that version and nothing else, once any of the project's own batch or alpha checks finish; each new version, whoever pushed it, needs a new review and a new click.
 5. **GitHub's machines run them, and the crew shows the merge card.**

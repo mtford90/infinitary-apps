@@ -25,7 +25,8 @@ Infinitary raises its own card with the source, your reason and one tick box per
 ## Where it runs
 
 A bring runs on the computer your task runs on, and the tool must be installed there, except the dedicated 1Password bring runs on the computer that keeps Secrets.
-For other tools on a computer that runs work, Infinitary runs the tool there and sends its values to Secrets on the first mate's computer once: only the ticked ones for Bring into Secrets, or every value a `lines` source holds for Read it; `uses` is refused there.
+For other tools on a computer that runs work, Infinitary runs the tool there and sends its values to Secrets on the first mate's computer once: only the ticked ones for Bring into Secrets, or every value a `lines` source holds for Read it.
+A command's `uses` works there too: the captain confirms it at the press, and the kept keys go to that computer for that one run. When the first mate's computer runs an Infinitary that cannot hand them, the bring answers `unavailable` saying so: report that with `needs_firstmate`, naming the tool.
 When the bring answers `unavailable` saying bringing is offered only on the computer that keeps Secrets, that computer's Infinitary cannot carry it yet: stop, and report to the first mate with `needs_firstmate` that the move must run as a task on the first mate's computer, naming the tool.
 When the tool is not installed on the computer where it needs to run, stop and report that, naming the tool and the computer.
 

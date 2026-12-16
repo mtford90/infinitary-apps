@@ -1,15 +1,15 @@
 ---
 source:
   start:
-    "f7e8a7ed6ca46fe3"
+    "1f791b6a915fd394"
   "#the-computer-where-your-first-mate-lives":
     "4b2f3b5445024d6a"
   "#add-a-computer":
     "4c6a82734bedff90"
   "#control-your-first-mate-from-another-computer":
-    "6611076f89277d62"
+    "c2534d300cf2cdb3"
   "#keep-several-first-mates":
-    "decff17a7e449bcd"
+    "c68466f31df2f3f3"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#choose-what-a-computer-can-do":
@@ -25,7 +25,7 @@ source:
   "#files-on-another-computer":
     "d6e1536f63b7c2d1"
   "#move-your-first-mate":
-    "82ee81b7fc603c72"
+    "7d4fdad758f8c8ad"
   "#keep-a-copy-on-another-computer":
     "99f32f246ccf2f87"
   "#take-over":
@@ -41,6 +41,8 @@ source:
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
+
+Se sua organização desativar o acesso remoto em um computador gerenciado, apenas a janela e a linha de comando dele podem acessar o imediato e a tripulação. Os dispositivos emparelhados continuam na lista e podem se reconectar quando a restrição for removida.
 
 Seu imediato mora em um computador.
 As tarefas, os cartões e a conversa dele ficam lá.
@@ -100,13 +102,15 @@ Você também pode entrar a partir do outro computador: na primeira abertura del
 ## Controlar seu imediato de outro computador {#control-your-first-mate-from-another-computer}
 
 Depois que um computador entra, abrir o Infinitary nele mostra seu imediato.
-O topo da janela diz “Controlando seu imediato em” e o nome daquele computador.
+O topo da janela mostra o nome daquele computador depois de um ponto; deixe o ponteiro sobre o ponto, ou chegue até ele com Tab, para ler “Controlando” e esse nome.
 Seus cartões, tarefas e conversa ficam no computador onde seu imediato mora.
 
 Cada computador mantém sua própria Aparência, seu Teclado e seus Painéis.
 Seus próprios temas e estilos de música são a exceção: todos os computadores mostram os mesmos, guardados no computador onde seu imediato vive, e cada computador continua escolhendo qual usa e qual toca.
 Quando você pede ao seu imediato para mudar um desses ajustes a partir de um computador, ele lê e muda nesse computador, a menos que você cite outro.
 As outras seções dos Ajustes são lidas e alteradas no computador onde seu imediato mora.
+Um painel que muda ajustes, como **Lotes**, também funciona lá: os ajustes do seu imediato mudam no computador onde ele mora, e a aparência própria deste computador muda neste computador.
+Ajustes que só o computador onde seu imediato mora tem, como abrir ao iniciar a sessão, ficam de fora lá.
 
 Para parar, abra Ajustes → **Dispositivos** nesse computador e pressione **Sair**.
 Para desligar um computador do computador onde seu imediato mora, abra o menu dele, os três pontos na linha dele, e escolha **Remover**.
@@ -124,7 +128,8 @@ Com mais de um, o canto superior esquerdo da janela mostra o nome do imediato ex
 Clique nele, ou use ⌘I (Ctrl+I no Linux e no Windows), para trocar: o menu lista cada imediato e se ele responde daqui, depois **Adicionar outro imediato** e **Gerenciar imediatos**.
 Cada imediato que você mantém e não está exibido envia seus cartões para cá como notificações, cada uma com o nome dele; clique em uma para exibir esse imediato e o cartão.
 
-**Sair** age sobre o imediato exibido, e a janela então mostra o que você exibia antes.
+A linha de cada imediato em Ajustes → **Dispositivos** oferece **Sair**, esteja ele exibido ou não.
+Ao sair do exibido, a janela mostra o que você exibia antes.
 
 ## Renomear um computador {#rename-a-computer}
 
@@ -224,12 +229,18 @@ Cada cópia acrescenta uma linha à Atividade da tarefa, com o nome do arquivo e
 Ative **Executa seu imediato** na linha de um computador que roda trabalho para levar seu imediato para lá.
 Uma lista mostra antes qualquer coisa que esteja no caminho, e só **Mudar agora** começa a mudança.
 A lista também verifica se seus outros dispositivos alcançariam seu imediato lá: aquele computador escuta por um momento em cada endereço que daria a eles, e este o chama lá.
-Com o Tailscale integrado ligado lá, ele também escuta pelo Tailscale, e este computador tenta esse endereço pelo próprio Tailscale integrado, como seus dispositivos fariam; quando um endereço responde, a lista o nomeia e diz se respondeu pelo Tailscale.
+Com o Tailscale integrado ligado lá, ele também escuta pelo Tailscale, e este computador tenta esse endereço pelo próprio Tailscale integrado; quando um endereço responde, a lista o nomeia e diz se respondeu pelo Tailscale.
 Quando nenhum responde, a lista nomeia cada endereço e o motivo, e **Mudar agora** fica desligado; se o firewall daquele computador pode bloquear seus dispositivos, a lista mostra o comando que os deixa entrar.
+Se você souber outro endereço para esse computador, como uma porta encaminhada, escolha **Informar outro endereço**, digite-o e selecione **Verificar**.
+Se o novo computador responder nesse endereço, seus dispositivos o tentam primeiro após a mudança.
 Num Mac em que o macOS não deixou o Infinitary usar sua rede local, a lista diz isso e nomeia onde permitir: Ajustes do Sistema › Privacidade e Segurança › Rede Local.
+Seus outros computadores, janelas e celulares conectados também o chamam, cada um pelo próprio Tailscale integrado quando ligado, e a lista nomeia os que chegaram; um que não conseguiu aparece como aviso com cada endereço que tentou, e **Mudar agora** continua disponível, já que você talvez alcance seu imediato de outro jeito depois da mudança.
 Quando ele roda lá, esse computador pode controlar e executar seu imediato.
 O computador que ele deixou continua aceitando trabalho, e mantém **Pode controlar seu imediato** e **Pode executar seu imediato** ativados, a menos que você tenha desativado um deles para começar a mudança.
-Seus [Segredos](/pt-br/secrets/#when-your-first-mate-moves) vão junto quando você confirma no computador que ele deixa, e você faz login de novo nas suas assinaturas lá.
+Ele mantém as assinaturas e os outros logins que seu imediato tinha ali, então aceita trabalho sem pedir que você entre de novo.
+Seus [Segredos](/pt-br/secrets/#when-your-first-mate-moves) vão junto quando você confirma no computador que ele deixa, e você faz login de novo lá só nas assinaturas que faltam nele.
+O que esse computador já executava para você passa a ser do seu imediato: as assinaturas, os outros logins e as tarefas dele, então ele continua sendo um só computador na sua lista.
+Se o seu imediato se mudou para lá numa versão anterior, ele faz o mesmo na primeira vez que inicia depois de uma atualização, e Atividade avisa uma vez; se não conseguir, a linha desse computador em Ajustes → **Dispositivos** diz isso, o trabalho dele continua rodando como antes e o seu imediato tenta de novo depois da próxima atualização.
 Quando falta a um computador o espaço em disco de que a mudança precisa, **Procurar espaço para liberar** abaixo dessa linha pede ao seu imediato que verifique lá; o cartão dele lista o que pode sair, e nada é apagado sem a sua escolha.
 
 ## Manter uma cópia em outro computador {#keep-a-copy-on-another-computer}

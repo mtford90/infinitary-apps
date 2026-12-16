@@ -1,6 +1,5 @@
 import { FORK_UPDATE_UNAVAILABLE, type HomeUpdate } from "@shared/homeUpdate";
 import * as m from "@shared/i18n/messages.generated";
-import type { UpdateInstallOptions } from "@shared/update";
 import { askingView, askingViewLists } from "../askedFromAView";
 import { contractChange } from "../connection/contractChanges";
 import type { CoreDispatcherOptions } from "../dispatcher";
@@ -23,19 +22,8 @@ export function dispatcherHomeUpdates({ services, host, emit, ownWindow }: CoreD
       ? {
           window: {
             open: () => ownWindow.open(),
-            ask: async (
-              step: "status" | "install" | "later",
-              from?: string,
-              options?: UpdateInstallOptions,
-            ) =>
-              (
-                await ownWindow.ask({
-                  kind: "update",
-                  step,
-                  ...(from ? { from } : {}),
-                  ...(options?.now ? { now: true } : {}),
-                })
-              ).status,
+            ask: async (step: "status" | "install" | "later", from?: string) =>
+              (await ownWindow.ask({ kind: "update", step, ...(from ? { from } : {}) })).status,
             ...(host.openOwnWindow ? { start: host.openOwnWindow } : {}),
           },
         }
@@ -71,10 +59,13 @@ export function dispatcherHomeUpdates({ services, host, emit, ownWindow }: CoreD
         problem: null,
       };
     },
-    "inf:home-update:install": async (options?: UpdateInstallOptions) => {
+    // An Update now from an older view, its argument, waits as Update does.
+    "inf:home-update:install": async () => {
       if (forkView()) throw new Error(m.refuseNoUpdateIsAvailable());
-      return homeUpdates.install(askingViewName(), options);
+      return homeUpdates.install(askingViewName());
     },
     "inf:home-update:later": () => homeUpdates.later(),
+    "inf:update:password-free-off": () =>
+      services.updateChecker.passwordFreeOff?.() ?? services.updateChecker.getStatus(),
   };
 }

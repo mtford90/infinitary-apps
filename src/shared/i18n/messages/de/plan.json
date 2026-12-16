@@ -5,6 +5,8 @@
   "planNeedPartMerged": "Teil {part} zusammengeführt ist",
   "planNeedPartMergedFor": "Teil {part} zusammengeführt ist (für {why})",
   "planNeedStepDone": "du „{title}“ erledigt hast",
+  "planNeedTag": "ein Tag diese Arbeit enthält",
+  "planNeedTagMatching": "ein Tag, der zu {expression} passt, diese Arbeit enthält",
   "planNeedTaskApproved": "{key} „{title}“ zum Zusammenführen freigegeben ist",
   "planNeedTaskDone": "{key} „{title}“ fertig ist",
   "planNeedTaskMerged": "{key} „{title}“ zusammengeführt ist",

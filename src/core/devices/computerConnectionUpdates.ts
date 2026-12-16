@@ -1,6 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { takesUpdate } from "@shared/contractFeatures";
-import { buildsSourceThere, type DeviceView, deviceLabel } from "@shared/devices";
+import {
+  buildsSourceThere,
+  type DeviceView,
+  deviceLabel,
+  wordedDeviceLabel,
+} from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import type { Said } from "@shared/i18n/said";
 import { type RemoteLoginRefusal, remoteLoginWords } from "@shared/remoteLogin";
@@ -223,7 +228,7 @@ export class ComputerConnectionUpdates {
         forkTrial: true,
       });
       if (saved !== "saved") {
-        if (saved === "later") this.host.workSaves.sayLetGo(device, saved);
+        if (saved === "later") this.host.workSaves.sayLetGo(device);
         else this.host.sayDone(device, this.updateNotConfirmed(device), "warn");
         return;
       }
@@ -284,7 +289,7 @@ export class ComputerConnectionUpdates {
    */
   async updateOverConnection(
     device: DeviceView,
-    { fallback, packageWorker, now }: { fallback: boolean; packageWorker: boolean; now: boolean },
+    { fallback, packageWorker }: { fallback: boolean; packageWorker: boolean },
   ): Promise<DeviceView | "package-address"> {
     const { work } = this.options;
     const label = deviceLabel(device);
@@ -373,11 +378,9 @@ export class ComputerConnectionUpdates {
       const caughtUp = () => this.runsThisVersion(device);
       const saved = await this.host.workSaves.save(device, () => refuse("out-of-reach"), {
         caughtUp,
-        now,
-        target: this.host.homeTarget(),
       });
       if (saved !== "saved") {
-        this.host.workSaves.sayLetGo(device, saved);
+        this.host.workSaves.sayLetGo(device);
         return this.host.viewOf(device.id) ?? device;
       }
       if (this.runsThisVersion(device)) return this.ranThisVersion(device);
@@ -489,9 +492,10 @@ export class ComputerConnectionUpdates {
    * there and is said with its own words. Answers it on the list once it
    * runs this Mac's commit, or rejects with the refusal's two lines.
    */
-  async matchSource(device: DeviceView, commit: string, now = false): Promise<DeviceView> {
+  async matchSource(device: DeviceView, commit: string): Promise<DeviceView> {
     const { work } = this.options;
     const label = deviceLabel(device);
+    const shown = wordedDeviceLabel(device);
     const say = (
       stage: DeviceUpdateEvent["stage"],
       text: string,
@@ -519,12 +523,12 @@ export class ComputerConnectionUpdates {
       );
     if (!buildsSourceThere(device.system))
       return refused("other-system", [
-        m.devicesSourceNotMac({ device: label }),
+        m.devicesSourceNotMac({ device: shown }),
         m.devicesSourceKeepsVersion(),
       ]);
     if (!version.changes?.includes(SOURCE_BUILDS_CHANGE))
       return refused("not-updatable", [
-        m.devicesSourceTooOld({ device: label }),
+        m.devicesSourceTooOld({ device: shown }),
         m.devicesSourceTooOldNext(),
       ]);
     this.host.updating.add(device.id);
@@ -535,11 +539,11 @@ export class ComputerConnectionUpdates {
     const step = (state: string) => {
       const text =
         state === "fetching"
-          ? m.devicesSourceFetching({ device: label })
+          ? m.devicesSourceFetching({ device: shown })
           : state === "installing"
-            ? m.devicesSourceInstalling({ device: label })
+            ? m.devicesSourceInstalling({ device: shown })
             : state === "building"
-              ? m.devicesSourceBuilding({ device: label })
+              ? m.devicesSourceBuilding({ device: shown })
               : undefined;
       if (!text || text === said) return;
       said = text;
@@ -564,13 +568,9 @@ export class ComputerConnectionUpdates {
       // save there it waited for too - it needs no build, and nothing there is cut.
       const caughtUp = () => this.runsThisVersion(device);
       if (caughtUp()) return this.ranThisVersion(device);
-      const saved = await this.host.workSaves.save(device, lost, {
-        caughtUp,
-        now,
-        target: this.host.homeTarget(),
-      });
+      const saved = await this.host.workSaves.save(device, lost, { caughtUp });
       if (saved !== "saved") {
-        this.host.workSaves.sayLetGo(device, saved);
+        this.host.workSaves.sayLetGo(device);
         return this.host.viewOf(device.id) ?? device;
       }
       if (caughtUp()) return this.ranThisVersion(device);
@@ -609,7 +609,7 @@ export class ComputerConnectionUpdates {
       }
       if ("failed" in answer) {
         const lines: [string, string] = [
-          SOURCE_FAILED_WORDS[answer.failed](label),
+          SOURCE_FAILED_WORDS[answer.failed](shown),
           m.devicesSourceKeepsVersion(),
         ];
         this.host.sayRefusal(device, lines);

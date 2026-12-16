@@ -81,6 +81,10 @@ export function fakeBridge(answers: Answers = {}): FakeBridge {
       // The window's own computer keeps its trusted card-link origins, which no
       // seeded home holds, and its list starts empty.
       if (channel === "inf:links:trusted" && !table.has(channel)) return [];
+      // Every window reads the yes its own computer's work half keeps (docs/managed-policy.md,
+      // "A yes on this computer"); a computer that runs no work for another keeps none.
+      if (channel === "inf:local-yes:work-get" && !table.has(channel))
+        return { state: null, failed: false };
       if (!table.has(channel)) {
         unanswered.push(channel);
         throw new Error(`The browser test gave no answer for ${channel}`);

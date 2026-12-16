@@ -182,7 +182,12 @@ async function mountCard(data: StoreValue | undefined, revision: number, kept: S
     card,
   } as unknown as PanelProps;
   flushSync(() => root.render(<BatchesDetails {...props} />));
-  await nextFrames();
+  // The read answers after the card mounts, and React draws that answer in a
+  // task of its own that frames do not order: on a loaded machine two frames
+  // can pass before the batches are drawn, so this waits for the draw itself.
+  await expect
+    .poll(() => host.querySelector(`section[aria-label="${CSS.escape(project().name)}"]`))
+    .not.toBeNull();
   return { host, keeps };
 }
 

@@ -42,7 +42,9 @@ export type LiveFacts = {
   repo: ReturnType<TaskProtocolOptions["repos"]["get"]>;
   posture: WorkPosture | undefined;
   place: TaskPlace | undefined;
-  computerMove: Pick<TaskView, "movable" | "computerMove"> | undefined;
+  computerMove:
+    | Pick<TaskView, "movable" | "computerMove" | "modelSwitch" | "modelSwitchable">
+    | undefined;
   startAttempt: { phase: "preparing" | "checking"; since: number } | undefined;
 };
 
@@ -338,6 +340,7 @@ export function viewOf(
     ...computerMove,
     kind: record.kind,
     title: record.title,
+    ...(record.shortTitle ? { shortTitle: record.shortTitle } : {}),
     goal: record.goal,
     priority: record.priority,
     status: record.status,

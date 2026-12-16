@@ -1,7 +1,7 @@
 ---
 source:
   start:
-    "af6a28a5aeffad70"
+    "335b5731a5818aed"
   "#getting-it":
     "bdcf9aaa5370aeb3"
   "#join-your-computer":
@@ -11,7 +11,7 @@ source:
   "#more-than-one-computer":
     "9d8c6a349f2d62d9"
   "#what-it-shows":
-    "d188846b2dd4392d"
+    "d1dac04ffb8c65a6"
   "#swipe-to-decide":
     "e09f1059c2e57852"
   "#open-a-cards-files":
@@ -20,6 +20,8 @@ source:
     "d9a763349f0e0c7a"
   "#a-crewmates-browser-on-your-phone":
     "60fe2b60b724ce1b"
+  "#where-a-tasks-time-went":
+    "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -33,7 +35,7 @@ source:
   "#settings-on-the-phone":
     "7ff5290fa5aced0a"
   "#when-your-computer-is-out-of-reach":
-    "a7f9c33d0dd52724"
+    "0e0f4206a38beb13"
   "#tailscale-in-this-app":
     "92123e0341046ac6"
   "#leave-or-remove":
@@ -41,6 +43,8 @@ source:
 title: iPhone und iPad
 description: Hol dir Infinitary für iPhone und iPad im App Store und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
+
+Wenn Ihre Organisation den Fernzugriff auf dem Computer Ihres Ersten Offiziers deaktiviert, zeigt Ihr iPhone oder iPad ihn als nicht erreichbar an. Nach Aufhebung der Richtlinie können Sie sich ohne erneute Kopplung verbinden.
 
 Infinitary auf iPhone und iPad zeigt den ersten Offizier auf deinem Computer.
 Dein erster Offizier, seine Aufgaben und deren Arbeit bleiben auf deinem Computer.
@@ -104,6 +108,9 @@ Ab zwei Projekten konzentriert **Filter** rechts in der oberen Leiste das Telefo
 - **Aktivität** zeigt, was passiert ist, das Neueste unten.
 
 Wenn deine Panels eingeschaltet sind, zeigt ein vierter Tab, **Panels**, sie untereinander.
+Die Tasten eines Panels funktionieren dort auch, etwa **Jetzt starten** und **Pausieren** im Panel **Bündel** oder die Taste eines Panels, die eine Aufgabe startet oder einreiht: Tippe darauf, und es geschieht auf deinem Computer.
+Vom Telefon aus kann ein Panel das eigene Aussehen deines Computers, etwa sein Design, nicht ändern.
+Solange **Filter** das Telefon auf ein Projekt konzentriert, verlässt ein Panel, das du nur in anderen Projekten zeigst, **Panels**, und **Alle Projekte** bringt es an dieselbe Stelle zurück; siehe [Ein Panel nur in manchen Projekten zeigen](/de/panels/#show-a-panel-only-in-some-projects).
 
 ## Wischen zum Entscheiden {#swipe-to-decide}
 
@@ -144,6 +151,11 @@ Eine Anmeldung findet weiterhin auf deinem Computer statt.
 Eine Seite über https oder über http unter einer Adresse, die du in **Einstellungen → Allgemein → Vertrauenswürdige Webadressen** hinzugefügt hast, öffnet sich direkt auf deinem Telefon, ohne etwas vom Browser deines Computers darin, und behält keine Downloads.
 Mit **Zeigen auf** tippst du auf eine Stelle der Seite und schreibst eine Notiz dazu.
 **An** legt fest, wer deine Worte und die Stellen liest, auf die du zeigst: **Diese Karte**, das **Crewmitglied** oder der **Erste Offizier**, der die Seite selbst nie sieht.
+
+## Wohin die Zeit einer Aufgabe ging {#where-a-tasks-time-went}
+
+Im Protokoll einer Aufgabe folgt **Zeitleiste** auf **Info** und zeigt, wohin die Zeit der Aufgabe ging, von ihrer Erstellung bis zu ihrem Abschluss oder bis jetzt.
+Jede Bahn - Arbeitet, Überprüfungen, Review, Wartet auf dich, Wartet in der Schlange, Zusammenführen und Nichts aufgezeichnet - zeigt ihre Abschnitte auf einer gemeinsamen Uhr mit ihrer Summe; tipp auf eine Bahn, um ihre Abschnitte aufzulisten.
 
 ## Die eigene Darstellung deines Telefons {#your-phones-own-theme}
 
@@ -216,6 +228,10 @@ Siehe [Infinitary aktualisieren und entfernen](/de/update-and-remove/#your-other
 
 Das Telefon braucht deinen Computer wach und mit geöffnetem Infinitary.
 Wenn es ihn nicht erreicht, sagt es: „Dein Computer ist außer Reichweite. Prüfe, ob Infinitary geöffnet ist und beide Geräte im selben Netzwerk sind.“
+
+Wenn dein Computer jetzt unter einer anderen Adresse antwortet, etwa nachdem dein erster Offizier umgezogen ist, öffne die Einstellungen des Telefons, tipp auf **Dein Computer** und nutze **unter einer anderen Adresse erreichen**: Gib die Adresse ein und tipp auf **Ausprobieren**.
+Das Telefon behält die Adresse nur, wenn dein Computer dort mit seinem eigenen Schlüssel antwortet, und verbindet sich dann dort.
+Bevor dein erster Offizier auf einen anderen Computer umzieht, prüft auch dein Telefon, ob es diesen Computer erreicht, wie deine anderen Geräte.
 
 Mit eingeschalteten Mitteilungen zeigt dein Telefon für jede neue Karte eine Mitteilung, auch wenn Infinitary dort geschlossen ist.
 Während du an einem Computer bist, der deinen ersten Offizier zeigt, bleibt dein Telefon still; die Karten, die inzwischen kamen, erreichen es, sobald du gehst, nach fünf Minuten ohne Tastatur oder Maus oder sobald sich der Bildschirm sperrt, und eine Karte, die du dort schon gesehen hast, nie.

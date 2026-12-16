@@ -1,4 +1,5 @@
 import type {
+  CardAction,
   CardAnswer,
   DropTaskReview,
   HostEffect,
@@ -35,11 +36,13 @@ import {
   queueStartedRefusal,
 } from "@shared/taskQueue";
 import { type CrewStop, isUnstartedWork } from "@shared/tasks";
+import { TERMINAL_STEP_OP } from "@shared/terminalStep";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
 import { TaskService } from "../tasks/taskService";
 import { QUEUED_GO_LINE } from "../tasks/taskStarts";
+import type { TerminalStepRefusal, TerminalSteps } from "../terminalStep/terminalSteps";
 import { CardChoiceUnavailableError } from "./cardActions";
 import { cardQuestionHolds, unreadFirstmateChoices } from "./cardHeldStart";
 import type { CrewCore } from "./crewCore";
@@ -47,6 +50,8 @@ import type { InterruptSource } from "./crewRuntime";
 import type { PluginConsentHandler, ProjectSetupHandler } from "./crewSupervisorOptions";
 import { stallCardId } from "./idleLadder";
 import { awaitsGo } from "./readyGo";
+import { crewRefusedOf } from "./refusedAccounts";
+import { REQUIRED_ACTION_TERMINAL } from "./requiredActionCard";
 import { describeStatus } from "./settleService";
 import { planUnfiledWake } from "./startWakes";
 
@@ -180,6 +185,23 @@ export class HostOps {
     this.fseventsd.check(id, automatic);
   }
 
+  /**
+   * An fseventsd card's button reads the computer again before its press goes on, and only the
+   * host card's own footer may press it, naming that card.
+   */
+  checkFseventsdPress(
+    card: { id: string; author: string },
+    effect: HostEffect,
+    source: "chrome" | "frame",
+  ): void {
+    const restart = effect.op === FSEVENTSD_RESTART_OP || effect.op === FSEVENTSD_AUTO_RESTART_OP;
+    if (!restart && effect.op !== FSEVENTSD_AUTO_OFF_OP) return;
+    if (source !== "chrome" || card.author !== "host" || effect.arg !== card.id)
+      throw new CardChoiceUnavailableError("undeclared");
+    if (restart) this.checkFseventsd(card.id, effect.op === FSEVENTSD_AUTO_RESTART_OP);
+    else this.checkFseventsdOff(card.id);
+  }
+
   private fseventsdOff:
     | { check: (id: string | undefined) => void; start: (id: string | undefined) => void }
     | undefined;
@@ -191,6 +213,34 @@ export class HostOps {
   checkFseventsdOff(id: string | undefined): void {
     if (!this.fseventsdOff) throw new Error(m.fseventsdOffChanged());
     this.fseventsdOff.check(id);
+  }
+
+  private terminalSteps: Pick<TerminalSteps, "check" | "start"> | undefined;
+
+  /** Run in Terminal on a step's card (docs/required-actions.md, "A step that runs in your terminal"). */
+  setTerminalSteps(handler: Pick<TerminalSteps, "check" | "start">): void {
+    this.terminalSteps = handler;
+  }
+
+  /**
+   * Refuses a press of Run in Terminal before its card closes, and passes
+   * every other choice: it opens only from the step's own button, in a window
+   * in front of a computer the step names (docs/required-actions.md, "A step
+   * that runs in your terminal"); elsewhere the card stays up and says where.
+   */
+  checkTerminalStep(
+    chosen: CardAction,
+    source: "chrome" | "frame",
+    cardTaskId: string | undefined,
+  ): void {
+    if (chosen.effect?.kind !== "host" || chosen.effect.op !== TERMINAL_STEP_OP) return;
+    if (source !== "chrome" || chosen.id !== REQUIRED_ACTION_TERMINAL)
+      throw new CardChoiceUnavailableError("undeclared");
+    const refusal: TerminalStepRefusal | undefined = this.terminalSteps
+      ? this.terminalSteps.check(chosen.effect.arg, cardTaskId)
+      : { refused: "changed" };
+    if (refusal?.refused === "changed") throw new CardChoiceUnavailableError("action-changed");
+    if (refusal) throw new Error(refusal.words);
   }
 
   private projectSetup: ProjectSetupHandler | null = null;
@@ -250,6 +300,9 @@ export class HostOps {
       case "defer-required-action":
         if (effect.arg) this.core.options.tasks.delivery.deferCaptainAction(effect.arg);
         return {};
+      case TERMINAL_STEP_OP:
+        void this.terminalSteps?.start(effect.arg);
+        return {};
       case "retry-firstmate":
         this.core.hooks().retryConverse();
         return {};
@@ -262,9 +315,15 @@ export class HostOps {
       case "decline-offer":
         this.declineOffer?.(effect.arg);
         return {};
-      case "try-again":
-        if (effect.arg) this.core.hooks().tryAgain?.(effect.arg);
+      case "try-again": {
+        if (!effect.arg) return {};
+        // A crew hold's Resume ends the refusal it records; the seat's own
+        // refusal and spent allowance keep the seat's way back.
+        const held = crewRefusedOf(effect.arg);
+        if (held !== undefined) void this.core.turns.resumeRefused(held);
+        else this.core.hooks().tryAgain?.(effect.arg);
         return {};
+      }
       case "keep-going-on-credits":
         if (effect.arg) this.core.hooks().keepGoingOnCredits?.(effect.arg);
         return {};
@@ -777,6 +836,9 @@ export class HostOps {
       ...(basis ? { basis } : {}),
     });
     if (!left) return `${handle} is not in the backlog.`;
+    // Words its computer refused after Not now go with this Start, which asks the person there again,
+    // once that Not now has ended (`CrewFacts.waitForYes`).
+    this.core.facts.startedAfterYesWait(record.id);
     this.core.steer.announceReach(record.id);
     const line = this.core.options.inbox.enqueue(record.id, backlogLeftLine(actor, basis));
     this.core.facts.admit(record.id, line);
