@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-candidate-check-record",
+      "reason": "Keep fork candidate validation records within GitHub's check ID limit and verify each write. This changes only the fork's update workflow, not the app."
+    }
+  ]
+}
