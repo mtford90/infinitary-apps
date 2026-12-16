@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-window-hold-no-cut",
+      "reason": "Preserves running work during a private fork update from a window beside a command-started first mate; stock builds are unchanged."
+    }
+  ]
+}

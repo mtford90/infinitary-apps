@@ -19,6 +19,12 @@ import { computerName } from "@core/devices/computerName";
 import { dialHome } from "@core/devices/dial";
 import { HomeLink, type HomeLinkOptions, type HomeLinkState } from "@core/devices/homeLink";
 import type { Joined, JoinedHome } from "@core/devices/joinedHome";
+import {
+  answerReachAsk,
+  pinnedReach,
+  pinnedReachThrough,
+  type ReachDial,
+} from "@core/homeMove/reach";
 import type { HostNotifications } from "@core/host";
 import { hostPlatform } from "@core/platform";
 import type { FreshAuthentication } from "@core/secrets/approvals";
@@ -32,7 +38,12 @@ import {
 import { AppFollowsHome } from "@core/update/appFollowsHome";
 import type { UpdateChecker } from "@core/update/updateChecker";
 import { ACTIONS } from "@shared/actions";
-import { APP_FOLLOWS_HOME, APP_UPDATE_LIVE, appUpdateAskSchema } from "@shared/appFollow";
+import {
+  APP_FOLLOW_HOME_FIRST,
+  APP_FOLLOWS_HOME,
+  APP_UPDATE_LIVE,
+  appUpdateAskSchema,
+} from "@shared/appFollow";
 import {
   type FoldedInto16,
   hasSince16,
@@ -93,6 +104,7 @@ import { signInRequestForHome } from "./legacySignInChannels";
 import { MacApprover } from "./macApprover";
 import { namedCards, namedHere, namedHereError } from "./namedHere";
 import { PairedClipboard } from "./pairedClipboard";
+import { panelReadArgsFor } from "./panelReadNames";
 import { projectsListedFrom } from "./projectsListed";
 import { ViewLook } from "./viewLook";
 import { ViewNotices } from "./viewNotices";
@@ -104,6 +116,8 @@ const HOME_RESET = contractChange("home-reset");
 const PICTURE_SETS = contractChange("message-picture-sets");
 /** The first mate takes any attached file up to 25 MB together in one message (docs/composer.md, "Files"). */
 const ANY_FILES = contractChange("message-any-files");
+/** A panel's setting change from a view (`panel-settings-from-a-view.md`). */
+const PANEL_SETTINGS = contractChange("panel-settings-from-a-view");
 /** The first mate takes >25 MB file references up to 1 GB (`message-file-references.md`). */
 const FILE_REFERENCES = contractChange("message-file-references");
 /** A project's name and tags changed from here (`paired-project-edits.md`). */
@@ -237,6 +251,7 @@ export const OWN_APP = new Set<CoreInvokeChannel>([
   "inf:update:open-release",
   "inf:update:install",
   "inf:update:later",
+  "inf:update:password-free-off",
 ]);
 
 /** The pictures and project fonts this run has shown, by name, up to this many bytes; a name never changes its bytes. */
@@ -300,6 +315,7 @@ export type ViewBackendOptions = {
    * by default every address the grant keeps, then `find`.
    */
   dial?: HomeLinkOptions["dial"];
+  remoteAccessSignal?: AbortSignal;
   /**
    * What this Mac approves the other computer's Secrets uses with, made when
    * first needed (docs/secrets.md, "Remote decisions"); none, and an Allow
@@ -333,7 +349,13 @@ export type ViewBackendOptions = {
    */
   find?: () => Promise<readonly string[]>;
   /** Dials a Tailscale target through this computer's built-in Tailscale device when saved addresses fail. */
-  dialTailscale?: (target: string, timeoutMs: number) => Promise<Socket>;
+  dialTailscale?: (target: string, timeoutMs: number, signal?: AbortSignal) => Promise<Socket>;
+  /**
+   * How this window dials directly for your devices' check before a move
+   * (`inf:devices:reach`); `pinnedReach` unless a test stands in a network
+   * that does not route there.
+   */
+  reachDial?: ReachDial;
   /** This computer's built-in Tailscale controller, answered remotely when another controlling app toggles it. */
   localTailscale?: Pick<ClientTailscaleDialer, "status" | "setEnabled" | "logout" | "subscribe">;
   /**
@@ -437,6 +459,8 @@ function macAuthentication(host: MacApproverHost | undefined) {
 
 /** An app that follows its home's version and tells it each step (`app-follows-home.md`). */
 const APP_FOLLOWS = contractChange(APP_FOLLOWS_HOME);
+const POLICY_LOCKED_VALUES = contractChange("policy-locked-values");
+const HOME_FIRST = contractChange(APP_FOLLOW_HOME_FIRST);
 
 export class ViewBackend {
   readonly look: ViewLook;
@@ -569,6 +593,8 @@ export class ViewBackend {
       },
       nobodyHere: () => options.nobodyHere?.() ?? false,
       wordsLeft: () => options.wordsLeft?.() ?? true,
+      hearsPolicy: () => listsChange(this.link.state().homeChanges, POLICY_LOCKED_VALUES),
+      hearsHomeFirst: () => listsChange(this.link.state().homeChanges, HOME_FIRST),
     });
     const open = options.link ?? ((linkOptions) => new HomeLink(linkOptions));
     this.link = open({
@@ -581,7 +607,10 @@ export class ViewBackend {
         ((grant, reached, signal) =>
           dialHome(grant, {
             reached,
-            signal,
+            signal:
+              options.remoteAccessSignal && signal
+                ? AbortSignal.any([options.remoteAccessSignal, signal])
+                : (options.remoteAccessSignal ?? signal),
             ...(options.find ? { find: options.find } : {}),
             ...(options.dialTailscale ? { dialTailscale: options.dialTailscale } : {}),
           })),
@@ -663,9 +692,16 @@ export class ViewBackend {
             (asked, args) =>
               isLocalTailscaleWindowChannel(asked)
                 ? answerLocalTailscale(options.localTailscale, asked, args)
-                : WINDOW_ONLY_CHANNELS.has(asked)
-                  ? Promise.resolve(answerKeyReminders(options.keyReminders?.(), asked, args))
-                  : this.dispatch(asked as CoreInvokeChannel, [...args]),
+                : asked === "inf:devices:reach"
+                  ? answerReachAsk(
+                      args,
+                      options.reachDial ?? pinnedReach,
+                      options.dialTailscale ? pinnedReachThrough(options.dialTailscale) : null,
+                      options.remoteAccessSignal,
+                    )
+                  : WINDOW_ONLY_CHANNELS.has(asked)
+                    ? Promise.resolve(answerKeyReminders(options.keyReminders?.(), asked, args))
+                    : this.dispatch(asked as CoreInvokeChannel, [...args]),
             (id, answer) => this.link.invoke("inf:view:answer", [id, answer]),
           );
         // A streamed reply piece or a tool's start or end, outside the numbering.
@@ -736,7 +772,7 @@ export class ViewBackend {
             this.sayTailscale(localTailscale.status());
         })
       : undefined;
-    this.link.start();
+    this.link.start(options.remoteAccessSignal);
   }
 
   // Its home hears its own private network beside the status once it lists the change.
@@ -810,6 +846,7 @@ export class ViewBackend {
       ...(listsChange(state.homeChanges, HOME_RESET) ? { homeResets: true as const } : {}),
       ...(listsChange(state.homeChanges, PICTURE_SETS) ? { pictureSets: true as const } : {}),
       ...(listsChange(state.homeChanges, ANY_FILES) ? { anyFiles: true as const } : {}),
+      ...(listsChange(state.homeChanges, PANEL_SETTINGS) ? { panelSettings: true as const } : {}),
       ...(listsChange(state.homeChanges, FILE_REFERENCES) ? { fileReferences: true as const } : {}),
       ...(listsChange(state.homeChanges, SIGN_IN_ATTEMPTS)
         ? { signInAttempts: true as const }
@@ -1026,11 +1063,15 @@ export class ViewBackend {
           }),
           name,
         ) as InvokeResponse<C>;
-      const args = crewTranscriptArgsFor(
+      const args = panelReadArgsFor(
         channel,
-        skippedAnswersFor(
+        crewTranscriptArgsFor(
           channel,
-          pressInputFor(channel, previewArgsFor(channel, forwarded, homeChanges), homeChanges),
+          skippedAnswersFor(
+            channel,
+            pressInputFor(channel, previewArgsFor(channel, forwarded, homeChanges), homeChanges),
+            homeChanges,
+          ),
           homeChanges,
         ),
         homeChanges,
@@ -1680,11 +1721,15 @@ export async function answerOwnApp(
       await updates.openReleasePage();
       return { ok: true };
     case "inf:update:install": {
+      // An Update now from an older view waits as Update does: the checker reads only the yes to
+      // updates with no password, which this computer's own window alone gives.
       const [options] = parseInvokeRequest("inf:update:install", rawArgs);
       return updates.install(options);
     }
     case "inf:update:later":
       return updates.later?.() ?? updates.getStatus();
+    case "inf:update:password-free-off":
+      return updates.passwordFreeOff?.() ?? updates.getStatus();
     default:
       throw new Error(`${channel} is not ${HERE.this}'s own.`);
   }

@@ -11,7 +11,7 @@ import {
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { AWAY_RUNS } from "@shared/load";
-import { catalogEntry, providerServesRole } from "@shared/providers";
+import { catalogEntry, catalogServesRole } from "@shared/providers";
 import type { PiModelRefView } from "@shared/quota";
 import type { PresenceSettings } from "@shared/update";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -20,8 +20,10 @@ import { Button, Input, KeyCap, Switch } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
 import { ClaudePolicySection } from "./ClaudePolicySection";
+import { CrewActionsRow } from "./CrewActionsRow";
 import { purgedTasksText, YOUR_PANELS_WORDS } from "./generalWords";
 import { HomeUpdateRow } from "./HomeUpdateRow";
+import { HooksRow } from "./HooksRow";
 import { KeptFilesRow } from "./KeptFilesRow";
 import { LocalSeatSection } from "./LocalSeatSection";
 import { OffPanelList } from "./OffPanelList";
@@ -83,8 +85,10 @@ function YourPanelsRow() {
       error={save.error}
       title={YOUR_PANELS_WORDS.title}
       description={description}
+      // Off, it lists every panel to remove; on, only those the organization's
+      // policy blocks (docs/managed-policy.md, "Install sources").
       below={
-        panels?.enabled === false && (
+        panels && (
           <OffPanelList focusSwitch={() => switchRef.current?.querySelector("button")?.focus()} />
         )
       }
@@ -116,9 +120,12 @@ export function firstmateModelOptionLabel(model: PiModelRefView): string {
   return `${name} · ${model.id}`;
 }
 
-/** The Firstmate picker uses the shared role gate; custom providers pass it. */
+/**
+ * The Firstmate picker uses the catalog's role gate; custom providers pass
+ * it. A provider off for now lists no models, since the core runs none.
+ */
 export function firstmateModelChoices(models: readonly PiModelRefView[]): PiModelRefView[] {
-  return models.filter((model) => providerServesRole(model.provider, "firstmate"));
+  return models.filter((model) => catalogServesRole(model.provider, "firstmate"));
 }
 
 export function firstmatePinIsOffered(
@@ -196,7 +203,7 @@ export function FirstmateModelSelect({
   const [naming, setNaming] = useState(false);
   const [draft, setDraft] = useState("");
   const choices = firstmateModelChoices(available ?? []);
-  const nameable = byName.filter((model) => providerServesRole(model.provider, "firstmate"));
+  const nameable = byName.filter((model) => catalogServesRole(model.provider, "firstmate"));
   // "Cannot run Firstmate" is a verdict, not a loading state: until the
   // list arrives the pin renders plainly rather than flashing the label.
   const stranded = available !== null && chosen !== null && !firstmatePinIsOffered(chosen, choices);
@@ -700,6 +707,8 @@ export function GeneralTab() {
           }
         />
         {!remote && <AwayModeRow />}
+        <CrewActionsRow />
+        <HooksRow />
         {!remote && <DictationRow />}
         {!remote && <YourPanelsRow />}
         <KeptFilesRow remote={remote} purges={purges} />

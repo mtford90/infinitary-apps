@@ -11,23 +11,23 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "d83049a93bf0ec27"
+    "0669465f7061d586"
   "#when-several-runs-wait":
-    "91f56ece7698f8c7"
+    "9a2d13b3580ea915"
   "#saved-decisions":
     "764dcaf5f8b2a097"
   "#approve-from-your-phone":
-    "891d80216ffce79a"
+    "b52e6b6584befbef"
   "#move-secrets-from-another-tool":
-    "7b2810b82d0fe005"
+    "7d70b65ca7f3fe05"
   "#bring-selected-fields-from-1password":
     "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
-    "b44ee82ee559b556"
+    "027ef3c0cb929478"
   "#when-your-computer-cannot-confirm-you":
-    "e25a1622fc331f16"
+    "44b4eb3914c7fc03"
   "#when-secrets-cannot-open":
     "8afb7d7f8c1f1271"
   "#signed-in-sites":
@@ -126,7 +126,8 @@ Wähl dann:
 - **Nur dieses Mal** gibt das Geheimnis nur diesem Lauf.
 - **Für diese Aufgabe erlauben** gibt es diesem Lauf und lässt dasselbe Programm, etwa python3, dasselbe Geheimnis für diese Aufgabe erneut nutzen, mit beliebigen Argumenten oder Skripten.
   Das gilt, bis die Aufgabe geschlossen wird, Infinitary neu startet, du das Geheimnis ersetzt oder in Einstellungen → Geheimnisse in der Zeile des Geheimnisses auf **Zugriff beenden** drückst.
-  Es wird nur im Fenster des Computers angeboten, auf dem dein erster Offizier läuft, und nie für ein Geheimnis, das jedes Mal fragen soll.
+  Es wird nur für die Aufgabe eines Crewmitglieds angeboten und nie für ein Geheimnis, das jedes Mal fragen soll.
+  Du kannst es auch auf einem Telefon, Mac oder Windows-PC wählen, der Geheimnisse freigibt, sodass eine Reihe von Läufen eines Skripts in einer Aufgabe dich nur einmal fragt.
   Läuft das Programm auf einem anderen Computer, der Arbeit ausführt, gilt es nur für die Läufe dieses Programms aus dieser Aufgabe auf diesem Computer, und die Zeile neben der Schaltfläche nennt den Computer.
 - **Immer erlauben** gibt es diesem Lauf und speichert genau diesen Lauf, für jede Aufgabe: dasselbe Programm, dieselben Dateien, dieselben Argumente und denselben Ordner.
   Ein Lauf in der Arbeitskopie einer Aufgabe wird mit seinem Ort im Projekt gespeichert, sodass eine andere Aufgabe desselben Projekts ihn unverändert ausführen kann, auf diesem Computer oder auf jedem Computer, der deine Arbeit ausführt.
@@ -161,7 +162,8 @@ Eine Bestätigung erlaubt jeden angehakten Lauf, jeden genau so, wie seine Zeile
 **Für jede Aufgabe erlauben** und **Immer erlauben** erscheinen nur, wenn jeder Lauf auf der Karte sie bekommen könnte, und jeder Lauf behält seine eigene Erlaubnis.
 Ein Lauf, der fragt, während die Karte offen ist, kommt dazu, und ein Klick auf die Karte, wie sie vorher war, bewirkt nichts; lies sie also noch einmal und wähle.
 Eine Anfrage, die Infinitary für sich selbst stellt und nicht für ein Crewmitglied, behält eine eigene Karte.
-Ein Telefon, ein Mac oder ein Windows-PC, der für diesen Computer bestätigt, erlaubt pro Klick einen angehakten Lauf.
+Ein Telefon, ein Mac oder ein Windows-PC, der für diesen Computer bestätigt, erlaubt alle angehakten Läufe mit einem Klick und einer Bestätigung dort, etwa Face ID, Touch ID oder Windows Hello, für dieses Mal oder für jede Aufgabe.
+Ein Gerät mit einer älteren Version von Infinitary erlaubt pro Klick einen angehakten Lauf.
 
 ## Gespeicherte Entscheidungen {#saved-decisions}
 
@@ -180,9 +182,9 @@ Du kannst eine Nutzung von deinem iPhone oder iPad aus erlauben, während du nic
 3. Wähl **Codes vergleichen** und prüf, ob der Code auf der Karte deines Computers mit dem in den Einstellungen des Telefons übereinstimmt.
 4. Wähl auf deinem Computer **Bestätigen und erlauben**, der dich um eine Bestätigung bittet.
 
-Von da an bietet die Karte einer Anfrage auf dem Telefon **Nur dieses Mal** und **Nicht jetzt** an.
+Von da an bietet die Karte einer Anfrage auf dem Telefon **Nur dieses Mal** und **Nicht jetzt** an, und **Für diese Aufgabe erlauben**, wenn die Karte es anbietet.
 Jedes Erlauben fragt nach Face ID, Touch ID oder dem Code des Telefons.
-Eine Entscheidung, die einen Lauf immer oder für eine Aufgabe erlaubt, triffst du nur auf deinem Computer.
+Eine Entscheidung, die einen Lauf immer oder für 10 Minuten erlaubt, triffst du nur auf deinem Computer.
 Ein Mac, der deinen ersten Offizier von woanders aus steuert, kann Nutzungen ebenfalls freigeben, auf dieselbe Weise eingerichtet in seiner Zeile.
 Ein Windows-PC kann das ebenfalls, mit Windows Hello für jedes Erlauben.
 Ist Windows Hello auf diesem PC nicht eingerichtet, sagt seine Zeile, dass du es dort zuerst einrichten sollst; dein Windows-Passwort gibt nie an seiner Stelle frei.
@@ -208,6 +210,7 @@ Wenn das Werkzeug auf einem anderen deiner Computer liegt, der Arbeit ausführt,
 Die Karte erscheint trotzdem auf dem Computer, auf dem dein erster Offizier lebt, mit einer Zeile **Auf Computer**, die den Computer nennt, auf dem der Befehl läuft.
 Wenn du **In Geheimnisse übernehmen** wählst, führt dieser Computer den Befehl aus und schickt nur die angehakten Geheimnisse einmal über die Verbindung zwischen deinen Computern.
 **Datei lesen** schickt jeden Wert der Datei einmal, damit die Karte ihre Namen auflisten kann, und Geheimnisse behält trotzdem nur, was du anhakst.
+Wenn dieser Befehl einen Schlüssel braucht, den Geheimnisse aufbewahrt, bestätigst du das genauso, und Infinitary schickt den Schlüssel nur für diesen einen Lauf an diesen Computer.
 
 ### Ausgewählte Felder aus 1Password übernehmen {#bring-selected-fields-from-1password}
 
@@ -227,6 +230,7 @@ Siehe [Integrationen](/de/integrations/).
 ## Nutzungsverlauf und Sicherungen {#use-history-and-backups}
 
 Der **Nutzungsverlauf** listet jede Nutzung auf: welche Geheimnisse, den Grund, das Programm, wie sie erlaubt wurde und wie sie endete, nie einen Wert.
+Nutzungen, die die App selbst mit einem Schlüssel oder einer Anmeldung macht, die du ihr gegeben hast, etwa **Websuche** oder ein Entscheidungsmodell, zeigen ihre neuesten zehn einzeln und zählen ältere in einer Zeile pro Tag, mit ihrem Ausgang.
 Er bleibt, bis du ihn löschst, mit **Verlauf exportieren** und **Verlauf löschen**.
 
 **Sichern und Wiederherstellen** hat **Verschlüsselte Sicherung speichern**, das eine verschlüsselte Kopie und einen separaten Wiederherstellungsschlüssel speichert.
@@ -238,9 +242,10 @@ Bewahre sie getrennt auf: Wer beides hat, kann die gespeicherten Werte lesen, un
 Manche Computer können nicht bestätigen, dass du es bist, etwa ein Linux-Computer, der das AppImage ausführt.
 Dort bewahrt Geheimnisse weiter die Anmeldungen in **Integrationen** auf, aber keine neue Nutzung deiner Crew kann erlaubt werden.
 Ein Hinweis oben im Bereich Geheimnisse sagt das und wie du es änderst, etwa indem du das .deb-, .rpm- oder Arch-Paket installierst.
+Auf einem Linux-Computer mit dem .deb-, .rpm- oder Arch-Paket, der keinen Desktop an seinem eigenen Bildschirm hat oder den du über einen Remote-Desktop oder SSH erreichst, nennt der Hinweis stattdessen, ein Gerät einzurichten, das Geheimnisse freigibt, wie unten beschrieben.
 **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** sind aus, ebenso **Gibt Geheimnisse frei** in Einstellungen → **Geräte** auf diesem Computer, **entfernen** in **Gespeicherte Entscheidungen** und **Freigaben beenden**.
 Eine Nutzung, die du mit **Immer erlauben** gespeichert hast, läuft weiter.
-Wenn ein Telefon, Mac oder Windows-PC schon Geheimnisse freigibt, nennen der Bereich und jede wartende Nutzung es: Erlaube jede Nutzung einmal von dort, und **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** bleiben an.
+Wenn ein Telefon, Mac oder Windows-PC schon Geheimnisse freigibt, nennen der Bereich und jede wartende Nutzung es: Erlaube jede Nutzung von dort, einmal oder für ihre Aufgabe, und **Geheimnis hinzufügen** und **Aus einem anderen Werkzeug übernehmen** bleiben an.
 Wenn ein verknüpftes Fenster eines Macs oder Windows-PCs Freigaben erteilen kann, sind Entfernen und Freigaben beenden in den Geheimniseinstellungen des ersten Offiziers wieder verfügbar.
 Beantworte dort die Frage und öffne dann Geheimnisse auf dem genannten Computer, um mit dessen Touch ID, Passwort oder Windows Hello zu bestätigen.
 

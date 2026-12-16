@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { deviceLabel, deviceRunsWork } from "@shared/devices";
+import { deviceLabel, deviceRunsWork, wordedDeviceLabel } from "@shared/devices";
 import { lastSwitch } from "@shared/firstMateRoles";
 import type { HomeMoveGap } from "@shared/homeMove";
 import { catalogEntry } from "@shared/providers";
@@ -44,6 +44,7 @@ const FACTS_FRESH_MS = 60_000;
 
 /** The home's side of keeping copies on other computers, over the core's own services. */
 export type Standbys = {
+  policyChanged: () => void;
   stream: StandbyStream;
   /** Where each copy stands, with whether it keeps the first mate's secrets, and a second home that answers with this one's number. */
   views: () => StandbyViews;
@@ -79,6 +80,8 @@ export function standbyCopies(
     return device
       ? {
           name: deviceLabel(device),
+          // The name for the translated lines, in the language the core speaks.
+          shown: wordedDeviceLabel(device),
           runsWork: deviceRunsWork(device.kind),
           mac: device.system === "macos",
           control: device.abilities?.control.on ?? true,
@@ -141,7 +144,10 @@ export function standbyCopies(
         connection: () => services.knowledge?.openConnection() ?? null,
       },
     ],
-    ask: (deviceId, channel, args) => workDevices.ask(deviceId, channel, args),
+    ask: (deviceId, channel, args) => {
+      services.policy.remoteAccessSignal(["work-computers"]).throwIfAborted();
+      return workDevices.ask(deviceId, channel, args);
+    },
     inReach: (deviceId) => workDevices.inReach(deviceId),
     addressesChanged: () => {
       void workDevices.tellRoutes();
@@ -184,7 +190,10 @@ export function standbyCopies(
     ownLock,
     speaks: speaksSecrets,
     hybrid,
-    ask: (deviceId, channel, args) => workDevices.ask(deviceId, channel, args),
+    ask: (deviceId, channel, args) => {
+      services.policy.remoteAccessSignal(["work-computers"]).throwIfAborted();
+      return workDevices.ask(deviceId, channel, args);
+    },
     listed: () => stream.listed(),
     changed: () => emit("inf:standby:views", views()),
     log: (line) => console.warn(`[standby] ${line}`),
@@ -213,6 +222,7 @@ export function standbyCopies(
   // while copies are kept, this home keeps a way back to whichever of them
   // takes over, and listens for one that did while it was out of reach.
   const watch = new StepDownWatch({
+    remoteAccessSignal: () => services.policy.remoteAccessSignal(["work-computers"]),
     returning: () => {
       if (stream.named().length === 0) return null;
       const takeOver = services.devices.takeOver();
@@ -234,7 +244,10 @@ export function standbyCopies(
         inReach: workDevices.inReach(each.deviceId),
       })),
     onReach: (listener) => workDevices.onWorkDevice(() => listener()),
-    hear: (grant) => hearHomeAs(grant, (to) => dialHome(to)),
+    hear: (grant) => {
+      const signal = services.policy.remoteAccessSignal(["work-computers"]);
+      return hearHomeAs(grant, (to) => dialHome(to, { signal }), signal);
+    },
     neverSent: (since) => neverSentLines(services.recordDatabase, since),
     userData,
     stepDown: (handOver) => back.stepDown(handOver),
@@ -299,6 +312,13 @@ export function standbyCopies(
     };
   };
   return {
+    policyChanged: () => {
+      if (services.policy.remoteAccessSignal(["work-computers"]).aborted) stream.suspend();
+      else {
+        stream.start();
+        watch.look();
+      }
+    },
     stream,
     name: (deviceId, on) => {
       const found = computer(deviceId);
@@ -312,7 +332,7 @@ export function standbyCopies(
         found &&
         lastSwitch({ control: found.control, work: found.work, run: true }, "run")
       )
-        return { ok: false, text: STANDBY_WORDS.lastSwitch(name) };
+        return { ok: false, text: STANDBY_WORDS.lastSwitch(found.shown) };
       stream.name(deviceId, on);
       keepWayBack();
       if (!on) {

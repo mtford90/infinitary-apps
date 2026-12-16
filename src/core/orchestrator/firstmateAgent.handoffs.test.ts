@@ -4,6 +4,7 @@ import { cardChannels } from "@shared/channels/cards";
 import { inLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
 import { wordedCardText, wordSaidMarks } from "@shared/i18n/said";
+import { UNMANAGED } from "@shared/managedPolicy";
 import { remoteLoginWords } from "@shared/remoteLogin";
 import { SECRETS_AREAS } from "@shared/secrets";
 import { describe, expect, it, vi } from "vitest";
@@ -26,6 +27,7 @@ describe("FirstmateAgent", () => {
     const asked: string[] = [];
     agent.bindAppDispatch(async (channel) => {
       asked.push(channel);
+      if (channel === "inf:policy:get") return UNMANAGED as never;
       return (channel === "inf:devices:list" ? devices : true) as never;
     });
     await agent.converse("connect my MacBook Air");
@@ -146,6 +148,7 @@ describe("FirstmateAgent", () => {
     const asked: string[] = [];
     agent.bindAppDispatch(async (channel) => {
       asked.push(channel);
+      if (channel === "inf:policy:get") return UNMANAGED as never;
       return (channel === "inf:devices:list" ? devices : true) as never;
     });
     await agent.converse("add my mini by a command");
@@ -298,6 +301,7 @@ describe("FirstmateAgent", () => {
     const asked: string[] = [];
     agent.bindAppDispatch(async (channel) => {
       asked.push(channel);
+      if (channel === "inf:policy:get") return UNMANAGED as never;
       return (channel === "inf:devices:list" ? devices : true) as never;
     });
     await agent.converse("add my mini at sam@mini.local");
@@ -450,7 +454,10 @@ describe("FirstmateAgent", () => {
   // asking to add the next computer was refused under that card's fixed id.
   it("offers a new add card for the next computer once the captain answered the last one", async () => {
     const { agent, session, specs, supervisor } = setup();
-    agent.bindAppDispatch(async (channel) => (channel === "inf:devices:list" ? [] : true) as never);
+    agent.bindAppDispatch(async (channel) => {
+      if (channel === "inf:policy:get") return UNMANAGED as never;
+      return (channel === "inf:devices:list" ? [] : true) as never;
+    });
     await agent.converse("add my mini at sam@mini.local");
     const app = specs[0]?.tools.find((entry) => entry.name === "app_change");
     if (!app) throw new Error("Missing app_change");
@@ -547,6 +554,7 @@ describe("FirstmateAgent", () => {
     const asked: string[] = [];
     agent.bindAppDispatch(async (channel) => {
       asked.push(channel);
+      if (channel === "inf:policy:get") return UNMANAGED as never;
       if (channel === "inf:devices:sign-ins") return computers as never;
       if (channel === "inf:accounts:list") return [] as never;
       if (channel === "inf:settings:decisions") return { settings: {} } as never;

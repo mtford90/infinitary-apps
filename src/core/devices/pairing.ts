@@ -27,12 +27,20 @@ import {
   PAIRING_LINK_TTL_MS,
   splitDialAddress,
 } from "@shared/devices";
+import { REMOTE_ACCESS_DISABLED, REMOTE_KIND_NOT_ALLOWED } from "@shared/managedPolicy";
 import type {
   PhonePushAnswer,
   PhonePushLetter,
   PhonePushRegistration,
   PhonePushTarget,
 } from "@shared/phonePush";
+import {
+  inviteKinds,
+  type RemoteKind,
+  remoteKindForAbility,
+  remoteMayConnect,
+  someRemoteAllowedBy,
+} from "@shared/remoteAccess";
 import { devicePlace } from "@shared/signIns";
 import type { PhoneStandby } from "@shared/standbyPhone";
 import { type PhoneTailscale, tailscaleCallerLabel } from "@shared/tailscale";
@@ -43,6 +51,7 @@ import {
   reachedNetwork,
 } from "../connection/addresses";
 import type { PairedDevice, PairedDevices, PairOutcome } from "../connection/connection";
+import { socketRoute } from "../connection/remoteRoute";
 import type { ResetRemoval } from "../reset/removals";
 import type { Repeat } from "../restClock";
 import { isTailscaleSocket, socketPeerAddress, tailscaleCallerOf } from "../tailscale/callerTag";
@@ -205,9 +214,16 @@ export class DevicePairing implements PairedDevices {
   /** Addresses windows gave this home (docs/devices.md, "An address a window gave"). */
   private readonly added: PairingAdded;
   private home: KeyIdentity | null = null;
+  private readonly remoteAccessDisabled: () => boolean;
+  private readonly remoteAllowsKind: (kind: RemoteKind) => boolean;
+  /** Whether the organization's policy leaves a kind of remote connection open now. */
+  private readonly allows = (kind: RemoteKind): boolean =>
+    !this.remoteAccessDisabled() && this.remoteAllowsKind(kind);
 
   constructor(options: DevicePairingOptions) {
     this.dir = options.dir;
+    this.remoteAccessDisabled = options.remoteAccessDisabled ?? (() => false);
+    this.remoteAllowsKind = options.remoteAllows ?? (() => true);
     this.now = options.now ?? Date.now;
     this.schedule = options.schedule ?? defaultSchedule;
     this.repeat = options.repeat ?? ((ms, run) => repeatOn(this.schedule, ms, run));
@@ -338,6 +354,9 @@ export class DevicePairing implements PairedDevices {
     request: DeviceInviteRequest,
     options: { remoteLogin?: string; via?: "ssh"; locality?: Locality; lastsMs?: number } = {},
   ): DeviceInvite {
+    if (this.remoteAccessDisabled()) throw new Error(REMOTE_ACCESS_DISABLED);
+    if (!inviteKinds(request, options.remoteLogin !== undefined).some(this.allows))
+      throw new Error(REMOTE_KIND_NOT_ALLOWED);
     this.refuseWhileUnreadable();
     const only = linkOnly(request);
     if (options.via && (!deviceRunsWork(request.kind) || !options.remoteLogin || request.command))
@@ -569,7 +588,9 @@ export class DevicePairing implements PairedDevices {
   }
 
   pushTargets(): PhonePushTarget[] {
-    return this.unreadable ? [] : this.phonePushRecords.targets(this.entries);
+    return !this.allows("phones") || this.unreadable
+      ? []
+      : this.phonePushRecords.targets(this.entries);
   }
 
   forgetPush(deviceId: string, grant: string): void {
@@ -578,7 +599,9 @@ export class DevicePairing implements PairedDevices {
 
   /** Each paired phone whose box of letters is read (docs/phone-push.md, "Letters"). */
   letterBoxes(): PhoneLetterBox[] {
-    return this.unreadable ? [] : this.phonePushRecords.letterBoxes(this.entries);
+    return !this.allows("phones") || this.unreadable
+      ? []
+      : this.phonePushRecords.letterBoxes(this.entries);
   }
 
   noteLetterRead(deviceId: string, at: number): void {
@@ -734,6 +757,11 @@ export class DevicePairing implements PairedDevices {
    */
   private dialsFromThisMac(address: string | undefined): boolean {
     return !this.joinsFromAnotherMac && isThisMachine(address, this.interfaces());
+  }
+
+  /** This computer's addresses for a socket's route, none while a test stands in another computer. */
+  private routeInterfaces(): NodeJS.Dict<NetworkInterfaceInfo[]> {
+    return this.joinsFromAnotherMac ? {} : this.interfaces();
   }
 
   /**
@@ -902,6 +930,8 @@ export class DevicePairing implements PairedDevices {
    * there - still does. A key the list no longer holds is `removed`.
    */
   claim(body: unknown, on: IncomingMessage): PairOutcome {
+    if (this.remoteAccessDisabled())
+      return { ok: false, refused: "unknown", reason: REMOTE_ACCESS_DISABLED };
     const refuse = (refused: PairRefusal): PairOutcome => ({
       ok: false,
       refused,
@@ -943,6 +973,14 @@ export class DevicePairing implements PairedDevices {
     // On Windows the user says its identifier, and the home compares its own.
     if (deviceRunsWork(kind) && onThisMac && user && sameUser(user, this.ownUid, this.ownSid()))
       return refuse("same-user");
+    if (
+      !remoteMayConnect(
+        this.allows,
+        { kind, phone: isPhone({ system }), onThisMac },
+        socketRoute(on.socket, this.routeInterfaces()),
+      )
+    )
+      return { ok: false, refused: "unknown", reason: REMOTE_KIND_NOT_ALLOWED };
     const devicePin = peerPin(on.socket);
     if (!devicePin) return refuse("unproven");
     const listed = this.entries.find((entry) => entry.keyPin === devicePin);
@@ -1079,7 +1117,7 @@ export class DevicePairing implements PairedDevices {
   // The connection's pairing seam (docs/connection.md).
 
   any(): boolean {
-    if (this.unreadable) return false;
+    if (!someRemoteAllowedBy(this.allows) || this.unreadable) return false;
     if (this.entries.length > 0) return true;
     if (this.farewells.awaiting()) return true;
     const now = this.now();
@@ -1089,6 +1127,7 @@ export class DevicePairing implements PairedDevices {
 
   /** A phone may use a direct computer link; no code or identity leaves this owner. */
   phoneMayJoin(): boolean {
+    if (!this.allows("phones")) return false;
     return [...this.links.values()].some(
       (link) => link.kind !== "work" && !link.via && !link.spent && link.expiresAt > this.now(),
     );
@@ -1101,10 +1140,25 @@ export class DevicePairing implements PairedDevices {
 
   /** The device whose key the request's TLS socket showed, or null. */
   admit(request: IncomingMessage): PairedDevice | null {
-    if (this.unreadable) return null;
+    if (this.remoteAccessDisabled() || this.unreadable) return null;
     const devicePin = peerPin(request.socket);
     if (!devicePin) return null;
     const entry = this.entries.find((candidate) => candidate.keyPin === devicePin);
+    // A device on the list whose every role the organization's policy keeps
+    // closed is refused as one not on it, and stays listed.
+    if (
+      entry &&
+      !remoteMayConnect(
+        this.allows,
+        {
+          kind: entry.kind,
+          phone: isPhone({ system: this.systems.get(entry.id)?.system }),
+          onThisMac: entry.onThisMac,
+        },
+        socketRoute(request.socket, this.routeInterfaces()),
+      )
+    )
+      return null;
     if (entry) {
       if (isTailscaleSocket(request.socket)) {
         const label = tailscaleCallerLabel(tailscaleCallerOf(request.socket));
@@ -1171,6 +1225,12 @@ export class DevicePairing implements PairedDevices {
     return !!entry && this.abilities.choice(entry.id, entry.kind).control;
   }
 
+  /** Whether the organization's policy leaves one switch's kind of connection open for a device. */
+  private policyAllows(entry: Entry, ability: DeviceAbility): boolean {
+    const phone = isPhone({ system: this.systems.get(entry.id)?.system });
+    return this.allows(remoteKindForAbility({ phone, onThisMac: entry.onThisMac }, ability));
+  }
+
   /** Whether `abilities.json` could not be read, so each device reads as its saved, narrower kind. */
   abilitiesUnreadable(): boolean {
     return this.abilities.unreadable();
@@ -1193,6 +1253,8 @@ export class DevicePairing implements PairedDevices {
     if (this.unreadable || this.abilities.unreadable()) return { ok: false, refused: "unreadable" };
     const entry = this.entries.find((each) => each.id === deviceId);
     if (!entry) return { ok: false, refused: "unknown" };
+    // A switch the policy reads off is the organization's, as one the device lacks.
+    if (!this.policyAllows(entry, ability)) return { ok: false, refused: "fixed" };
     const change = this.abilities.change(entry.id, entry.kind, ability, on);
     if (change === "unchanged") return { ok: true };
     if (change !== "changed") return { ok: false, refused: change };
@@ -1405,11 +1467,11 @@ export class DevicePairing implements PairedDevices {
       ...(said?.automaticStartup ? { automaticStartup: said.automaticStartup } : {}),
       ...(reachedOn ? { reachedOn } : {}),
       ...this.tailscale.shown(entry.id),
-      abilities: this.abilities.shown(entry.id, {
-        kind: entry.kind,
-        phone: isPhone({ system: said?.system }),
-        onThisMac: entry.onThisMac,
-      }),
+      abilities: this.abilities.shown(
+        entry.id,
+        { kind: entry.kind, phone: isPhone({ system: said?.system }), onThisMac: entry.onThisMac },
+        this.allows,
+      ),
     };
   }
 
@@ -1475,6 +1537,15 @@ export class DevicePairing implements PairedDevices {
     const now = this.now();
     for (const [key, link] of this.links)
       if (link.expiresAt + REMEMBER_LINK_MS <= now) this.links.delete(key);
+  }
+
+  /**
+   * The organization's policy moved: each row's switches read it again, and
+   * the listeners hear it as a change to the list, so the connection
+   * listens where the policy leaves open.
+   */
+  policyChanged(): void {
+    this.changed();
   }
 
   private changed(): void {

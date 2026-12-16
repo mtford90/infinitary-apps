@@ -305,7 +305,12 @@ export default function BatchesDetails({ reads, point, view, card }: PanelProps)
           {repo.line.length > 0 && (
             <div className="fm-batches-details-group" data-batches-details-line="">
               <h3>{m.batchesPanelWaiting({ count: repo.line.length })}</h3>
-              {repo.practiceOnHeld && repo.open?.number != null && (
+              {repo.practiceOnTrial && repo.open?.number != null && (
+                <p className="fm-batches-details-said" data-batches-details-trial-practice="">
+                  {m.batchesPanelPracticeTrialNote({ number: String(repo.open.number) })}
+                </p>
+              )}
+              {!repo.practiceOnTrial && repo.practiceOnHeld && repo.open?.number != null && (
                 <p className="fm-batches-details-said" data-batches-details-held-practice="">
                   {m.batchesPanelPracticeHeldNote({ number: String(repo.open.number) })}
                 </p>

@@ -362,7 +362,8 @@ describe("the signed fork over the paired connection", () => {
             encoding: "utf8",
             env: hostEnv(),
           });
-        refuseNextBootstrap();
+        // The rollback's reload asks launchd twice, so both asks are refused.
+        refuseNextBootstrap(2);
         expect(recover().status).not.toBe(0);
         expect(trialInProgress(at.dataDir)).toBe(true);
         expect(readFileSync(join(trial.previous, `0-${service.label}.plist`))).toEqual(

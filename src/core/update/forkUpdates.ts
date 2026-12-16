@@ -128,7 +128,8 @@ export function createForkUpdateChecker(
       problem = undefined;
       let workSaved = false;
       try {
-        workSaved = await saving.save({ target: candidate.digest });
+        // INFI-14: a fork restart never cuts running work to take the update.
+        workSaved = await saving.save({ cut: false });
         if (!workSaved) return { ok: false, later: true, problem: UPDATE_LATER };
         if (confirm.workers.length)
           await driver.activate(

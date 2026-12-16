@@ -8,6 +8,8 @@ import { forgePlace } from "@shared/forge";
 import { holdNames, overrideSpan, standingOverride } from "@shared/holds";
 import { inLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
+import type { LocalYesRefusalShape } from "@shared/localYes";
+import { isHostAssessment, isPlanCritique } from "@shared/planCritique";
 import type { RoundLines } from "@shared/provenance";
 import { formatDurationShort } from "@shared/quotaSignals";
 import {
@@ -27,8 +29,10 @@ import { INBOX_ATTEMPT_MAX, INBOX_PENDING_LIMIT, type InboxRow } from "../storag
 import type { TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed } from "../tasks/alreadyAllowed";
 import { crewFilingStateOf, hasStartQueueWait, queueWaitOf } from "../tasks/queueWait";
+import { servedHoldWords } from "../tasks/servedHold";
 import { TaskService } from "../tasks/taskService";
 import { crewTally } from "../tasks/workPresentation";
+import { unstartedReviewWords } from "./carefulReview";
 import { ciFactOf } from "./ciFact";
 import { moveHoldsLane } from "./computerMoveEligibility";
 import { costCardId } from "./costLimits";
@@ -39,10 +43,11 @@ import { premiumRetryPossible } from "./holds";
 import type { AccountServeability } from "./idleLadder";
 import { blockedText, gateText } from "./intake";
 import type { PersonalBriefFacts } from "./intentBrief";
-import { keptMergeRestsNow } from "./mergeAuthorization";
+import { coveringApproval, keptMergeRestsNow } from "./mergeAuthorization";
 import { candidateFrameBytes, overFrame, type Remark } from "./promptContext";
 import { type LaneRest, longChecksWake, quietRow, restingNotedLine } from "./restingBuilder";
 import { reviewCoversHead, reviewPassesUnpushed } from "./reviewCarry";
+import { grownFromRecord } from "./reviewHistory";
 import {
   type GuidanceUnfit,
   guidanceMarkOf,
@@ -56,13 +61,14 @@ import {
 import { deliverableOf } from "./workShape";
 
 /**
- * A policy, override, allowance, kept-copy or Review carefully notice: guidance a turn
+ * A policy, override, allowance, kept-copy, quiet hand-over or Review carefully notice: guidance a turn
  * carries, never a reason to start or resume one, nor the task moving.
  */
 export function isStandingNotice(row: InboxRow): boolean {
   return (
     row.facts?.kind === "task-policies-changed" ||
     row.facts?.kind === "away-copy-kept" ||
+    (row.facts?.kind === "work-handed-over" && !row.facts.running) ||
     row.facts?.kind === "task-override-changed" ||
     row.facts?.kind === "task-allowed-changed" ||
     row.facts?.kind === "review-from-card"
@@ -77,6 +83,19 @@ export function isStandingNotice(row: InboxRow): boolean {
 function sizeAt(head: string | undefined, lines: RoundLines | undefined): string {
   // i18n-exempt: crew status served to the first mate, stays English
   return head && lines ? ` at ${head.slice(0, 7)}, a change of ${roundLinesWords(lines)}` : "";
+}
+
+/**
+ * What the first mate reads on a build that grew since its first reviewed
+ * round (#411's plan, part outgrow-guidance, served only once a change has
+ * grown: the captain's choice). Empty while it has not grown or either
+ * reading is missing.
+ */
+export function outgrownSteerWords(first: RoundLines | undefined): string {
+  // i18n-exempt: crew status served to the first mate, stays English
+  return first
+    ? `; grown from ${roundLinesWords(first)} at its first review - before steering another repair or review of it, weigh its lines and what it builds against the plan it was built from, any size estimate and the captain's choices since, and once it has clearly outgrown them steer no more of that growth: an open review's reviewer asks the captain, and with none open steer the builder to ask on one decision card offering a smaller usable step, a simpler design keeping every guarantee, or going on as built; when the captain picks the simpler design, one builder owns it`
+    : "";
 }
 
 function dueNow(row: InboxRow, now: number): boolean {
@@ -159,6 +178,25 @@ const LINE_ANCHOR_SLACK_MS = 60_000;
  */
 export class CrewFacts {
   private readonly ciFact = Symbol("crew check summary");
+  /**
+   * The tasks whose computer refused a turn's words for want of its
+   * person's yes (docs/managed-policy.md, "A yes on this computer"), by the
+   * refusal they last heard: `held` holds the lane until the next sweep
+   * tries the words again, so a refusal is not asked again at once; after
+   * Not now, only a Start tries them again (`startedAfterYesWait`).
+   * `started` marks words a Start sent after Not now and the person there
+   * has not been asked about yet; `said` that the wait for that was said.
+   */
+  private readonly yesWaits = new Map<
+    string,
+    {
+      computer: string;
+      state: LocalYesRefusalShape["state"];
+      held: boolean;
+      started: boolean;
+      said: boolean;
+    }
+  >();
   /** The lane rows whose pictures were already said to be unavailable. */
   private blockedPictureRows = new Set<number>();
   /**
@@ -379,7 +417,8 @@ export class CrewFacts {
       row.facts?.kind === "conversation-restart" &&
       (row.facts.restart.changed === "context" ||
         row.facts.restart.changed === "refused" ||
-        row.facts.restart.changed === "crashed") &&
+        row.facts.restart.changed === "crashed" ||
+        row.facts.restart.changed === "repair") &&
       sessionFile !== undefined &&
       row.facts.restart.from === sessionFile;
     const rest = rows.filter(
@@ -464,7 +503,13 @@ export class CrewFacts {
         news: false,
         data: { said: line.said, restingKept: row.facts?.kind },
       });
-      const long = longChecksWake(lane.record, row.facts);
+      const long = longChecksWake(
+        lane.record,
+        row.facts,
+        row.facts?.kind === "checks-settled"
+          ? coveringApproval(lane.record, row.facts.head)?.issuer
+          : undefined,
+      );
       if (long) this.core.hooks().notifyOp(long, "agent", taskId);
     }
     inbox.ack(quiet.map((row) => row.id));
@@ -502,6 +547,58 @@ export class CrewFacts {
   }
 
   /**
+   * A turn's words were refused for want of the yes at its computer: the
+   * lane holds them until its next sweep. `fresh` says whether this wait is
+   * new to the task, so its timeline says so once, not at each try. `notNow`
+   * says the person there said Not now to these words, so the task waits
+   * for a Start. Words a Start sent meet the same Not now while it still
+   * stands there (`LOCAL_NOT_NOW_MS`), which asks nothing: they keep trying
+   * at each sweep until it ends and the person is asked; a Not now said
+   * after that ask holds them again.
+   */
+  waitForYes(taskId: string, refusal: LocalYesRefusalShape): { fresh: boolean; notNow: boolean } {
+    const before = this.yesWaits.get(taskId);
+    const started = before?.started === true && refusal.state === "refused";
+    this.yesWaits.set(taskId, {
+      computer: refusal.computer,
+      state: refusal.state,
+      held: true,
+      started,
+      said: started,
+    });
+    return {
+      fresh:
+        before?.computer !== refusal.computer ||
+        before.state !== refusal.state ||
+        (started && !before.said),
+      notNow: refusal.state === "refused" && !started,
+    };
+  }
+
+  /**
+   * The lane's sweep tries words that wait for a yes again (`waitForYes`).
+   * Words refused by Not now stay held whatever sweeps, wakes or steers
+   * them, so nothing asks that person again on its own.
+   */
+  sweptYesWait(taskId: string): void {
+    const yes = this.yesWaits.get(taskId);
+    if (yes && (yes.state === "waiting" || yes.started)) yes.held = false;
+  }
+
+  /** A Start of the task tries its refused words again, which asks the person there again. */
+  startedAfterYesWait(taskId: string): void {
+    const yes = this.yesWaits.get(taskId);
+    if (!yes) return;
+    yes.held = false;
+    if (yes.state === "refused") Object.assign(yes, { started: true, said: false });
+  }
+
+  /** Its computer took the turn's words: a later refusal is said again. */
+  yesWaitEnded(taskId: string): void {
+    this.yesWaits.delete(taskId);
+  }
+
+  /**
    * A task lane is held while a typed cut-off stands on its account (the
    * cut-off contract, docs/inbox.md; `IdleLadder.cutOffHolds`, the one
    * predicate the wakes read too): its rows are not attempted at all - no
@@ -534,6 +631,9 @@ export class CrewFacts {
         limitUsd: cost.limitUsd,
         cardId: costCardId(cost.taskId),
       };
+    // Its turn's words wait for the person at its computer to say yes (`waitForYes`).
+    const yes = this.yesWaits.get(taskId);
+    if (yes?.held) return { kind: "local-yes", computer: yes.computer };
     if (moveHoldsLane(record?.shape?.computer_move, this.core.moves.isCrossing(taskId)))
       return { kind: "move" };
     // A cancelled move holds it until the computer it stays on confirmed the
@@ -558,7 +658,8 @@ export class CrewFacts {
     if (this.core.updates.heldForUpdate(taskId)) return { kind: "update" };
     if (this.core.updates.waitsForUpdateThere(taskId)) return { kind: "update" };
     if (this.outOfReach(taskId))
-      return this.core.updates.isUpdating(this.machineOf(taskId))
+      return this.core.updates.isUpdating(this.machineOf(taskId)) ||
+        this.core.updates.lettingGoThere(this.machineOf(taskId))
         ? { kind: "update" }
         : { kind: "out-of-reach" };
     return undefined;
@@ -598,6 +699,8 @@ export class CrewFacts {
     if (machine === LOCAL_MACHINE_ID) return false;
     // Being updated, it stops for a moment: nothing is handed to it meanwhile.
     if (this.core.updates.isUpdating(machine)) return true;
+    // It refused a turn for a save no update of this Mac's follows: nothing goes until it is let go.
+    if (this.core.updates.lettingGoThere(machine)) return true;
     return this.core.options.machines?.ready(machine, taskId) !== true;
   }
 
@@ -613,14 +716,20 @@ export class CrewFacts {
     const shape = record.shape;
     if (shape?.kind === "review" && record.parentId) {
       const builder = this.core.options.tasks.get(record.parentId);
+      // i18n-exempt: served to the first mate in the crew facts, like the lines beside it
+      if (isPlanCritique(shape)) return `critiques ${builder?.key || record.parentId}'s plan card`;
       return isRepairAssessment(shape)
         ? `assesses ${builder?.key || record.parentId}'s repair`
         : `reviews ${builder?.key || record.parentId}${sizeAt(record.delivery?.headSha, record.delivery?.reviewLines)}`;
     }
     const owed = this.core.ladder.carefulUnreviewed(record);
-    if (owed)
+    if (owed) {
+      const unstarted = this.core.ladder.unstartedReview(record, this.core.now());
       // i18n-exempt: crew status served to the first mate, stays English
-      return `waiting for its Careful review: committed at ${owed.head.slice(0, 7)}, no review open and no pass covering it`;
+      return unstarted
+        ? `waiting for its Careful review: committed at ${owed.head.slice(0, 7)}, no pass covering it, and ${unstartedReviewWords(unstarted)}`
+        : `waiting for its Careful review: committed at ${owed.head.slice(0, 7)}, no review open and no pass covering it`;
+    }
     // A review happens at any care (INF-1875).
     const verdict = record.delivery?.reviewVerdict;
     // A pass names the version it read, and says when it does not cover
@@ -638,7 +747,7 @@ export class CrewFacts {
     }
     const open = this.core.openReviewOf(record.id);
     if (open)
-      return `review open (${open.key || open.id})${sizeAt(open.delivery?.headSha, open.delivery?.reviewLines)}`;
+      return `review open (${open.key || open.id})${sizeAt(open.delivery?.headSha, open.delivery?.reviewLines)}${this.outgrown(record.id, open.delivery?.reviewLines)}`;
     if (!verdict) return undefined;
     // A verdict short of a pass names the version it read too, and a newer
     // version that has none: the one its newest review was handed and ended
@@ -648,16 +757,22 @@ export class CrewFacts {
     const read = record.delivery?.reviewSha;
     const newer = this.lastReviewedHead(record.id) ?? record.delivery?.headSha;
     const size = sizeAt(read, record.delivery?.reviewLines);
+    const grown = this.outgrown(record.id, record.delivery?.reviewLines);
     return read && newer && read !== newer
-      ? `review: ${verdict}${size || ` at ${read.slice(0, 7)}`}; ${newer.slice(0, 7)} has no verdict`
-      : `review: ${verdict}${size}`;
+      ? `review: ${verdict}${size || ` at ${read.slice(0, 7)}`}; ${newer.slice(0, 7)} has no verdict${grown}`
+      : `review: ${verdict}${size}${grown}`;
+  }
+
+  /** The scope words for a build whose lines grew since its first reviewed round. */
+  private outgrown(builderId: string, now: RoundLines | undefined): string {
+    return outgrownSteerWords(grownFromRecord(this.core.options.tasks, builderId, now));
   }
 
   /** The version the builder's newest review was handed to read. */
   private lastReviewedHead(builderId: string): string | undefined {
     return this.core.options.tasks.graph
       .children(builderId)
-      .filter((child) => child.shape?.kind === "review" && !isRepairAssessment(child.shape))
+      .filter((child) => child.shape?.kind === "review" && !isHostAssessment(child.shape))
       .sort((a, b) => a.createdAt - b.createdAt)
       .at(-1)?.delivery?.headSha;
   }
@@ -777,6 +892,7 @@ export class CrewFacts {
               : (this.waitingOnBlockers(record) ??
                 (record.startPolicy === "on-request" ? "starts on request" : undefined))
             : undefined));
+      const hold = starting ? undefined : servedHoldWords(record);
       const computer = this.taskComputer(record);
       const away = record.status === "active" ? this.core.moves.awayFact(record) : undefined;
       const rigor = this.core.options.tasks.policiesOf(record)?.rigor.value;
@@ -824,6 +940,7 @@ export class CrewFacts {
         repoName: repo?.name ?? "default workspace",
         branch: record.branch,
         ...(gate ? { gate } : {}),
+        ...(hold ? { hold } : {}),
         ...(computer ? { computer } : {}),
         ...(away ? { away } : {}),
         ...(lastReport ? { lastReport } : {}),

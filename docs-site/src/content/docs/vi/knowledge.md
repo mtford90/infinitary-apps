@@ -3,7 +3,7 @@ source:
   start:
     "660e0826e0708ebf"
   "#give-a-standing-direction":
-    "2a582127e9b73a95"
+    "23e242a9526004f7"
   "#who-follows-a-direction":
     "452ad73bf8c2e39a"
   "#see-change-or-retire-a-direction":
@@ -38,12 +38,23 @@ Hãy nói với thuyền phó, bằng lời của chính bạn, bạn muốn m�
 Chẳng hạn, “từ nay, hãy hỏi tôi trước khi gộp bất cứ thứ gì trong website”, hoặc “dùng Claude cho mọi tác vụ trong dự án docs”.
 Thuyền phó quyết định khi nào lời bạn nói được dùng lâu dài, và giữ chúng thành một chỉ dẫn.
 Nó cũng có thể giữ một chỉ dẫn từ một lựa chọn bạn đưa ra trên thẻ, khi lựa chọn đó nên áp dụng cho công việc về sau.
+Khi bạn chỉnh thủy thủ đoàn trong một câu trả lời, thuyền phó có thể đề nghị, trên một thẻ có tiêu đề **Giữ điều này cho công việc sau này?**, giữ chỉnh sửa của bạn ở nơi phù hợp: cho một dự án, ở mọi nơi, hoặc chỉ cho thuyền phó.
+Thẻ hỏi về nơi thuyền phó đề xuất, chẳng hạn **Giữ cho Harbor**, và có thể đưa thêm một nơi nữa, chẳng hạn **Giữ ở mọi nơi**; quy tắc được giữ ở nơi nút bạn bấm cho biết.
+Chọn **Chỉ lần này** để không giữ gì, hoặc trả lời trên thẻ để đổi cách viết hay nơi giữ trước.
+Khi chỉnh sửa của bạn thay đổi một chỉ dẫn bạn đã có, thẻ hiện cách viết hiện tại bên cạnh cách viết đề xuất: những từ bị bỏ có gạch ngang, còn những từ được thêm được tô sáng.
+
+Khi bạn muốn một quy tắc được theo ngay trong lúc một tác vụ đưa nó vào ứng dụng, thuyền phó có thể giữ nó cho đến khi công việc đó đến tay bạn: khi tác vụ được gộp, hoặc nếu thay đổi đến với bạn qua một bản phát hành, khi một bản phát hành chứa nó.
+Khi đó ứng dụng ngừng dùng chỉ dẫn và ghi lại trên tác vụ.
+Nếu công việc đóng mà chưa đến tay bạn, chỉ dẫn vẫn giữ nguyên, và thuyền phó hỏi bạn có muốn giữ nó không.
 
 Một chỉ dẫn dành cho một trong các loại sau, và loại đó cho biết ai đọc nó:
 
 - **Mọi nơi**: thuyền phó đọc nó, và mọi thủy thủ trong mọi dự án cũng đọc, kể cả các dự án bạn thêm sau này.
 - **Chỉ thuyền phó**: thuyền phó đọc nó, và không thủy thủ nào đọc.
 - Một dự án: thuyền phó đọc nó, và mọi thủy thủ làm tác vụ của dự án đó cũng đọc.
+
+Để mở rộng một chỉ dẫn bạn đã giữ trước đó, hãy nhờ thuyền phó bằng lời của bạn, chẳng hạn “giữ quy tắc đó ở mọi nơi”.
+Nó chuyển chỉ dẫn và giữ lại lịch sử của chỉ dẫn.
 
 Một quy tắc về cách viết, kiểm thử hoặc commit mã của chính một dự án không được giữ thành chỉ dẫn.
 Thuyền phó nhờ một thủy thủ viết nó vào tài liệu riêng của dự án, để nó đi cùng mã.

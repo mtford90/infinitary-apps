@@ -1,5 +1,10 @@
 import type { TakeOverOffer } from "@shared/devices";
-import { type FirstMateRow, type FirstMatesView, switches } from "@shared/firstMates";
+import {
+  type FirstMateRow,
+  type FirstMatesView,
+  type ShowFirstMateRefusal,
+  switches,
+} from "@shared/firstMates";
 import * as m from "@shared/i18n/messages.generated";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -51,6 +56,32 @@ export function reachTone(row: FirstMateRow): StatusDotTone {
   return "ok";
 }
 
+/** Why the window did not switch to a first mate. */
+export function refusedWords(refused: ShowFirstMateRefusal): string {
+  if (refused === "remote-access-disabled") return m.settingsPolicyRemoteOff();
+  return refused === "busy"
+    ? m.devicesFirstMatesRefusedBusy()
+    : m.devicesFirstMatesRefusedNotKept();
+}
+
+/**
+ * Switches the window to a kept first mate, from the switcher, Settings ->
+ * Devices or command search. A refusal is kept for that first mate's item
+ * and row to say; `menu` opens the switcher's menu to say it where the pick
+ * left nothing on screen.
+ */
+export async function showFirstMate(id: string, { menu }: { menu: boolean }): Promise<void> {
+  useShellStore.setState({ firstMateRefused: null });
+  const answer = await window.infinitary.devices
+    .showFirstMate(id)
+    .catch(() => ({ shown: false, refused: "busy" as const }));
+  if (answer.shown) return;
+  useShellStore.setState({
+    firstMateRefused: { id, refused: answer.refused ?? "busy" },
+    ...(menu ? { firstMatesOpen: true } : {}),
+  });
+}
+
 /** Why a row offers Take over: its computer slept, quit or is out of reach. */
 export function takeOverWhy(name: string, offer: TakeOverOffer): string {
   if (offer.goodbye === "sleep") return m.settingsTakeOverSlept({ name });
@@ -67,6 +98,7 @@ export function takeOverWhy(name: string, offer: TakeOverOffer): string {
  */
 export function switcherItems(
   view: FirstMatesView,
+  refused: { id: string; refused: ShowFirstMateRefusal } | null,
   actions: {
     show: (id: string) => void;
     takeOver: (id: string) => void;
@@ -79,7 +111,7 @@ export function switcherItems(
       {
         id: `first-mate-${row.id}`,
         label: row.name,
-        detail: reachWords(row),
+        detail: refused?.id === row.id ? refusedWords(refused.refused) : reachWords(row),
         leading: <StatusDot tone={reachTone(row)} label={reachWords(row)} nativeTitle={false} />,
         chosen: row.id === view.shown,
         disabled: row.reach === "cannot-control",
@@ -145,7 +177,7 @@ export function FirstMateLine() {
   return (
     <FirstMateSwitcher view={view}>
       {isView(thisMac) && !shown?.own ? (
-        <RemoteControlLineView mac={thisMac} catchUp={catchUp} />
+        <RemoteControlLineView mac={thisMac} catchUp={catchUp} inControl />
       ) : (
         <OwnLine name={shown?.name ?? ""} />
       )}
@@ -153,12 +185,11 @@ export function FirstMateLine() {
   );
 }
 
-/** This computer's own first mate, shown: "Your first mate on Mac mini". */
+/** This computer's own first mate, shown: its name, its dot saying "Your first mate on Mac mini". */
 function OwnLine({ name }: { name: string }) {
   return (
     <div className="fm-remote-line" data-first-mate-own="">
       <StatusDot tone="ok" label={m.devicesFirstMatesLineOwnNamed({ name })} />
-      <span className="fm-remote-lead">{m.devicesFirstMatesLineOwn()}</span>
       <span className="fm-remote-name">{name}</span>
     </div>
   );
@@ -172,8 +203,12 @@ function FirstMateSwitcher({
   children: React.ReactNode;
 }) {
   const open = useShellStore((s) => s.firstMatesOpen);
+  const refused = useShellStore((s) => s.firstMateRefused);
   const setOpen = useCallback(
-    (value: boolean) => useShellStore.setState({ firstMatesOpen: value }),
+    (value: boolean) =>
+      useShellStore.setState(
+        value ? { firstMatesOpen: true } : { firstMatesOpen: false, firstMateRefused: null },
+      ),
     [],
   );
   const keys = useCommandKeys("first-mates.open");
@@ -237,14 +272,14 @@ function FirstMateSwitcher({
       window.removeEventListener("resize", place);
     };
   }, [open, place, setOpen]);
-  const items = switcherItems(view, {
+  const items = switcherItems(view, refused, {
     show: (id) => {
       setOpen(false);
       if (id === view.shown) {
         trigger.current?.focus();
         return;
       }
-      void window.infinitary.devices.showFirstMate(id).catch(() => undefined);
+      void showFirstMate(id, { menu: true });
     },
     takeOver: (id) => openFirstMatesSettings("list", id),
     add: () => openFirstMatesSettings("add"),

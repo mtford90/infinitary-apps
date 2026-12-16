@@ -5,6 +5,8 @@
   "planNeedPartMerged": "часть {part} слита",
   "planNeedPartMergedFor": "часть {part} слита — для: {why}",
   "planNeedStepDone": "вы завершите «{title}»",
+  "planNeedTag": "тег содержит эту работу",
+  "planNeedTagMatching": "тег, подходящий под {expression}, содержит эту работу",
   "planNeedTaskApproved": "{key} «{title}» одобрена к слиянию",
   "planNeedTaskDone": "{key} «{title}» готова",
   "planNeedTaskMerged": "{key} «{title}» слита",

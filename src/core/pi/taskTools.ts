@@ -8,6 +8,7 @@ import type { PlanChange } from "@shared/planParts";
 import type { RequiredActionRevisionInput } from "@shared/requiredActions";
 import { CLASSIFIABLE_KINDS, type WorkShapeAsk } from "@shared/routingPolicy";
 import type { TaskPolicyEdits } from "@shared/taskPolicies";
+import { SHORT_TITLE_MAX, SHORT_TITLE_WORDS } from "@shared/taskTitle";
 import { type Static, Type } from "typebox";
 import { answerKindRefusal, parseSpawnIntent, type SpawnIntent } from "../orchestrator/intentBrief";
 import { ANSWER_WHOLE_MAX_CHARACTERS } from "../session/answerFiles";
@@ -50,6 +51,7 @@ import {
 export type TaskToolsDelegate = {
   plan(input: {
     title: string;
+    shortTitle?: string;
     intent: SpawnIntent;
     repoId?: string;
     parent?: string;
@@ -70,6 +72,7 @@ export type TaskToolsDelegate = {
     /** The standing direction's id behind the model, runs_on and policy edits. */
     direction?: string;
     title?: string;
+    shortTitle?: string;
     goal?: string;
     priority?: number;
     /** A task ref, or the empty string to clear the parent. */
@@ -118,6 +121,8 @@ export type TaskToolsDelegate = {
     model?: string;
     /** The answer to a task stuck at its provider: a fresh conversation, or the app's pick of another model. */
     unstick?: "restart" | "move";
+    /** With `unstick` move: the provider's words refusing the account, quoted from the crewmate's report. */
+    refusal?: string;
     speed?: import("@shared/crewSpeed").CrewSpeed | null;
     /** The reasoning effort the user named (override_reasoning); null inherits Models. */
     reasoning?: ReasoningChoice | null;
@@ -137,7 +142,7 @@ export type TaskToolsDelegate = {
   hold?(input: {
     task: string;
     hold: {
-      until: number;
+      until?: number;
       reason: string;
       onEvent?: { integration: string; event: string; filter?: Record<string, string> };
       onUpdate?: { version?: string };
@@ -220,6 +225,9 @@ const TAGS_PARAM = Type.Array(Type.String(), {
     "Its project's tag names (project-tags): exactly these, an empty list none. Set only as the captain asks.",
 });
 
+/** A task's short title as every tool that writes a title asks for it (docs/task-record.md). */
+export const SHORT_TITLE_DESCRIPTION = `Its name in at most ${SHORT_TITLE_WORDS} words and ${SHORT_TITLE_MAX} chars, in the title's language, where a label holds only a few words, e.g. "Bridge alpha". Write one with every title.`;
+
 export function createTaskTools(delegate: TaskToolsDelegate) {
   const tagsOf = (task: string, names: string[]): string =>
     delegate.tags ? delegate.tags({ task, names }) : "Tags are not available here.";
@@ -236,6 +244,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         description:
           'Sentence-case title saying what it does (max 64 chars), e.g. "Ship the bridge to alpha", not its place in a plan',
       }),
+      short_title: Type.Optional(Type.String({ description: SHORT_TITLE_DESCRIPTION })),
       goal: Type.String({ description: "As spawn_crewmate's goal." }),
       user_words: Type.Optional(Type.String({ description: "As spawn_crewmate's user_words." })),
       constraints: Type.Optional({
@@ -357,7 +366,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.moment ? { side_effect_moment: params.moment } : {}),
         ...(params.moment_tag?.trim() ? { side_effect_tag: params.moment_tag.trim() } : {}),
         ...(params.unsafe_data_reader ? { unsafe_data_reader: true } : {}),
-        ...(params.branch?.trim() ? { branch: params.branch.trim() } : {}),
+        ...(params.branch === undefined ? {} : { branch: params.branch }),
         ...(into && "into" in into && into.into ? { into: into.into } : {}),
       };
       const intent = parseSpawnIntent({
@@ -370,6 +379,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       if (contradicts) return { text: `Nothing was filed. ${contradicts}` };
       const planned = delegate.plan({
         title: params.title,
+        ...(params.short_title !== undefined ? { shortTitle: params.short_title } : {}),
         intent,
         ...(params.repo_id ? { repoId: params.repo_id } : {}),
         ...(params.parent ? { parent: params.parent } : {}),
@@ -396,12 +406,19 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       "Drop with drop true and reason; confirm true also supersedes open children. Use replaced_by for replacement, settle_task for started work.",
       "start_now applies edits first, stops on refusals, and starts queued work on an available model despite allowance waits.",
       "When the user names a model, pass override_model_id (start_now starts it): it keeps its key and links; never drop it to spawn a replacement.",
+      "When their words keep started work going on another model, named or described (stronger, cheaper, another provider), override_model_id switches it in place, keeping its cards; with none named, pick from models_by_intelligence_bucket. A rejected result is the escalation guide's.",
       "Explicit captain requests alone authorize delivery/autonomy/rigor/decision_cards edits; don't re-ask. Project resets overrides, omission keeps them. Policy edits never start/restart work.",
       "Local Careful = Default; keep request. No silent PR close or fallback without access. Ask only unclear task/scope/consent; refusals name blockers.",
     ].join(" "),
     parameters: Type.Object({
       task: Type.String({ description: "The task id or key" }),
       title: Type.Optional(Type.String({ description: "As create_task's title." })),
+      short_title: Type.Optional(
+        Type.String({
+          description:
+            "As create_task's short_title. A new title without one drops the old short title.",
+        }),
+      ),
       goal: Type.Optional(Type.String({ description: "New goal, one sentence" })),
       priority: Type.Optional(
         Type.Integer({ minimum: 0, maximum: 3, description: "As create_task's priority." }),
@@ -488,13 +505,20 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       override_model_id: Type.Optional(
         Type.String({
           description:
-            "As spawn_crewmate.shape.override_model_id. Routes at start, moves started work between turns; empty clears.",
+            "As spawn_crewmate.shape.override_model_id. Routes at start, moves started work between turns; empty clears, or ends a switch still waiting for its turn and keeps the model.",
         }),
       ),
       unstick: Type.Optional(
         stringEnum(["restart", "move"], {
           description:
             "Provider-stuck or crash-held tasks, or restart for one whose conversation is full: restart continues in a fresh conversation; move takes the app's pick on another provider.",
+        }),
+      ),
+      refusal: Type.Optional(
+        Type.String({
+          maxLength: 2000,
+          description:
+            "With unstick move, on any started task whose report you read as its provider refusing the account (a suspension, a disabled service): the provider's words, quoted. Holds that account, so no new crew work starts there and crew work already on it waits, until the captain resumes it on the card that quotes them, except the account you run on; never pauses a sign-in.",
         }),
       ),
       reasoning: Type.Optional(
@@ -648,7 +672,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       reason: Type.Optional(
         Type.String({
           description:
-            "Why it drops (if another task did or holds the work, covered by its key) or why on-request parks started work.",
+            "Why it drops (if another task did or holds the work, covered by its key), why on-request parks started work, or, when policies end the captain's merge click on a card, why, written in that card's thread as your line.",
         }),
       ),
       confirm: Type.Optional(
@@ -709,8 +733,13 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         if (!delegate.hold) return { text: "Holds are not available here." };
         if (params.hold === null)
           return { text: await delegate.hold({ task: params.task, hold: null }) };
-        const until = Date.parse(params.hold.until);
-        if (!Number.isFinite(until))
+        // An unstarted part or a step waiting for its outside event holds on on_event alone;
+        // `HoldRules.place` refuses any other hold that names no time.
+        const until =
+          params.hold.until === undefined && params.hold.on_event
+            ? undefined
+            : Date.parse(params.hold.until ?? "");
+        if (until !== undefined && !Number.isFinite(until))
           return { text: "hold.until takes an ISO time, such as 2026-11-20T09:00:00-08:00." };
         if (typeof params.hold.reason !== "string" || !params.hold.reason.trim())
           return { text: "hold.reason takes a one-line wait." };
@@ -725,7 +754,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           text: await delegate.hold({
             task: params.task,
             hold: {
-              until,
+              ...(until === undefined ? {} : { until }),
               reason: params.hold.reason,
               ...(onEvent
                 ? {
@@ -881,6 +910,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.crew_speed !== undefined ? { speed: params.crew_speed } : {}),
         ...(params.override_model_id !== undefined ? { model: params.override_model_id } : {}),
         ...(params.unstick !== undefined ? { unstick: params.unstick } : {}),
+        ...(params.refusal !== undefined ? { refusal: params.refusal } : {}),
         ...(params.reasoning !== undefined ? { reasoning: params.reasoning } : {}),
         ...(params.placement_requirements !== undefined
           ? { placementRequirements: params.placement_requirements }
@@ -889,13 +919,16 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           ? { runsOn: params.runs_on.trim() === "project" ? null : params.runs_on.trim() }
           : {}),
         ...(params.title !== undefined ? { title: params.title } : {}),
+        ...(params.short_title !== undefined ? { shortTitle: params.short_title } : {}),
         ...(params.goal !== undefined ? { goal: params.goal } : {}),
         ...(params.priority !== undefined ? { priority: params.priority } : {}),
         ...(params.parent !== undefined ? { parent: params.parent } : {}),
         ...(params.project !== undefined ? { project: params.project } : {}),
         ...(params.repository !== undefined ? { repository: params.repository } : {}),
         ...(params.start_policy ? { startPolicy: params.start_policy } : {}),
-        ...(params.start_policy && params.reason?.trim() ? { reason: params.reason.trim() } : {}),
+        ...((params.start_policy || Object.keys(policies).length) && params.reason?.trim()
+          ? { reason: params.reason.trim() }
+          : {}),
         ...(params.captain_stop ? { captainStop: true } : {}),
         ...(params.blocked_by !== undefined ? { declaredBlockers: params.blocked_by } : {}),
         ...(params.verdict !== undefined ? { verdict: params.verdict } : {}),
@@ -961,7 +994,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
 }
 
 type HoldParam = {
-  until: string;
+  until?: string;
   reason: string;
   on_event?: { integration: string; event: string; filter?: Record<string, string> };
   on_update?: { version?: string };
@@ -976,7 +1009,7 @@ export const TASKS_QUERY_TOOL_NAME = "tasks";
  * over Pi and over Claude's tool server alike.
  */
 export const TASKS_QUERY_TOOL_DESCRIPTION = [
-  "Beyond context: a list row is key, status, title, waiting line and closing reason; a key read gives the rest.",
+  "Beyond context: a list row is key, status, title, waiting line, hold and closing reason; a key read gives the rest.",
   "Key reads: reports with their whole asks, cards, choices, brief, checks/reviews, sessions, earlier attempt. Timeline and exact sources only with field: timeline.",
   "Resolution is facts; HANDOFF governs authorization.",
   "A key read is an overview: long fields are named with their length, one field read away; card_words is the newest card's words, card its markup.",
@@ -1087,8 +1120,8 @@ export function renderProjectsResult(projects: readonly TaskQueryProject[]): str
 }
 
 /**
- * A list as tool text: each row's key, status, title, waiting line and
- * closing reason (`taskListRow`), so a page of the largest limit still fits.
+ * A list as tool text: each row's key, status, title, waiting line, hold
+ * and closing reason (`taskListRow`), so a page of the largest limit still fits.
  */
 export function renderTasksList(result: { rows: TaskQueryRow[]; total: number }): string {
   if (result.rows.length === 0) return "No tasks match.";

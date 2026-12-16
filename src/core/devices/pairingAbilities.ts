@@ -16,6 +16,7 @@ import {
   readChoice,
 } from "@shared/deviceAbilities";
 import type { DeviceKind } from "@shared/devices";
+import type { RemoteKind } from "@shared/remoteAccess";
 import { namedToKeepCopy } from "../standby/named";
 import { ABILITIES_FILE, type AbilityRecord, abilitiesFileSchema } from "./pairingRecords";
 
@@ -129,11 +130,13 @@ export class PairingAbilities {
   shown(
     id: string,
     device: { kind: DeviceKind; phone: boolean; onThisMac?: boolean | undefined },
+    allows?: (kind: RemoteKind) => boolean,
   ): DeviceAbilities {
     const record = this.records.get(id);
     return abilitiesOf(
       { ...device, ...(record?.ownFirstMate ? { ownFirstMate: true } : {}) },
       this.choice(id, device.kind),
+      allows,
     );
   }
 

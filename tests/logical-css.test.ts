@@ -107,3 +107,58 @@ it("reads only card markup's words, and passes logical sides, a stated physical 
     }),
   ).toEqual([]);
 });
+
+// A card frame's stylesheet and the built-in panels' pages live under the
+// window's roots, and a runbook's card sections under the runbooks', so the
+// strings and HTML there are read as card markup is.
+
+it("refuses a physical side in a string or an HTML file under the window, its panels and the runbooks", () => {
+  const sheet = [
+    "export const FRAME_STYLESHEET = `",
+    "  ul, ol { padding-left: var(--space-4); }",
+    "  th, td { text-align: left; }",
+    "`;",
+  ].join("\n");
+  expect(
+    logicalCssProblems({
+      "src/renderer/src/plugins/frames/frameStylesheet.ts": sheet,
+      "src/panels/now/frame.ts": 'export const sheet = "body { margin-right: 4px }";',
+      "src/renderer/src/plugins/builtin/observe/observe.html":
+        "<style>\n  .session-row { border-left: 2px solid transparent; }\n</style>\n",
+      "resources/runbooks/formal-verification/sections/rules.card.html":
+        '<div style="padding-left:var(--space-4)">{{text}}</div>\n',
+    }).map((problem) => problem.replace(/ names a physical side.*/, "")),
+  ).toEqual([
+    "src/renderer/src/plugins/frames/frameStylesheet.ts:2: padding-left:",
+    "src/renderer/src/plugins/frames/frameStylesheet.ts:3: text-align: left",
+    "src/panels/now/frame.ts:1: margin-right:",
+    "src/renderer/src/plugins/builtin/observe/observe.html:2: border-left:",
+    "resources/runbooks/formal-verification/sections/rules.card.html:1: padding-left:",
+  ]);
+});
+
+it("passes logical sides, a stated physical one and a placed coordinate in the window's strings and HTML", () => {
+  const sheet = [
+    "export const INSET = `",
+    "  [data-inf-inset] {",
+    "    /* physical: it keeps clear of a box measured from the frame's right edge */",
+    "    float: right; clear: right;",
+    "  }",
+    "  .wide { position: relative; inset-inline-start: 50%; translate: -50% 0; }",
+    "  [data-inf-bar] { position: absolute; left: calc(var(--space-1) - 2px); }",
+    "  ul { padding-inline-start: var(--space-4); }",
+    "`;",
+  ].join("\n");
+  const row =
+    'export const Row = () => <div className="row" style={{ marginInlineStart: 4 }}>{"start"}</div>;';
+  expect(
+    logicalCssProblems({
+      "src/renderer/src/cards/prototypeSrcdoc.ts": sheet,
+      "src/renderer/src/app/Row.tsx": row,
+      "src/renderer/src/plugins/builtin/record/record.html":
+        "<style>\n  .caret { margin-inline-start: auto; }\n  [data-record-label] { position: fixed; left: 0; top: 0; }\n</style>\n",
+      "resources/runbooks/formal-verification/sections/rules.card.html":
+        '<div style="padding-inline-start:var(--space-4)">{{text}}</div>\n',
+    }),
+  ).toEqual([]);
+});

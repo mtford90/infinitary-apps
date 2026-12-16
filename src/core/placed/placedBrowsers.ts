@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
+import type { AuditEvent } from "@shared/auditEvents";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import type { InvokeRequest, InvokeResponse } from "@shared/ipc";
+import { type BrowserRuleValues, browserRuleValues, NO_POLICY } from "@shared/managedPolicy";
 import type { PageElementAnswer, PageElementAsk } from "@shared/pageElement";
 import type {
   BrowserLaunchedSignIn,
@@ -120,6 +122,10 @@ export type PlacedBrowsersOptions = {
   computers?: () => readonly string[];
   /** The captain's private sites list, lent whole to a browser there as it opens a page. */
   privateSites?: Pick<PrivateSites, "list">;
+  /** Whether this Mac's administrator turned off the built-in engine, which a browser there also follows. */
+  installedOnly?: () => boolean;
+  /** This Mac's administrator's browser keys, which a browser there also follows. */
+  browserRules?: () => BrowserRuleValues;
   /** One line on the task's own timeline. */
   note: (taskId: string, text: string) => void;
   /** A task's browser changed for the captain: its record and view read it again. */
@@ -130,8 +136,17 @@ export type PlacedBrowsersOptions = {
   onUnanswered?: (taskId: string, unanswered: PageUnanswered) => void;
   /** Room came free there while a task waited for it: its crewmate's one wake for that. */
   onSlotFree?: (taskId: string, free: BrowserSlotFree) => void;
+  /** An audit event a task's browser or session there heard, for this Mac's own managed setup (docs/audit-stream.md). */
+  onAudit?: (crossed: AuditCrossed) => void;
   now?: () => number;
   log?: (line: string) => void;
+};
+
+/** An audit event from a computer that runs work, and the address it already sent it to. */
+export type AuditCrossed = {
+  event: AuditEvent;
+  computer: { name: string; account: string };
+  sentTo: string | undefined;
 };
 
 /** One task's browser there, as this Mac last heard it. */
@@ -612,6 +627,14 @@ export class PlacedBrowsers implements PlacedBrowserSink {
       : (this.options.privateSites?.list() ?? []);
   }
 
+  installedOnly(): boolean {
+    return this.options.installedOnly?.() === true;
+  }
+
+  browserRules(): BrowserRuleValues {
+    return this.options.browserRules?.() ?? browserRuleValues(NO_POLICY);
+  }
+
   heardFact(deviceId: string, task: string, fact: TaskBrowserFact | null, unstarted?: true): void {
     this.heard(deviceId, task, fact, unstarted);
   }
@@ -667,6 +690,15 @@ export class PlacedBrowsers implements PlacedBrowserSink {
         return;
       case "sign-in":
         // A retired copy from an older computer: nothing on this Mac keeps one.
+        return;
+      case "audit":
+        // Only a task that runs there: its browser and session are there, and its id is the request's own.
+        if (this.options.deviceOf(task) !== deviceId) return;
+        this.options.onAudit?.({
+          event: { ...event.event, task: { id: task } },
+          computer: event.computer,
+          sentTo: event.sentTo,
+        });
         return;
     }
   }

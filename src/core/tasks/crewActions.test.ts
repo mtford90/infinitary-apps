@@ -3,9 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { WEB_SEARCH_OFF_REFUSAL } from "../claude/claudeClientTools";
+import { QUIET_LOOK_OPENING } from "../orchestrator/quietLook";
 import { webSearchAnswer } from "../pi/codexSearch";
 import type { TaskRecord } from "../storage/taskRecords";
 import { ACTION_TEXT_MAX, CrewActions } from "./crewActions";
+import { crewmateAppTools } from "./homeCrewRecords";
 
 type Line = Record<string, unknown>;
 
@@ -280,6 +282,40 @@ describe("a crewmate's actions, read from its kept session", () => {
     ]);
   });
 
+  // INF-10079's approved plan, part 4: a service the person added names itself too, and Exa with their key is not read as Exa Free.
+  it("names an added search service that answered", () => {
+    const { reader, write } = setup();
+    const pages = {
+      searched: true,
+      sources: [{ title: "BrowserWindow", url: "https://www.electronjs.org/docs", excerpt: "" }],
+    };
+    const piAnswer = (seconds: number, id: string, text: string): Line => ({
+      type: "message",
+      timestamp: iso(seconds),
+      message: {
+        role: "toolResult",
+        toolCallId: id,
+        toolName: "web_search",
+        content: [{ type: "text", text }],
+      },
+    });
+    write(
+      "t9",
+      "2026-10-07T10-00-00-000Z_pi.jsonl",
+      jsonl([
+        { type: "session", version: 3, id: "pi-9", timestamp: iso(0), cwd: WORKTREE },
+        piCall(1, "web_search", { query: "electron showInactive" }),
+        piAnswer(2, "c1", webSearchAnswer("electron showInactive", pages, T0, "Brave Search").text),
+        piCall(3, "web_search", { query: "electron focus" }),
+        piAnswer(4, "c3", webSearchAnswer("electron focus", pages, T0, "Exa").text),
+      ]),
+    );
+    expect(reader.of(task("t9")).map((action) => action.text)).toEqual([
+      'Searched the web with Brave Search for "electron showInactive"',
+      'Searched the web with Exa for "electron focus"',
+    ]);
+  });
+
   it("follows a growing session: a call shows once its line is whole, and a shorter file is read again", () => {
     const { reader, write } = setup();
     const path = write(
@@ -376,5 +412,89 @@ describe("a crewmate's actions, read from its kept session", () => {
       at: T0 + 9000,
       text: "Building the NOW change from the plan.",
     });
+  });
+
+  // The quiet look (docs/report-sort.md) leaves the task as it was, its Now line included.
+  it("keeps a quiet look's answer off the Now line, and reads the next prompt's words again", () => {
+    const { reader, write } = setup();
+    const prompt = (seconds: number, text: string): Line => ({
+      type: "user",
+      sessionId: SESSION,
+      uuid: `u${seconds}`,
+      timestamp: iso(seconds),
+      message: { role: "user", content: text },
+    });
+    const look = `${QUIET_LOOK_OPENING} You still wait for your check-back: "the release run", and the app wakes you in about 36 minutes, when your check-back is due. End this turn now with no tool call.`;
+    const lines = [
+      CLAUDE_HEAD,
+      prompt(1, "Publish the release once its run passes."),
+      claudeText(2, "The release run is still going; I will check back."),
+      prompt(3300, look),
+      claudeText(3302, "Waiting."),
+    ];
+    write("t7", `${SESSION}.jsonl`, jsonl(lines));
+    expect(reader.said(task("t7"))).toEqual({
+      at: T0 + 2000,
+      text: "The release run is still going; I will check back.",
+    });
+    write(
+      "t7",
+      `${SESSION}.jsonl`,
+      jsonl([
+        ...lines,
+        prompt(5400, "Your check-back is due: the release run."),
+        claudeText(5402, "The release run passed."),
+      ]),
+    );
+    expect(reader.said(task("t7"))).toEqual({ at: T0 + 5402_000, text: "The release run passed." });
+  });
+});
+
+// INF-11689's approved plan, item 4: an Activity line names the picture made,
+// read with the app-tool set the app itself uses, and only once the answer
+// says the picture was written.
+describe("a crewmate's pictures in its actions", () => {
+  it("names each picture made once its answer says so, and never one refused or still running", () => {
+    const root = scratchDir("infinitary-crew-pictures-");
+    const dirOf = (taskId: string) => join(root, taskId, "sessions");
+    const reader = new CrewActions({ recordDirOf: dirOf, appTools: crewmateAppTools() });
+    mkdirSync(dirOf("t1"), { recursive: true });
+    const piAnswer = (seconds: number, id: string, text: string): Line => ({
+      type: "message",
+      timestamp: iso(seconds),
+      message: {
+        role: "toolResult",
+        toolCallId: id,
+        toolName: "generate_image",
+        content: [{ type: "text", text }],
+      },
+    });
+    const path = join(dirOf("t1"), "2026-10-07T10-00-00-000Z_pi.jsonl");
+    writeFileSync(
+      path,
+      jsonl([
+        { type: "session", version: 3, id: "pi-1", timestamp: iso(0), cwd: WORKTREE },
+        piCall(1, "generate_image", { prompt: "A fox", path: `${WORKTREE}/art/fox.png` }),
+      ]),
+    );
+    expect(reader.of(task("t1"))).toEqual([]);
+    appendFileSync(
+      path,
+      jsonl([
+        piAnswer(
+          2,
+          "c1",
+          'generate_image made "art/fox.png": 64 x 64 PNG, with transparent pixels. Look at it before you use it.',
+        ),
+        piCall(3, "generate_image", { prompt: "A wolf", path: "art/wolf.png" }),
+        piAnswer(
+          4,
+          "c3",
+          "generate_image made nothing: Image generation is off in Settings > Intelligence.",
+        ),
+        piCall(5, "generate_image", { prompt: "A bear", path: "art/bear.png" }),
+      ]),
+    );
+    expect(reader.of(task("t1"))).toEqual([{ at: T0 + 1000, text: "Made a picture: art/fox.png" }]);
   });
 });

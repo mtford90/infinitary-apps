@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type RemoteKind, remoteKindForAbility } from "./remoteAccess.ts";
 
 /**
  * What the captain allows each computer on the list (docs/devices.md, "What
@@ -32,6 +33,10 @@ export type DeviceAbility = z.infer<typeof deviceAbilitySchema>;
  *   work, so it lacks the other part until it is added again.
  * - `runs-first-mate`: the first mate's own computer always controls it.
  * - `runner-work`: the first mate's own computer always takes work.
+ * - `policy`: the organization's policy does not allow this kind of remote
+ *   connection (`allowRemoteAccess`, docs/managed-policy.md), so the switch
+ *   reads off until it does; only a view that lists `remote-allow-list`
+ *   reads this reason.
  */
 export const abilityFixedSchema = z.enum([
   "phone",
@@ -41,6 +46,7 @@ export const abilityFixedSchema = z.enum([
   "joined-before",
   "runs-first-mate",
   "runner-work",
+  "policy",
 ]);
 export type AbilityFixed = z.infer<typeof abilityFixedSchema>;
 
@@ -184,6 +190,18 @@ export function abilitiesLeft(kind: Kind, choice: AbilityChoice): DeviceAbility[
 export function fixedFor(
   ability: DeviceAbility,
   device: { kind: Kind; phone: boolean; onThisMac?: boolean | undefined; ownFirstMate?: boolean },
+  allows?: (kind: RemoteKind) => boolean,
+): AbilityFixed | undefined {
+  const lacks = partFixed(ability, device);
+  if (lacks) return lacks;
+  // A part the device has, which the organization's policy keeps closed.
+  if (allows && !allows(remoteKindForAbility(device, ability))) return "policy";
+  return undefined;
+}
+
+function partFixed(
+  ability: DeviceAbility,
+  device: { kind: Kind; phone: boolean; onThisMac?: boolean | undefined; ownFirstMate?: boolean },
 ): AbilityFixed | undefined {
   if (ability === "work") {
     if (kindHasWork(device.kind)) return undefined;
@@ -200,11 +218,12 @@ export function fixedFor(
 export function abilitiesOf(
   device: { kind: Kind; phone: boolean; onThisMac?: boolean | undefined; ownFirstMate?: boolean },
   choice: AbilityChoice,
+  allows?: (kind: RemoteKind) => boolean,
 ): DeviceAbilities {
   const one = (ability: DeviceAbility): AbilitySwitch => {
-    const fixed = fixedFor(ability, device);
+    const fixed = fixedFor(ability, device, allows);
     const has = ability === "control" ? kindHasControl(device.kind) : kindHasWork(device.kind);
-    return { on: has && choice[ability], ...(fixed ? { fixed } : {}) };
+    return { on: has && choice[ability] && fixed !== "policy", ...(fixed ? { fixed } : {}) };
   };
   return { control: one("control"), work: one("work") };
 }

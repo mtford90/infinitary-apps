@@ -5,6 +5,8 @@
   "planNeedPartMerged": "パート{part}がマージされる",
   "planNeedPartMergedFor": "パート{part}がマージされる（{why}のため）",
   "planNeedStepDone": "あなたが「{title}」を終える",
+  "planNeedTag": "タグにその作業が含まれる",
+  "planNeedTagMatching": "{expression} に一致するタグにその作業が含まれる",
   "planNeedTaskApproved": "{key}「{title}」のマージが承認される",
   "planNeedTaskDone": "{key}「{title}」が完了する",
   "planNeedTaskMerged": "{key}「{title}」がマージされる",

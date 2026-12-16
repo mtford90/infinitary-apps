@@ -1,6 +1,7 @@
 import type { Said } from "@shared/i18n/said";
 import type { SkippedRule } from "@shared/mergeReview";
 import type { SignInFact } from "./changeContext";
+import type { MergeIssuer } from "./mergeIssuerWords";
 
 /**
  * A merge or close outcome. `text` is the tool text the Firstmate reads;
@@ -111,6 +112,7 @@ export type MergeBoundary = {
 };
 
 export type MergeGuard = {
+  issuer?: MergeIssuer;
   head: string;
   /**
    * The captain's kept approval this merge runs under, by its id: the crew's

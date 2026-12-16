@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer, type Server, type Socket } from "node:net";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ResourceObservation } from "@shared/resources";
 import { build } from "vite";
@@ -22,7 +22,12 @@ import { JOURNAL_FILE, LoadLine } from "./loadLine";
 import { loopbackCaller } from "./loopbackCaller";
 import { descendsFrom, readProcesses } from "./processResources";
 import { ShellGroups } from "./shellGroups";
-import { readWindowsLoopbackOwners, WindowsJobs, windowsJobs } from "./windowsProcesses";
+import {
+  readWindowsImages,
+  readWindowsLoopbackOwners,
+  WindowsJobs,
+  windowsJobs,
+} from "./windowsProcesses";
 import { readWorkingFolders } from "./workingFolders";
 
 // Each case starts two or three Node programs and reads the table a few times.
@@ -190,6 +195,15 @@ describe.skipIf(!windows)("the Windows reading of programs", () => {
     expect(row?.cpuMs).toBeGreaterThanOrEqual(usedMs ?? Number.POSITIVE_INFINITY);
     expect(row?.residentBytes).toBeGreaterThan(0);
     expect(rows?.find((candidate) => candidate.pid === process.pid)).toBeDefined();
+  });
+
+  it("names each program by its image from the same table, so the WSL 2 machine can be found (#698)", () => {
+    // Each name's pointer lands in the table's own buffer; a wrong offset or base names nothing.
+    const images = readWindowsImages();
+    const own = images?.find((row) => row.pid === process.pid);
+    console.info("Windows image row", JSON.stringify({ count: images?.length, own }));
+    expect(own?.name.toLowerCase()).toBe(basename(process.execPath).toLowerCase());
+    expect(own?.residentBytes).toBeGreaterThan(0);
   });
 
   it("reads a parent that ended as no parent, so its old number names nothing", async () => {
