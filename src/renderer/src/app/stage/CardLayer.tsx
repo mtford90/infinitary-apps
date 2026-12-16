@@ -294,6 +294,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   const closeThread = useShellStore((s) => s.closeThread);
   const openThread = useShellStore((s) => s.openThread);
   const requestColumns = useShellStore((s) => s.requestColumns);
+  const browserReviews = useShellStore((s) => s.browserReviews);
   const setRequestColumn = useShellStore((s) => s.setRequestColumn);
   const cardDrags = useShellStore((s) => s.cardDrags);
   const defaultCardSize = useShellStore((s) => s.defaultCardSize);
@@ -442,6 +443,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     defaultCardSize,
     cards,
     requestColumns,
+    browserReviews,
   };
   const view = card ? entryView(card, pastRead, facts, maximized) : undefined;
   const folded = !listing && (view?.folded ?? false);

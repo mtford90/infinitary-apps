@@ -6,6 +6,7 @@ import { dockedRequestShown } from "../../cards/browserRequest";
 import { CardThread, openIcon, ReplyRow, ThreadCue } from "../../cards/CardThread";
 import type { CollectAnswers } from "../../cards/PrototypeBody";
 import { useSeenReport } from "../../cards/useSeenReport";
+import { Switch } from "../../design/core/Switch";
 import { useCardKind } from "../../plugins/host";
 import { useCommandKeys } from "../keyHints";
 import { useShellStore } from "../store";
@@ -15,8 +16,6 @@ import { StackedCard, type StackedCardProps } from "./StackedCard";
 const BACK_LINK: React.CSSProperties = {
   display: "block",
   flex: "none",
-  alignSelf: "flex-start",
-  margin: "var(--space-2) var(--space-4) var(--space-3)",
   padding: 0,
   border: 0,
   background: "none",
@@ -35,13 +34,16 @@ const BACK_LINK: React.CSSProperties = {
  * asks about it beside the page. The card's choices stay off the column. A
  * request's page is its door and Return control its closing choice, which
  * carries whatever the field still holds; any other card's choices wait on
- * the card itself, behind Back to the card (`back`).
+ * the card itself, behind Back to the card (`back`). Review together
+ * (`review`) keeps this card beside the page while new ones wait in the
+ * stack ("Reviewing together").
  */
 export function BrowserRequestColumn({
   card,
   theme,
   working,
   back = false,
+  review,
   onAction,
   onPicture,
 }: {
@@ -50,6 +52,8 @@ export function BrowserRequestColumn({
   working: boolean;
   /** Whether the column offers Back to the card, where the card's choices are. */
   back?: boolean;
+  /** Review together, beside Back to the card: whether it is on, and its switch. */
+  review?: { on: boolean; onChange: (on: boolean) => void };
   onAction: StackedCardProps["onAction"];
   onPicture: StackedCardProps["onPicture"];
 }) {
@@ -107,14 +111,54 @@ export function BrowserRequestColumn({
         </div>
         {/* Under the card's scroll, so the way to its choices stays in sight. */}
         {back && (
-          <button
-            type="button"
-            style={BACK_LINK}
-            data-browser-card-back={card.id}
-            onClick={() => useShellStore.getState().focusCard(card.id)}
+          <div
+            style={{
+              flex: "none",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "var(--space-2) var(--space-4)",
+              margin: "var(--space-2) var(--space-4) var(--space-3)",
+            }}
           >
-            {m.cardBrowserBackToCard()}
-          </button>
+            <button
+              type="button"
+              style={BACK_LINK}
+              data-browser-card-back={card.id}
+              onClick={() => useShellStore.getState().focusCard(card.id)}
+            >
+              {m.cardBrowserBackToCard()}
+            </button>
+            {review && (
+              <span
+                data-browser-review={card.id}
+                data-browser-review-on={review.on ? "" : undefined}
+                style={{ display: "contents" }}
+              >
+                <Switch
+                  checked={review.on}
+                  onChange={review.onChange}
+                  label={m.cardBrowserReviewTogether()}
+                  labelPosition="before"
+                />
+              </span>
+            )}
+            {/* Once the thread starts the card has 40% of the column, and the
+                note would take the body's room there. */}
+            {review?.on && !talked && (
+              <p
+                data-browser-review-note=""
+                style={{
+                  flexBasis: "100%",
+                  margin: 0,
+                  fontSize: "var(--text-sm)",
+                  color: "var(--fg-3)",
+                }}
+              >
+                {m.cardBrowserReviewTogetherOn()}
+              </p>
+            )}
+          </div>
         )}
       </div>
       {/* The column's own head above carries To and the fold, ⌘\ (`BrowserColumnHead`). */}

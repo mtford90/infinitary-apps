@@ -911,6 +911,8 @@
     <string name="cardBrowserReload">إعادة التحميل</string>
     <string name="cardBrowserReport">الإبلاغ عن مشكلة</string>
     <string name="cardBrowserReturnWordsTooLong">الكلمات في الحقل أطول من أن تُرسل مع إعادة التحكم. اختصرها أولًا.</string>
+    <string name="cardBrowserReviewTogether">المراجعة معًا</string>
+    <string name="cardBrowserReviewTogetherOn">تبقى هذه البطاقة بجانب الصفحة. تنتظر البطاقات الجديدة حتى تفتحها.</string>
     <string name="cardBrowserStop">إيقاف المتصفح</string>
     <string name="cardBrowserSuggestionBookmark">إشارة مرجعية</string>
     <string name="cardBrowserSuggestionHistory">السجل</string>
@@ -1501,6 +1503,8 @@
     <string name="commandBrowserOpenWords">متصفح, ويب, موقع, صفحة, خاص, عنوان, url</string>
     <string name="commandBrowserPage">الانتقال إلى صفحة المتصفح</string>
     <string name="commandBrowserPageWords">صفحة, متصفح, رجوع, تركيز</string>
+    <string name="commandBrowserReviewTogether">مراجعة هذه البطاقة معًا بجانب الصفحة</string>
+    <string name="commandBrowserReviewTogetherWords">مراجعة, معًا, إبقاء, تثبيت, بطاقة, متصفح</string>
     <string name="commandBrowserToCard">اكتب إلى هذه البطاقة</string>
     <string name="commandBrowserToCardWords">إلى, بطاقة, رد, متصفح</string>
     <string name="commandBrowserToCrewmate">اكتب إلى فرد الطاقم</string>

@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "c1113991937e3e10"
+    "455a6343663f2418"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -97,6 +97,8 @@ En una ventana estrecha se pliega en una línea del tripulante debajo de la pág
 **Para**, arriba en la columna, elige a quién van tus palabras: **Esta tarjeta**, la tarjeta al lado de la página, mientras haya una; **Tripulante**, la sesión del tripulante; o **Primer oficial**, tu primer oficial, sobre esta tarea.
 Tu primer oficial lee tus palabras y los lugares que señalas, nunca la página.
 Tab y las flechas llegan a **Para**, y ⇧⌘L (Ctrl+Shift+L en Linux y Windows) te lleva al cuadro que muestra.
+Cuando la tarjeta de un tripulante está al lado de la página, **Revisar juntos** debajo de ella la mantiene ahí mientras avanzáis ronda a ronda: tú escribes, y el tripulante cambia la página y revisa la misma tarjeta.
+Las tarjetas nuevas de la tarea esperan en la pila hasta que las abras, y **Volver a la tarjeta** muestra sus opciones cuando termines.
 Ocultar o Escape guarda la vista, y el navegador sigue funcionando.
 
 Un navegador detenido dice por qué se detuvo.

@@ -824,6 +824,8 @@
     <string name="cardBrowserReload">Recargar</string>
     <string name="cardBrowserReport">Informar de un problema</string>
     <string name="cardBrowserReturnWordsTooLong">Las palabras del campo son demasiado largas para enviarse al devolver el control. Acórtalas primero.</string>
+    <string name="cardBrowserReviewTogether">Revisar juntos</string>
+    <string name="cardBrowserReviewTogetherOn">Esta tarjeta se queda junto a la página. Las tarjetas nuevas esperan a que las abras.</string>
     <string name="cardBrowserStop">Detener el navegador</string>
     <string name="cardBrowserSuggestionBookmark">Marcador</string>
     <string name="cardBrowserSuggestionHistory">Historial</string>
@@ -1330,6 +1332,8 @@
     <string name="commandBrowserOpenWords">navegador, web, sitio, página, privado, dirección, url</string>
     <string name="commandBrowserPage">Ir a la página del navegador</string>
     <string name="commandBrowserPageWords">página, navegador, volver, foco</string>
+    <string name="commandBrowserReviewTogether">Revisar esta tarjeta juntos junto a la página</string>
+    <string name="commandBrowserReviewTogetherWords">revisar, juntos, mantener, fijar, tarjeta, navegador</string>
     <string name="commandBrowserToCard">Escribir a esta tarjeta</string>
     <string name="commandBrowserToCardWords">para, tarjeta, respuesta, navegador</string>
     <string name="commandBrowserToCrewmate">Escribir al tripulante</string>

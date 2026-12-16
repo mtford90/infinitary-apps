@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "c1113991937e3e10"
+    "455a6343663f2418"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -97,6 +97,8 @@ In einem schmalen Fenster klappt sie zu einer Zeile „Crewmitglied“ unter der
 **An** oben in der Spalte wählt, an wen deine Worte gehen: **Diese Karte**, die Karte neben der Seite, solange eine da ist; **Crewmitglied**, die Unterhaltung des Crewmitglieds; oder **Erster Offizier**, dein erster Offizier, zu dieser Aufgabe.
 Dein erster Offizier liest deine Worte und die Stellen, auf die du zeigst, nie die Seite.
 Tab und die Pfeiltasten erreichen **An**, und ⇧⌘L (Ctrl+Shift+L unter Linux und Windows) bringt dich in das Feld, das es zeigt.
+Wenn die Karte eines Crewmitglieds neben der Seite steht, hält **Gemeinsam durchgehen** darunter diese Karte dort, während ihr Runde für Runde vorgeht: Du schreibst, und das Crewmitglied ändert die Seite und überarbeitet dieselbe Karte.
+Neue Karten der Aufgabe warten im Stapel, bis du sie öffnest, und **Zurück zur Karte** bringt ihre Auswahl nach vorn, wenn du fertig bist.
 Mit „Ausblenden“ oder Esc legst du die Ansicht weg, und der Browser läuft weiter.
 
 Ein gestoppter Browser nennt den Grund.

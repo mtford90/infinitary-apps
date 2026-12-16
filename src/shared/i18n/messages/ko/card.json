@@ -138,6 +138,8 @@
   "cardBrowserReload": "새로 고침",
   "cardBrowserReport": "문제 신고",
   "cardBrowserReturnWordsTooLong": "입력란의 글이 너무 길어 제어 돌려주기와 함께 보낼 수 없어요. 먼저 줄여 주세요.",
+  "cardBrowserReviewTogether": "함께 살펴보기",
+  "cardBrowserReviewTogetherOn": "이 카드는 페이지 옆에 머물러요. 새 카드는 내가 열 때까지 기다려요.",
   "cardBrowserStop": "브라우저 중지",
   "cardBrowserSuggestionBookmark": "북마크",
   "cardBrowserSuggestionHistory": "방문 기록",

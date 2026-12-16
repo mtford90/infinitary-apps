@@ -143,6 +143,8 @@
   "cardBrowserReload": "Reload",
   "cardBrowserReport": "Report a problem",
   "cardBrowserReturnWordsTooLong": "The words in the field are too long to go with Return control. Shorten them first.",
+  "cardBrowserReviewTogether": "Review together",
+  "cardBrowserReviewTogetherOn": "This card stays beside the page. New cards wait for you to open them.",
   "cardBrowserStop": "Stop browser",
   "cardBrowserSuggestionBookmark": "Bookmark",
   "cardBrowserSuggestionHistory": "History",

@@ -766,6 +766,8 @@
     <string name="cardBrowserReload">再読み込み</string>
     <string name="cardBrowserReport">問題を報告</string>
     <string name="cardBrowserReturnWordsTooLong">欄の言葉が長すぎて、操作を返すときに送れません。先に短くしてください。</string>
+    <string name="cardBrowserReviewTogether">一緒に確認</string>
+    <string name="cardBrowserReviewTogetherOn">このカードはページの横に残ります。新しいカードは、あなたが開くまで待ちます。</string>
     <string name="cardBrowserStop">ブラウザを停止</string>
     <string name="cardBrowserSuggestionBookmark">ブックマーク</string>
     <string name="cardBrowserSuggestionHistory">履歴</string>
@@ -1216,6 +1218,8 @@
     <string name="commandBrowserOpenWords">ブラウザ, ウェブ, サイト, ページ, プライベート, アドレス, url</string>
     <string name="commandBrowserPage">ブラウザのページへ移動</string>
     <string name="commandBrowserPageWords">ページ, ブラウザ, 戻る, フォーカス</string>
+    <string name="commandBrowserReviewTogether">このカードをページの横で一緒に確認する</string>
+    <string name="commandBrowserReviewTogetherWords">確認, 一緒に, 固定, ピン, カード, ブラウザ</string>
     <string name="commandBrowserToCard">このカードに書く</string>
     <string name="commandBrowserToCardWords">宛先, カード, 返信, ブラウザ</string>
     <string name="commandBrowserToCrewmate">乗組員に書く</string>

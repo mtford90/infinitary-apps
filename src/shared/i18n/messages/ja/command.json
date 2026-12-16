@@ -21,6 +21,8 @@
   "commandBrowserOpenWords": "ブラウザ, ウェブ, サイト, ページ, プライベート, アドレス, url",
   "commandBrowserPage": "ブラウザのページへ移動",
   "commandBrowserPageWords": "ページ, ブラウザ, 戻る, フォーカス",
+  "commandBrowserReviewTogether": "このカードをページの横で一緒に確認する",
+  "commandBrowserReviewTogetherWords": "確認, 一緒に, 固定, ピン, カード, ブラウザ",
   "commandBrowserToCard": "このカードに書く",
   "commandBrowserToCardWords": "宛先, カード, 返信, ブラウザ",
   "commandBrowserToCrewmate": "乗組員に書く",

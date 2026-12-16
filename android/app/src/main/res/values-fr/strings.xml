@@ -824,6 +824,8 @@
     <string name="cardBrowserReload">Actualiser</string>
     <string name="cardBrowserReport">Signaler un problème</string>
     <string name="cardBrowserReturnWordsTooLong">Les mots du champ sont trop longs pour partir quand vous rendez le contrôle. Raccourcissez-les d’abord.</string>
+    <string name="cardBrowserReviewTogether">Passer en revue ensemble</string>
+    <string name="cardBrowserReviewTogetherOn">Cette carte reste à côté de la page. Les nouvelles cartes attendent que vous les ouvriez.</string>
     <string name="cardBrowserStop">Arrêter le navigateur</string>
     <string name="cardBrowserSuggestionBookmark">Signet</string>
     <string name="cardBrowserSuggestionHistory">Historique</string>
@@ -1330,6 +1332,8 @@
     <string name="commandBrowserOpenWords">navigateur, web, site, page, privé, adresse, url</string>
     <string name="commandBrowserPage">Aller à la page du navigateur</string>
     <string name="commandBrowserPageWords">page, navigateur, retour, focus</string>
+    <string name="commandBrowserReviewTogether">Passer cette carte en revue ensemble à côté de la page</string>
+    <string name="commandBrowserReviewTogetherWords">revue, ensemble, garder, épingler, carte, navigateur</string>
     <string name="commandBrowserToCard">Écrire à cette carte</string>
     <string name="commandBrowserToCardWords">à, carte, réponse, navigateur</string>
     <string name="commandBrowserToCrewmate">Écrire à l’équipier</string>

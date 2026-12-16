@@ -244,6 +244,12 @@ export type CaptainFacts =
        */
       browserHeld?: true;
       /**
+       * The crewmate's card has a button that opens its task's browser, so
+       * the captain may be reading it beside the page (docs/task-browser.md,
+       * "Reviewing together"). Never set beside `browserHeld`.
+       */
+      browserDoor?: true;
+      /**
        * The card is the app's own card for the crewmate's ask (a secret to
        * keep or use, secrets to move in, an integration call), which the
        * crewmate cannot revise or close (`Card.answeredBy`).
@@ -768,6 +774,19 @@ function renderTakenBack(facts: Extract<WakeFacts, { kind: "taken-back" }>): str
 export const THREAD_BROWSER_HELD =
   "The captain has control of your browser and wrote this from beside its page, where your card stays docked. You cannot see the page or use the browser until they return control: answer from what you know, and revise the card under the same id when the steps or values on it should change.";
 
+/**
+ * What a thread reply's steer adds under a crewmate's card whose button opens
+ * its task's browser (docs/task-browser.md, "Reviewing together"): the
+ * captain may review the page with it in the column beside that page, which
+ * holds this card and its thread across rounds, so a round's next version
+ * belongs on this card rather than a new one, and the review ends in a
+ * report before anything closes.
+ */
+export function threadBrowserReview(): string {
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  return `Your card's button opens your task's browser, where the captain may read this card beside the page and write from there. For each next version of what they are reviewing on that page, keep the conversation on this card: revise it with ${appTool("emit_card")} under the same id, saying what changed and keeping one current summary of what they picked and why, superseded picks included, rather than raising a new card, which waits apart from the page. When they finish the review with a choice on this card, report the final version, the files it changed, how to see it again, the evidence, open questions and what is left to clean up with ${appTool("report")} before you close anything; if that report is refused, show this card again under its id saying what is still unsent.`;
+}
+
 export const THREAD_APP_CARD_PREAMBLE = appCardThreadPreamble(THIS_CARD_RELAY);
 
 /**
@@ -788,6 +807,7 @@ export function threadReplyLead(facts: Extract<WakeFacts, { kind: "thread-reply"
   return [
     facts.appCard ? THREAD_APP_CARD_PREAMBLE : threadSteerPreamble(),
     ...(facts.browserHeld ? [THREAD_BROWSER_HELD] : []),
+    ...(facts.browserDoor ? [threadBrowserReview()] : []),
     ...(facts.ended ? [threadEndedCard(facts.card.messageId)] : []),
     `Card "${facts.card.title}" (${facts.card.id}).${facts.card.messageId !== undefined ? ` This is the captain's message ${facts.card.messageId}${facts.card.lifecycle ? ` in lifecycle ${facts.card.lifecycle}` : ""}; a line on this card answers it only when it names it in answers_message.` : ""}${fromText(facts.from, "wrote it")}`,
     CAPTAIN_WORDS_HEAD,

@@ -711,6 +711,8 @@ public enum PhoneMessages {
     public static func `cardBrowserReload`() -> String { PhoneWords.format("cardBrowserReload", []) }
     public static func `cardBrowserReport`() -> String { PhoneWords.format("cardBrowserReport", []) }
     public static func `cardBrowserReturnWordsTooLong`() -> String { PhoneWords.format("cardBrowserReturnWordsTooLong", []) }
+    public static func `cardBrowserReviewTogether`() -> String { PhoneWords.format("cardBrowserReviewTogether", []) }
+    public static func `cardBrowserReviewTogetherOn`() -> String { PhoneWords.format("cardBrowserReviewTogetherOn", []) }
     public static func `cardBrowserStop`() -> String { PhoneWords.format("cardBrowserStop", []) }
     public static func `cardBrowserSuggestionBookmark`() -> String { PhoneWords.format("cardBrowserSuggestionBookmark", []) }
     public static func `cardBrowserSuggestionHistory`() -> String { PhoneWords.format("cardBrowserSuggestionHistory", []) }
@@ -1105,6 +1107,8 @@ public enum PhoneMessages {
     public static func `commandBrowserOpenWords`() -> String { PhoneWords.format("commandBrowserOpenWords", []) }
     public static func `commandBrowserPage`() -> String { PhoneWords.format("commandBrowserPage", []) }
     public static func `commandBrowserPageWords`() -> String { PhoneWords.format("commandBrowserPageWords", []) }
+    public static func `commandBrowserReviewTogether`() -> String { PhoneWords.format("commandBrowserReviewTogether", []) }
+    public static func `commandBrowserReviewTogetherWords`() -> String { PhoneWords.format("commandBrowserReviewTogetherWords", []) }
     public static func `commandBrowserToCard`() -> String { PhoneWords.format("commandBrowserToCard", []) }
     public static func `commandBrowserToCardWords`() -> String { PhoneWords.format("commandBrowserToCardWords", []) }
     public static func `commandBrowserToCrewmate`() -> String { PhoneWords.format("commandBrowserToCrewmate", []) }
@@ -7743,6 +7747,8 @@ extension PhoneWords {
         "cardBrowserReload": [],
         "cardBrowserReport": [],
         "cardBrowserReturnWordsTooLong": [],
+        "cardBrowserReviewTogether": [],
+        "cardBrowserReviewTogetherOn": [],
         "cardBrowserStop": [],
         "cardBrowserSuggestionBookmark": [],
         "cardBrowserSuggestionHistory": [],
@@ -8137,6 +8143,8 @@ extension PhoneWords {
         "commandBrowserOpenWords": [],
         "commandBrowserPage": [],
         "commandBrowserPageWords": [],
+        "commandBrowserReviewTogether": [],
+        "commandBrowserReviewTogetherWords": [],
         "commandBrowserToCard": [],
         "commandBrowserToCardWords": [],
         "commandBrowserToCrewmate": [],

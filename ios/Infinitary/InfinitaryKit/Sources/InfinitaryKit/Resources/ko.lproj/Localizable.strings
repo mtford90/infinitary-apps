@@ -677,6 +677,8 @@
 "cardBrowserReload" = "새로 고침";
 "cardBrowserReport" = "문제 신고";
 "cardBrowserReturnWordsTooLong" = "입력란의 글이 너무 길어 제어 돌려주기와 함께 보낼 수 없어요. 먼저 줄여 주세요.";
+"cardBrowserReviewTogether" = "함께 살펴보기";
+"cardBrowserReviewTogetherOn" = "이 카드는 페이지 옆에 머물러요. 새 카드는 내가 열 때까지 기다려요.";
 "cardBrowserStop" = "브라우저 중지";
 "cardBrowserSuggestionBookmark" = "북마크";
 "cardBrowserSuggestionHistory" = "방문 기록";
@@ -1043,6 +1045,8 @@
 "commandBrowserOpenWords" = "브라우저, 웹, 사이트, 페이지, 비공개, 주소, url";
 "commandBrowserPage" = "브라우저 페이지로 이동";
 "commandBrowserPageWords" = "페이지, 브라우저, 돌아가기, 포커스";
+"commandBrowserReviewTogether" = "이 카드를 페이지 옆에서 함께 살펴보기";
+"commandBrowserReviewTogetherWords" = "살펴보기, 함께, 유지, 고정, 카드, 브라우저";
 "commandBrowserToCard" = "이 카드에 쓰기";
 "commandBrowserToCardWords" = "받는 곳, 카드, 답장, 브라우저";
 "commandBrowserToCrewmate" = "선원에게 쓰기";

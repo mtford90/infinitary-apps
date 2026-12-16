@@ -251,6 +251,17 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("browser.card", HOME, { ...CLEAR, browserCard: true })).toBeNull();
   });
 
+  // INFI-177's plan, part pin-review-chat: Review together sits beside Back to
+  // the card, so it says the same while no card is docked beside a page.
+  it("refuses Review together with its own line while no card is docked beside a page", () => {
+    expect(commandRefusal("browser.review-together", HOME, { ...CLEAR, browserPage: true })).toBe(
+      m.refuseShowACardBesideABrowserPageFirst(),
+    );
+    expect(
+      commandRefusal("browser.review-together", HOME, { ...CLEAR, browserCard: true }),
+    ).toBeNull();
+  });
+
   // INFI-93's plan, part 1: each To target says what to show first while the
   // shown page's column does not offer it.
   it("refuses each To target the shown page's column does not offer", () => {

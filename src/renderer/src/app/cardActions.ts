@@ -39,7 +39,7 @@ import {
 } from "@shared/pictureSets";
 import type { FrameAnswers, FrameBox } from "@shared/plugins/bridge";
 import { isPreparing } from "../attachments/intake";
-import type { BrowserColumnTo } from "../cards/browserRequest";
+import type { BrowserColumnTo, BrowserReviews } from "../cards/browserRequest";
 import { forgetMarked, markedPictureCount, markedSend } from "../cards/markedPictures";
 import { clearSecretValues, readSecretValues } from "../cards/SecretAskFields";
 import { readBringPicks } from "../cards/SecretBringPicks";
@@ -134,6 +134,13 @@ export type CardSlice = {
    */
   browserColumnTo: Record<string, { to: BrowserColumnTo; cardId: string | null }>;
   /**
+   * The card the captain reviews together with its crewmate beside each
+   * task's page, by task (docs/task-browser.md, "Reviewing together"): it
+   * keeps the column while it is up. Shell state only, so a restart keeps
+   * none; the card and its thread are the core's.
+   */
+  browserReviews: BrowserReviews;
+  /**
    * The tasks whose card door asked to open with the captain in control
    * (docs/task-browser.md, "From a card"): the view takes control once the
    * browser is open, then forgets the wish; `presses` is the count at the
@@ -177,6 +184,8 @@ export type CardSlice = {
   openThread: (cardId: string) => void;
   setRequestColumn: (cardId: string, choice: "open" | "folded") => void;
   setBrowserColumnTo: (taskId: string, to: BrowserColumnTo, cardId: string | null) => void;
+  /** Keep this card beside the task's page, or let the column follow new cards again (`null`). */
+  setBrowserReview: (taskId: string, cardId: string | null) => void;
   wantBrowserControl: (taskId: string, presses: number | null) => void;
   minimizeCard: (cardId: string) => Promise<void>;
 };
@@ -401,6 +410,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     openedThreadIds: [],
     requestColumns: {},
     browserColumnTo: {},
+    browserReviews: {},
     browserControlWanted: {},
     actOnCard: async (cardId, actionId, source = "chrome", value, collect, mounted, input) => {
       const offered = get().cards.find((card) => card.id === cardId);
@@ -973,6 +983,13 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       ),
     setBrowserColumnTo: (taskId, to, cardId) =>
       set((s) => ({ browserColumnTo: { ...s.browserColumnTo, [taskId]: { to, cardId } } })),
+    setBrowserReview: (taskId, cardId) =>
+      set((s) => ({
+        browserReviews:
+          cardId === null
+            ? withoutKey(s.browserReviews, taskId)
+            : { ...s.browserReviews, [taskId]: cardId },
+      })),
     wantBrowserControl: (taskId, presses) =>
       set((s) => {
         const { [taskId]: _was, ...rest } = s.browserControlWanted;

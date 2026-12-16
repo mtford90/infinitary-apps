@@ -795,6 +795,8 @@
     <string name="cardBrowserReload">Reload</string>
     <string name="cardBrowserReport">Report a problem</string>
     <string name="cardBrowserReturnWordsTooLong">The words in the field are too long to go with Return control. Shorten them first.</string>
+    <string name="cardBrowserReviewTogether">Review together</string>
+    <string name="cardBrowserReviewTogetherOn">This card stays beside the page. New cards wait for you to open them.</string>
     <string name="cardBrowserStop">Stop browser</string>
     <string name="cardBrowserSuggestionBookmark">Bookmark</string>
     <string name="cardBrowserSuggestionHistory">History</string>
@@ -1273,6 +1275,8 @@
     <string name="commandBrowserOpenWords">browser, web, website, page, private, address, url</string>
     <string name="commandBrowserPage">Go to the browser page</string>
     <string name="commandBrowserPageWords">page, browser, back, focus</string>
+    <string name="commandBrowserReviewTogether">Review this card together beside the page</string>
+    <string name="commandBrowserReviewTogetherWords">review, together, keep, pin, card, browser</string>
     <string name="commandBrowserToCard">Write to this card</string>
     <string name="commandBrowserToCardWords">to, card, reply, browser</string>
     <string name="commandBrowserToCrewmate">Write to the crewmate</string>

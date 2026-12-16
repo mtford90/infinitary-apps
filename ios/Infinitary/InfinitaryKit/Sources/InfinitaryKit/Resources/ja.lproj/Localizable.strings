@@ -677,6 +677,8 @@
 "cardBrowserReload" = "再読み込み";
 "cardBrowserReport" = "問題を報告";
 "cardBrowserReturnWordsTooLong" = "欄の言葉が長すぎて、操作を返すときに送れません。先に短くしてください。";
+"cardBrowserReviewTogether" = "一緒に確認";
+"cardBrowserReviewTogetherOn" = "このカードはページの横に残ります。新しいカードは、あなたが開くまで待ちます。";
 "cardBrowserStop" = "ブラウザを停止";
 "cardBrowserSuggestionBookmark" = "ブックマーク";
 "cardBrowserSuggestionHistory" = "履歴";
@@ -1043,6 +1045,8 @@
 "commandBrowserOpenWords" = "ブラウザ, ウェブ, サイト, ページ, プライベート, アドレス, url";
 "commandBrowserPage" = "ブラウザのページへ移動";
 "commandBrowserPageWords" = "ページ, ブラウザ, 戻る, フォーカス";
+"commandBrowserReviewTogether" = "このカードをページの横で一緒に確認する";
+"commandBrowserReviewTogetherWords" = "確認, 一緒に, 固定, ピン, カード, ブラウザ";
 "commandBrowserToCard" = "このカードに書く";
 "commandBrowserToCardWords" = "宛先, カード, 返信, ブラウザ";
 "commandBrowserToCrewmate" = "乗組員に書く";

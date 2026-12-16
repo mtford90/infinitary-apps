@@ -677,6 +677,8 @@
 "cardBrowserReload" = "إعادة التحميل";
 "cardBrowserReport" = "الإبلاغ عن مشكلة";
 "cardBrowserReturnWordsTooLong" = "الكلمات في الحقل أطول من أن تُرسل مع إعادة التحكم. اختصرها أولًا.";
+"cardBrowserReviewTogether" = "المراجعة معًا";
+"cardBrowserReviewTogetherOn" = "تبقى هذه البطاقة بجانب الصفحة. تنتظر البطاقات الجديدة حتى تفتحها.";
 "cardBrowserStop" = "إيقاف المتصفح";
 "cardBrowserSuggestionBookmark" = "إشارة مرجعية";
 "cardBrowserSuggestionHistory" = "السجل";
@@ -1043,6 +1045,8 @@
 "commandBrowserOpenWords" = "متصفح, ويب, موقع, صفحة, خاص, عنوان, url";
 "commandBrowserPage" = "الانتقال إلى صفحة المتصفح";
 "commandBrowserPageWords" = "صفحة, متصفح, رجوع, تركيز";
+"commandBrowserReviewTogether" = "مراجعة هذه البطاقة معًا بجانب الصفحة";
+"commandBrowserReviewTogetherWords" = "مراجعة, معًا, إبقاء, تثبيت, بطاقة, متصفح";
 "commandBrowserToCard" = "اكتب إلى هذه البطاقة";
 "commandBrowserToCardWords" = "إلى, بطاقة, رد, متصفح";
 "commandBrowserToCrewmate" = "اكتب إلى فرد الطاقم";

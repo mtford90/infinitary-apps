@@ -677,6 +677,8 @@
 "cardBrowserReload" = "Обновить";
 "cardBrowserReport" = "Сообщить о проблеме";
 "cardBrowserReturnWordsTooLong" = "Текст в поле слишком длинный, чтобы отправить его вместе с «Вернуть управление». Сначала сократите его.";
+"cardBrowserReviewTogether" = "Разбирать вместе";
+"cardBrowserReviewTogetherOn" = "Эта карточка остаётся рядом со страницей. Новые карточки ждут, пока вы их не откроете.";
 "cardBrowserStop" = "Остановить браузер";
 "cardBrowserSuggestionBookmark" = "Закладка";
 "cardBrowserSuggestionHistory" = "История";
@@ -1043,6 +1045,8 @@
 "commandBrowserOpenWords" = "браузер, веб, сайт, страница, личный, адрес, url";
 "commandBrowserPage" = "Перейти к странице в браузере";
 "commandBrowserPageWords" = "страница, браузер, назад, фокус";
+"commandBrowserReviewTogether" = "Разбирать эту карточку вместе рядом со страницей";
+"commandBrowserReviewTogetherWords" = "разбирать, вместе, оставить, закрепить, карточка, браузер";
 "commandBrowserToCard" = "Написать в эту карточку";
 "commandBrowserToCardWords" = "кому, карточка, ответ, браузер";
 "commandBrowserToCrewmate" = "Написать члену экипажа";

@@ -143,6 +143,8 @@
   "cardBrowserReload": "Neu laden",
   "cardBrowserReport": "Problem melden",
   "cardBrowserReturnWordsTooLong": "Die Worte im Feld sind zu lang, um beim Zurückgeben der Kontrolle mitzugehen. Kürze sie zuerst.",
+  "cardBrowserReviewTogether": "Gemeinsam durchgehen",
+  "cardBrowserReviewTogetherOn": "Diese Karte bleibt neben der Seite. Neue Karten warten, bis du sie öffnest.",
   "cardBrowserStop": "Browser stoppen",
   "cardBrowserSuggestionBookmark": "Lesezeichen",
   "cardBrowserSuggestionHistory": "Verlauf",

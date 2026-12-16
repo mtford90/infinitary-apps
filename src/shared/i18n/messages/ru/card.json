@@ -153,6 +153,8 @@
   "cardBrowserReload": "Обновить",
   "cardBrowserReport": "Сообщить о проблеме",
   "cardBrowserReturnWordsTooLong": "Текст в поле слишком длинный, чтобы отправить его вместе с «Вернуть управление». Сначала сократите его.",
+  "cardBrowserReviewTogether": "Разбирать вместе",
+  "cardBrowserReviewTogetherOn": "Эта карточка остаётся рядом со страницей. Новые карточки ждут, пока вы их не откроете.",
   "cardBrowserStop": "Остановить браузер",
   "cardBrowserSuggestionBookmark": "Закладка",
   "cardBrowserSuggestionHistory": "История",

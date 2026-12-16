@@ -21,6 +21,8 @@
   "commandBrowserOpenWords": "브라우저, 웹, 사이트, 페이지, 비공개, 주소, url",
   "commandBrowserPage": "브라우저 페이지로 이동",
   "commandBrowserPageWords": "페이지, 브라우저, 돌아가기, 포커스",
+  "commandBrowserReviewTogether": "이 카드를 페이지 옆에서 함께 살펴보기",
+  "commandBrowserReviewTogetherWords": "살펴보기, 함께, 유지, 고정, 카드, 브라우저",
   "commandBrowserToCard": "이 카드에 쓰기",
   "commandBrowserToCardWords": "받는 곳, 카드, 답장, 브라우저",
   "commandBrowserToCrewmate": "선원에게 쓰기",

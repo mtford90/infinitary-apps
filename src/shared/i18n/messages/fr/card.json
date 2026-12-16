@@ -148,6 +148,8 @@
   "cardBrowserReload": "Actualiser",
   "cardBrowserReport": "Signaler un problème",
   "cardBrowserReturnWordsTooLong": "Les mots du champ sont trop longs pour partir quand vous rendez le contrôle. Raccourcissez-les d’abord.",
+  "cardBrowserReviewTogether": "Passer en revue ensemble",
+  "cardBrowserReviewTogetherOn": "Cette carte reste à côté de la page. Les nouvelles cartes attendent que vous les ouvriez.",
   "cardBrowserStop": "Arrêter le navigateur",
   "cardBrowserSuggestionBookmark": "Signet",
   "cardBrowserSuggestionHistory": "Historique",
