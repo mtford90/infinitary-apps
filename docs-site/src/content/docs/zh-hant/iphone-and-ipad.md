@@ -1,7 +1,7 @@
 ---
 source:
   start:
-    "af6a28a5aeffad70"
+    "335b5731a5818aed"
   "#getting-it":
     "bdcf9aaa5370aeb3"
   "#join-your-computer":
@@ -11,7 +11,7 @@ source:
   "#more-than-one-computer":
     "9d8c6a349f2d62d9"
   "#what-it-shows":
-    "d188846b2dd4392d"
+    "d1dac04ffb8c65a6"
   "#swipe-to-decide":
     "e09f1059c2e57852"
   "#open-a-cards-files":
@@ -20,6 +20,8 @@ source:
     "d9a763349f0e0c7a"
   "#a-crewmates-browser-on-your-phone":
     "60fe2b60b724ce1b"
+  "#where-a-tasks-time-went":
+    "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -33,7 +35,7 @@ source:
   "#settings-on-the-phone":
     "7ff5290fa5aced0a"
   "#when-your-computer-is-out-of-reach":
-    "a7f9c33d0dd52724"
+    "0e0f4206a38beb13"
   "#tailscale-in-this-app":
     "92123e0341046ac6"
   "#leave-or-remove":
@@ -41,6 +43,8 @@ source:
 title: iPhone 和 iPad
 description: 在 App Store 取得 iPhone 和 iPad 版 Infinitary，然後加入你的電腦來讀卡片、傳訊息。
 ---
+
+如果組織關閉大副所在電腦的遠端存取，你的 iPhone 或 iPad 會顯示該電腦無法連線。限制解除後，無須重新配對即可連線。
 
 iPhone 和 iPad 上的 Infinitary 會顯示你電腦上的大副。
 你的大副、它的任務和這些任務的工作，都留在你的電腦上。
@@ -104,6 +108,9 @@ iPhone 和 iPad 上的 Infinitary 會顯示你電腦上的大副。
 - **動態** 顯示發生了什麼事，最新的在最下面。
 
 當你的面板開啟時，會多出第四個分頁 **面板**，把它們一個接一個往下排。
+面板裡的按鈕在這裡也能用，例如 **批次** 面板中的 **立即開始** 和 **暫停**，或面板上開始或排入一個任務的按鈕：點一下，動作就在你的電腦上進行。
+在手機上，面板不能更改電腦本身的外觀，例如主題。
+當 **篩選** 讓手機聚焦在一個專案時，你設為只在其他專案中顯示的面板會離開 **面板**，選 **所有專案** 就會讓它回到原來的位置；請看[只在部分專案中顯示面板](/zh-hant/panels/#show-a-panel-only-in-some-projects)。
 
 ## 滑動決定 {#swipe-to-decide}
 
@@ -144,6 +151,11 @@ iPhone 和 iPad 上的 Infinitary 會顯示你電腦上的大副。
 透過 https 開啟的網頁，或透過 http 開啟、位址已加入 **設定 → 一般 → 信任的網址** 的網頁，會直接在手機上開啟，其中不含你電腦瀏覽器的任何內容，也不保留任何下載項目。
 **指向** 讓你點一下網頁上的某處，並為該處寫下筆記。
 **給** 用來選擇誰讀你的文字和你指向的位置：**這張卡片**、**船員** 或 **大副**，大副永遠不會看到網頁本身。
+
+## 任務的時間花在哪裡 {#where-a-tasks-time-went}
+
+在任務的紀錄中，**時間軸** 位於 **資訊** 之後，顯示任務從建立到關閉（或到現在）的時間花在哪裡。
+每條泳道（工作中、檢查、審查、等你處理、排隊等候、合併和無記錄）都在同一個時鐘上顯示其時段和合計；點一下泳道就能列出它的時段。
 
 ## 手機自己的主題 {#your-phones-own-theme}
 
@@ -216,6 +228,10 @@ Infinitary 會在「捷徑」App 中加入三個動作，你也可以透過 Siri
 
 手機需要你的電腦保持喚醒，而且 Infinitary 是開著的。
 如果連不到它，手機會顯示「你的電腦連絡不上。請確認 Infinitary 已開啟，而且兩台裝置在同一個網路上。」
+
+如果你的電腦現在在另一個位址應答，例如在大副搬遷之後，打開手機的設定，點一下 **你的電腦**，使用 **透過其他位址連線**：輸入位址，然後點一下 **試試看**。
+只有當你的電腦在那裡用它自己的金鑰應答時，手機才會保存這個位址，然後在那裡連線。
+在大副搬到另一台電腦之前，手機也會像你的其他裝置一樣，檢查能否連到那台電腦。
 
 開啟通知後，即使手機上的 Infinitary 已關閉，手機也會為每張新卡片顯示一則通知。
 當你在顯示大副的電腦前時，手機保持安靜；期間到來的卡片會在你離開後送達手機：五分鐘沒有使用鍵盤或滑鼠，或螢幕一鎖定即算離開。你已在電腦上看過的卡片不會送達。

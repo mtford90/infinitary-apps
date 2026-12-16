@@ -107,6 +107,12 @@
   "batchesPanelPausedFor": "en pausa {duration}",
   "batchesPanelPausedHeading": "Lotes nuevos en pausa",
   "batchesPanelPausedLine": "Pausaste los lotes nuevos a las {time}.",
+  "batchesPanelPracticeClashes": {
+    "plural": "count",
+    "one": "{count} choca",
+    "many": "{count} chocan",
+    "other": "{count} chocan"
+  },
   "batchesPanelPracticeFits": {
     "plural": "count",
     "one": "{count} encaja",
@@ -115,12 +121,14 @@
   },
   "batchesPanelPracticeHeldNote": "Comprobado en una instantánea del lote detenido #{number}. Los cambios en espera quedan fuera de su reparación.",
   "batchesPanelPracticeOnHeld": "en instantánea detenida",
+  "batchesPanelPracticeOnTrial": "en ejecución anticipada",
   "batchesPanelPracticeRebuilding": {
     "plural": "count",
     "one": "{count} reconstruyendo",
     "many": "{count} reconstruyendo",
     "other": "{count} reconstruyendo"
   },
+  "batchesPanelPracticeTrialNote": "Comprobado en la ejecución anticipada del lote detenido #{number}. Un cambio que choca ahí debe reconstruirse solo cuando esa ejecución pase a ser la versión del lote.",
   "batchesPanelPracticeUnchecked": {
     "plural": "count",
     "one": "{count} sin comprobar aún",
@@ -133,6 +141,24 @@
     "many": "{count} esperando reparación",
     "other": "{count} esperando reparación"
   },
+  "batchesPanelPracticeWaitsBatchCombine": {
+    "plural": "count",
+    "one": "{count} espera a que #{number} se combine de nuevo",
+    "many": "{count} esperan a que #{number} se combine de nuevo",
+    "other": "{count} esperan a que #{number} se combine de nuevo"
+  },
+  "batchesPanelPracticeWaitsBatchRepair": {
+    "plural": "count",
+    "one": "{count} espera la reparación de #{number}",
+    "many": "{count} esperan la reparación de #{number}",
+    "other": "{count} esperan la reparación de #{number}"
+  },
+  "batchesPanelPracticeWaitsFor": {
+    "plural": "count",
+    "one": "{count} espera a {key}",
+    "many": "{count} esperan a {key}",
+    "other": "{count} esperan a {key}"
+  },
   "batchesPanelRepairing": "reparando {duration}",
   "batchesPanelRerunPassed": "repetición superada",
   "batchesPanelResume": "Reanudar",
@@ -142,6 +168,7 @@
   "batchesPanelStateCombining": "Combinando los cambios de nuevo sobre la rama principal más reciente",
   "batchesPanelStateOpening": "Abriendo la solicitud de incorporación de cambios del lote",
   "batchesPanelStateQueue": "Superó sus comprobaciones y espera en la cola de fusión de tu proyecto",
+  "batchesPanelStateWaitsForWords": "Comprobaciones superadas; espera desde las {time} a que el tripulante de {key} responda a tus palabras más recientes",
   "batchesPanelStop": "Detener",
   "batchesPanelStopAsk": "¿Detener el lote #{number}?",
   "batchesPanelStopConfirm": "Detener lote",
@@ -170,11 +197,16 @@
     "other": "{count} en espera"
   },
   "batchesPanelWaitingHeading": "en espera",
-  "batchesPanelWaitsAfter": "Espera a que {key} se fusione primero",
+  "batchesPanelWaitsAfter": "Va justo detrás de {key}, sobre el que está construido",
+  "batchesPanelWaitsBase": "Espera a {key} antes de comprobarse para el próximo lote",
   "batchesPanelWaitsBatch": "Entra en el lote después del #{number}",
+  "batchesPanelWaitsBatchCombine": "Espera a que #{number} se combine de nuevo antes de comprobarse para el próximo lote",
+  "batchesPanelWaitsBatchRepair": "Espera la reparación de #{number} antes de comprobarse para el próximo lote",
+  "batchesPanelWaitsClashesTrial": "Choca en la ejecución anticipada de #{number}; se reconstruirá cuando esa ejecución pase a ser la versión del lote",
   "batchesPanelWaitsFits": "Encaja en el siguiente lote",
   "batchesPanelWaitsFitsAfter": "Encaja en el siguiente lote justo detrás de {key}",
   "batchesPanelWaitsFix": "Entra en el lote retenido como su corrección",
+  "batchesPanelWaitsForWords": "espera a {key} {duration}",
   "batchesPanelWaitsGap": "Entra en el próximo lote a las {time}",
   "batchesPanelWaitsNow": "Entra en el próximo lote",
   "batchesPanelWaitsPaused": "Entra en el próximo lote cuando inicies o reanudes los lotes nuevos",

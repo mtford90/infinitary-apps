@@ -3,6 +3,8 @@ title: iPhone and iPad
 description: Get Infinitary for iPhone and iPad on the App Store, then join your computer to read cards and send messages.
 ---
 
+If your organization turns off remote access on the computer that holds your first mate, your iPhone or iPad shows it as out of reach. You can reconnect when the policy lifts without pairing again.
+
 Infinitary on iPhone and iPad shows the first mate on your computer.
 Your first mate, its tasks and their work stay on your computer.
 The phone shows its cards, tasks and Activity, and sends your messages and answers there.
@@ -65,6 +67,9 @@ With two projects or more, **Filter** at the right of the top bar focuses the ph
 - **Activity** shows what happened, newest at the bottom.
 
 When your panels are on, a fourth tab, **Panels**, shows them one under another.
+A panel's buttons work there too, such as **Start now** and **Pause** in the **Batches** panel, or a panel's button that starts or queues a task: tap one and it happens on your computer.
+From your phone, a panel cannot change your computer's own look, such as its theme.
+While **Filter** focuses your phone on one project, a panel you set to show only in other projects leaves **Panels**, and **All projects** brings it back in the same place; see [Show a panel only in some projects](/panels/#show-a-panel-only-in-some-projects).
 
 ## Swipe to decide
 
@@ -105,6 +110,11 @@ A sign-in still happens on your computer.
 A page over https, or over http at an address you added to **Settings → General → Trusted web addresses**, opens on your phone itself, with nothing of your computer's browser in it, and keeps no downloads.
 **Point at** lets you tap a place on the page and write a comment about it.
 **To** picks who reads your words and the places you point at: **This card**, the **Crewmate**, or the **First mate**, who never sees the page itself.
+
+## Where a task's time went
+
+In a task's record, **Timeline** comes after **Info** and shows where the task's time went, from when it was created to when it closed, or to now.
+Each lane - Working, Checks, Review, Waiting on you, Waiting in line, Merging and Nothing recorded - shows its stretches on one clock with its total; tap a lane to list its stretches.
 
 ## Your phone's own theme
 
@@ -177,6 +187,10 @@ See [Update and remove Infinitary](/update-and-remove/#your-other-computers-and-
 
 The phone needs your computer awake, with Infinitary open.
 If it cannot reach it, it says "Your computer is out of reach. Check that Infinitary is open and both devices share a network."
+
+If your computer now answers at another address, such as after your first mate moved, open the phone's Settings, tap **Your computer** and use **Reach it at another address**: type the address and tap **Try it**.
+The phone keeps the address only if your computer answers there with its own key, then connects there.
+Before your first mate moves to another computer, your phone also checks that it can reach that computer, as your other devices do.
 
 With notifications on, your phone shows a notification for each new card, even while Infinitary is closed there.
 While you are at a computer that shows your first mate, your phone stays quiet; the cards that came meanwhile reach it once you leave, after five minutes without the keyboard or mouse or as soon as the screen locks, and a card you already saw there never does.

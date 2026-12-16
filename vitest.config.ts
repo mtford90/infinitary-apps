@@ -58,10 +58,18 @@ const isolatedUnit = [
   // Stands in for a runtime without ML-KEM by mocking node:crypto, which a
   // shared worker may already hold through another file's import.
   "src/core/standby/noKem.test.ts",
+  // Stands in for a sandbox probe that passes by mocking node:child_process,
+  // which a shared worker may already hold through packageCopy's other importers.
+  "src/core/helper/packageCopy.test.ts",
   // Stands in for a failing disk by mocking node:fs and ./identity, which a
   // shared worker may already hold through another file's import.
   "src/core/devices/joinedHome.test.ts",
   "src/core/devices/firstMates.test.ts",
+  // Writes half a step-log line and fails, as on a full disk, by mocking node:fs.
+  "src/core/homeMove/handOverJournal.test.ts",
+  // Builds every catalog line's request from any value by mocking ../pi/appTools,
+  // which a shared worker may already hold, or would leak to panelChange.test.ts.
+  "src/core/personal/panelChange.place.test.ts",
   "tests/classifier-clock.test.ts",
   "src/core/secrets/journalDeletion.test.ts",
   "src/core/axi/cli.test.ts",
@@ -71,6 +79,7 @@ const isolatedUnit = [
   // the SDK writes a process environment variable.
   "src/core/claude/claudeAccess.test.ts",
   "src/core/claude/claudeAuth.test.ts",
+  "src/core/usageReport/reportingSamples.test.ts",
   "src/core/claude/claudeClassifierSession.test.ts",
   "src/core/claude/claudeFirstmateSession.test.ts",
   // Importing the Claude SDK writes a process environment variable.
@@ -98,6 +107,7 @@ const isolatedUnit = [
   "src/core/helper/sessionHostAppCommands.test.ts",
   "src/core/helper/sessionHostCardFiles.test.ts",
   "src/core/helper/sessionHostDeadlines.test.ts",
+  "src/core/helper/sessionHostImages.test.ts",
   "src/core/helper/sessionHost.idleLetGo.test.ts",
   "src/core/helper/sessionHostJobs.test.ts",
   "src/core/helper/sessionHostPersonal.test.ts",
@@ -117,6 +127,8 @@ const isolatedUnit = [
   "src/core/models/accountStore.test.ts",
   "src/core/models/catalogReaders.test.ts",
   "src/core/orchestrator/localOrchestrator.test.ts",
+  // The multi-account seat fixture loads the Claude SDK, which writes a process environment variable.
+  "src/core/orchestrator/firstmateCardAuthor.test.ts",
   // Both mock the allowance HTTP client (`src/core/quota/http`).
   "src/core/orchestrator/firstmateSpentAttempt.test.ts",
   "src/core/quota/homeQuota.test.ts",
@@ -125,6 +137,7 @@ const isolatedUnit = [
   // It counts card bodies read through a module mock of the card words reader (INF-3909).
   "src/core/tasks/taskTimeline.test.ts",
   "src/core/pi/accountVault.test.ts",
+  "src/core/pi/accountVault.cutOff.test.ts",
   "src/core/pi/classifierSession.realSession.test.ts",
   // Its account store's Claude list reader loads the Claude SDK, whose import
   // writes a process environment variable.
@@ -144,6 +157,7 @@ const isolatedUnit = [
   "src/core/pi/customApiParallelChecks.test.ts",
   "src/core/pi/customApiRefusedProfileOwner.test.ts",
   "src/core/pi/customApiThinkingReplaySession.test.ts",
+  "src/core/pi/customApiCompactedThinking.test.ts",
   "src/core/pi/customApiPolicy.test.ts",
   "src/core/pi/customApiProtocol.test.ts",
   "src/core/pi/customApiTransport.pin.test.ts",
@@ -169,8 +183,16 @@ const isolatedUnit = [
   // file loads the registry under its mock and changes process.platform.
   "src/main/livePages/registry.test.ts",
   "src/main/livePages/windowProgram.test.ts",
+  // Its electron and platform mocks must reach pageClipboard.ts, which a shared
+  // worker may already hold unmocked, with no clipboard, through another file's
+  // import, such as reset/screen.test.ts's through windows.ts and taskBrowser.ts.
+  "src/main/host/pageClipboard.test.ts",
   "src/main/voice/voiceHelper.test.ts",
   "src/main/voice/voiceProtocol.test.ts",
+  // Its electron mock must reach windows.ts, which a shared worker may already
+  // hold unmocked, with no BrowserWindow, through another file's import, such
+  // as reset/screen.test.ts's through savedDataRefusal.ts.
+  "src/main/windows.test.ts",
   "src/main/work.test.ts",
   "src/renderer/src/app/appearance.test.ts",
   "src/renderer/src/app/cardActions.test.ts",
@@ -195,10 +217,16 @@ const isolatedUnit = [
   "src/renderer/src/plugins/panelActions.test.ts",
   "src/renderer/src/plugins/panelCards.test.ts",
   "src/renderer/src/plugins/panelPoint.test.ts",
+  // Each mocks ../app/projectFocus, which any file loading the window store has
+  // already loaded unmocked in a shared worker.
+  "src/renderer/src/plugins/panelMounts.test.ts",
+  "src/renderer/src/plugins/Rail.test.tsx",
   "src/renderer/src/plugins/point/openTask.test.ts",
   "src/renderer/src/plugins/point/linePeek.test.ts",
   "src/renderer/src/plugins/railStore.test.ts",
   "src/renderer/src/plugins/reads/appExecutor.test.ts",
+  // Its useUpdateState mock must reach UpdateChannelRow, which other files load unmocked.
+  "src/renderer/src/settings/UpdateChannelRow.test.tsx",
   "src/renderer/src/voice/micRecorder.test.ts",
   "src/renderer/src/voice/prepareClip.test.ts",
   "src/renderer/src/voice/voiceController.test.ts",
@@ -237,6 +265,9 @@ const isolatedUnit = [
   "tests/e2e/savedText.test.ts",
   // Its node:fs/promises mock must reach FileReach, which fileRouter.test.ts loads unmocked.
   "src/core/files/fileReach.test.ts",
+  // Its node:fs/promises mock must reach PanelKeptFiles, which
+  // panelKeptFiles.bounded.test.ts loads unmocked.
+  "src/core/personal/panelKeptFiles.test.ts",
   // Its hash mock must reach StandbyPeers even if another test loaded it unmocked.
   "src/core/standby/peers.test.ts",
   // Its smaller frame must reach the modules that weigh orders, which other files load unmocked.
@@ -293,6 +324,8 @@ export default defineConfig({
           isolate: false,
           setupFiles: [
             "./tests/helpers/everyLanguage.ts",
+            "./tests/helpers/comingSoonRuns.ts",
+            "./tests/helpers/antigravityMultiAccountRuns.ts",
             "./tests/helpers/pureProject.ts",
             "./tests/helpers/scratchDirCleanup.ts",
             "./tests/helpers/waitWindow.ts",
@@ -309,6 +342,8 @@ export default defineConfig({
           isolate: false,
           setupFiles: [
             "./tests/helpers/everyLanguage.ts",
+            "./tests/helpers/comingSoonRuns.ts",
+            "./tests/helpers/antigravityMultiAccountRuns.ts",
             "./tests/helpers/pureProject.ts",
             "./tests/helpers/statementCheck.ts",
             "./tests/helpers/scratchDirCleanup.ts",
@@ -325,6 +360,8 @@ export default defineConfig({
           isolate: true,
           setupFiles: [
             "./tests/helpers/everyLanguage.ts",
+            "./tests/helpers/comingSoonRuns.ts",
+            "./tests/helpers/antigravityMultiAccountRuns.ts",
             "./tests/helpers/statementCheck.ts",
             "./tests/helpers/scratchDirCleanup.ts",
             "./tests/helpers/waitWindow.ts",
@@ -343,6 +380,8 @@ export default defineConfig({
           isolate: true,
           setupFiles: [
             "./tests/helpers/everyLanguage.ts",
+            "./tests/helpers/comingSoonRuns.ts",
+            "./tests/helpers/antigravityMultiAccountRuns.ts",
             "./tests/helpers/statementCheck.ts",
             "./tests/helpers/scratchDirCleanup.ts",
             "./tests/helpers/waitWindow.ts",
@@ -382,6 +421,8 @@ export default defineConfig({
           // then each file starts from a fresh page.
           setupFiles: [
             "./tests/helpers/everyLanguage.ts",
+            "./tests/helpers/comingSoonRuns.ts",
+            "./tests/helpers/antigravityMultiAccountRuns.ts",
             "./tests/browser/loadClock.ts",
             "./tests/browser/freshPageSetup.ts",
           ],
@@ -417,6 +458,8 @@ export default defineConfig({
           isolate: true,
           setupFiles: [
             "./tests/helpers/everyLanguage.ts",
+            "./tests/helpers/comingSoonRuns.ts",
+            "./tests/helpers/antigravityMultiAccountRuns.ts",
             "./tests/helpers/statementCheck.ts",
             "./tests/helpers/scratchDirCleanup.ts",
             "./tests/helpers/waitWindow.ts",

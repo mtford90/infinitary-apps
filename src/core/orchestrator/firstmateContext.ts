@@ -1,4 +1,5 @@
 import { cardAnswerLines } from "@shared/cardAnswerLines";
+import { ANSWER_DONE_ACTION_ID } from "@shared/cardLeave";
 import {
   type Card,
   cardMessageText,
@@ -49,7 +50,7 @@ import { FIRSTMATE_TASK_CLOSE_WORDS, liveFirstmateTasks } from "../tasks/firstma
 import { type TaskCardClick, TaskService } from "../tasks/taskService";
 import { waitedTaskWords } from "../tasks/taskWaits";
 import { cardEmitter } from "./cardEmit";
-import { firstmateSignOffRefusal } from "./cardSignOff";
+import { firstmateSettleRefusal, firstmateSignOffRefusal } from "./cardSignOff";
 import type { ThreadOwed } from "./cardThreads";
 import {
   ContextDelivery,
@@ -57,7 +58,7 @@ import {
   DELIVERY_CHANGES,
   DELIVERY_COMPLETE,
 } from "./contextDelivery";
-import type { FirstmateAgentOptions, FirstmateTurn } from "./firstmateAgent";
+import type { FirstmateAgentOptions } from "./firstmateAgent";
 import { asksInTurn, IN_TURN } from "./openWork";
 import type { ProjectFilter } from "./projectFilter";
 import {
@@ -233,7 +234,6 @@ export class FirstmateContext {
 
   constructor(
     private readonly options: FirstmateAgentOptions,
-    private readonly turn: Pick<FirstmateTurn, "origin" | "canCreate">,
     private readonly now: () => number,
   ) {}
 
@@ -347,13 +347,17 @@ export class FirstmateContext {
     // A captain's "close" is only ever a live note's own button (INF-2794):
     // Done on a saved answer, which closes its task answered, or Got it on
     // any other note. Putting a card aside resolves nothing (INF-8358).
+    // Done is read from the line it writes on the task with the note's
+    // resolution, never from the task's close: that is recorded only once the
+    // crewmate has stopped, and a turn built in between heard Got it (INF-11523).
     // i18n-exempt: the first mate's context line, never shown to a person
     const what =
-      action === "close"
-        ? card.answering === true && task?.closedReason === "answered"
+      action !== "close"
+        ? `chose "${mark(label)}"`
+        : card.taskId !== undefined &&
+            this.options.tasks.capture.cardResolvedAs(card.taskId, card.id, ANSWER_DONE_ACTION_ID)
           ? "marked the answer Done"
-          : "read the note (Got it)"
-        : `chose "${mark(label)}"`;
+          : "read the note (Got it)";
     // A choice the captain's own command made says so, as a panel's click names its panel.
     const from = through ? `${FROM_THE_COMMAND}, ` : "";
     const line = `- card ${card.id} (${cardPresentation(card)}) "${mark(card.title)}" ${about}: ${what}, ${from}${ageText(now - resolvedAt)}`;
@@ -704,13 +708,31 @@ export class FirstmateContext {
         ? // i18n-exempt: the about line, served only to the first mate's model
           "; when their words, however put, say they need nothing more from this card and ask, correct or approve nothing, pass signs_off true with that reply instead of close_card"
         : "";
+    // The settles mark is said only where the host would take it, as the
+    // sign-off is (#454): whether the words decide the question is the
+    // first mate's judgment.
+    const settleGuide =
+      asked !== undefined &&
+      !aboutCard?.ended &&
+      firstmateSettleRefusal({
+        card: aboutCard,
+        answersMessage: asked,
+        waitingOn: asked,
+        interim: false,
+        reason: "settled",
+        signsOff: false,
+        consent: false,
+      }) === undefined
+        ? // i18n-exempt: the about line, served only to the first mate's model
+          "; when their words decide what this decision asks, however put, pass settles with that reply, naming what they decided: its choices go and their message is its answer"
+        : "";
     // i18n-exempt: the about line, served only to the first mate's model
     const endedGuide = aboutCard?.ended
       ? "; its author ended it, and it stays on the captain's screen marked ended"
       : "";
     const answerGuide =
       asked !== undefined
-        ? ` as message ${asked}; answer it with an emit_card reply on this id naming answers_message ${asked}, since your closing words alone leave it open${signOffGuide}`
+        ? ` as message ${asked}; answer it with an emit_card reply on this id naming answers_message ${asked}, since your closing words alone leave it open${signOffGuide}${settleGuide}`
         : "";
     const aboutCardLine = aboutCard
       ? `about: card ${aboutCard.id} (${cardPresentation(aboutCard)}) "${this.readerMark(aboutCard)(aboutCard.title)}" - the captain replied in its thread${answerGuide}${endedGuide}${requiredActionGuide}${hostAlertGuide}`
@@ -740,10 +762,12 @@ export class FirstmateContext {
     const captainAt = this.captainAtLine(captainPlace, this.now());
     const directions = this.options.knowledge
       ? renderDirections(
+          // The first mate reads every standing direction whoever's words
+          // the turn carries: reading one grants nothing.
           this.options.knowledge.directions.standing({
             kind: "firstmate",
-            origin: this.turn.origin,
-            canCreate: this.turn.canCreate,
+            origin: "agent",
+            canCreate: false,
           }),
         )
       : undefined;
@@ -1132,6 +1156,7 @@ export class FirstmateContext {
             ...(record.model ? { model: record.model } : {}),
             ...(graph ? { graph } : {}),
             ...(entry?.gate ? { gate: entry.gate } : {}),
+            ...(entry?.hold ? { hold: entry.hold } : {}),
             ...(entry?.rigor ? { rigor: entry.rigor } : {}),
             ...(entry?.autonomy === undefined ? {} : { autonomy: entry.autonomy }),
             ...(entry?.review ? { review: entry.review } : {}),

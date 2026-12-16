@@ -1,6 +1,6 @@
 import { type DomNode, ELEMENT_TYPES, NON_COPY, textOf } from "@shared/cardHeadings";
 import { type Said, type SaidPart, said, saidMark, saidPart } from "@shared/i18n/said";
-import { isAnswerPart, type PlanNeed, type PlanPart } from "@shared/planParts";
+import { isAnswerPart, type PlanNeed, type PlanPart, type PlanTagWait } from "@shared/planParts";
 import type { RequiredAction } from "@shared/requiredActions";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { parseDocument } from "htmlparser2";
@@ -26,9 +26,10 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
  * until its work is done, which for change work is its merge, except that on
  * batched pull requests an approved need in the same project starts it at
  * that approval, once that need's own chain carries every other approved
- * need (`TaskGraph.approvedBase`). A part's outside event (`waits_for`) is
- * one more wait, read in its `why` words. A step's card shows once every task it
- * waits on is done (`captainActionReady`). Each line is a saved fact
+ * need (`TaskGraph.approvedBase`). A part's or step's outside event
+ * (`waits_for`) is one more wait, read in its `why` words, and so is its tag
+ * wait (`moment` tag), after which no approval starts the part. A step's card shows
+ * once every task it waits on is done and its event came (`captainActionReady`). Each line is a saved fact
  * (`saidMark`), so the Mac and the phone word it in their own language. A
  * plan whose every part and step starts at the captain's approval gets its
  * rows as a plain list instead of the chart (`rowList`). A card that declares
@@ -153,9 +154,26 @@ export function planPartsStrip(
   };
   const startOf = (waits: Wait[]) => Math.max(0, ...waits.map((wait) => wait.at));
 
+  // startPlan files a part's or step's tag wait as the side-effect tag moment, which holds it
+  // after its other waits until a tag holds their merged work: one more wait, drawn as an
+  // event's, on one row for every part and step that waits for a tag of the same expression.
+  function tagWait(wait: PlanTagWait, needs: SaidPart[], waits: Wait[]): void {
+    const words = tagNeed(wait);
+    if (!words) return;
+    needs.push(words);
+    waits.push(
+      outside(
+        `tag:${wait.moment_tag ?? ""}`,
+        saidMark(words as Said),
+        startOf(waits) + EVENT_AFTER,
+      ),
+    );
+  }
+
   function partRow(part: PlanPart): ChartRow {
     const at = parts.indexOf(part);
-    const batched = policiesOf(part)?.delivery.value === "queue-pr";
+    // A part that waits for a tag is a side-effect task, so no approval starts it.
+    const batched = part.moment !== "tag" && policiesOf(part)?.delivery.value === "queue-pr";
     const approvals: Approval[] = [];
     const waits: Wait[] = [];
     // Each wait drawn at an approval, with where it clears once merged instead.
@@ -252,6 +270,7 @@ export function planPartsStrip(
         ),
       );
     }
+    tagWait(part, needs, waits);
     const starts = list(
       said("planPartStartsAtApproval"),
       (need) => said("planPartStartsAfter", { need }),
@@ -301,6 +320,18 @@ export function planPartsStrip(
       waits.push(outside(`task:${ref}:merged`, saidMark(words as Said), cleared ? 0 : 1));
       return words;
     });
+    // startPlan holds such a step's card until its event comes, as it holds a part's start.
+    if (step.waits_for) {
+      needs.push(saidPart("planNeedEvent", { event: step.waits_for.why }));
+      waits.push(
+        outside(
+          `event:${stepKey(step.id)}`,
+          escapeCardText(step.waits_for.why),
+          startOf(waits) + EVENT_AFTER,
+        ),
+      );
+    }
+    tagWait(step, needs, waits);
     return {
       key: stepKey(step.id),
       id: step.id,
@@ -493,8 +524,9 @@ function rowItem(row: ChartRow, track: string): string {
  * words and questions, then when each part and step starts, then on a card
  * that merges nothing the steps only the captain can do, then the author's
  * folded sections. A card that declares no parts keeps its body as written,
- * unless one of its steps carries a `when`: then the host draws the steps
- * itself, so the captain reads each condition before approving.
+ * unless one of its steps carries a `when`, a `waits_for` or a tag wait: then
+ * the host draws the steps itself, so the captain reads each condition and
+ * wait before approving, in the words the chart's step row uses.
  */
 export function planCardBody(
   options: Pick<CrewSupervisorOptions, "tasks" | "repos">,
@@ -504,9 +536,9 @@ export function planCardBody(
 ): string {
   const declared = input.requiredActions ?? [];
   if (!input.planParts?.length)
-    return merges || !declared.some((step) => step.when)
+    return merges || !declared.some((step) => step.when || step.waits_for || step.moment)
       ? input.body
-      : placePlanStrips(input.body, planStepsPanel(declared, input.body));
+      : placePlanStrips(input.body, planStepsPanel(declared, input.body, true));
   const parts = planPartsStrip(options, planId, input);
   const steps = merges ? "" : planStepsPanel(declared, input.body);
   return placePlanStrips(input.body, `${parts}${steps}`);
@@ -543,18 +575,45 @@ export function placePlanStrips(body: string, strips: string): string {
  * captain's pick "Move it down beside the list, after your questions"): the
  * lead and lines the Mac's and the phone's after-merge strip draw, which skip
  * their own lead for a body holding this one (`data-inf-plan-steps`). A
- * step's `when` reads in the words of the body's options it names.
+ * step's `when` reads in the words of the body's options it names. With
+ * `events`, on a card with no parts and so no chart, a step's outside event
+ * (`waits_for`) and tag wait read here as its chart row would read them.
  */
-export function planStepsPanel(steps: readonly RequiredAction[], body = ""): string {
+export function planStepsPanel(
+  steps: readonly RequiredAction[],
+  body = "",
+  events = false,
+): string {
   if (!steps.length) return "";
   const labels = choiceLabels(body);
   const items = steps
     .map(
       (step) =>
-        `<li><span>${escapeCardText(`${step.title} · ${step.target}`)}</span><p>${escapeCardText(step.consequence)}</p>${step.whyOnlyYou ? saidMark(said("cardWhyOnlyYou", { reason: step.whyOnlyYou }), "p") : ""}${onlyIf(step.when, labels)}</li>`,
+        `<li><span>${escapeCardText(`${step.title} · ${step.target}`)}</span><p>${escapeCardText(step.consequence)}</p>${step.whyOnlyYou ? saidMark(said("cardWhyOnlyYou", { reason: step.whyOnlyYou }), "p") : ""}${events ? stepWaitsLine(step) : ""}${onlyIf(step.when, labels)}</li>`,
     )
     .join("");
   return `<section class="inf-plan-steps" data-inf-plan-steps>${saidMark(said("cardCaptainStepsLead"), "p", 'class="inf-plan-steps-k"')}<ul>${items}</ul></section>`;
+}
+
+/** A part's or step's tag wait in the words its row names it, or undefined when it waits for none. */
+function tagNeed(wait: PlanTagWait): SaidPart | undefined {
+  if (wait.moment !== "tag") return undefined;
+  return wait.moment_tag
+    ? saidPart("planNeedTagMatching", { expression: wait.moment_tag })
+    : saidPart("planNeedTag");
+}
+
+/** A step's outside event and tag wait on a card with no chart, as its chart row would read them. */
+function stepWaitsLine(step: RequiredAction): string {
+  const needs = [
+    ...(step.waits_for ? [saidPart("planNeedEvent", { event: step.waits_for.why })] : []),
+    ...[tagNeed(step)].filter((need): need is SaidPart => need !== undefined),
+  ];
+  const [one] = needs;
+  if (!one) return "";
+  return needs.length === 1
+    ? saidMark(said("planStepAsksAfter", { need: one }), "p")
+    : `${saidMark(said("planStepAsksAfterAll"), "p")}<ul>${needs.map((need) => `<li>${saidMark(need as Said)}</li>`).join("")}</ul>`;
 }
 
 /** The hidden words the ticks' group is labelled by: the question's prompt. */

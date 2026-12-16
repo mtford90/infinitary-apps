@@ -5,6 +5,8 @@
   "planNeedPartMerged": "la parte {part} se fusione",
   "planNeedPartMergedFor": "la parte {part} se fusione (para {why})",
   "planNeedStepDone": "termines «{title}»",
+  "planNeedTag": "un tag contenga ese trabajo",
+  "planNeedTagMatching": "un tag que coincida con {expression} contenga ese trabajo",
   "planNeedTaskApproved": "{key} «{title}» se apruebe para fusionar",
   "planNeedTaskDone": "{key} «{title}» esté terminada",
   "planNeedTaskMerged": "{key} «{title}» se fusione",

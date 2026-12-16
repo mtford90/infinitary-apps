@@ -8,6 +8,7 @@ import {
   SECRET_DEVICE_WORDS,
   SECRET_MAC_WORDS,
   SECRET_PC_WORDS,
+  SECRET_ROWS_WORDS,
   SECRET_USE_CARD,
   type SecretAction,
   type SecretApprovals,
@@ -24,6 +25,10 @@ import {
   type DecisionFields,
   decisionMessage,
   type FreshAuthentication,
+  ROWS_DECISION_FORMAT,
+  ROWS_DECISION_TASK,
+  type RowsDecisionKind,
+  rowsDecisionMessage,
 } from "../../core/secrets/approvals";
 import {
   type ApproverKey,
@@ -140,6 +145,10 @@ export class MacApprover {
   private declined: false | "declined" | "left" = false;
   /** Whether the home holds this Mac's key now, as its last read answered. */
   private approves = false;
+  /** Whether the home reads Allow for this task signed here (`ROWS_DECISION_TASK`), as its last read answered. */
+  private signsTask = false;
+  /** The use cards this window last drew with Allow for this task, so a lasting press there names it as this window's other answer. */
+  private taskCards = new Set<string>();
   /** The cards of the home's waiting brings that hand kept keys to their program, as its last read answered. */
   private keyCards = new Set<string>();
   /**
@@ -222,7 +231,10 @@ export class MacApprover {
         { device },
       ])) as SecretApprovals;
       this.bringing(approvals);
-      this.standing(!!existing && approvals.device?.key === existing.publicKey);
+      this.standing(
+        !!existing && approvals.device?.key === existing.publicKey,
+        approvals.formats?.includes(ROWS_DECISION_TASK) === true,
+      );
       const lacks = existing ? undefined : await this.signer()?.needs?.();
       if (lacks !== this.lacks) {
         this.lacks = lacks;
@@ -279,18 +291,20 @@ export class MacApprover {
     this.options.changed?.();
   }
 
-  private standing(approves: boolean): void {
-    if (approves === this.approves) return;
+  private standing(approves: boolean, signsTask: boolean): void {
+    if (approves === this.approves && signsTask === this.signsTask) return;
     this.approves = approves;
+    this.signsTask = signsTask;
     this.options.changed?.();
   }
 
   /**
    * The home's own cards as this Mac's window shows them, as a phone shows
-   * them: a use card offers Only this time and Not now while this Mac
-   * approves, and only Not now with where to set it up while it does not,
-   * or where to answer where no approver can exist here;
-   * a lasting allowance stays the home's. A bring that hands kept keys to its
+   * them: a use card offers Only this time, Allow for this task where the
+   * card and the home offer it, and Not now while this Mac approves, and
+   * only Not now with where to set it up while it does not, or where to
+   * answer where no approver can exist here; Always allow and Allow for 10
+   * minutes stay the home's. A bring that hands kept keys to its
    * program says, while this Mac does not approve, where to set it up or
    * where to answer. Its enrollment card for this Mac carries the code this
    * Mac computes from its own key.
@@ -344,11 +358,20 @@ export class MacApprover {
       if (!shown.id.startsWith(SECRET_USE_CARD) || !Array.isArray(shown.actions)) return card;
       const offered = (shown.actions as ShownAction[]).filter((action) => {
         const answer = typeof action.id === "string" ? secretUseAnswerOf(action.id) : undefined;
-        return answer === "deny" || (answer === "allow-once" && this.approves);
+        return (
+          answer === "deny" ||
+          (answer === "allow-once" && this.approves) ||
+          (answer === "allow-task" && this.approves && this.signsTask)
+        );
       });
+      const task = offered.some(
+        (action) => typeof action.id === "string" && secretUseAnswerOf(action.id) === "allow-task",
+      );
+      if (task) this.taskCards.add(shown.id);
+      else this.taskCards.delete(shown.id);
       return {
         ...shown,
-        body: `${shown.body}${this.noteUnderUse()}`,
+        body: `${shown.body}${this.noteUnderUse(task)}`,
         actions: offered.map((action, i) =>
           i === 0
             ? { ...action, default: true, variant: "primary" }
@@ -360,18 +383,21 @@ export class MacApprover {
 
   /**
    * What this window adds under a use card: the card's lines for allows it
-   * does not offer are left out, and one line in the card's own fine print
-   * says where the rest is answered - a lasting allowance on the home while
-   * this Mac approves, and otherwise where to set it up or where to answer.
+   * does not offer are left out (`task`: it offers Allow for this task), and
+   * one line in the card's own fine print says where the rest is answered -
+   * Always allow and Allow for 10 minutes on the home while this Mac
+   * approves, and otherwise where to set it up or where to answer.
    */
-  private noteUnderUse(): string {
+  private noteUnderUse(task: boolean): string {
     const home = this.options.home();
-    const hidden = secretAllowLinesHidden(this.approves ? "once" : "none");
+    const hidden = secretAllowLinesHidden(this.approves ? (task ? "task" : "once") : "none");
     // A home that cannot confirm saves no decision, so an approving Mac has nothing to add.
     const words = this.approves
       ? this.approvers
         ? ""
-        : this.words().saveOnHome(home)
+        : task
+          ? this.words().saveOnHomeTask(home)
+          : this.words().saveOnHome(home)
       : this.noApprover()
         ? ""
         : this.notApproving(home);
@@ -419,7 +445,12 @@ export class MacApprover {
     const answer = secretUseAnswerOf(action);
     if (!answer || answer === "deny") return undefined;
     const home = this.options.home();
-    if (answer !== "allow-once") return { refusal: this.words().saveOnHome(home) };
+    if (answer !== "allow-once" && answer !== "allow-task")
+      return {
+        refusal: this.taskCards.has(card)
+          ? this.words().saveOnHomeTask(home)
+          : this.words().saveOnHome(home),
+      };
     if (!this.approver()) return { refusal: this.notApproving(home) };
     const held = await this.key(false).catch(() => undefined);
     if (!held) return { refusal: this.notApproving(home) };
@@ -428,10 +459,36 @@ export class MacApprover {
     ])) as SecretApprovals;
     if (!approvals.device || approvals.device.key !== held.publicKey || !approvals.home)
       return { refusal: this.notApproving(home) };
-    // A card a later ask revised in place names that ask's use, never the card's
-    // first. A card listing several uses signs its oldest row still ticked, one
-    // per press (docs/secrets.md, "Uses that wait together").
     const answers = rowAnswers(value);
+    const rows = approvals.waiting.filter((use) => use.card === card);
+    // Allow for this task is signed here only for a home that reads it, over
+    // every ticked row of the card, one or several (INF-10968's plan, part 3).
+    if (answer === "allow-task") {
+      if (!approvals.formats?.includes(ROWS_DECISION_TASK))
+        return { refusal: this.words().saveOnHome(home) };
+      return this.allowRows(
+        held,
+        { home: approvals.home, generation: approvals.device.generation },
+        { card, pass: action },
+        rows,
+        answers,
+        "task",
+      );
+    }
+    // A home that checks one signature over several uses gets one for every
+    // ticked row of a shared card (docs/secrets.md, "Uses that wait together").
+    if (rows.length > 1 && approvals.formats?.includes(ROWS_DECISION_FORMAT))
+      return this.allowRows(
+        held,
+        { home: approvals.home, generation: approvals.device.generation },
+        { card, pass: action },
+        rows,
+        answers,
+        "once",
+      );
+    // A card a later ask revised in place names that ask's use, never the card's
+    // first. An older home's card listing several uses signs its oldest row
+    // still ticked, one per press.
     const waiting =
       approvals.waiting.find(
         (use) =>
@@ -471,6 +528,77 @@ export class MacApprover {
     return decision.state === "waiting" || decision.state === "unavailable"
       ? { refusal: SECRET_MAC_WORDS.refused(home) }
       : {};
+  }
+
+  /**
+   * One press on a shared card's Only this time: every row the press did not
+   * read unticked, signed together under one confirmation here
+   * (`infinitary-secrets-decision/2`), with the rows read unticked named
+   * beside them so the home refuses those. The card's rows and tally, on
+   * screen before the press, are what is signed; the confirmation names
+   * the count. A box read as no answer it offers signs nothing. The pressed
+   * pass goes with it, so a row that joined after the drawing pressed, which
+   * no box of the press read, makes the home allow nothing. `task` signs it
+   * as Allow for this task, which the home grants each row's task.
+   */
+  private async allowRows(
+    held: HeldApproverKey,
+    signed: { home: string; generation: number },
+    { card, pass }: { card: string; pass: string },
+    rows: SecretApprovals["waiting"],
+    answers: ReturnType<typeof rowAnswers>,
+    kind: RowsDecisionKind,
+  ): Promise<{ refusal?: string }> {
+    const home = this.options.home();
+    const read = rows.map((use) => ({ use, reading: secretRowReading(answers, use.request) }));
+    if (read.some(({ reading }) => reading === "unreadable"))
+      return { refusal: SECRET_MAC_WORDS.gone };
+    const ticked = read.filter(({ reading }) => reading !== "unticked").map(({ use }) => use);
+    const refused = read
+      .filter(({ reading }) => reading === "unticked")
+      .map(({ use }) => use.request);
+    if (ticked.length === 0)
+      return { refusal: rows.length ? SECRET_ROWS_WORDS.noneTicked : SECRET_MAC_WORDS.gone };
+    const uses: { request: string; digest: string; nonce: string; expires: number }[] = [];
+    for (const use of ticked) {
+      if (!use.nonce) return { refusal: SECRET_MAC_WORDS.gone };
+      uses.push({
+        request: use.request,
+        digest: use.digest,
+        nonce: use.nonce,
+        expires: use.expires,
+      });
+    }
+    const { generation } = signed;
+    const signature = await this.signMessage(
+      rowsDecisionMessage({
+        home: signed.home,
+        device: held.device,
+        generation,
+        uses,
+        ...(kind === "task" ? { kind } : {}),
+      }),
+      kind === "task"
+        ? SECRET_MAC_WORDS.confirmTask(home, uses.length)
+        : SECRET_MAC_WORDS.confirmRows(home, uses.length),
+    );
+    if (!signature) return { refusal: this.words().notConfirmed };
+    const decision = (await this.options.invoke("inf:secrets:decide", [
+      {
+        kind: "allow-rows",
+        card,
+        pass,
+        device: held.device,
+        generation,
+        uses: uses.map(({ request, nonce }) => ({ request, nonce })),
+        refused,
+        signature,
+        ...(kind === "task" ? { allows: "task" as const } : {}),
+      },
+    ])) as SecretDecision;
+    return decision.state === "executing" || decision.state === "completed"
+      ? {}
+      : { refusal: SECRET_MAC_WORDS.refused(home) };
   }
 
   /**
@@ -673,15 +801,20 @@ export class MacApprover {
   }
 
   /** This computer's signature over one decision, once the person confirmed it for `reason`. */
-  private async sign(
+  private sign(
     held: HeldApproverKey,
     fields: Omit<DecisionFields, "device">,
     reason: string,
   ): Promise<string | undefined> {
+    return this.signMessage(decisionMessage({ ...fields, device: held.device }), reason);
+  }
+
+  /** This computer's signature over `message`, once the person confirmed it for `reason`. */
+  private async signMessage(message: string, reason: string): Promise<string | undefined> {
     const signer = this.signer();
     if (!signer) return undefined;
     const signature = await signer
-      .sign(decisionMessage({ ...fields, device: held.device }), reason)
+      .sign(message, reason)
       // A failed or cancelled confirmation signs nothing.
       .catch(() => undefined);
     // The key may be gone, as after Windows Hello was reset: the next use reads it again.

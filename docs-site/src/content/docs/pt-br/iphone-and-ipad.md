@@ -1,7 +1,7 @@
 ---
 source:
   start:
-    "af6a28a5aeffad70"
+    "335b5731a5818aed"
   "#getting-it":
     "bdcf9aaa5370aeb3"
   "#join-your-computer":
@@ -11,7 +11,7 @@ source:
   "#more-than-one-computer":
     "9d8c6a349f2d62d9"
   "#what-it-shows":
-    "d188846b2dd4392d"
+    "d1dac04ffb8c65a6"
   "#swipe-to-decide":
     "e09f1059c2e57852"
   "#open-a-cards-files":
@@ -20,6 +20,8 @@ source:
     "d9a763349f0e0c7a"
   "#a-crewmates-browser-on-your-phone":
     "60fe2b60b724ce1b"
+  "#where-a-tasks-time-went":
+    "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -33,7 +35,7 @@ source:
   "#settings-on-the-phone":
     "7ff5290fa5aced0a"
   "#when-your-computer-is-out-of-reach":
-    "a7f9c33d0dd52724"
+    "0e0f4206a38beb13"
   "#tailscale-in-this-app":
     "92123e0341046ac6"
   "#leave-or-remove":
@@ -41,6 +43,8 @@ source:
 title: iPhone e iPad
 description: Baixe o Infinitary para iPhone e iPad na App Store e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
+
+Se sua organização desativar o acesso remoto no computador do seu imediato, seu iPhone ou iPad vai mostrá-lo como inacessível. Quando a restrição for removida, você poderá se reconectar sem emparelhar novamente.
 
 O Infinitary no iPhone e no iPad mostra o imediato que está no seu computador.
 Seu imediato, as tarefas dele e o trabalho delas ficam no seu computador.
@@ -104,6 +108,9 @@ Com dois projetos ou mais, **Filtro** à direita da barra superior foca o celula
 - **Atividade** mostra o que aconteceu, com o mais recente embaixo.
 
 Quando seus painéis estão ativados, uma quarta aba, **Painéis**, mostra todos eles, um embaixo do outro.
+Os botões de um painel também funcionam ali, como **Começar agora** e **Pausar** no painel **Lotes**, ou o botão de um painel que inicia ou coloca uma tarefa na fila: toque em um e isso acontece no seu computador.
+Pelo celular, um painel não pode mudar a aparência do próprio computador, como o tema.
+Enquanto **Filtro** foca o celular em um projeto, um painel que você configurou para aparecer só em outros projetos sai de **Painéis**, e **Todos os projetos** o traz de volta ao mesmo lugar; veja [Mostrar um painel só em alguns projetos](/pt-br/panels/#show-a-panel-only-in-some-projects).
 
 ## Deslizar para decidir {#swipe-to-decide}
 
@@ -144,6 +151,11 @@ Um login ainda acontece no seu computador.
 Uma página em https, ou em http em um endereço que você adicionou em **Ajustes → Geral → Endereços web confiáveis**, abre no próprio celular, sem nada do navegador do seu computador, e não guarda downloads.
 **Apontar para** permite tocar em um lugar da página e escrever uma nota sobre ele.
 **Para** escolhe quem lê suas palavras e os lugares para onde você aponta: **Este cartão**, o **Tripulante** ou o **Imediato**, que nunca vê a página em si.
+
+## Para onde foi o tempo de uma tarefa {#where-a-tasks-time-went}
+
+No registro de uma tarefa, **Linha do tempo** vem depois de **Info** e mostra para onde foi o tempo da tarefa, desde que foi criada até ser fechada, ou até agora.
+Cada faixa (Trabalhando, Verificações, Revisão, Aguardando você, Esperando na fila, Mesclagem e Nada registrado) mostra seus trechos em um só relógio com seu total; toque em uma faixa para listar seus trechos.
 
 ## O tema próprio do seu celular {#your-phones-own-theme}
 
@@ -216,6 +228,10 @@ Veja [Atualizar e remover o Infinitary](/pt-br/update-and-remove/#your-other-com
 
 O celular precisa do seu computador acordado, com o Infinitary aberto.
 Se não conseguir alcançá-lo, ele diz “Seu computador está fora de alcance. Verifique se o Infinitary está aberto e se os dois dispositivos estão na mesma rede.”
+
+Se o seu computador agora responde em outro endereço, por exemplo depois que seu imediato se mudou, abra os Ajustes do celular, toque em **Seu computador** e use **Alcançar em outro endereço**: digite o endereço e toque em **Tentar**.
+O celular guarda o endereço só se o seu computador responder lá com a própria chave, e então se conecta lá.
+Antes que seu imediato se mude para outro computador, seu celular também verifica se consegue alcançar esse computador, como seus outros dispositivos.
 
 Com as notificações ativadas, seu celular mostra uma notificação para cada novo cartão, mesmo com o Infinitary fechado nele.
 Enquanto você está em um computador que mostra seu imediato, seu celular fica em silêncio; os cartões que chegaram nesse meio-tempo chegam a ele assim que você sai, depois de cinco minutos sem teclado ou mouse ou assim que a tela bloqueia, e um cartão que você já viu lá nunca chega.

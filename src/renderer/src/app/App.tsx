@@ -26,6 +26,7 @@ import { HomePrompt } from "./HomePrompt";
 import { HomeScreen } from "./HomeScreen";
 import { guardHeldPresses } from "./heldKeys";
 import { KeyReminder } from "./KeyReminder";
+import { LocalYesSheet } from "./LocalYesSheet";
 import { NextKeysHint } from "./NextKeysHint";
 import {
   escapeToMaximizedCard,
@@ -265,6 +266,8 @@ export function App() {
     >
       {/* Over the whole window: the command this window stood beside stopped (docs/run.md). */}
       <CommandStoppedNotice />
+      {/* Another device waits for a yes at this computer (docs/managed-policy.md). */}
+      <LocalYesSheet />
       {home && <HomeMate />}
       <div
         data-rail-row=""

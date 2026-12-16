@@ -57,7 +57,7 @@ export const SECRET_STATE_WORDS: Record<z.infer<typeof secretStateSchema>, strin
   unknown: "Outcome unknown",
 };
 /** An app service that keeps hidden entries of its own outside Integrations (docs/secrets.md, "App sign-ins"). */
-export const secretConsumerSchema = z.enum(["usage-report"]);
+export const secretConsumerSchema = z.enum(["usage-report", "web-search", "decision-models"]);
 export type SecretConsumer = z.infer<typeof secretConsumerSchema>;
 
 export const secretMetadataSchema = z.strictObject({
@@ -156,6 +156,18 @@ export const secretHistorySchema = z.strictObject({
   /** Historical metadata imported from a recovery archive, never live authority. */
   recoveredFrom: z.string().optional(),
   recoveredAt: z.number().optional(),
+  /**
+   * The line counts an app sign-in's uses on one day (docs/secrets.md,
+   * "History"): how many, when the first was asked, and how many ended each
+   * way; `requestedAt` and `state` are the newest one's.
+   */
+  counted: z
+    .strictObject({
+      uses: z.number().int().positive(),
+      first: z.number(),
+      states: z.partialRecord(secretStateSchema, z.number().int().positive()),
+    })
+    .optional(),
 });
 export const SECRET_APPROVAL_WORDS: Record<
   NonNullable<z.infer<typeof secretHistorySchema>["approval"]>,
@@ -254,6 +266,13 @@ export const secretQuestionSchema = z.strictObject({
  */
 export const SECRETS_INSTALLS = ["appimage", "nix", "package", "other"] as const;
 export type SecretsInstall = (typeof SECRETS_INSTALLS)[number];
+/**
+ * Why a Linux computer's own desktop is out of polkit's reach, as logind
+ * reads it: `none` where no seat can show a desktop, `remote` where the
+ * session polkit asks for the app is a remote one.
+ */
+export const SECRETS_DESKTOPS = ["none", "remote"] as const;
+export type SecretsDesktop = (typeof SECRETS_DESKTOPS)[number];
 export const secretsViewSchema = z.strictObject({
   availability: z.enum([
     "not-enabled",
@@ -311,6 +330,15 @@ export const secretsViewSchema = z.strictObject({
   allows: z.enum(["here", "elsewhere", "nowhere"]).optional(),
   /** How this app was installed, which names the way out beside `allows`. */
   install: z.enum(SECRETS_INSTALLS).optional(),
+  /**
+   * Why this computer's own desktop cannot confirm the person (docs/secrets.md,
+   * "On a computer that cannot confirm you"), read only for the notice that
+   * names its way out by it: the crew's part off on a deb, rpm or Arch install.
+   * `none` where no seat can show a desktop, `remote` where the session
+   * polkit asks is remote. Only Linux answers it; absent where the desktop
+   * is local or logind cannot say, or from an older home.
+   */
+  desktop: z.enum(SECRETS_DESKTOPS).optional(),
   /**
    * What this computer's secret store lacks before Secrets can keep anything
    * (docs/secrets.md, "When the store needs setting up"): `no-keyring` where
@@ -512,6 +540,15 @@ const secretApprovalsShape = {
     }),
   ),
   /**
+   * The signed formats the home checks beside `infinitary-secrets-decision/1`
+   * (docs/secrets.md, "Remote decisions"): `infinitary-secrets-decision/2`,
+   * one signature over a shared card's ticked rows, sent as `allow-rows`,
+   * and `infinitary-secrets-decision/2:allow-task`, the same list signed as
+   * Allow for this task. Absent from an older home, where a device signs
+   * each row in turn and makes no lasting allow.
+   */
+  formats: z.array(z.string()).optional(),
+  /**
    * While the home cannot confirm the person, the label of each enrolled phone,
    * Mac or Windows PC that can allow a use there, so a view names them rather than the
    * home (`secret-approvers.md`); absent while the home can confirm, and from
@@ -567,6 +604,12 @@ const secretApprovalsShape = {
 export interface SecretApprovalsSchema
   extends z.ZodObject<typeof secretApprovalsShape, z.core.$strict> {}
 export const secretApprovalsSchema: SecretApprovalsSchema = z.strictObject(secretApprovalsShape);
+/**
+ * The most rows one Secrets card lists: a crew use that finds every card full
+ * raises a card of its own, which later uses join (docs/secrets.md, "Uses that
+ * wait together").
+ */
+export const SECRET_CARD_ROWS = 8;
 /** A setup confirmed on the asking computer: its card's one-time pass. */
 export const secretEnrollConfirmInputSchema = z.strictObject({ pass: z.string().min(1).max(128) });
 /** Whether the home saved the approving device. */
@@ -605,6 +648,35 @@ export const secretDecisionInputSchema = z.discriminatedUnion("kind", [
     signature: z.string().min(1).max(512),
   }),
   z.strictObject({ kind: z.literal("deny"), request: z.string() }),
+  /**
+   * One signed Allow for a shared card's ticked rows
+   * (`infinitary-secrets-decision/2`), sent only to a home whose approvals
+   * list that format: `uses` in the order signed, each with the nonce the
+   * device signed, and `refused`, the card's rows the press read unticked.
+   * Together they name every row of the card as the home shows it, or the
+   * home allows none. `pass` is the Only this time the person pressed: the
+   * home allows only while it is still one of the card's offers, so a row
+   * that joined after the drawing pressed makes the press allow nothing.
+   * `allows: "task"` is a press of Allow for this task (or Allow for each
+   * task), whose signature ends `decision:allow-task` and whose `pass` is
+   * that answer's; sent only to a home whose approvals list
+   * `infinitary-secrets-decision/2:allow-task`, and the home grants each
+   * use's task the allowance its own Allow for this task grants.
+   */
+  z.strictObject({
+    kind: z.literal("allow-rows"),
+    card: z.string().min(1).max(256),
+    pass: z.string().min(1).max(256),
+    device: approvalDeviceIdSchema,
+    generation: z.number().int().positive(),
+    uses: z
+      .array(z.strictObject({ request: z.string(), nonce: z.string().min(1).max(128) }))
+      .min(1)
+      .max(SECRET_CARD_ROWS),
+    refused: z.array(z.string()).max(SECRET_CARD_ROWS),
+    signature: z.string().min(1).max(512),
+    allows: z.literal("task").optional(),
+  }),
 ]);
 export const secretDecisionSchema = z.strictObject({ state: secretStateSchema });
 export type SecretsView = z.infer<typeof secretsViewSchema>;
@@ -733,12 +805,21 @@ export const SECRETS_CREW_OFF_WORDS = {
   get body() {
     return m.settingsSecretsCrewOffBody();
   },
-  /** The way out, by how this app was installed. */
-  wayOut: (install: SecretsInstall | undefined) =>
+  /**
+   * The way out, by how this app was installed. A package install whose own
+   * desktop polkit cannot reach (`desktop`) names an approving phone, Mac or
+   * Windows PC instead, which needs no confirmation here; recovery passes no
+   * `desktop`, since only this computer's own confirmation restores it.
+   */
+  wayOut: (install: SecretsInstall | undefined, desktop?: SecretsDesktop) =>
     install === "nix"
       ? m.settingsSecretsCrewOffNix()
       : install === "package"
-        ? m.settingsSecretsCrewOffPackage()
+        ? desktop === "none"
+          ? m.settingsSecretsCrewOffNoDesktop()
+          : desktop === "remote"
+            ? m.settingsSecretsCrewOffRemote()
+            : m.settingsSecretsCrewOffPackage()
         : install === "appimage"
           ? m.settingsSecretsCrewOffAppImage()
           : m.settingsSecretsCrewOffOther(),
@@ -1011,12 +1092,20 @@ export const SECRET_DEVICE_WORDS = {
     `${label} stays paired. The system will ask you to confirm.`,
   ],
   cancelled: "The switch was turned off before this device was confirmed.",
+  /** Why a code card an earlier run of Infinitary raised comes down as Secrets starts. */
+  restarted:
+    // i18n-exempt: the card's withdrawal record, which the first mate reads and no window shows
+    "Infinitary restarted before this device was confirmed. Turn on Approves secret uses on its row in Settings, Devices to ask it again.",
 } as const;
 
 /** What a Mac that approves Secrets uses for another computer says in its own window. */
 export const SECRET_MAC_WORDS = {
   /** The reason macOS shows beside Touch ID or the password prompt. */
   confirm: (home: string) => `allow one Secrets use on ${home}`,
+  /** The same, for one press on a shared card's ticked rows, which names how many it allows. */
+  confirmRows: (home: string, count: number) => m.secretsMacConfirmRows({ home, count }),
+  /** The same, for Allow for this task, or Allow for each task on a shared card's ticked rows. */
+  confirmTask: (home: string, count: number) => m.secretsMacConfirmTask({ home, count }),
   /** The same, for Bring into Secrets on a bring that gives kept keys to its program. */
   confirmBring: (home: string) => m.secretsMacConfirmBring({ home }),
   /** Added to the home's enrollment card in this Mac's window, for the comparison. */
@@ -1026,7 +1115,9 @@ export const SECRET_MAC_WORDS = {
   /** Where this window cannot keep an approval key at all, as on Linux. */
   cannotApprove: (home: string) =>
     `This computer cannot approve Secrets uses. Allow this use on ${home}, or on a phone, Mac or Windows PC set up to approve them.`,
-  saveOnHome: (home: string) => `Save a decision on ${home}. This Mac can allow one use at a time.`,
+  saveOnHome: (home: string) => `Save a decision on ${home}. This Mac can allow only this time.`,
+  /** Under a use card, while the home also reads Allow for this task signed here. */
+  saveOnHomeTask: (home: string) => m.secretsMacSaveOnHomeTask({ home }),
   /**
    * Where the home cannot confirm the person, so neither it nor a new setup
    * can allow: the enrolled phones, Macs and Windows PCs that can, by label.
@@ -1047,6 +1138,7 @@ export const SECRET_PC_WORDS = {
   code: (code: string) => m.secretsPcCode({ code }),
   notSetUp: (home: string) => m.secretsPcNotSetUp({ home }),
   saveOnHome: (home: string) => m.secretsPcSaveOnHome({ home }),
+  saveOnHomeTask: (home: string) => m.secretsPcSaveOnHomeTask({ home }),
   get notConfirmed() {
     return m.secretsPcNotConfirmed();
   },
@@ -1237,12 +1329,15 @@ export function secretsNamedWords(names: readonly string[]): string {
  * The Allow box on each row of a Secrets card listing several uses, ticked as
  * the card comes (docs/secrets.md, "Uses that wait together"): one question per
  * row, named by its use's request, so a row that joins comes ticked. A ticked
- * box sends its one value; an unticked one sends none. The phone and a Mac's
- * window read the same name to sign the oldest ticked row.
+ * box sends its one value; an unticked one sends none. An approving phone,
+ * Mac or Windows PC window reads the same name to sign every ticked row at
+ * once, or, from an older home, the oldest ticked row.
  */
 export const SECRET_ROW_FIELD = "inf-secret-allow-";
 /** The id every use card starts with (`UseCards` in src/core/secrets/useCards.ts). */
 export const SECRET_USE_CARD = "card-secrets-use-";
+/** The id every code card for setting up an approving device starts with, then its device (`SecretEnrollments`). */
+export const SECRET_ENROLL_CARD = "card-secrets-enroll-";
 export const SECRET_ROW_VALUE = "allow";
 export function secretRowField(request: string): string {
   return `${SECRET_ROW_FIELD}${request}`;

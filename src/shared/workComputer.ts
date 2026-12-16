@@ -1,9 +1,9 @@
 import {
   type DeviceView,
-  deviceLabel,
   deviceNamed,
   deviceRunsWork,
   deviceTakesWork,
+  wordedDeviceLabel,
 } from "./devices";
 import * as m from "./i18n/messages.generated";
 import { AUTOMATIC_COMPUTER } from "./placement";
@@ -46,7 +46,7 @@ export function resolveTakingWork(asked: string, computers: readonly DeviceView[
   const device = computers.find((each) => each.id === resolved);
   if (device?.forkBuildMismatch) throw new Error(m.devicesForkBuildMismatch());
   if (device && !deviceTakesWork(device))
-    throw new Error(m.devicesTakesNoWork({ device: deviceLabel(device) }));
+    throw new Error(m.devicesTakesNoWork({ device: wordedDeviceLabel(device) }));
   return resolved;
 }
 

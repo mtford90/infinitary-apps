@@ -105,12 +105,13 @@ export class RecoverySealing {
       createdAt: this.host.now(),
       sourceHome: ready.authority.authority.home,
       values: [],
-      // A build that predates runs elsewhere, brings or copies reads an
-      // archive strictly, so the computer a use ran on, the tool a bring read
-      // and the mark of a copy stay with this home's own history.
-      history: structuredClone(ready.journal.history()).map(
-        ({ computer: _, brought: __, copied: ___, standing: ____, ...item }) => item,
-      ),
+      // A build that predates runs elsewhere, brings, copies, counted lines
+      // or standing approvals reads an archive strictly, so the computer a
+      // use ran on, the tool a bring read, the mark of a copy, each counted
+      // line and each standing approval stay with this home's own history.
+      history: structuredClone(ready.journal.history())
+        .filter((item) => !item.counted)
+        .map(({ computer: _, brought: __, copied: ___, standing: ____, ...item }) => item),
     };
     try {
       const entries = await ready.vault.recoveryEntries();

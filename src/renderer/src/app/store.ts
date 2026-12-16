@@ -2,7 +2,7 @@ import type { StripPage } from "@shared/conversation";
 import type { DeviceArrival } from "@shared/deviceArrival";
 import type { ThisMac } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
-import type { FirstMatesView } from "@shared/firstMates";
+import type { FirstMatesView, ShowFirstMateRefusal } from "@shared/firstMates";
 import type { CrewWord, FirstRunView } from "@shared/firstRun";
 import type { LastRound, LastTurn } from "@shared/lastTurn";
 import type { ReleaseNotesView } from "@shared/releaseTracking";
@@ -17,7 +17,7 @@ import {
 } from "../character/crew/crewSignal";
 import { requestCharacterEmote } from "../character/emoteSignal";
 import { stageNow } from "../character/stageClock";
-import { changesOff, changesOffWords, isView } from "../devices/viewWords";
+import { changesOff, changesOffWords, isView, linkCameBack } from "../devices/viewWords";
 import {
   beginPointing,
   offersSettingsSection,
@@ -54,6 +54,9 @@ import { type VoiceSlice, voiceSlice } from "./voice";
  * working crewmate heats only its own glyph in the orbit).
  */
 export type ShellView = "home" | "settings";
+
+/** What command search lists alone: open cards (Go to a card) or Settings' rows (Find a setting). */
+export type CommandSearchOnly = "cards" | "settings" | null;
 
 /** The window's own state: where it is, what it read from the core, and its boot. */
 type ShellCore = {
@@ -118,6 +121,12 @@ type ShellCore = {
   initialized: boolean;
   /** Boot cards are present without an entrance; later shown surfaces may reveal. */
   cardsSnapshotLoaded: boolean;
+  /**
+   * The window's last read of the cards failed, so `cardsSnapshotLoaded`
+   * waits on a read nothing else would ask: the next return to reach asks it
+   * again (applyThisMac), as sightings wait on a loaded stack (useSeenReport).
+   */
+  cardsReadFailed: boolean;
   bootCardId: string | null;
   /**
    * Settings section to select when opening Settings (the restore card
@@ -131,6 +140,12 @@ type ShellCore = {
    * once by that section.
    */
   settingsItem: { section: string; item: string } | null;
+  /**
+   * The row Settings lands on (`src/shared/settingsPlaces.ts`): scrolled into
+   * view, its control ringed and the row marked. Set beside `settingsItem`, so
+   * a section that reads its own item keeps it; consumed once by the screen.
+   */
+  settingsLanding: { section: string; item: string } | null;
   /**
    * A card asking for a model account's sign-in: Settings -> Intelligence
    * lands on that account's row, or its provider's Add account chip, in the
@@ -217,6 +232,12 @@ type ShellCore = {
    */
   firstMateTakeOver: string | null;
   /**
+   * The first mate a switch to it was just refused for, with why, which its
+   * item in the switcher and its row in Settings -> Devices say until the
+   * next switch or the menu closes (`showFirstMate`).
+   */
+  firstMateRefused: { id: string; refused: ShowFirstMateRefusal } | null;
+  /**
    * Whether Settings -> Secrets is offered here (`inf:secrets:shown`,
    * docs/secrets.md): a build without protected storage has no tab and its
    * command is not listed. False until read, and on a Mac that controls another.
@@ -248,10 +269,14 @@ type ShellCore = {
   setView: (view: ShellView) => void;
   /** Command search is open over the window (docs/keyboard.md). */
   commandSearchOpen: boolean;
-  commandSearchCardsOnly: boolean;
-  setCommandSearchOpen: (open: boolean, cardsOnly?: boolean) => void;
+  /** Open on open cards or Settings' rows alone, or on every row (null). */
+  commandSearchOnly: CommandSearchOnly;
+  /** The words its field starts with when it opens. */
+  commandSearchWords: string;
+  setCommandSearchOpen: (open: boolean, only?: CommandSearchOnly, words?: string) => void;
   clearSettingsSection: () => void;
   clearSettingsItem: () => void;
+  clearSettingsLanding: () => void;
   clearAccountArrival: () => void;
   clearPendingUseSavedReset: () => void;
   clearPendingUseSavedResets: () => void;
@@ -317,6 +342,25 @@ function readBrowserPolicy(): void {
     .catch(() => {});
 }
 
+/**
+ * Reads the cards and sets what `loaded` gives once they are applied, and
+ * resolves to whether they were read. A read that fails is remembered (`cardsReadFailed`) rather than only swallowed, as
+ * `cardsSnapshotLoaded` would otherwise stay false until the next catch-up.
+ */
+function loadCards(
+  get: ShellGet,
+  set: (partial: Partial<ShellState>) => void,
+  loaded: () => Partial<ShellState>,
+): Promise<boolean> {
+  return readCardsAgain(get, () => set({ ...loaded(), cardsReadFailed: false })).then(
+    () => true,
+    () => {
+      set({ cardsReadFailed: true });
+      return false;
+    },
+  );
+}
+
 function readOnceAgain(): void {
   void readReleaseNotes();
   readDevicesShown();
@@ -378,9 +422,11 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   stripPage: null,
   initialized: false,
   cardsSnapshotLoaded: false,
+  cardsReadFailed: false,
   bootCardId: null,
   settingsSection: null,
   settingsItem: null,
+  settingsLanding: null,
   accountArrival: null,
   pendingUseSavedReset: null,
   pendingUseSavedResets: null,
@@ -398,6 +444,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   firstMates: null,
   firstMatesOpen: false,
   firstMateTakeOver: null,
+  firstMateRefused: null,
   secretsShown: false,
   secretsCrewOff: false,
   applyThisMac: (thisMac) => {
@@ -442,23 +489,20 @@ export const useShellStore = create<ShellState>()((set, get) => ({
       void get().resync();
     // The link came back, here or to the Mac this one controls: what the
     // window asked once is asked again, as a refused read is never retried.
-    if (
-      (thisMac.role === "home" &&
-        before?.role === "home" &&
-        (thisMac.linkBack ?? 0) > (before.linkBack ?? 0)) ||
-      (isView(thisMac) &&
-        thisMac.contact === "in-reach" &&
-        !(isView(before) && before.contact === "in-reach"))
-    ) {
+    // A view's return within the link's grace, or one the welcome replayed,
+    // keeps `contact` in reach and says itself only by `linkBack`, which
+    // linkCameBack counts too.
+    const linkBack = linkCameBack(before, thisMac);
+    if (linkBack) {
       readOnceAgain();
       set((s) => ({ linkReturns: s.linkReturns + 1 }));
     }
+    if (linkBack && get().cardsReadFailed)
+      void loadCards(get, set, () => ({ cardsSnapshotLoaded: true }));
   },
   resync: async () => {
     set({ cardsSnapshotLoaded: false });
-    const reads: Promise<unknown>[] = [
-      readCardsAgain(get, () => set({ cardsSnapshotLoaded: true })).catch(() => {}),
-    ];
+    const reads: Promise<unknown>[] = [loadCards(get, set, () => ({ cardsSnapshotLoaded: true }))];
     for (const cardId of Object.keys(get().threads))
       reads.push(
         window.infinitary.cards
@@ -519,10 +563,11 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     window.infinitary.events.on((event) => get().applyEvent(event));
     // Unanswered (a Mac this one controls is out of reach): the stage stays
     // as it is, and reads again when that Mac is back (resync).
-    void readCardsAgain(get, () =>
-      set({ cardsSnapshotLoaded: true, bootCardId: shownEntry(get())?.id ?? null }),
-    )
-      .then(() => openNotifiedCard(get))
+    void loadCards(get, set, () => ({
+      cardsSnapshotLoaded: true,
+      bootCardId: shownEntry(get())?.id ?? null,
+    }))
+      .then((read) => (read ? openNotifiedCard(get) : undefined))
       .catch(() => {});
     // The crew orbit's roster at boot (a side channel, never shell state).
     void readBoard();
@@ -654,14 +699,17 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   },
   setView: (view) => set({ view }),
   commandSearchOpen: false,
-  commandSearchCardsOnly: false,
-  setCommandSearchOpen: (commandSearchOpen, cardsOnly) =>
+  commandSearchOnly: null,
+  commandSearchWords: "",
+  setCommandSearchOpen: (commandSearchOpen, only, words) =>
     set({
       commandSearchOpen,
-      ...(cardsOnly === undefined ? {} : { commandSearchCardsOnly: cardsOnly }),
+      ...(only === undefined ? {} : { commandSearchOnly: only }),
+      ...(words === undefined ? {} : { commandSearchWords: words }),
     }),
   clearSettingsSection: () => set({ settingsSection: null }),
   clearSettingsItem: () => set({ settingsItem: null }),
+  clearSettingsLanding: () => set({ settingsLanding: null }),
   clearAccountArrival: () => set({ accountArrival: null }),
   clearPendingUseSavedReset: () => set({ pendingUseSavedReset: null }),
   clearPendingUseSavedResets: () => set({ pendingUseSavedResets: null }),

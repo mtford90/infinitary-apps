@@ -1164,9 +1164,25 @@ describe("the captain's click on an ordinary review", () => {
         guard({ beforeDispatch: () => "the captain's merge approval ended" }),
       ),
     ).toEqual({ ok: false, stop: "withdrawn", text: "the captain's merge approval ended" });
-    expect(await service.reviews.mergeReview(task.id, review.id, guard({ head: MERGED }))).toEqual({
+    expect(
+      await service.reviews.mergeReview(
+        task.id,
+        review.id,
+        guard({ head: MERGED, issuer: "captain" }),
+      ),
+    ).toEqual({
       ok: false,
       text: "Cannot merge: the pull request moved past the approved version. Declare its repair with check_change conflictRepair; the captain's approval is kept.",
+      stop: "moved",
+    });
+    expect(
+      await service.reviews.mergeReview(
+        task.id,
+        review.id,
+        guard({ head: MERGED, issuer: "autonomy" }),
+      ),
+    ).toMatchObject({
+      text: "Cannot merge: the pull request moved past the approved version. Declare its repair with check_change conflictRepair; the app's approval is kept.",
       stop: "moved",
     });
     expect(forge.calls.some((call) => call.startsWith("putIn"))).toBe(false);

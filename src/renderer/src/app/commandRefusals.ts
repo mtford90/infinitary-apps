@@ -117,6 +117,8 @@ export type WindowFacts = {
   soundStrip?: boolean;
   /** The shown task record offers Move to a computer. */
   taskMove?: boolean;
+  /** The shown task record's Model value opens its model menu. */
+  taskSwitchModel?: boolean;
   /** The shown record offers Close as done (INF-3169's plan, piece 3). */
   taskCloseDone?: boolean;
   /**
@@ -136,8 +138,6 @@ export type WindowFacts = {
   checksUpdates?: boolean;
   /** An update is saving the crew's work, so Update later can let it go. */
   savingForUpdate?: boolean;
-  /** An update was let go at its save's limit, so Update now can take it. */
-  letGoUpdate?: boolean;
   /**
    * Why a panel's command cannot run now beyond what holds every key
    * (docs/keyboard.md, "A panel's commands"), from its panel as it stands.
@@ -275,6 +275,7 @@ const WAITS_FOR_CARD = new Set<ShellCommandId>([
   "cards.thread",
   "cards.thread-new",
   "cards.show-info",
+  "cards.show-timeline",
   "cards.show-cards",
   "cards.show-files",
   "cards.show-activity",
@@ -374,6 +375,7 @@ const REFUSALS: Readonly<
   "project-focus.clear": (_s, facts) =>
     facts.projectFocus?.focus ? null : m.refuseEveryProjectIsShown(),
   "cards.go-to": (s) => (s.cards.some(searchableCard) ? null : m.refuseNoCardsAreOpen()),
+  "settings.find": () => null,
   "cards.previous": pageRefusal,
   "cards.next": pageRefusal,
   "cards.next-new": (s) => {
@@ -439,6 +441,7 @@ const REFUSALS: Readonly<
   "cards.previous-question": questionRefusal,
   "cards.unanswered-question": questionRefusal,
   "cards.show-info": (s) => tabRefusal(s, "cards.show-info"),
+  "cards.show-timeline": (s) => tabRefusal(s, "cards.show-timeline"),
   "cards.show-cards": (s) => tabRefusal(s, "cards.show-cards"),
   "cards.show-files": (s) => tabRefusal(s, "cards.show-files"),
   "cards.show-activity": (s) => tabRefusal(s, "cards.show-activity"),
@@ -487,6 +490,8 @@ const REFUSALS: Readonly<
     facts.browserTargets?.includes("firstmate") ? null : m.refuseShowATasksBrowserPageFirst(),
   "task.move-computer": (_s, facts) =>
     facts.taskMove ? null : m.refuseShowAStartedTaskThatCanMove(),
+  "task.switch-model": (_s, facts) =>
+    facts.taskSwitchModel ? null : m.refuseShowAStartedTaskThatCanSwitchModel(),
   "task.close-done": (_s, facts) =>
     facts.taskCloseDone ? null : m.refuseShowAStartedTasksRecordFirst(),
   "task.edit-tags": (_s, facts) =>
@@ -537,8 +542,6 @@ const REFUSALS: Readonly<
   // Only while an update saves work: once the copy is replaced, it cannot wait.
   "updates.later": (_s, facts) =>
     facts.savingForUpdate ? null : m.refuseNoUpdateIsSavingWorkNow(),
-  // Only once an update was let go: otherwise nothing waits to go now.
-  "updates.now": (_s, facts) => (facts.letGoUpdate ? null : m.refuseNoUpdateWasLetGo()),
   // From anywhere, Settings included: it goes to General and checks there.
   "updates.check": (_s, facts) =>
     facts.checksUpdates ? null : m.refuseInfinitaryCouldNotConfirmHowThisCopy(),
@@ -598,7 +601,6 @@ const REFUSALS: Readonly<
   // Lists are read where the first mate lives, from any Mac.
   "models.check": refusedUntilUpdate,
   // The first mate's devices, from its window or a view of it (docs/devices.md).
-  "devices.update-now": (s) => (s.devicesShown ? null : m.refuseDevicesOn({ home: HOME.the })),
   "devices.try-again": (s) => (s.devicesShown ? null : m.refuseDevicesOn({ home: HOME.the })),
 };
 

@@ -135,7 +135,7 @@ public struct PhoneTaskFacts: Sendable {
         // Its computer being updated reads updating whatever its reach, as on the Mac (`computer-updating.md`).
         let updating = task.place?.reach != nil && task.place?.updating == true
         let connecting = task.place?.reach == "connecting"
-        let away = task.place?.reach != nil && (task.place?.reach != "in-reach" || updating) ? task.place?.name.flatMap { $0.isEmpty ? nil : $0 } : nil
+        let away = task.place?.reach != nil && (task.place?.reach != "in-reach" || updating) ? task.place?.wordedName.flatMap { $0.isEmpty ? nil : $0 } : nil
         let awayWords = updating ? PhoneMessages.phoneTaskFactsAwayUpdating(computer: away ?? "")
             : connecting ? PhoneMessages.phoneTaskFactsAwayConnecting(computer: away ?? "")
             : task.place?.noNewWork == true ? PhoneMessages.phoneTaskFactsAwayNoNewWork(computer: away ?? "")
@@ -308,22 +308,26 @@ public struct PhoneTaskFacts: Sendable {
         }
         // A check a person must start says so, and so does one its project allows to fail;
         // every other check says its state.
+        // The batch check waiting in line is counted apart, ahead of the change's own checks,
+        // so its marker never reads as a check running (`checkSnapshotSummary`, INF-11418).
+        let waiting = reading.items.contains { $0.name == batchCheck && $0.state == "pending" }
         var order: [String] = [], counts: [String: Int] = [:]
-        for check in reading.items {
+        for check in reading.items where !(waiting && check.name == batchCheck) {
             let word = check.manual == true ? PhoneMessages.phoneChecksWaitingToStart()
                 : check.failureAllowed == true ? PhoneMessages.phoneChecksAllowedToFail()
                 : checkStateWords[check.state] ?? check.state
             if counts[word] == nil { order.append(word) }
             counts[word, default: 0] += 1
         }
-        let words = order.map { word in
+        let words = ((waiting ? [PhoneMessages.taskChecksWaitingForBatch()] : []) + order.map { word in
             reading.items.count == 1 ? word : PhoneMessages.phoneChecksCounted(count: counts[word]!, word: word)
-        }.joined(separator: " · ") + (incomplete ? " · \(unknownWords)" : "")
+        }).joined(separator: " · ") + (incomplete ? " · \(unknownWords)" : "")
         if reading.items.contains(where: { redStates.contains($0.state) }) {
             return CheckSummary(overall: "red", words: words, dot: "failed", problem: reading.problem)
         }
         if incomplete || reading.items.contains(where: { $0.state == "pending" }) {
-            return CheckSummary(overall: "pending", words: words, dot: reading.problem != nil ? "warn" : "running", problem: reading.problem)
+            let dot = reading.problem != nil ? "warn" : !incomplete && waitsOnlyForBatch(reading) ? "idle" : "running"
+            return CheckSummary(overall: "pending", words: words, dot: dot, problem: reading.problem)
         }
         // A check a person must start holds; a finished neutral one does not (`checkSnapshotSummary`).
         if reading.items.contains(where: { $0.manual == true }) { return CheckSummary(overall: "pending", words: words, dot: "warn", problem: nil) }
@@ -344,9 +348,19 @@ public struct PhoneTaskFacts: Sendable {
         // Only skipped checks never read passed, even once declared (INF-3915).
         if noCheckRan(reading) && reading.complete != false { return PhoneMessages.phoneChecksSkipped() }
         if summary.overall == "green" { return PhoneMessages.phoneChecksPassed() }
+        if reading.complete != false && waitsOnlyForBatch(reading) { return PhoneMessages.taskChecksWaitingForBatch() }
         if reading.items.contains(where: { $0.state == "pending" }) { return PhoneMessages.phoneChecksRunning() }
         if reading.complete == false { return PhoneMessages.phoneTaskFactsChecksIncomplete() }
         return PhoneMessages.phoneChecksWaitingToStart()
+    }
+
+    /// The app's own batch check, which says where the change stands in its batch (`BATCH_CHECK`).
+    static let batchCheck = "infinitary/queue"
+
+    /// The batch check is the reading's only check still running: the change waits for its batch (`waitsOnlyForBatch`).
+    static func waitsOnlyForBatch(_ reading: PhoneTask.Delivery.CheckSnapshot) -> Bool {
+        let pending = reading.items.filter { $0.state == "pending" }
+        return !pending.isEmpty && pending.allSatisfy { $0.name == batchCheck }
     }
 
     /// No check that ran: none at all, or only skipped ones (`noCheckRan`, INF-3915).
@@ -376,7 +390,11 @@ public struct PhoneTaskFacts: Sendable {
         if let checks = delivery.checks, let head = delivery.headSha, checks.headSha != head { return nil }
         if delivery.checks?.problem != nil { return nil }
         guard let startedAt = delivery.ciStartedAt else { return nil }
-        let ci = delivery.checks.map { checkSummary($0).overall } ?? delivery.ci
+        // The span times the change's own checks, never the batch check's wait (`checksSpanOf`).
+        let ci = delivery.checks.map { checks in
+            checkSummary(PhoneTask.Delivery.CheckSnapshot(headSha: checks.headSha, items: checks.items.filter { $0.name != batchCheck },
+                                                         complete: checks.complete, problem: checks.problem, absenceDeclared: checks.absenceDeclared)).overall
+        } ?? delivery.ci
         if ci == "pending" { return Span(startedAt: startedAt, finishedAt: nil, joint: "for") }
         guard let finishedAt = delivery.ciFinishedAt else { return nil }
         if ci == "green" { return Span(startedAt: startedAt, finishedAt: finishedAt, joint: "in") }

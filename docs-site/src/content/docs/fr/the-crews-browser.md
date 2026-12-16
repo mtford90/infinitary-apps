@@ -3,7 +3,7 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "3806a907f76a0eba"
+    "e33b144df71ab1e4"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
@@ -49,6 +49,7 @@ Si l’ordinateur de travail est déconnecté quand l’ordinateur principal dé
 Le navigateur s’exécute sur l’ordinateur où s’exécute la tâche, et appartient à cette seule tâche.
 Il démarre vide et déconnecté de tout, séparé de votre propre navigateur, si bien qu’il n’utilise jamais les connexions, l’historique ni les mots de passe enregistrés de votre navigateur.
 La tâche utilise le navigateur intégré d’Infinitary. Il ne s’affiche pas sur votre écran, même lorsque l’équipier prend une image de la page.
+Sur un ordinateur géré par votre organisation, son administrateur peut imposer Chrome ou Edge : chaque navigateur démarre alors avec un profil neuf, sous la stratégie de navigateur de l’organisation, et si aucun n’est utilisable, le navigateur ne s’ouvre pas, et l’équipier et l’onglet Navigateur disent pourquoi.
 Rien de ce que demande une page ne s’ouvre dans votre propre navigateur ni dans une autre app.
 Une connexion qui tente d’ouvrir une app de votre ordinateur, comme un authentificateur, est refusée elle aussi.
 Quand vous avez le contrôle, la ligne sous la barre d’adresse le dit : connectez-vous autrement, par exemple avec un code.
@@ -64,7 +65,8 @@ Un site qui demande une clé d’accès apprend qu’il n’y en a pas, et propo
 Quand une page a besoin d’une connexion, d’un code ou d’un paiement, l’équipier vous le demande ([voir plus bas](#when-a-page-needs-you)).
 
 Le navigateur s’arrête quand l’équipier le ferme, quand vous appuyez sur **Arrêter le navigateur**, quand sa tâche se ferme, après 30 minutes sans usage pendant que personne ne regarde, ou quand Infinitary quitte.
-Un ordinateur fait tourner au plus quatre navigateurs de tâche à la fois.
+Chaque ordinateur fait tourner à la fois autant de navigateurs de tâche que sa mémoire le permet : un pour 4 Go, au plus un par processeur, et jamais plus de 16.
+Un ordinateur de 16 Go en fait tourner quatre, un de 8 Go deux.
 
 ## Comment il trouve des pages {#how-it-finds-pages}
 

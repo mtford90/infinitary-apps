@@ -20,14 +20,16 @@ import { comparisonBase } from "./journey-base.ts";
  * and no earlier version's proof still holds ("A later version keeps a run's
  * proof"), write `hold=<how many>` and `head=<version>` to the step's
  * outputs, for ci.yml's last job to post the status failed once the branch
- * check's other jobs passed; post success when an earlier proof holds, and
- * nothing when it lists none.
+ * check's other jobs passed, and the `files`, `platforms`, `mac-once` and
+ * `base` of the journeys request ci.yml's `journeys` job makes beside the
+ * branch check; post success when an earlier proof holds, and nothing when it
+ * lists none.
  *
  *   node scripts/journey-status.ts covers --files "<named>" --platforms <p> --base <request base>
  *
  * journeys.yml's chooser: write `proves=true` to the step's outputs when the
- * request's Linux files hold every journey the change's chooser lists, so the
- * run's last job posts success once every journey job passed.
+ * request's Linux files hold every journey the change's chooser lists from
+ * `base`, so the run's last job posts success once every journey job passed.
  */
 
 export const STATUS = "Journeys the change requests";
@@ -252,8 +254,24 @@ async function hold(base: string, head: string, branchName: string, scopedBase?:
   // review, the captain's picks "Show the status red until the journeys
   // pass" and "Turn it red from a last job once checks pass").
   console.log(`No proof holds at ${head}: the check's last job holds it for ${listed.length} journeys once its other jobs pass.`);
-  if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, `hold=${listed.length}\nhead=${head}\n${scopedBase ? `comparison=${scopedBase}\n` : ""}`);
+  if (process.env.GITHUB_OUTPUT) {
+    const outputs = [`hold=${listed.length}`, `head=${head}`];
+    // A fork pull request requests its journeys by hand against its target,
+    // so only a pushed branch names the request ci.yml's `journeys` job makes.
+    if (scopedBase) outputs.push(`comparison=${scopedBase}`);
+    else {
+      // The request ci.yml's `journeys` job makes beside the branch check: an
+      // edited journey also runs on the Mac, every test once (docs/testing.md,
+      // "What a task branch requests").
+      const edited = git(["diff", "--name-only", `${base}...${head}`]).split("\n");
+      const mac = listed.some((file) => edited.includes(file));
+      // The request's chooser reads the list from this same base, so a branch
+      // built on a batch's or practice version is proved by the journeys listed
+      // here, never by every journey that version's other changes reach.
+      outputs.push(`files=${listed.join(" ")}`, `platforms=${mac ? "both" : "linux"}`, `mac-once=${mac}`, `base=${base}`);
+    }
+    appendFileSync(process.env.GITHUB_OUTPUT, `${outputs.join("\n")}\n`);
+  }
 }
 
 /**
@@ -323,7 +341,7 @@ async function covers(files: string, platforms: string, base: string, forPull: b
       return;
     }
   }
-  const listed = requestList(comparison ?? "origin/main", "HEAD");
+  const listed = requestList(comparison ?? base, "HEAD");
   // A request naming only the Mac runs no journey on Linux, so it covers none.
   const ran = platforms === "mac" ? [] : [...named(files).keys()];
   const missing = uncovered(listed, ran);

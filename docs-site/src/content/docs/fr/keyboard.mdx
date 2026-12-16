@@ -9,6 +9,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 
 Tout dans Infinitary fonctionne au clavier.
 Tab passe d’une commande à l’autre, et les flèches se déplacent dans une liste.
+Dans une question d’une carte, <kbd>⌘Enter</kbd> (<kbd>Ctrl+Enter</kbd> sous Linux et Windows) envoie vos réponses et les mots du champ de réponse en réponse, sans choisir.
 
 ## Recherche de commandes {#command-search}
 
@@ -17,6 +18,8 @@ Tapez quelques mots, choisissez une commande avec les flèches et appuyez sur En
 Toutes les commandes de cette page s’y trouvent, avec leur touche à côté, y compris celles qui n’en ont pas.
 La saisie permet aussi de trouver les cartes ouvertes par titre, projet, clé de tâche ou auteur.
 Choisissez **Aller à une carte** pour afficher les cartes ouvertes sans filtre.
+La saisie permet aussi de trouver un réglage par son nom ou par des mots comme boîte de réception ou thème, et Entrée ouvre les Réglages sur ce réglage.
+Choisissez **Trouver un réglage** pour n'afficher que les réglages.
 
 ## Préréglages {#presets}
 
@@ -112,6 +115,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Aller aux nouveaux messages du fil | — | — |
 | Lire ou mettre en pause le son de la carte | — | — |
 | Afficher Infos | — | — |
+| Afficher la chronologie | — | — |
 | Afficher Cartes | — | — |
 | Afficher Fichiers | — | — |
 | Afficher Activité | — | — |
@@ -126,6 +130,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Écrire à l’équipier | — | — |
 | Écrire au second | — | — |
 | Déplacer la tâche vers un autre ordinateur | — | — |
+| Changer le modèle de la tâche | — | — |
 | Clore la tâche comme terminée | — | — |
 | Modifier les étiquettes de la tâche | — | — |
 | Afficher Navigateur | — | — |
@@ -149,7 +154,6 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Organiser les panneaux | — | — |
 | Afficher la mise à jour disponible | — | — |
 | Mettre à jour plus tard | — | — |
-| Mettre à jour maintenant | — | — |
 | Rechercher les mises à jour | — | — |
 | Mettre à jour l’ordinateur du second | — | — |
 | Afficher les nouveautés | — | — |
@@ -176,6 +180,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Tout réduire | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
 | Revenir à la taille habituelle | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
 | Aller à une carte | — | — |
+| Trouver un réglage | — | — |
 
 **Dans le message principal et la réponse d’une carte**
 
@@ -258,6 +263,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Aller aux nouveaux messages du fil | — | — |
 | Lire ou mettre en pause le son de la carte | — | — |
 | Afficher Infos | — | — |
+| Afficher la chronologie | — | — |
 | Afficher Cartes | — | — |
 | Afficher Fichiers | — | — |
 | Afficher Activité | — | — |
@@ -272,6 +278,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Écrire à l’équipier | — | — |
 | Écrire au second | — | — |
 | Déplacer la tâche vers un autre ordinateur | — | — |
+| Changer le modèle de la tâche | — | — |
 | Clore la tâche comme terminée | — | — |
 | Modifier les étiquettes de la tâche | — | — |
 | Afficher Navigateur | — | — |
@@ -295,7 +302,6 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Organiser les panneaux | — | — |
 | Afficher la mise à jour disponible | — | — |
 | Mettre à jour plus tard | — | — |
-| Mettre à jour maintenant | — | — |
 | Rechercher les mises à jour | — | — |
 | Mettre à jour l’ordinateur du second | — | — |
 | Afficher les nouveautés | <kbd>⌃H N</kbd> hors saisie | <kbd>Ctrl+H N</kbd> hors saisie |
@@ -322,6 +328,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Tout réduire | <kbd>⌃X ⌃-</kbd>, <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+X Ctrl+Minus</kbd> hors saisie, <kbd>Ctrl+Minus</kbd> |
 | Revenir à la taille habituelle | <kbd>⌃X ⌃0</kbd>, <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+X Ctrl+0</kbd> hors saisie, <kbd>Ctrl+0</kbd> |
 | Aller à une carte | — | — |
+| Trouver un réglage | — | — |
 
 **Dans le message principal et la réponse d’une carte**
 
@@ -404,6 +411,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Aller aux nouveaux messages du fil | — | — |
 | Lire ou mettre en pause le son de la carte | — | — |
 | Afficher Infos | — | — |
+| Afficher la chronologie | — | — |
 | Afficher Cartes | — | — |
 | Afficher Fichiers | — | — |
 | Afficher Activité | — | — |
@@ -418,6 +426,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Écrire à l’équipier | — | — |
 | Écrire au second | — | — |
 | Déplacer la tâche vers un autre ordinateur | — | — |
+| Changer le modèle de la tâche | — | — |
 | Clore la tâche comme terminée | — | — |
 | Modifier les étiquettes de la tâche | — | — |
 | Afficher Navigateur | — | — |
@@ -441,7 +450,6 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Organiser les panneaux | — | — |
 | Afficher la mise à jour disponible | — | — |
 | Mettre à jour plus tard | — | — |
-| Mettre à jour maintenant | — | — |
 | Rechercher les mises à jour | — | — |
 | Mettre à jour l’ordinateur du second | — | — |
 | Afficher les nouveautés | — | — |
@@ -468,6 +476,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Tout réduire | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
 | Revenir à la taille habituelle | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
 | Aller à une carte | — | — |
+| Trouver un réglage | — | — |
 
 **Dans le message principal et la réponse d’une carte**
 
@@ -550,6 +559,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Aller aux nouveaux messages du fil | — | — |
 | Lire ou mettre en pause le son de la carte | — | — |
 | Afficher Infos | — | — |
+| Afficher la chronologie | — | — |
 | Afficher Cartes | — | — |
 | Afficher Fichiers | — | — |
 | Afficher Activité | — | — |
@@ -564,6 +574,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Écrire à l’équipier | — | — |
 | Écrire au second | — | — |
 | Déplacer la tâche vers un autre ordinateur | — | — |
+| Changer le modèle de la tâche | — | — |
 | Clore la tâche comme terminée | — | — |
 | Modifier les étiquettes de la tâche | — | — |
 | Afficher Navigateur | — | — |
@@ -587,7 +598,6 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Organiser les panneaux | — | — |
 | Afficher la mise à jour disponible | — | — |
 | Mettre à jour plus tard | — | — |
-| Mettre à jour maintenant | — | — |
 | Rechercher les mises à jour | — | — |
 | Mettre à jour l’ordinateur du second | — | — |
 | Afficher les nouveautés | — | — |
@@ -614,6 +624,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Tout réduire | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
 | Revenir à la taille habituelle | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
 | Aller à une carte | — | — |
+| Trouver un réglage | — | — |
 
 **Dans le message principal et la réponse d’une carte**
 
@@ -696,6 +707,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Aller aux nouveaux messages du fil | — | — |
 | Lire ou mettre en pause le son de la carte | — | — |
 | Afficher Infos | — | — |
+| Afficher la chronologie | — | — |
 | Afficher Cartes | — | — |
 | Afficher Fichiers | — | — |
 | Afficher Activité | — | — |
@@ -710,6 +722,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Écrire à l’équipier | — | — |
 | Écrire au second | — | — |
 | Déplacer la tâche vers un autre ordinateur | — | — |
+| Changer le modèle de la tâche | — | — |
 | Clore la tâche comme terminée | — | — |
 | Modifier les étiquettes de la tâche | — | — |
 | Afficher Navigateur | — | — |
@@ -733,7 +746,6 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Organiser les panneaux | — | — |
 | Afficher la mise à jour disponible | — | — |
 | Mettre à jour plus tard | — | — |
-| Mettre à jour maintenant | — | — |
 | Rechercher les mises à jour | — | — |
 | Mettre à jour l’ordinateur du second | — | — |
 | Afficher les nouveautés | — | — |
@@ -760,6 +772,7 @@ Deux touches séparées par une espace se pressent l’une après l’autre.
 | Tout réduire | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
 | Revenir à la taille habituelle | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
 | Aller à une carte | — | — |
+| Trouver un réglage | — | — |
 
 **Dans le message principal et la réponse d’une carte**
 

@@ -238,6 +238,17 @@ export function startClaudeAccountCards(deps: {
       },
       cards: deps.cards,
       offerAnswers: deps.offerAnswers,
+      antigravityMoved: () => {
+        const moved = computers().at(computer).signIns.now()?.antigravityMoved;
+        return moved
+          ? {
+              label: moved.label,
+              removed: moved.removed.map((id) => accountKeyOn(computer, id)),
+              at: moved.at,
+              computer,
+            }
+          : undefined;
+      },
     });
     return { cards, moves };
   };
