@@ -677,6 +677,8 @@
 "cardBrowserReload" = "Reload";
 "cardBrowserReport" = "Report a problem";
 "cardBrowserReturnWordsTooLong" = "The words in the field are too long to go with Return control. Shorten them first.";
+"cardBrowserReviewTogether" = "Review together";
+"cardBrowserReviewTogetherOn" = "This card stays beside the page. New cards wait for you to open them.";
 "cardBrowserStop" = "Stop browser";
 "cardBrowserSuggestionBookmark" = "Bookmark";
 "cardBrowserSuggestionHistory" = "History";
@@ -1043,6 +1045,8 @@
 "commandBrowserOpenWords" = "browser, web, website, page, private, address, url";
 "commandBrowserPage" = "Go to the browser page";
 "commandBrowserPageWords" = "page, browser, back, focus";
+"commandBrowserReviewTogether" = "Review this card together beside the page";
+"commandBrowserReviewTogetherWords" = "review, together, keep, pin, card, browser";
 "commandBrowserToCard" = "Write to this card";
 "commandBrowserToCardWords" = "to, card, reply, browser";
 "commandBrowserToCrewmate" = "Write to the crewmate";

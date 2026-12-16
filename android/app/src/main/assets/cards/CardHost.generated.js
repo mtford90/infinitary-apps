@@ -25292,6 +25292,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The words in the field are too long to go with Return control. Shorten them first.`;
   }
+  function cardBrowserReviewTogether() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المراجعة معًا`;
+      case "de":
+        return `Gemeinsam durchgehen`;
+      case "es":
+        return `Revisar juntos`;
+      case "fr":
+        return `Passer en revue ensemble`;
+      case "ja":
+        return `一緒に確認`;
+      case "ko":
+        return `함께 살펴보기`;
+      case "pt-BR":
+        return `Revisar juntos`;
+      case "ru":
+        return `Разбирать вместе`;
+      case "vi":
+        return `Cùng xem lại`;
+      case "zh-Hans":
+        return `一起查看`;
+      case "zh-Hant":
+        return `一起查看`;
+      case "en-XA":
+        return `[Ŕéṽîéŵ ţöĝéţĥéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮Review together‬`;
+    }
+    return `Review together`;
+  }
+  function cardBrowserReviewTogetherOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبقى هذه البطاقة بجانب الصفحة. تنتظر البطاقات الجديدة حتى تفتحها.`;
+      case "de":
+        return `Diese Karte bleibt neben der Seite. Neue Karten warten, bis du sie öffnest.`;
+      case "es":
+        return `Esta tarjeta se queda junto a la página. Las tarjetas nuevas esperan a que las abras.`;
+      case "fr":
+        return `Cette carte reste à côté de la page. Les nouvelles cartes attendent que vous les ouvriez.`;
+      case "ja":
+        return `このカードはページの横に残ります。新しいカードは、あなたが開くまで待ちます。`;
+      case "ko":
+        return `이 카드는 페이지 옆에 머물러요. 새 카드는 내가 열 때까지 기다려요.`;
+      case "pt-BR":
+        return `Este cartão fica ao lado da página. Os cartões novos esperam até você abri-los.`;
+      case "ru":
+        return `Эта карточка остаётся рядом со страницей. Новые карточки ждут, пока вы их не откроете.`;
+      case "vi":
+        return `Thẻ này ở lại bên cạnh trang. Thẻ mới chờ đến khi bạn mở chúng.`;
+      case "zh-Hans":
+        return `这张卡片留在网页旁边。新卡片会等你打开。`;
+      case "zh-Hant":
+        return `這張卡片留在網頁旁邊。新卡片會等你打開。`;
+      case "en-XA":
+        return `[Ţĥîš çáŕð šţáýš ƀéšîðé ţĥé þáĝé. Ñéŵ çáŕðš ŵáîţ ƒöŕ ýöû ţö öþéñ ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This card stays beside the page. New cards wait for you to open them.‬`;
+    }
+    return `This card stays beside the page. New cards wait for you to open them.`;
+  }
   function cardBrowserStop() {
     switch (currentLanguage()) {
       case "ar":
@@ -39874,6 +39936,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮page, browser, back, focus‬`;
     }
     return `page, browser, back, focus`;
+  }
+  function commandBrowserReviewTogether() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مراجعة هذه البطاقة معًا بجانب الصفحة`;
+      case "de":
+        return `Diese Karte gemeinsam neben der Seite durchgehen`;
+      case "es":
+        return `Revisar esta tarjeta juntos junto a la página`;
+      case "fr":
+        return `Passer cette carte en revue ensemble à côté de la page`;
+      case "ja":
+        return `このカードをページの横で一緒に確認する`;
+      case "ko":
+        return `이 카드를 페이지 옆에서 함께 살펴보기`;
+      case "pt-BR":
+        return `Revisar este cartão juntos ao lado da página`;
+      case "ru":
+        return `Разбирать эту карточку вместе рядом со страницей`;
+      case "vi":
+        return `Cùng xem lại thẻ này bên cạnh trang`;
+      case "zh-Hans":
+        return `在网页旁边一起查看这张卡片`;
+      case "zh-Hant":
+        return `在網頁旁邊一起查看這張卡片`;
+      case "en-XA":
+        return `[Ŕéṽîéŵ ţĥîš çáŕð ţöĝéţĥéŕ ƀéšîðé ţĥé þáĝé ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Review this card together beside the page‬`;
+    }
+    return `Review this card together beside the page`;
+  }
+  function commandBrowserReviewTogetherWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مراجعة, معًا, إبقاء, تثبيت, بطاقة, متصفح`;
+      case "de":
+        return `durchgehen, gemeinsam, behalten, anheften, Karte, Browser`;
+      case "es":
+        return `revisar, juntos, mantener, fijar, tarjeta, navegador`;
+      case "fr":
+        return `revue, ensemble, garder, épingler, carte, navigateur`;
+      case "ja":
+        return `確認, 一緒に, 固定, ピン, カード, ブラウザ`;
+      case "ko":
+        return `살펴보기, 함께, 유지, 고정, 카드, 브라우저`;
+      case "pt-BR":
+        return `revisar, juntos, manter, fixar, cartão, navegador`;
+      case "ru":
+        return `разбирать, вместе, оставить, закрепить, карточка, браузер`;
+      case "vi":
+        return `xem lại, cùng, giữ, ghim, thẻ, trình duyệt`;
+      case "zh-Hans":
+        return `查看, 一起, 保留, 固定, 卡片, 浏览器`;
+      case "zh-Hant":
+        return `查看, 一起, 保留, 固定, 卡片, 瀏覽器`;
+      case "en-XA":
+        return `[ŕéṽîéŵ, ţöĝéţĥéŕ, ķééþ, þîñ, çáŕð, ƀŕöŵšéŕ ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮review, together, keep, pin, card, browser‬`;
+    }
+    return `review, together, keep, pin, card, browser`;
   }
   function commandBrowserToCard() {
     switch (currentLanguage()) {
@@ -199801,6 +199925,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserReload,
     cardBrowserReport,
     cardBrowserReturnWordsTooLong,
+    cardBrowserReviewTogether,
+    cardBrowserReviewTogetherOn,
     cardBrowserStop,
     cardBrowserSuggestionBookmark,
     cardBrowserSuggestionHistory,
@@ -200195,6 +200321,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandBrowserOpenWords,
     commandBrowserPage,
     commandBrowserPageWords,
+    commandBrowserReviewTogether,
+    commandBrowserReviewTogetherWords,
     commandBrowserToCard,
     commandBrowserToCardWords,
     commandBrowserToCrewmate,
@@ -205516,6 +205644,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserReload": [],
     "cardBrowserReport": [],
     "cardBrowserReturnWordsTooLong": [],
+    "cardBrowserReviewTogether": [],
+    "cardBrowserReviewTogetherOn": [],
     "cardBrowserStop": [],
     "cardBrowserSuggestionBookmark": [],
     "cardBrowserSuggestionHistory": [],
@@ -205910,6 +206040,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandBrowserOpenWords": [],
     "commandBrowserPage": [],
     "commandBrowserPageWords": [],
+    "commandBrowserReviewTogether": [],
+    "commandBrowserReviewTogetherWords": [],
     "commandBrowserToCard": [],
     "commandBrowserToCardWords": [],
     "commandBrowserToCrewmate": [],
@@ -218210,6 +218342,22 @@ ${FRAME_KEYBOARD_SCRIPT}
       keys: [],
       get searchWords() {
         return searchWords(commandBrowserCardWords());
+      }
+    },
+    // Review together beside a browser's page (docs/task-browser.md,
+    // "Reviewing together"): switches it on or off for the card docked there.
+    // Chosen by name.
+    "browser.review-together": {
+      get label() {
+        return commandBrowserReviewTogether();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserReviewTogetherWords());
       }
     },
     // The column's To beside a task's page (docs/task-browser.md, "To"): one

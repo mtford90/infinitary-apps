@@ -795,6 +795,8 @@
     <string name="cardBrowserReload">Neu laden</string>
     <string name="cardBrowserReport">Problem melden</string>
     <string name="cardBrowserReturnWordsTooLong">Die Worte im Feld sind zu lang, um beim Zurückgeben der Kontrolle mitzugehen. Kürze sie zuerst.</string>
+    <string name="cardBrowserReviewTogether">Gemeinsam durchgehen</string>
+    <string name="cardBrowserReviewTogetherOn">Diese Karte bleibt neben der Seite. Neue Karten warten, bis du sie öffnest.</string>
     <string name="cardBrowserStop">Browser stoppen</string>
     <string name="cardBrowserSuggestionBookmark">Lesezeichen</string>
     <string name="cardBrowserSuggestionHistory">Verlauf</string>
@@ -1273,6 +1275,8 @@
     <string name="commandBrowserOpenWords">browser, web, website, seite, privat, adresse, url</string>
     <string name="commandBrowserPage">Zur Browserseite wechseln</string>
     <string name="commandBrowserPageWords">Seite, Browser, zurück, Fokus</string>
+    <string name="commandBrowserReviewTogether">Diese Karte gemeinsam neben der Seite durchgehen</string>
+    <string name="commandBrowserReviewTogetherWords">durchgehen, gemeinsam, behalten, anheften, Karte, Browser</string>
     <string name="commandBrowserToCard">An diese Karte schreiben</string>
     <string name="commandBrowserToCardWords">an, Karte, Antwort, Browser</string>
     <string name="commandBrowserToCrewmate">An das Crewmitglied schreiben</string>

@@ -766,6 +766,8 @@
     <string name="cardBrowserReload">Tải lại</string>
     <string name="cardBrowserReport">Báo cáo sự cố</string>
     <string name="cardBrowserReturnWordsTooLong">Nội dung trong ô quá dài để gửi cùng Trả lại quyền điều khiển. Hãy rút gọn trước.</string>
+    <string name="cardBrowserReviewTogether">Cùng xem lại</string>
+    <string name="cardBrowserReviewTogetherOn">Thẻ này ở lại bên cạnh trang. Thẻ mới chờ đến khi bạn mở chúng.</string>
     <string name="cardBrowserStop">Dừng trình duyệt</string>
     <string name="cardBrowserSuggestionBookmark">Dấu trang</string>
     <string name="cardBrowserSuggestionHistory">Lịch sử</string>
@@ -1216,6 +1218,8 @@
     <string name="commandBrowserOpenWords">trình duyệt, web, trang web, trang, riêng tư, địa chỉ, url</string>
     <string name="commandBrowserPage">Đi tới trang trình duyệt</string>
     <string name="commandBrowserPageWords">trang, trình duyệt, quay lại, tiêu điểm</string>
+    <string name="commandBrowserReviewTogether">Cùng xem lại thẻ này bên cạnh trang</string>
+    <string name="commandBrowserReviewTogetherWords">xem lại, cùng, giữ, ghim, thẻ, trình duyệt</string>
     <string name="commandBrowserToCard">Viết cho thẻ này</string>
     <string name="commandBrowserToCardWords">gửi tới, thẻ, trả lời, trình duyệt</string>
     <string name="commandBrowserToCrewmate">Viết cho thủy thủ</string>

@@ -1,7 +1,13 @@
 import type { Card } from "@shared/cards";
 import { describe, expect, it } from "vitest";
 import { card, DECIDE } from "../app/storeTestKit";
-import { columnTargets, columnTo, dockedCardOf, dockedRequestShown } from "./browserRequest";
+import {
+  arrivedInBrowser,
+  columnTargets,
+  columnTo,
+  dockedCardOf,
+  dockedRequestShown,
+} from "./browserRequest";
 
 /**
  * The docked request leads with its steps: the captain chose to leave its
@@ -122,6 +128,63 @@ describe("dockedCardOf", () => {
     expect(dockedCardOf([door()], { browserTaskId: "t2", browserFrom: fromDoor })).toBeUndefined();
     const closed = door({ ended: ENDED });
     expect(dockedCardOf([closed], { browserTaskId: "t1", browserFrom: fromDoor })).toBeUndefined();
+  });
+});
+
+/**
+ * INFI-177's plan, part pin-review-chat: Review together keeps the card under
+ * review beside its task's page across rounds; a card the task raises meanwhile
+ * waits on the stack, a request still docks by its own rule, and the review
+ * comes back once that request is done.
+ */
+describe("Review together", () => {
+  const reviews = { t1: "try" };
+  const footer = card({
+    id: "footer",
+    status: "ready",
+    author: "crewmate",
+    taskId: "t1",
+    createdAt: 5,
+  });
+
+  it("keeps the reviewed card docked over a card raised while the view showed", () => {
+    const entry = { browserTaskId: "t1", browserFrom: fromDoor, browserArrived: "footer" };
+    expect(dockedCardOf([door(), footer], entry)?.card.id).toBe("footer");
+    expect(dockedCardOf([door(), footer], entry, reviews)).toEqual({
+      card: door(),
+      request: false,
+    });
+    // Opened from the record rather than its door, the review still docks.
+    expect(dockedCardOf([door(), footer], { browserTaskId: "t1" }, reviews)?.card.id).toBe("try");
+  });
+
+  it("lets only the reviewed card arrive beside the page", () => {
+    expect(arrivedInBrowser([door(), footer], "t1", ["footer"])?.id).toBe("footer");
+    expect(arrivedInBrowser([door(), footer], "t1", ["footer"], reviews)).toBeUndefined();
+    expect(arrivedInBrowser([door(), footer], "t1", ["try", "footer"], reviews)?.id).toBe("try");
+  });
+
+  it("docks a request opened from its own door, and the review again once it ends", () => {
+    const entry = {
+      browserTaskId: "t1",
+      browserFrom: { cardId: "ask", session: "run-1", generation: 2 },
+    };
+    expect(dockedCardOf([door(), request], entry, reviews)).toEqual({
+      card: request,
+      request: true,
+    });
+    const done: Card = { ...request, ended: ENDED };
+    expect(dockedCardOf([door(), done], entry, reviews)).toEqual({
+      card: door(),
+      request: false,
+    });
+  });
+
+  it("forgets a reviewed card that ended, another task's card or a request", () => {
+    const entry = { browserTaskId: "t1", browserFrom: fromDoor, browserArrived: "footer" };
+    expect(dockedCardOf([door({ ended: ENDED }), footer], entry, reviews)?.card.id).toBe("footer");
+    expect(dockedCardOf([door(), footer, request], entry, { t1: "ask" })?.card.id).toBe("footer");
+    expect(dockedCardOf([door(), footer], entry, { t2: "try" })?.card.id).toBe("footer");
   });
 });
 

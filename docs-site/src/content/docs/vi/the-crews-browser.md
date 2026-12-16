@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "c1113991937e3e10"
+    "455a6343663f2418"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -97,6 +97,8 @@ Trên cửa sổ hẹp, cột thu gọn thành một dòng Thủy thủ dưới 
 **Gửi tới** ở đầu cột chọn nơi lời bạn được gửi đến: **Thẻ này**, thẻ bên cạnh trang, khi có một thẻ ở đó; **Thủy thủ**, cuộc trò chuyện của thủy thủ; hoặc **Thuyền phó**, thuyền phó của bạn, về tác vụ này.
 Thuyền phó đọc lời bạn viết và những chỗ bạn chỉ vào, không bao giờ đọc trang.
 Tab và các phím mũi tên đến được **Gửi tới**, và ⇧⌘L (Ctrl+Shift+L trên Linux và Windows) đưa bạn vào ô mà nó hiển thị.
+Khi thẻ của thủy thủ nằm bên cạnh trang, **Cùng xem lại** bên dưới giữ thẻ đó ở lại trong khi hai bên trao đổi từng lượt: bạn viết, còn thủy thủ sửa trang và sửa lại chính thẻ đó.
+Các thẻ mới của tác vụ chờ trong chồng thẻ cho đến khi bạn mở chúng, và **Quay lại thẻ** hiện các lựa chọn của thẻ khi bạn xong.
 Ẩn hoặc Escape cất khung xem đi, và trình duyệt vẫn tiếp tục chạy.
 
 Một trình duyệt đã dừng cho biết lý do dừng.

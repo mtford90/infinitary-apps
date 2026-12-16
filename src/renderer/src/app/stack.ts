@@ -1,7 +1,7 @@
 import { type Card, onStage } from "@shared/cards";
 import type { PanelCardHeight, PanelCardWidth, StoreValue } from "@shared/personal/contracts";
 import type { CardView } from "@shared/preferences";
-import { arrivedInBrowser } from "../cards/browserRequest";
+import { arrivedInBrowser, type BrowserReviews } from "../cards/browserRequest";
 
 /**
  * The window's card stack as a pure model (docs/renderer.md): the entries it
@@ -500,6 +500,12 @@ export type StackState = {
    * Window memory, written by the card layer from the stage's width.
    */
   viewBand?: 1 | 2 | 3;
+  /**
+   * The card the captain reviews together beside each task's page
+   * (docs/task-browser.md, "Reviewing together"): while it is up, no other
+   * card of that task arrives beside the page. Window memory.
+   */
+  browserReviews?: BrowserReviews;
 };
 
 /** The fewest entries the list draws: with one waiting, both views show that one, open. */
@@ -752,7 +758,9 @@ export function reconcileStack(
   // view's column, beside the page, and the view keeps the stage
   // (docs/task-browser.md, "A card beside the page").
   const browserTask = active && stays >= 0 ? active.browserTaskId : undefined;
-  const docking = browserTask ? arrivedInBrowser(cards, browserTask, arrived) : undefined;
+  const docking = browserTask
+    ? arrivedInBrowser(cards, browserTask, arrived, prev.browserReviews)
+    : undefined;
   const records = docking
     ? prev.records.map((held) =>
         "browserTaskId" in held && held.browserTaskId === browserTask

@@ -148,6 +148,8 @@
   "cardBrowserReload": "Recarregar",
   "cardBrowserReport": "Relatar um problema",
   "cardBrowserReturnWordsTooLong": "As palavras do campo são longas demais para ir quando você devolver o controle. Encurte-as primeiro.",
+  "cardBrowserReviewTogether": "Revisar juntos",
+  "cardBrowserReviewTogetherOn": "Este cartão fica ao lado da página. Os cartões novos esperam até você abri-los.",
   "cardBrowserStop": "Parar o navegador",
   "cardBrowserSuggestionBookmark": "Favorito",
   "cardBrowserSuggestionHistory": "Histórico",

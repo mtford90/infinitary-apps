@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "c1113991937e3e10"
+    "455a6343663f2418"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -97,6 +97,8 @@ Dans une fenêtre étroite, elle se replie en une ligne Équipier sous la page a
 **À**, en haut de la colonne, choisit à qui vont vos mots : **Cette carte**, la carte à côté de la page, tant qu’il y en a une ; **Équipier**, la conversation de l’équipier ; ou **Second**, votre second, au sujet de cette tâche.
 Votre second lit vos mots et les endroits que vous désignez, jamais la page.
 Tab et les flèches atteignent **À**, et ⇧⌘L (Ctrl+Shift+L sous Linux et Windows) vous place dans la zone qu’il affiche.
+Quand la carte d’un équipier est à côté de la page, **Passer en revue ensemble** sous elle la garde là pendant que vous avancez tour après tour : vous écrivez, et l’équipier modifie la page et révise la même carte.
+Les nouvelles cartes de la tâche attendent dans la pile jusqu’à ce que vous les ouvriez, et **Revenir à la carte** affiche ses choix quand vous avez fini.
 Masquer ou Échap range la vue, et le navigateur continue de tourner.
 
 Un navigateur arrêté dit pourquoi il s’est arrêté.

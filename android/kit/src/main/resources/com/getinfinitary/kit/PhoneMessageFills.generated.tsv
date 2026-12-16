@@ -705,6 +705,8 @@ cardBrowserRecord
 cardBrowserReload		
 cardBrowserReport		
 cardBrowserReturnWordsTooLong		
+cardBrowserReviewTogether		
+cardBrowserReviewTogetherOn		
 cardBrowserStop		
 cardBrowserSuggestionBookmark		
 cardBrowserSuggestionHistory		
@@ -1099,6 +1101,8 @@ commandBrowserOpen
 commandBrowserOpenWords		
 commandBrowserPage		
 commandBrowserPageWords		
+commandBrowserReviewTogether		
+commandBrowserReviewTogetherWords		
 commandBrowserToCard		
 commandBrowserToCardWords		
 commandBrowserToCrewmate		

@@ -115,6 +115,8 @@ A request naming an older browser never docks; the view's line from "From a card
 A card whose own door opened the view (`Try it`, `View booking`, a project page's `Play`) docks in the same column, drawn the same way, so its checklist reads beside the page; so does a crewmate's card about the task with no door when `Show Browser` in command search opens the view from it.
 Its choices stay off the column behind a `Back to the card` link under the body, in `--accent` at `--text-sm`, which brings the card to the front of the stack with its buttons; `Back to the card` in command search does the same.
 A card the same task's crewmate puts up while its Browser tab shows arrives in the column instead of in front of the view, and the newest replaces an earlier one; while a request stands, the request keeps the column.
+`Review together`, a `Switch` with its label before it on the same row as `Back to the card`, keeps that card in the column across rounds: the crewmate revises it in place, and every other card from the task waits in the stack unseen.
+While it is on, a line under the row in `--fg-3` at `--text-sm` reads `This card stays beside the page. New cards wait for you to open them.` until anyone has written in the thread, when the card has only 40% of the column and the line would take the body's room.
 
 **A final submission.**
 The captain makes the final payment, or any other submission that commits the captain, personally, on the site's own page (the answer `submission: captain` on FI3-835).

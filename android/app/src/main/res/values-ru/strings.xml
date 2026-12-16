@@ -853,6 +853,8 @@
     <string name="cardBrowserReload">Обновить</string>
     <string name="cardBrowserReport">Сообщить о проблеме</string>
     <string name="cardBrowserReturnWordsTooLong">Текст в поле слишком длинный, чтобы отправить его вместе с «Вернуть управление». Сначала сократите его.</string>
+    <string name="cardBrowserReviewTogether">Разбирать вместе</string>
+    <string name="cardBrowserReviewTogetherOn">Эта карточка остаётся рядом со страницей. Новые карточки ждут, пока вы их не откроете.</string>
     <string name="cardBrowserStop">Остановить браузер</string>
     <string name="cardBrowserSuggestionBookmark">Закладка</string>
     <string name="cardBrowserSuggestionHistory">История</string>
@@ -1387,6 +1389,8 @@
     <string name="commandBrowserOpenWords">браузер, веб, сайт, страница, личный, адрес, url</string>
     <string name="commandBrowserPage">Перейти к странице в браузере</string>
     <string name="commandBrowserPageWords">страница, браузер, назад, фокус</string>
+    <string name="commandBrowserReviewTogether">Разбирать эту карточку вместе рядом со страницей</string>
+    <string name="commandBrowserReviewTogetherWords">разбирать, вместе, оставить, закрепить, карточка, браузер</string>
     <string name="commandBrowserToCard">Написать в эту карточку</string>
     <string name="commandBrowserToCardWords">кому, карточка, ответ, браузер</string>
     <string name="commandBrowserToCrewmate">Написать члену экипажа</string>

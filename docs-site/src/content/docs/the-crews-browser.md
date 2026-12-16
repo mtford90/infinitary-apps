@@ -68,6 +68,8 @@ On a narrow window it folds to a Crewmate line under the page with the crewmate'
 **To** at the top of the column picks who your words go to: **This card**, the card beside the page, while one is there; **Crewmate**, the crewmate's session; or **First mate**, your first mate, about this task.
 Your first mate reads your words and the places you point at, never the page.
 Tab and the arrow keys reach **To**, and ⇧⌘L (Ctrl+Shift+L on Linux and Windows) puts you in the box it shows.
+When a crewmate's card sits beside the page, **Review together** under it keeps that card there while you go round by round: you write, and the crewmate changes the page and revises the same card.
+New cards from the task wait in the stack until you open them, and **Back to the card** brings up its choices when you are done.
 Hide or Escape puts the view away, and the browser keeps running.
 
 A stopped browser says why it stopped.

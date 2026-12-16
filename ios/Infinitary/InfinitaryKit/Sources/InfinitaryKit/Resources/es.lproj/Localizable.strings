@@ -677,6 +677,8 @@
 "cardBrowserReload" = "Recargar";
 "cardBrowserReport" = "Informar de un problema";
 "cardBrowserReturnWordsTooLong" = "Las palabras del campo son demasiado largas para enviarse al devolver el control. Acórtalas primero.";
+"cardBrowserReviewTogether" = "Revisar juntos";
+"cardBrowserReviewTogetherOn" = "Esta tarjeta se queda junto a la página. Las tarjetas nuevas esperan a que las abras.";
 "cardBrowserStop" = "Detener el navegador";
 "cardBrowserSuggestionBookmark" = "Marcador";
 "cardBrowserSuggestionHistory" = "Historial";
@@ -1043,6 +1045,8 @@
 "commandBrowserOpenWords" = "navegador, web, sitio, página, privado, dirección, url";
 "commandBrowserPage" = "Ir a la página del navegador";
 "commandBrowserPageWords" = "página, navegador, volver, foco";
+"commandBrowserReviewTogether" = "Revisar esta tarjeta juntos junto a la página";
+"commandBrowserReviewTogetherWords" = "revisar, juntos, mantener, fijar, tarjeta, navegador";
 "commandBrowserToCard" = "Escribir a esta tarjeta";
 "commandBrowserToCardWords" = "para, tarjeta, respuesta, navegador";
 "commandBrowserToCrewmate" = "Escribir al tripulante";

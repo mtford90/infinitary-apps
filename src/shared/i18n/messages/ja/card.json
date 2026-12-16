@@ -138,6 +138,8 @@
   "cardBrowserReload": "再読み込み",
   "cardBrowserReport": "問題を報告",
   "cardBrowserReturnWordsTooLong": "欄の言葉が長すぎて、操作を返すときに送れません。先に短くしてください。",
+  "cardBrowserReviewTogether": "一緒に確認",
+  "cardBrowserReviewTogetherOn": "このカードはページの横に残ります。新しいカードは、あなたが開くまで待ちます。",
   "cardBrowserStop": "ブラウザを停止",
   "cardBrowserSuggestionBookmark": "ブックマーク",
   "cardBrowserSuggestionHistory": "履歴",

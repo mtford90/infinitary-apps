@@ -677,6 +677,8 @@
 "cardBrowserReload" = "重新載入";
 "cardBrowserReport" = "回報問題";
 "cardBrowserReturnWordsTooLong" = "欄位中的文字太長，無法在交還控制時一起送出。請先縮短。";
+"cardBrowserReviewTogether" = "一起查看";
+"cardBrowserReviewTogetherOn" = "這張卡片留在網頁旁邊。新卡片會等你打開。";
 "cardBrowserStop" = "停止瀏覽器";
 "cardBrowserSuggestionBookmark" = "書籤";
 "cardBrowserSuggestionHistory" = "瀏覽紀錄";
@@ -1043,6 +1045,8 @@
 "commandBrowserOpenWords" = "瀏覽器, 網頁, 網站, 頁面, 私密, 網址, 位址, url";
 "commandBrowserPage" = "前往瀏覽器頁面";
 "commandBrowserPageWords" = "頁面, 瀏覽器, 返回, 焦點";
+"commandBrowserReviewTogether" = "在網頁旁邊一起查看這張卡片";
+"commandBrowserReviewTogetherWords" = "查看, 一起, 保留, 固定, 卡片, 瀏覽器";
 "commandBrowserToCard" = "寫給這張卡片";
 "commandBrowserToCardWords" = "給, 卡片, 回覆, 瀏覽器";
 "commandBrowserToCrewmate" = "寫給船員";

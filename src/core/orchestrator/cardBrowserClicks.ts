@@ -58,6 +58,22 @@ export class CardBrowserClicks {
   }
 
   /**
+   * What a reply under `card` tells its crewmate about the task's browser
+   * (docs/task-browser.md, "Reviewing together"): that the captain holds it
+   * and wrote from beside the page, or, for a crewmate card still up whose
+   * own door opens that browser - its browser's, or a page from the project -
+   * and is no request, that the captain may be reviewing the card beside the
+   * page.
+   */
+  replyBrowserFact(card: Card, up: boolean): { browserHeld?: true; browserDoor?: true } {
+    if (this.browserHeldFor(card)) return { browserHeld: true };
+    const attachment = card.attachment;
+    const door =
+      attachment?.kind === "page" || (attachment?.kind === "browser" && !attachment.handoff);
+    return door && up && card.author === "crewmate" ? { browserDoor: true } : {};
+  }
+
+  /**
    * Whether the browser a request card's attachment names is gone
    * (docs/task-browser.md, "Asking for help"), read off the task's browser
    * fact as the view reads it (`attachmentStanding`): ended by the app's

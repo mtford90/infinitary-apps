@@ -138,6 +138,8 @@
   "cardBrowserReload": "重新载入",
   "cardBrowserReport": "报告问题",
   "cardBrowserReturnWordsTooLong": "输入框中的文字太长，无法在交还控制时一起发送。请先缩短。",
+  "cardBrowserReviewTogether": "一起查看",
+  "cardBrowserReviewTogetherOn": "这张卡片留在网页旁边。新卡片会等你打开。",
   "cardBrowserStop": "停止浏览器",
   "cardBrowserSuggestionBookmark": "书签",
   "cardBrowserSuggestionHistory": "历史记录",

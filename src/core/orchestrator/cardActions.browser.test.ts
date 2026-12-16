@@ -26,7 +26,7 @@ import { BROWSER_SIGN_IN_STEP, EMIT_CARD_TOOL } from "../pi/cardTool";
 import { CREWMATE_BROWSER_LINE } from "../pi/piResources";
 import { bindTool } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
-import { THREAD_BROWSER_HELD } from "./captainWakes";
+import { THREAD_BROWSER_HELD, threadBrowserReview } from "./captainWakes";
 import type { CrewmateSpec } from "./crewSession";
 import { renderWake } from "./wakes";
 
@@ -275,6 +275,57 @@ describe('the captain takes a task\'s browser over (docs/task-browser.md, "Takin
     h.supervisor.watch.reconcileIdle(hostNow);
     await tick();
     expect(h.crewmate.promptCalls).toHaveLength(prompts);
+  });
+
+  // INFI-177's plan, part pin-review-chat: a reply typed beside the page
+  // under a card whose button opens it asks for the next round on that same
+  // card and a report when the review ends; no other card's reply does.
+  it("tells the crewmate to keep a review on the card whose button opens its browser", async () => {
+    const h = await crewmateWithBrowser();
+    await h.emitCard.run({
+      title: "Review the sign-up page together",
+      body: "<p>The sign-up page has a new heading.</p>",
+      id: "review",
+      browser_button: "Try it",
+      actions: [
+        { id: "drop", label: "Drop these changes", declines: true },
+        { id: "finish", label: "Finish review", default: true },
+      ],
+      continues: true,
+    });
+    await h.emitCard.run({
+      title: "The footer needs a decision",
+      body: "<p>The footer can keep its links or drop them.</p>",
+      id: "footer",
+      actions: [
+        { id: "keep", label: "Keep the links", default: true },
+        { id: "drop", label: "Drop the links" },
+      ],
+    });
+    await h.emitCard.run({ ...REQUEST, id: "sign-in-card" });
+    await h.endTurn();
+    const idOf = (title: string) =>
+      h.cardStore.listOpen().find((card) => card.title === title)?.id ?? "";
+
+    h.supervisor.cardActions.replyToCard(
+      idOf("Review the sign-up page together"),
+      "Make the heading bigger.",
+    );
+    await tick();
+    expect(h.crewmate.promptCalls.at(-1)).toContain(threadBrowserReview());
+    expect(h.crewmate.promptCalls.at(-1)).toContain("Make the heading bigger.");
+    await h.endTurn();
+
+    h.supervisor.cardActions.replyToCard(idOf("The footer needs a decision"), "Keep them.");
+    await tick();
+    expect(h.crewmate.promptCalls.at(-1)).toContain("Keep them.");
+    expect(h.crewmate.promptCalls.at(-1)).not.toContain(threadBrowserReview());
+    await h.endTurn();
+
+    h.supervisor.cardActions.replyToCard(idOf(REQUEST.title), "Which email?");
+    await tick();
+    expect(h.crewmate.promptCalls.at(-1)).toContain("Which email?");
+    expect(h.crewmate.promptCalls.at(-1)).not.toContain(threadBrowserReview());
   });
 
   // INF-4578: the captain lost the steps on the card once the page opened,

@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "review-together-beside-the-page",
+      "kind": "feature",
+      "title": "Review a card together beside its page",
+      "body": "When a crewmate's card sits beside a page in the task's browser, turn on Review together under it. The card stays there while you write and the crewmate changes the page and revises the same card, round after round. Other new cards from the task wait in the stack until you open them, so your draft and where it goes stay as they were.",
+      "area": "cards",
+      "picture": {
+        "dark": "review-together-beside-the-page-dark.webp",
+        "light": "review-together-beside-the-page-light.webp",
+        "alt": "The column beside a task's browser page shows the review card's picks so far, Review together switched on beside Back to the card, and the thread under it."
+      },
+      "docsSite": [
+        "the-crews-browser"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}
