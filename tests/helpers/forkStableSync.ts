@@ -296,7 +296,11 @@ export async function createFixture(): Promise<SyncFixture> {
           number: api.nextPullNumber++,
           user: { login: "github-actions[bot]" },
           head: { repo: { full_name: FORK }, ref: branch, sha: headSha },
-          base: { ref: String(details.base), sha: git(forkBare, "rev-parse", "refs/heads/stable") },
+          base: {
+            ref: String(details.base),
+            sha: git(forkBare, "rev-parse", "refs/heads/stable"),
+            repo: { full_name: FORK },
+          },
           body: String(details.body),
           state: "open",
           draft: details.draft === true,
@@ -525,7 +529,9 @@ export async function createFixture(): Promise<SyncFixture> {
     env.GIT_CONFIG_COUNT = "5";
     env.GIT_CONFIG_KEY_4 = `url.${pathToFileURL(upstreamBare).href}.insteadOf`;
     env.GIT_CONFIG_VALUE_4 = UPSTREAM_URL;
-    const isPublish = args[0] === "--publish" || args[0] === "--publish-general";
+    const isPublish = ["--publish", "--publish-pinned", "--publish-general"].includes(
+      args[0] ?? "",
+    );
     const runId = Number(env.GITHUB_RUN_ID);
     const attempt = Number(env.GITHUB_RUN_ATTEMPT ?? 1);
     const publisherJobName =

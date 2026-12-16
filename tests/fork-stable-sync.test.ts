@@ -1745,9 +1745,9 @@ describe("the requested fork stable-tag sync", () => {
     expect(starts("merge", manual, { mode: "merge", expected_base_sha: "" })).toBe(false);
 
     const publishScript = workflow.jobs.publish?.steps?.find((step) =>
-      step.name?.includes("Recover the pinned draft"),
+      step.name?.includes("Publish the pinned resolution"),
     );
-    expect(publishScript?.run).toContain("fork-stable-sync.mjs --publish)");
+    expect(publishScript?.run).toContain("fork-stable-sync.mjs --publish-pinned)");
     const dispatchScript = workflow.jobs.publish?.steps?.find((step) =>
       step.name?.includes("Dispatch only"),
     );
