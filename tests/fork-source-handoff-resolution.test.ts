@@ -412,11 +412,14 @@ describe("existing-draft recovery", () => {
     expect(result.status, result.stderr).toBe(1);
   });
 
-  it("rules out general publication in the recovery workflow even without a branch or pull", async () => {
+  it("rules out general publication while recovery-only is set, even without a branch or pull", async () => {
     const { fixture, env, branch, writes } = await recoveryFixture();
     fixture.api.pulls.length = 0;
     git(fixture.forkBare, "update-ref", "-d", `refs/heads/${branch}`);
-    const result = await fixture.runWithEnv(env, "--publish-general");
+    const result = await fixture.runWithEnv(
+      { ...env, FORK_SOURCE_HANDOFF_RECOVERY_ONLY: "true" },
+      "--publish-general",
+    );
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("General publication is disabled");
     expect(writes()).toEqual([]);
@@ -545,6 +548,209 @@ describe("existing-draft recovery", () => {
         if (scenario !== "changed marker")
           expect(dispatched.stderr).toContain(`${scenario}.yml workflow run ID`);
       }
+    },
+  );
+});
+
+// INFI-196: stable moved past draft #44's base, so the reviewed resolution of the same tag onto the
+// new tip gets a bot draft of its own, while #44 keeps its earlier resolution untouched.
+async function pinnedFixture() {
+  const fixture = await createFixture();
+  const { work, stableSha } = conflictingStable(fixture);
+  const provenance = { tag: SELECTED_TAG, tagSha: fixture.tagSha, baseSha: stableSha };
+  const head = resolution(work, [stableSha, fixture.tagSha], provenance);
+  const branch = `fork-stable-sync/${SELECTED_TAG}-${stableSha.slice(0, 12)}-${head}`;
+  git(work, "push", "origin", `${head}:refs/heads/${branch}`);
+  const earlier = resolution(
+    work,
+    [stableSha, fixture.tagSha],
+    provenance,
+    `${RESOLVED}Earlier resolution\n`,
+  );
+  const earlierBranch = `fork-stable-sync/${SELECTED_TAG}-${stableSha.slice(0, 12)}-${earlier}`;
+  git(work, "push", "origin", `${earlier}:refs/heads/${earlierBranch}`);
+  const draft44: Fixture["api"]["pulls"][number] = {
+    number: 44,
+    user: { login: "github-actions[bot]" },
+    head: { repo: { full_name: FORK }, ref: earlierBranch, sha: earlier },
+    base: { ref: "stable", sha: stableSha, repo: { full_name: FORK } },
+    body: `<!-- fork-stable-sync tag=${SELECTED_TAG} tag-sha=${fixture.tagSha} base-sha=${stableSha} candidate-sha=${earlier} publish-run=${draftPublisher} publish-attempt=1 -->`,
+    state: "open",
+    draft: true,
+    merged: false,
+    html_url: `https://github.com/${FORK}/pull/44`,
+  };
+  fixture.api.pulls.push(draft44);
+  const workflow = loadYamlFile(".github/workflows/fork-stable-sync.yml") as {
+    env: Record<string, string>;
+  };
+  const env = {
+    ...workflow.env,
+    ...handoff,
+    FORK_STABLE_SYNC_PUBLISH: "",
+    FORK_SOURCE_HANDOFF_RESOLUTION: head,
+    FORK_STABLE_SYNC_EXPECTED_BASE: stableSha,
+    GITHUB_RUN_ID: "1600",
+    GITHUB_RUN_ATTEMPT: "1",
+  };
+  const writes = () =>
+    fixture.api.requests
+      .filter(({ method }) => method !== "GET")
+      .map(({ method, path }) => `${method} ${path.replace(`/repos/${FORK}/`, "")}`);
+  const refs = () => git(fixture.forkBare, "show-ref", "--heads");
+  return { fixture, env, head, branch, earlier, stableSha, draft44, writes, refs };
+}
+
+type PinnedOutput = {
+  pull_number: number;
+  candidate_sha: string;
+  base_sha: string;
+  branch: string;
+  candidate_check_id: number;
+};
+
+describe("a pinned resolution published as a new draft", () => {
+  it("opens a bot draft from the kept branch, leaves #44 as it is and sends its journeys to the Mac", async () => {
+    const { fixture, env, head, branch, stableSha, draft44, writes, refs } = await pinnedFixture();
+    const saved44 = structuredClone(draft44);
+    const before = refs();
+    const published = await fixture.runWithEnv(env, "--publish-pinned");
+    expect(published.status, published.stderr).toBe(0);
+    const output = JSON.parse(published.stdout) as PinnedOutput;
+    expect(output).toMatchObject({
+      outcome: "candidate-pull-request",
+      created: true,
+      candidate_sha: head,
+      base_sha: stableSha,
+      branch,
+    });
+    expect(output.pull_number).not.toBe(44);
+    expect(refs()).toBe(before);
+    const pull = fixture.api.pulls.find(({ number }) => number === output.pull_number);
+    if (!pull) throw new Error("The fixture did not record the new draft.");
+    expect(pull).toMatchObject({
+      draft: true,
+      user: { login: "github-actions[bot]" },
+      head: { ref: branch, sha: head },
+      base: { ref: "stable", sha: stableSha },
+    });
+    expect(pull.body).toContain(`candidate-sha=${head} publish-run=1600 publish-attempt=1`);
+
+    const dispatched = await fixture.runWithEnv(
+      env,
+      "--dispatch-candidate-checks",
+      String(output.pull_number),
+      head,
+      stableSha,
+      branch,
+    );
+    expect(dispatched.status, dispatched.stderr).toBe(0);
+    const journeys = fixture.api.requests.find(({ path }) =>
+      path.endsWith("/workflows/journeys.yml/dispatches"),
+    );
+    expect(journeys?.body).toEqual({
+      ref: branch,
+      inputs: {
+        candidate_run: `fork-stable-sync-${output.pull_number}-${head.slice(0, 12)}-1600-1-journeys`,
+        files:
+          "tests/e2e/secret-ask.spec.ts tests/e2e/secret-project.spec.ts tests/e2e/secrets-signed-removals.spec.ts",
+        platforms: "both",
+        mac_runner: "mini-mac-journeys",
+        base: stableSha,
+      },
+      return_run_details: true,
+    });
+    createPullMergeRef(fixture, pull);
+    const recorded = await recordCandidateCheck(
+      fixture,
+      { ...output, validation_run_id: 1600, validation_attempt: 1 },
+      JSON.parse(dispatched.stdout),
+      env,
+    );
+    expect(recorded.status, recorded.stderr).toBe(0);
+    expect(writes()).toEqual([
+      "POST pulls",
+      "POST check-runs",
+      "POST actions/workflows/ci.yml/dispatches",
+      "POST actions/workflows/journeys.yml/dispatches",
+      `PATCH check-runs/${output.candidate_check_id}`,
+    ]);
+    expect(fixture.api.checkRuns[head]?.at(-1)?.conclusion).toBe("success");
+    expect(draft44).toEqual(saved44);
+  });
+
+  it.each(["missing branch", "moved branch", "spent publisher", "another base"])(
+    "refuses a %s before writing",
+    async (drift) => {
+      const { fixture, env, branch, earlier, writes, refs } = await pinnedFixture();
+      const ref = `refs/heads/${branch}`;
+      let run: NodeJS.ProcessEnv = env;
+      if (drift === "missing branch") git(fixture.forkBare, "update-ref", "-d", ref);
+      if (drift === "moved branch") git(fixture.forkBare, "update-ref", ref, earlier);
+      if (drift === "spent publisher")
+        run = { ...env, GITHUB_RUN_ID: draftPublisher, GITHUB_RUN_ATTEMPT: "2" };
+      if (drift === "another base")
+        run = { ...env, FORK_STABLE_SYNC_EXPECTED_BASE: fixture.baseSha };
+      const before = refs();
+      const pulls = fixture.api.pulls.length;
+      const result = await fixture.runWithEnv(run, "--publish-pinned");
+      expect(result.status, result.stderr).toBe(1);
+      expect(writes()).toEqual([]);
+      expect(refs()).toBe(before);
+      expect(fixture.api.pulls).toHaveLength(pulls);
+    },
+  );
+
+  it("refuses a merge Git makes alone, which is not the pinned resolution", async () => {
+    const fixture = await createFixture();
+    const result = await fixture.runWithEnv(
+      {
+        ...handoff,
+        FORK_SOURCE_HANDOFF_RESOLUTION: "e".repeat(40),
+        FORK_STABLE_SYNC_EXPECTED_BASE: fixture.baseSha,
+        GITHUB_RUN_ID: "1601",
+        GITHUB_RUN_ATTEMPT: "1",
+      },
+      "--publish-pinned",
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Only the reviewed resolution pinned on main");
+    expect(fixture.api.requests.every(({ method }) => method === "GET")).toBe(true);
+    expect(
+      git(fixture.forkBare, "for-each-ref", "--format=%(refname)", "refs/heads/fork-stable-sync/"),
+    ).toBe("");
+  });
+
+  it.each(["ci", "changed marker"])(
+    "stops before the journeys on a %s receipt",
+    async (scenario) => {
+      const { fixture, env, head, branch, stableSha, writes } = await pinnedFixture();
+      const published = await fixture.runWithEnv(env, "--publish-pinned");
+      expect(published.status, published.stderr).toBe(0);
+      const output = JSON.parse(published.stdout) as PinnedOutput;
+      const pull = fixture.api.pulls.find(({ number }) => number === output.pull_number);
+      if (!pull) throw new Error("The fixture did not record the new draft.");
+      fixture.api.dispatchReceipt = (workflow, id) => {
+        if (scenario === "changed marker")
+          pull.body = pull.body.replace("publish-run=1600", "publish-run=1601");
+        return scenario === "ci" && workflow === "ci" ? {} : { workflow_run_id: id };
+      };
+      const dispatched = await fixture.runWithEnv(
+        env,
+        "--dispatch-candidate-checks",
+        String(output.pull_number),
+        head,
+        stableSha,
+        branch,
+      );
+      expect(dispatched.status).toBe(1);
+      expect(dispatched.stdout).toBe("");
+      if (scenario === "ci") expect(dispatched.stderr).toContain("ci.yml workflow run ID");
+      expect(writes()).toEqual([
+        "POST pulls",
+        "POST check-runs",
+        "POST actions/workflows/ci.yml/dispatches",
+      ]);
     },
   );
 });

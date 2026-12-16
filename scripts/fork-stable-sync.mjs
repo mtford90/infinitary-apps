@@ -464,22 +464,28 @@ function publisherIdentity() {
   return { publisherRunId: run_id, publisherAttempt: attempt };
 }
 
-function assertRecoveryPull(pull, candidate, publisher) {
+function assertGuardedPull(pull, number, candidate, publisher) {
   const expected = { ...candidate, ...publisher };
   const marker = parseCandidateMarker(pull?.body);
-  if (pull?.number !== RECOVERY_PULL || !isOwnedCandidatePull(pull) || pull.state !== "open" ||
+  if (pull?.number !== number || !isOwnedCandidatePull(pull) || pull.state !== "open" ||
       pull.draft !== true || pull.merged !== false || pull.base.repo?.full_name !== FORK ||
       pull.head.ref !== candidate.branch || pull.head.sha !== candidate.candidateSha || pull.base.sha !== candidate.baseSha ||
       !marker || !sameCandidateProvenance(marker, expected) || !pull.body.includes(candidateMarker(expected))) {
-    throw new Error(`Recovery requires the exact open bot draft #${RECOVERY_PULL} and publisher ${publisher.publisherRunId}:${publisher.publisherAttempt}.`);
+    const route = number === RECOVERY_PULL ? "Recovery" : "The pinned candidate";
+    throw new Error(`${route} requires the exact open bot draft #${number} and publisher ${publisher.publisherRunId}:${publisher.publisherAttempt}.`);
   }
 }
 
-// The reviewed resolution fixes both parents, hence the full base and upstream commit, not just the branch prefix.
-async function readRecoveryDraft({ pull_number, head_sha, base_sha, branch }, publisher) {
+// Recovery of draft #44 and a fresh draft of the pinned resolution both carry the reviewed resolution, which fixes
+// both parents, hence the full base and upstream commit, not just the branch prefix.
+async function readGuardedDraft({ pull_number, head_sha, base_sha, branch }, publisher) {
   const tag = pinnedHandoffTag();
-  if (pull_number !== RECOVERY_PULL || head_sha !== pinnedResolution() || branch !== candidateBranch(tag, base_sha, head_sha)) {
-    throw new Error(`Recovery requires the pinned resolution branch of draft #${RECOVERY_PULL}.`);
+  const recovery = RECOVERY_ONLY || pull_number === RECOVERY_PULL;
+  if ((recovery && pull_number !== RECOVERY_PULL) || head_sha !== pinnedResolution() ||
+      branch !== candidateBranch(tag, base_sha, head_sha)) {
+    throw new Error(recovery ?
+      `Recovery requires the pinned resolution branch of draft #${RECOVERY_PULL}.` :
+      `Pull request #${pull_number} is not the pinned resolution on its own branch.`);
   }
   const [baseSha, tagSha] = git(["show", "-s", "--format=%P", head_sha]).stdout.split(" ");
   assertStableBaseUnmoved(base_sha, baseSha);
@@ -487,10 +493,10 @@ async function readRecoveryDraft({ pull_number, head_sha, base_sha, branch }, pu
   const ref = `refs/heads/${branch}`;
   const refs = git(["ls-remote", "--heads", "origin", ref, `refs/heads/${TARGET}`]).stdout.split("\n");
   if (!refs.includes(`${head_sha}\t${ref}`) || !refs.includes(`${baseSha}\trefs/heads/${TARGET}`)) {
-    throw new Error("The exact recovery branch or stable base is missing or changed.");
+    throw new Error("The exact candidate branch or stable base is missing or changed.");
   }
-  const pull = await api(`/repos/${FORK}/pulls/${RECOVERY_PULL}`);
-  assertRecoveryPull(pull, candidate, publisher);
+  const pull = await api(`/repos/${FORK}/pulls/${pull_number}`);
+  assertGuardedPull(pull, pull_number, candidate, publisher);
   return { pull, candidate };
 }
 
@@ -500,14 +506,34 @@ async function recoverCandidate({ branchName, stableSha, candidateSha }) {
   }
   const publisher = publisherIdentity();
   if (publisher.publisherRunId === ORIGINAL_PUBLISHER.publisherRunId) throw new Error("Recovery needs a fresh publisher run.");
-  const { pull, candidate } = await readRecoveryDraft({
+  const { pull, candidate } = await readGuardedDraft({
     pull_number: RECOVERY_PULL, head_sha: candidateSha, base_sha: stableSha, branch: branchName,
   }, ORIGINAL_PUBLISHER);
   const body = pull.body.replace(candidateMarker({ ...candidate, ...ORIGINAL_PUBLISHER }), candidateMarker({ ...candidate, ...publisher }));
   const updated = await api(`/repos/${FORK}/pulls/${RECOVERY_PULL}`, { method: "PATCH", body: { body } });
-  assertRecoveryPull(updated, candidate, publisher);
+  assertGuardedPull(updated, RECOVERY_PULL, candidate, publisher);
   if (updated.body !== body) throw new Error("GitHub did not save the exact recovery marker update.");
   return { pull: updated, candidateSha, created: false };
+}
+
+// The resolution pinned on main becomes a fresh bot draft of its own, beside draft #44, which stays as it is. The job's
+// read-only token never pushes, so the candidate branch must already hold exactly that resolution.
+async function publishPinnedCandidate(prepared) {
+  const { branchName, tag, stableSha, candidateSha } = prepared;
+  if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch" || process.env.FORK_STABLE_SYNC_EXPECTED_BASE !== stableSha) {
+    throw new Error("A pinned candidate needs a manual request at the exact stable base.");
+  }
+  if (publisherIdentity().publisherRunId === ORIGINAL_PUBLISHER.publisherRunId) {
+    throw new Error("A pinned candidate needs a fresh publisher run.");
+  }
+  if (candidateSha !== pinnedResolution() || branchName !== candidateBranch(tag, stableSha, candidateSha)) {
+    throw new Error("Only the reviewed resolution pinned on main is published as a new draft.");
+  }
+  const ref = `refs/heads/${branchName}`;
+  if (git(["ls-remote", "--heads", "origin", ref]).stdout !== `${candidateSha}\t${ref}`) {
+    throw new Error(`${branchName} must already hold the pinned resolution; the publish job never pushes it.`);
+  }
+  return publishGeneralCandidate(prepared);
 }
 
 async function publishGeneralCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha }) {
@@ -861,14 +887,15 @@ async function dispatchCandidateChecks(number, headSha, baseSha, branchName) {
   const ciRunKey = candidateRunKey(number, head, "ci");
   const journeysRunKey = candidateRunKey(number, head, "journeys");
   const candidate = { pull_number: number, head_sha: head, base_sha: base, branch };
-  const recovery = RECOVERY_ONLY || number === RECOVERY_PULL;
-  if (recovery) await readRecoveryDraft(candidate, publisherIdentity());
+  // Only the reviewed resolution, recovered or freshly published, runs its journeys on the self-hosted Mac.
+  const guarded = RECOVERY_ONLY || number === RECOVERY_PULL || head === pinnedResolution();
+  if (guarded) await readGuardedDraft(candidate, publisherIdentity());
   const ciDispatch = await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.ci.dispatch}/dispatches`, {
     method: "POST",
     body: { ref: branch, inputs: { candidate_run: ciRunKey }, return_run_details: true },
   });
   const ciRunId = dispatchedRunId(ciDispatch?.workflow_run_id, "ci.yml");
-  if (recovery) await readRecoveryDraft(candidate, publisherIdentity());
+  if (guarded) await readGuardedDraft(candidate, publisherIdentity());
   const journeysDispatch = await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.journeys.dispatch}/dispatches`, {
     method: "POST",
     body: {
@@ -878,7 +905,7 @@ async function dispatchCandidateChecks(number, headSha, baseSha, branchName) {
         files: CANDIDATE_JOURNEYS,
         platforms: "both",
         base,
-        ...(recovery ? { mac_runner: "mini-mac-journeys" } : {}),
+        ...(guarded ? { mac_runner: "mini-mac-journeys" } : {}),
       },
       return_run_details: true,
     },
@@ -1228,7 +1255,9 @@ async function writeCandidateRecord({ pins, title, summary, conclusion = null, s
   const server = process.env.GITHUB_SERVER_URL ?? "https://github.com";
   const text = JSON.stringify(pins);
   const path = `/repos/${FORK}/check-runs`;
-  if (RECOVERY_ONLY || pins.candidate.pull_number === RECOVERY_PULL) await readRecoveryDraft(pins.candidate, publisherIdentity());
+  if (RECOVERY_ONLY || pins.candidate.pull_number === RECOVERY_PULL || pins.candidate.head_sha === pinnedResolution()) {
+    await readGuardedDraft(pins.candidate, publisherIdentity());
+  }
   const result = await api(checkId ? `${path}/${checkId}` : path, {
     method: checkId ? "PATCH" : "POST",
     body: {
@@ -1370,13 +1399,14 @@ async function recordCandidateDispatchFailure(number, headSha, baseSha, branchNa
 }
 
 function usage() {
-  console.error("Usage: fork-stable-sync.mjs --dry-run | --publish | --publish-general | --validate-candidate PULL HEAD_SHA | --dispatch-candidate-checks PULL HEAD_SHA BASE_SHA BRANCH | --record-candidate-check PULL HEAD_SHA BASE_SHA BRANCH CI_RUN_ID JOURNEYS_RUN_ID CI_RUN_KEY JOURNEYS_RUN_KEY | --record-candidate-dispatch-failure PULL HEAD_SHA BASE_SHA BRANCH | --merge-candidate PULL HEAD_SHA BASE_SHA");
+  console.error("Usage: fork-stable-sync.mjs --dry-run | --publish | --publish-pinned | --publish-general | --validate-candidate PULL HEAD_SHA | --dispatch-candidate-checks PULL HEAD_SHA BASE_SHA BRANCH | --record-candidate-check PULL HEAD_SHA BASE_SHA BRANCH CI_RUN_ID JOURNEYS_RUN_ID CI_RUN_KEY JOURNEYS_RUN_KEY | --record-candidate-dispatch-failure PULL HEAD_SHA BASE_SHA BRANCH | --merge-candidate PULL HEAD_SHA BASE_SHA");
   process.exitCode = 2;
 }
 
 async function main(args) {
   if (args.length === 1 && args[0] === "--dry-run") return prepare();
   if (args.length === 1 && args[0] === "--publish") return prepare(recoverCandidate);
+  if (args.length === 1 && args[0] === "--publish-pinned") return prepare(publishPinnedCandidate);
   if (args.length === 1 && args[0] === "--publish-general") return prepare(publishGeneralCandidate);
   if (args.length === 3 && args[0] === "--validate-candidate") {
     return validatePullRequest(Number(args[1]), args[2]);

@@ -12,23 +12,25 @@ Given `expected_base_sha`, it also runs the source-handoff rechecks below withou
 The read-only preview follows `LINUX_RUNNER` and falls back to hosted `ubuntu-24.04`; write-capable candidate, result, and merge jobs stay on hosted `ubuntu-24.04` to keep their workflow tokens there.
 
 The copy on `main` has no schedule, so nothing starts a nightly candidate.
-The `publish` job runs only the existing-draft recovery below, even when `FORK_STABLE_SYNC_PUBLISH` is true.
-It has read-only access to contents and never pushes a branch or creates a pull request.
+The `publish` job publishes only the pinned resolution below as a new draft, even when `FORK_STABLE_SYNC_PUBLISH` is true.
+It has read-only access to contents and never pushes a branch.
 
 ## The manual source handoff
 
-While `FORK_STABLE_SYNC_PUBLISH` is unset or false, a manual dispatch from `main` can recover the pinned draft or request a guarded merge for the tag in `FORK_SOURCE_HANDOFF_TAG`.
+While `FORK_STABLE_SYNC_PUBLISH` is unset or false, a manual dispatch from `main` can publish the pinned resolution as a new draft or request a guarded merge for the tag in `FORK_SOURCE_HANDOFF_TAG`.
 A `publish` dispatch takes the exact fork `stable` SHA in `expected_base_sha` and refuses before any write if `stable` is elsewhere.
 It also refuses if the highest published bare release is not the pinned tag, so a newer release needs a reviewed change to the pin before launch.
 The reviewed `FORK_SOURCE_HANDOFF_RESOLUTION` fixes the head, its stable and upstream parents, and the resolution-specific branch name.
-Before changing the publisher marker, `--publish` reads those remote refs and the individual pull request, not just a list by branch.
-It requires the fork's open, unmerged bot draft #44 with the exact head and base repositories, refs, commits and marker from run `49776409041`, attempt `1`.
-Recovery requires a fresh publisher run, not a rerun of the marked attempt.
-Only the marker changes; once replaced, the same recovery cannot run again.
-The job checks the PATCH response and rechecks the refs and draft against the new publisher before each check write and each dispatch.
+The workflow's `--publish-pinned` publishes only when the merge it prepares adopts that pinned resolution, from a fresh publisher run, never run `49776409041`.
+The resolution-specific candidate branch must already hold exactly the pinned commit, pushed with the resolution before the dispatch; a missing or different branch stops it before any write.
+It then opens a new bot draft from that branch into `stable`, or refreshes the marker of an open bot draft already on it, through the general route's checks.
+Creating the draft needs the repository-wide permission for GitHub Actions to create pull requests, which stays off except for an approved publish run.
+The job rechecks the refs and the new draft against its own publisher before each check write and each dispatch.
 These reads and GitHub's writes are separate operations, not an atomic lock on the draft.
-Missing or changed pins stop recovery; it never falls back to the separate `--publish-general` command for creating candidates, which the workflow does not call.
-Keep the repository-wide permission to create and approve pull requests off for recovery.
+
+Draft #44 holds the earlier resolution on an earlier `stable` base, and no job writes to it, its branch or its candidate check.
+Its recovery command, `--publish`, needs that earlier base and the marker from run `49776409041`, attempt `1`, and the workflow does not call it.
+General publication refuses to edit #44.
 Candidate dispatch and the `merge` mode retain their tag, check and merge guards.
 The `merge` job writes the `--merge-candidate` stdout to a file, prints it, exits with the script's status, and keeps the file as the run's `merge-candidate-stdout-<attempt>` artifact.
 Update preparation reads that artifact rather than a copy rebuilt from the log.
@@ -63,7 +65,7 @@ A newer failed or incomplete attempt blocks merging even if neither its PR marke
 The publish job then creates a check bound to that attempt, candidate head, stable base, and branch before dispatching only `ci.yml` and `journeys.yml` on the candidate branch and pinned stable base.
 It requires a positive exact CI run ID before sending the journeys request and a journeys run ID before reporting success.
 It stores both IDs with the candidate result instead of searching by title.
-Only the guarded recovery dispatch sets `mac_runner` to `mini-mac-journeys` for the selected journeys, keeping both platforms and the same files.
+Only a dispatch for the pinned resolution, on a new draft or on #44, sets `mac_runner` to `mini-mac-journeys` for the selected journeys, keeping both platforms and the same files.
 Before approving a dispatch, review the pinned candidate's workflow and the self-hosted Mac's isolation and resource limits; isolated app data does not isolate a build from its host.
 Both the starting and completed checks keep the full attempt JSON in `output.text` and its SHA-256 digest prefixed with `sha256:` in `external_id` (71 characters within GitHub's 255-character limit).
 The publisher and recorder verify the write response and then read the check back by ID, refusing any change to its identity, state or attempt data.
