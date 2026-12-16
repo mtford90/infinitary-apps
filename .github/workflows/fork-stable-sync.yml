@@ -29,6 +29,9 @@ env:
   # The one upstream tag a manual source handoff may publish and merge while FORK_STABLE_SYNC_PUBLISH is off.
   # The script refuses it once a newer eligible release exists, so a later tag needs a reviewed change here.
   FORK_SOURCE_HANDOFF_TAG: v0.8.19
+  # The reviewed merge of that tag onto fork stable 5ae920c8ed, adopted only when Git cannot merge them alone
+  # and only for that same tag and base; it lives on a kept fork branch so the publish job can fetch it.
+  FORK_SOURCE_HANDOFF_RESOLUTION: 589fff09c31d36777d16ecfe990c79eb14abd6f3
 
 concurrency:
   group: fork-stable-sync-${{ github.repository }}
