@@ -8,6 +8,7 @@ import {
   commit,
   createFixture,
   createPullMergeRef,
+  FORK,
   git,
   recordCandidateCheck,
   SELECTED_TAG,
@@ -62,9 +63,10 @@ function resolution(
   work: string,
   parents: readonly [string, string],
   message: { tag: string; tagSha: string; baseSha: string },
+  resolved = RESOLVED,
 ): string {
   git(work, "checkout", "--quiet", "--detach", parents[0]);
-  commit(work, "chore: stage the resolved file", "src/upstream.txt", RESOLVED);
+  commit(work, "chore: stage the resolved file", "src/upstream.txt", resolved);
   const tree = git(work, "rev-parse", "HEAD^{tree}");
   const sha = git(
     work,
@@ -101,14 +103,30 @@ describe("a pinned resolution of a conflicted source handoff", () => {
     ).toBe("");
   });
 
-  it("publishes the pinned resolution as the candidate and merges it as an eligible handoff", async () => {
+  // INFI-175 keeps the original bot draft intact while validating a corrected resolution.
+  it("publishes a corrected resolution beside the original draft and merges only the checked head", async () => {
     const fixture = await createFixture();
     const { work, stableSha } = conflictingStable(fixture);
-    const pinned = resolution(work, [stableSha, fixture.tagSha], {
-      tag: SELECTED_TAG,
-      tagSha: fixture.tagSha,
-      baseSha: stableSha,
-    });
+    const parents = [stableSha, fixture.tagSha] as const;
+    const provenance = { tag: SELECTED_TAG, tagSha: fixture.tagSha, baseSha: stableSha };
+    const original = resolution(work, parents, provenance, `${RESOLVED}Uncorrected resolution\n`);
+    const legacyBranch = `fork-stable-sync/${SELECTED_TAG}-${stableSha.slice(0, 12)}`;
+    git(work, "push", "origin", `${original}:refs/heads/${legacyBranch}`);
+    const originalNumber = fixture.api.nextPullNumber++;
+    const originalDraft = {
+      number: originalNumber,
+      user: { login: "github-actions[bot]" },
+      head: { repo: { full_name: FORK }, ref: legacyBranch, sha: original },
+      base: { ref: "stable", sha: stableSha },
+      body: `<!-- fork-stable-sync tag=${SELECTED_TAG} tag-sha=${fixture.tagSha} base-sha=${stableSha} candidate-sha=${original} publish-run=1400 publish-attempt=1 -->`,
+      state: "open" as const,
+      draft: true,
+      merged: false,
+      html_url: `https://github.com/${FORK}/pull/${originalNumber}`,
+    };
+    const savedDraft = structuredClone(originalDraft);
+    fixture.api.pulls.push(originalDraft);
+    const pinned = resolution(work, parents, provenance);
     const pin = { ...handoff, FORK_SOURCE_HANDOFF_RESOLUTION: pinned };
 
     const published = await fixture.runWithEnv(
@@ -139,7 +157,9 @@ describe("a pinned resolution of a conflicted source handoff", () => {
       candidate_sha: pinned,
       base_sha: stableSha,
       tag: SELECTED_TAG,
+      branch: `${legacyBranch}-${pinned}`,
     });
+    expect(output.pull_number).not.toBe(savedDraft.number);
     expect(git(fixture.forkBare, "rev-parse", `refs/heads/${output.branch}`)).toBe(pinned);
     expect(git(fixture.forkBare, "show", `${pinned}:src/upstream.txt`)).toBe(RESOLVED.trim());
 
@@ -167,6 +187,19 @@ describe("a pinned resolution of a conflicted source handoff", () => {
     );
     expect(recorded.status, recorded.stderr).toBe(0);
 
+    pull.head.ref = `${legacyBranch}-${original}`;
+    const mismatched = await fixture.runWithEnv(
+      pin,
+      "--merge-candidate",
+      String(pull.number),
+      output.candidate_sha,
+      stableSha,
+    );
+    expect(mismatched.status).not.toBe(0);
+    expect(mismatched.stderr).toContain("incomplete or inconsistent candidate provenance");
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(stableSha);
+    pull.head.ref = output.branch;
+
     const merged = await fixture.runWithEnv(
       pin,
       "--merge-candidate",
@@ -187,6 +220,8 @@ describe("a pinned resolution of a conflicted source handoff", () => {
       tag_ancestry_verified: true,
     });
     expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(pinned);
+    expect(originalDraft).toEqual(savedDraft);
+    expect(git(fixture.forkBare, "rev-parse", `refs/heads/${legacyBranch}`)).toBe(original);
     expect(git(fixture.forkBare, "show", "-s", "--format=%P", pinned)).toBe(
       `${stableSha} ${fixture.tagSha}`,
     );
