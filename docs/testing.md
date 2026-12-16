@@ -2111,8 +2111,12 @@ A virtual Mac's size bounds it but guarantees it nothing, because its cores are 
 ### The fork's one Mac runner
 
 Repo rule: this describes the fork's own setup and changes no Infinitary app behavior.
-The fork `mtford90/infinitary-apps` has no placement service and no hosted `macos-15`, so one self-hosted Mac runner serves every Mac kind through its labels.
-Its `MAC_QUEUES` repository variable maps `check`, `journeys`, `light`, `native` and `split` to the labels `mini-mac-check` and `mini-mac-journeys`, and names no `phone` queue.
+The fork `mtford90/infinitary-apps` has no placement service, so one self-hosted Mac runner serves the Mac kinds whose jobs never sign, and GitHub's hosted `macos-15` serves the native kind.
+Its `MAC_QUEUES` repository variable maps `check`, `journeys`, `light` and `split` to the labels `mini-mac-check` and `mini-mac-journeys`, maps `native` to `macos-15`, and names no `phone` queue.
+The runner is a lasting service in an everyday user account, not a disposable machine, so its jobs share that account's keychains and keychain search list.
+`verify.yml`'s `mac` lane, which asks for the native kind first, runs `pnpm codesign:local` and packages the app, and that signing can create, unlock or rebuild a keychain and edit the user search list (`docs/local-code-signing.md`), so the native kind stays on GitHub's disposable Mac.
+The `mac-unit` and parallel journey lanes go there with it, and the desktop journey lanes, which never sign, stay on the runner.
+A kind whose job signs (`native`, `sign`, `release_sign`, `testflight`) maps to the runner only once it runs in a user account of its own.
 No Mac the fork holds has the pinned Xcode (27.1 runs only on Apple silicon), so fork changes merge without phone rounds; nothing on the fork requests a phone check, and a manual `phone.yml` request there fails at its missing `phone` queue.
 The runner takes one job at a time, so phone checks and Mac journeys wait in line for it.
 `journeys.yml`'s Mac part takes `macos-15` unless the request passes `mac_runner`, so a fork request for a `mac_once` round passes `mac_runner=mini-mac-journeys` with `platforms=mac`.
