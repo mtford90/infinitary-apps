@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "copilot-enterprise-sign-in-again-test-meter",
+      "reason": "Test-only: the Copilot sign-in-again journey answers its Enterprise allowance read from a loopback stand-in instead of the real host. No app behavior changes."
+    }
+  ]
+}
