@@ -517,7 +517,8 @@ async function recoverCandidate({ branchName, stableSha, candidateSha }) {
 }
 
 // The resolution pinned on main becomes a fresh bot draft of its own, beside draft #44, which stays as it is. The job's
-// read-only token never pushes, so the candidate branch must already hold exactly that resolution.
+// read-only token never pushes and never rewrites a draft, so the candidate branch must already hold exactly that
+// resolution and no draft may be open on it yet.
 async function publishPinnedCandidate(prepared) {
   const { branchName, tag, stableSha, candidateSha } = prepared;
   if (process.env.GITHUB_EVENT_NAME !== "workflow_dispatch" || process.env.FORK_STABLE_SYNC_EXPECTED_BASE !== stableSha) {
@@ -529,18 +530,20 @@ async function publishPinnedCandidate(prepared) {
   if (candidateSha !== pinnedResolution() || branchName !== candidateBranch(tag, stableSha, candidateSha)) {
     throw new Error("Only the reviewed resolution pinned on main is published as a new draft.");
   }
-  const ref = `refs/heads/${branchName}`;
-  if (git(["ls-remote", "--heads", "origin", ref]).stdout !== `${candidateSha}\t${ref}`) {
-    throw new Error(`${branchName} must already hold the pinned resolution; the publish job never pushes it.`);
-  }
-  return publishGeneralCandidate(prepared);
+  return publishGeneralCandidate(prepared, { freshDraftOnly: true });
 }
 
-async function publishGeneralCandidate({ branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha }) {
+async function publishGeneralCandidate(
+  { branchName, tag, tagSha, baseTag, baseTagSha, stableSha, priorPins, candidateSha },
+  { freshDraftOnly = false } = {},
+) {
   if (RECOVERY_ONLY) throw new Error("General publication is disabled during draft recovery.");
   const { publisherRunId, publisherAttempt } = publisherIdentity();
   const remote = git(["ls-remote", "origin", `refs/heads/${branchName}`]).stdout;
   const existingSha = remote ? remote.split("\t")[0] : null;
+  if (freshDraftOnly && existingSha !== candidateSha) {
+    throw new Error(`${branchName} must already hold the pinned resolution; the publish job never pushes it.`);
+  }
   if (existingSha) {
     git(["fetch", "--no-tags", "origin", `+refs/heads/${branchName}:refs/remotes/fork/${branchName}`]);
     const parents = git(["show", "-s", "--format=%P", existingSha]).stdout;
@@ -574,6 +577,9 @@ async function publishGeneralCandidate({ branchName, tag, tagSha, baseTag, baseT
   }
   const open = sameBranch.find((pull) => pull.state === "open");
   if (open) {
+    if (freshDraftOnly) {
+      throw new Error(`Pull request #${open.number} is already open on ${branchName}; the pinned route only opens a fresh draft.`);
+    }
     if (open.number === RECOVERY_PULL || open.draft !== true || open.base.sha !== stableSha) {
       throw new Error(`Pull request #${open.number} is not available for general publication.`);
     }

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-pinned-fresh-draft-only",
+      "reason": "Only the fork's guarded source handoff changes: its pinned publish route refuses instead of pushing a branch or editing an open draft. No app behavior changes."
+    }
+  ]
+}

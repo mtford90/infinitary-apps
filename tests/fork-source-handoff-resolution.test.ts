@@ -679,14 +679,24 @@ describe("a pinned resolution published as a new draft", () => {
     expect(draft44).toEqual(saved44);
   });
 
-  it.each(["missing branch", "moved branch", "spent publisher", "another base"])(
+  // The pinned route only ever opens a fresh bot draft: it never pushes the branch and never
+  // rewrites the marker of a draft already open on it.
+  it.each(["missing branch", "moved branch", "open draft", "spent publisher", "another base"])(
     "refuses a %s before writing",
     async (drift) => {
-      const { fixture, env, branch, earlier, writes, refs } = await pinnedFixture();
+      const { fixture, env, head, branch, earlier, draft44, writes, refs } = await pinnedFixture();
       const ref = `refs/heads/${branch}`;
       let run: NodeJS.ProcessEnv = env;
       if (drift === "missing branch") git(fixture.forkBare, "update-ref", "-d", ref);
       if (drift === "moved branch") git(fixture.forkBare, "update-ref", ref, earlier);
+      if (drift === "open draft")
+        fixture.api.pulls.push({
+          ...structuredClone(draft44),
+          number: 45,
+          head: { ...draft44.head, ref: branch, sha: head },
+          body: draft44.body.replace(`candidate-sha=${earlier}`, `candidate-sha=${head}`),
+          html_url: `https://github.com/${FORK}/pull/45`,
+        });
       if (drift === "spent publisher")
         run = { ...env, GITHUB_RUN_ID: draftPublisher, GITHUB_RUN_ATTEMPT: "2" };
       if (drift === "another base")
@@ -695,6 +705,8 @@ describe("a pinned resolution published as a new draft", () => {
       const pulls = fixture.api.pulls.length;
       const result = await fixture.runWithEnv(run, "--publish-pinned");
       expect(result.status, result.stderr).toBe(1);
+      if (drift === "missing branch") expect(result.stderr).toContain("never pushes it");
+      if (drift === "open draft") expect(result.stderr).toContain("#45 is already open");
       expect(writes()).toEqual([]);
       expect(refs()).toBe(before);
       expect(fixture.api.pulls).toHaveLength(pulls);
