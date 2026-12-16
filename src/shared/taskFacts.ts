@@ -4,6 +4,14 @@ import type { FactDotState } from "./factDot";
 import { type ModelChoice, type ModelChoiceCandidate, modelChoiceLine } from "./modelChoice";
 import { type ModelReason, modelReasonLine } from "./modelReason";
 import type { Slot } from "./modelSlots";
+import {
+  couldNotTake,
+  kindWords,
+  levelNote,
+  modelNote,
+  otherModelNote,
+  resetWhen,
+} from "./modelWhy";
 import { type Reasoning, reasoningNote } from "./reasoning";
 import {
   browserDriverOf,
@@ -115,18 +123,46 @@ export type TaskDelivery = {
   review: TaskReview | null;
 };
 
-/** The record's Why this model: the captain's words for what decided, and the comparison. */
+/** A model the Why this model drawing names, with why it did or did not take the work. */
+export type TaskWhyModel = ModelChoiceCandidate & {
+  name: string;
+  /** Why it did not take the work, or what else the decision weighed for it. */
+  note: string | null;
+  /** It could not take the work, so the drawing dims it. */
+  dimmed: boolean;
+};
+
+/**
+ * The record's Why this model (INF-1714), drawn as kind, then difficulty,
+ * then model (INF-11730, the captain's drawing A): each step from the
+ * decision's saved facts, and the sentence it replaces as its label.
+ */
 export type TaskModelWhy = {
   /** What chose the model or its level (`modelReasonLine`). */
   line: string | null;
   /** How the allowance decided between models (`modelChoiceLine`). */
   choice: string | null;
+  /** The sentence the drawing replaced, its accessible name (the captain's "drop it"). */
+  label: string | null;
   /** No comparison was saved and the captain's own choice did not decide (before INF-1714). */
   unrecorded: boolean;
+  /**
+   * The kind of work in words: null when the record cannot say, `used`
+   * false when a named model skipped it.
+   */
+  kind: { used: true; word: string; note: string | null } | { used: false } | null;
+  /** The level asked for and the level served, and why; `used` false as for the kind. */
+  level: { used: true; asked: Slot; served: Slot; note: string } | { used: false } | null;
+  /** Why the chosen model. */
+  model: { note: string | null };
   /** The compared models, named, ranked as decided; null when none was saved. */
   comparison: {
     floorPercent: number;
-    candidates: (ModelChoiceCandidate & { name: string })[];
+    candidates: TaskWhyModel[];
+    /** The models at a tried level that could not take the work; empty when none was saved as such. */
+    dropped: TaskWhyModel[];
+    /** How many offered models sat at no level; null when the decision did not save it. */
+    unplaced: number | null;
   } | null;
 };
 
@@ -201,23 +237,43 @@ function modelWhyOf(
   task: Pick<TaskFactsInput, "modelReason" | "modelChoice">,
   modelName: (model: string) => string,
 ): TaskModelWhy | null {
-  const line = task.modelReason ? modelReasonLine(task.modelReason) : null;
+  const reason = task.modelReason;
+  const line = reason ? modelReasonLine(reason) : null;
   const choice = task.modelChoice;
   // A model the captain named or pinned is said by the line alone.
   const compared = choice && choice.decidedBy !== "named" && choice.decidedBy !== "pinned";
   if (!line && !compared) return null;
-  const own = task.modelReason?.named || task.modelReason?.pinned;
+  const own = reason?.named || reason?.pinned;
+  // A named model skips the kind and the level; a pin outranks them, so
+  // both still say what the work asked for.
+  const named = reason?.rule === "R0" && reason.named === true;
+  const kind = reason ? kindWords(reason) : null;
+  const choiceLine = compared ? modelChoiceLine(choice, modelName) : null;
+  const label = [line ? `${line}.` : null, choiceLine].filter(Boolean).join(" ");
+  const weighed = (candidate: ModelChoiceCandidate): TaskWhyModel => ({
+    ...candidate,
+    name: modelName(candidate.model),
+    note: compared ? otherModelNote(candidate, choice, resetWhen) : null,
+    dimmed: couldNotTake(candidate),
+  });
   return {
     line,
     unrecorded: !choice && !own,
-    choice: compared ? modelChoiceLine(choice, modelName) : null,
+    choice: choiceLine,
+    label: label || null,
+    kind: named ? { used: false } : kind ? { used: true, ...kind } : null,
+    level: named
+      ? { used: false }
+      : reason
+        ? { used: true, asked: reason.asked, served: reason.served, note: levelNote(reason) }
+        : null,
+    model: { note: modelNote(reason, choice, modelName) },
     comparison: compared
       ? {
           floorPercent: choice.floorPercent,
-          candidates: choice.candidates.map((candidate) => ({
-            ...candidate,
-            name: modelName(candidate.model),
-          })),
+          candidates: choice.candidates.map(weighed),
+          dropped: (choice.dropped ?? []).map(weighed),
+          unplaced: choice.unplaced ?? null,
         }
       : null,
   };

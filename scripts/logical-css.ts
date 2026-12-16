@@ -8,10 +8,13 @@
  * `inline-end`; a stylesheet places a box with `inset-inline-start` and
  * `inset-inline-end`, never `left` or `right`.
  *
- * Card markup the app's core and shared code build in strings, and the card
- * sections' HTML templates, follow the same rule: in a string's or a
- * template's words, a margin, padding, border or radius names its side
- * logically, and text-align, float and clear take `start`, `end`,
+ * Markup built in strings follows the same rule, and so does a whole HTML
+ * file: the card markup the app's core and shared code build, the card
+ * sections' templates, and under the window, its panels and the runbooks the
+ * strings of their code - a card frame's stylesheet among them - and their
+ * HTML, such as a built-in panel's page or a runbook's card section. In a
+ * string's or a file's words, a margin, padding, border or radius names its
+ * side logically, and text-align, float and clear take `start`, `end`,
  * `inline-start` or `inline-end`.
  *
  * A side that must stay physical says why with `physical: <reason>` in a
@@ -31,7 +34,7 @@ import ts from "typescript";
 
 /** Where the check reads: the window, the app's own panels and the built-in runbooks' panels, where stylesheets live. */
 const ROOTS = ["src/renderer/src/", "src/panels/", "resources/runbooks/"];
-/** Where card markup is built in strings and HTML templates: the app's core, its shared code and the card sections. */
+/** Where card markup is built in strings and HTML templates beyond the roots above: the app's core, its shared code and the card sections. */
 const MARKUP_ROOTS = ["src/core/", "src/shared/", "resources/card-sections/"];
 /** The developer-only gallery of the design's parts. */
 const NOT_SHOWN = /^src\/renderer\/src\/design\/fixtures\//;
@@ -141,12 +144,11 @@ export function markupProblems(path: string, text: string): string[] {
 export function logicalCssProblems(files: Record<string, string>): string[] {
   const problems: string[] = [];
   for (const [path, text] of Object.entries(files)) {
-    const markup = MARKUP_ROOTS.some((root) => path.startsWith(root));
-    if (!(markup || ROOTS.some((root) => path.startsWith(root))) || NOT_SHOWN.test(path)) continue;
+    if (![...ROOTS, ...MARKUP_ROOTS].some((root) => path.startsWith(root)) || NOT_SHOWN.test(path)) continue;
     if (/\.(test|spec)\.tsx?$/.test(path)) continue;
     if (path.endsWith(".css")) problems.push(...cssProblems(path, text));
     else if (/\.tsx?$/.test(path)) problems.push(...styleProblems(path, text));
-    if (markup && /\.(tsx?|m?js|html)$/.test(path)) problems.push(...markupProblems(path, text));
+    if (/\.(tsx?|m?js|html)$/.test(path)) problems.push(...markupProblems(path, text));
   }
   return problems;
 }

@@ -15,7 +15,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { endTurn, fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
-import { APPROVED, approved } from "../../../tests/helpers/crewHarnessGit";
+import { APPROVED, approved, type KeptForge } from "../../../tests/helpers/crewHarnessGit";
 import { idleWakes, minutes } from "../../../tests/helpers/idleLadderHarness";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
@@ -169,13 +169,75 @@ describe("a kept merge waiting in a line is not a stall (INF-4497 finding 2)", (
     );
     const idleSince = harness.tasks.get(taskId)?.idleSince ?? Date.now();
     supervisor.watch.reconcileIdle(idleSince + minutes(10));
-    await vi.waitFor(() => expect(crewmate.promptCalls.at(-1)).toBe(IDLE_NUDGE_TEXT));
+    // INF-12323: the kept merge stopped on its failed check, so the nudge names that stop and
+    // the red check from the host's reading, and asks for no merge card.
+    await vi.waitFor(() =>
+      expect(crewmate.promptCalls.at(-1)).toContain(
+        `it stopped at ${APPROVED} because its checks have not all passed`,
+      ),
+    );
+    expect(crewmate.promptCalls.at(-1)).toContain('these checks red: "linux-checks"');
+    expect(crewmate.promptCalls.at(-1)).not.toContain("emit your merge card");
     await endTurn(crewmate, taskId);
     supervisor.watch.reconcileIdle(idleSince + minutes(20));
     await vi.waitFor(() => expect(idleWakes(ops)).toHaveLength(1));
     expect(restingEnded(harness.tasks, taskId)).toEqual([]);
     supervisor.disposeAll();
   });
+});
+
+// A send-back reopened a batched change's builder, which committed its repair in a background
+// job and ended its turn while the job ran. The builder rested there, and the job's end reached
+// it only as a timeline line, so the repair never went out (own-batches.spec.ts on a held
+// batch). Rule: an approved builder's conversation never ends while a background job of its own
+// still runs. Bounded check: every kept-merge wait the harness reaches, against each way the
+// host sees a job (this computer's runner, and work the conversation reports by count alone, as
+// a computer that runs work reports its jobs), with the job running, then ended.
+describe("an approved builder whose own background job still runs", () => {
+  const waits = {
+    "host-queue": (forge: KeptForge) => {
+      forge.hostQueue = true;
+    },
+    checks: (forge: KeptForge) => {
+      forge.states = ["pending"];
+    },
+  } as const;
+  const jobs = ["runner", "reported work"] as const;
+  for (const on of Object.keys(waits) as (keyof typeof waits)[])
+    for (const job of jobs)
+      it(`keeps its conversation open until a ${job} job ends, then rests, while its approval waits on ${on}`, async () => {
+        const running = new Set<string>();
+        const harness = await approved({ hasRunningJobs: (taskId) => running.has(taskId) });
+        const { crewmate, ops, supervisor, taskId } = harness;
+        const jobRuns = (runs: boolean) => {
+          if (job === "runner") {
+            if (runs) running.add(taskId);
+            else running.delete(taskId);
+          } else crewmate.emit({ type: "background_work_changed", count: runs ? 1 : 0 });
+        };
+        waits[on](harness.forge);
+        supervisor.cardActions.act(harness.card.id, "merge");
+        await vi.waitFor(() =>
+          expect(harness.authorization()).toMatchObject({ status: "standing", waiting: { on } }),
+        );
+        const idleSince = harness.tasks.get(taskId)?.idleSince ?? Date.now();
+        const prompts = crewmate.promptCalls.length;
+
+        jobRuns(true);
+        supervisor.watch.reconcileIdle(idleSince + 1);
+        await tick();
+        expect(restingEnded(harness.tasks, taskId)).toEqual([]);
+        expect(supervisor.sessions.conversationHeld(taskId)).toBe(true);
+        expect(crewmate.dispose).not.toHaveBeenCalled();
+
+        jobRuns(false);
+        supervisor.watch.reconcileIdle(idleSince + 2);
+        await vi.waitFor(() => expect(restingEnded(harness.tasks, taskId)).toHaveLength(1));
+        expect(supervisor.sessions.conversationHeld(taskId)).toBe(false);
+        expect(crewmate.promptCalls).toHaveLength(prompts);
+        expect(idleWakes(ops)).toEqual([]);
+        supervisor.disposeAll();
+      });
 });
 
 // INF-9867 part 2: an approval in line rests only while its version is the

@@ -5,13 +5,15 @@ import type { BacklogStart } from "@shared/taskQueue";
 import { cutText } from "@shared/textCut";
 import type { TaskToolsDelegate } from "../pi/taskTools";
 import type { TaskRecord } from "../storage/taskRecords";
+import { tagWaitWords } from "../tasks/planChain";
 import { eventStartWait } from "../tasks/queueWait";
-import { TaskGraphRefusal } from "../tasks/taskGraph";
+import { TaskGraph, TaskGraphRefusal } from "../tasks/taskGraph";
 import { queryTasksAsync } from "../tasks/taskQuery";
 import { TaskService } from "../tasks/taskService";
 import { TaskTagRefusal } from "../tasks/taskTags";
 import type { DeliveryNote } from "./answerDelivery";
 import type { AskCapture } from "./askCapture";
+import { cancelWhyRefusal, clickedMergeCards, writeCancelledLines } from "./cancelledOnCard";
 import { captainWordsIn, SCHEDULED_CITES_DIRECTION } from "./captainOverrides";
 import { cardHeldStartRefusal, unreadFirstmateChoices } from "./cardHeldStart";
 import { cardMutationText } from "./cardMutationText";
@@ -20,6 +22,8 @@ import { servedNewestBody, servedResolutionForTask } from "./readerResolution";
 import { startedReply } from "./replyLine";
 import { RepositoryMoves } from "./repositoryMoves";
 import { intoChecker } from "./taskInto";
+import type { ActionAuthority } from "./turnSources";
+import { gapAcceptanceRoute, stackAsks } from "./validationQuestion";
 import { handOffShape, mergeFromWaits, UNSAFE_DATA_READER_ANSWERS } from "./workShape";
 
 export type FirstmateTaskToolsHost = {
@@ -27,10 +31,17 @@ export type FirstmateTaskToolsHost = {
   readonly turn: FirstmateTurn;
   readonly asks: AskCapture;
   /**
-   * Save one action that took effect for the messages the turn has read;
-   * with `under`, only for those typed under that card.
+   * The running action's authority, from the one source it names
+   * (`./turnSources`): what every consent check reads. Throws the refusal
+   * when the action left its source to a turn where the host would pick.
    */
-  noteDelivery(entry: DeliveryNote, under?: string): void;
+  authority(): ActionAuthority;
+  /**
+   * Save one action that took effect for the messages the turn has read;
+   * with `under`, only for those typed under that card; `answers` adds the
+   * messages a thread line ended, once the turn holds their words.
+   */
+  noteDelivery(entry: DeliveryNote, under?: string, answers?: readonly string[]): void;
 };
 
 /**
@@ -47,7 +58,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
     open: supervisor.cards,
     tasks,
     unreadChoices: () => unreadFirstmateChoices(host.options.inbox),
-    captainWords: host.turn.typed,
+    captainWords: host.authority().typed,
     captainPressedStart: supervisor.hostOps.captainStartPending(taskId),
   });
   /**
@@ -107,13 +118,13 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
     const stop = tasks.starts.crewStopOf(record);
     if (!stop) return undefined;
     if (input.from) {
-      const cited = captainWordsIn(host.turn, input.from, (cite) =>
+      const cited = captainWordsIn(host.authority(), input.from, (cite) =>
         supervisor.overrides.citedCaptainWords(record.id, cite, { partOf: true }),
       );
       return cited.ok ? { words: cited.words } : { refused: cited.text };
     }
     if (input.reason) return { reason: input.reason };
-    const turnWords = host.turn.asked.join("\n").trim();
+    const turnWords = host.authority().asked.join("\n").trim();
     if (turnWords) return { words: turnWords };
     const who = stop.by === "review" ? `its review ${stop.review ?? ""}` : "its crewmate";
     return {
@@ -207,11 +218,41 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
           // The answer to a task stuck at its provider (docs/inbox.md): the
           // app's own pick, never a model named here.
           if (input.unstick) {
-            const answer = await supervisor.turns.unstick(record.id, input.unstick);
+            const answer = await supervisor.turns.unstick(record.id, input.unstick, input.refusal);
             if (!answer.ok) throw new TaskGraphRefusal(answer.text);
             tookEffect(record.id);
             return answer.text;
           }
+          // A delivery edit, or autonomy left off, ends a standing merge
+          // approval and those queued behind it (taskFieldEdits). Those the
+          // captain gave by a click on a card are said there, in the first
+          // mate's words.
+          const repo = record.repoId ? host.options.repos.get(record.repoId) : undefined;
+          const shape = record.shape ?? { kind: "unclear" as const };
+          const endsApproval =
+            input.policies?.delivery !== undefined ||
+            (input.policies?.autonomy !== undefined &&
+              effectiveTaskPolicies(
+                {
+                  ...record,
+                  shape: {
+                    ...shape,
+                    policies: { ...shape.policies, ...input.policies, revision: 0 },
+                  },
+                },
+                repo,
+              )?.autonomy.value === false);
+          const clicked = endsApproval
+            ? clickedMergeCards(record.delivery?.mergeAuthorization)
+            : [];
+          const endedWhy = input.reason?.trim();
+          const whyRefused = clicked.length
+            ? cancelWhyRefusal(endedWhy, clicked, "reason")
+            : undefined;
+          if (whyRefused)
+            throw new TaskGraphRefusal(
+              `Not updated: this edit ends the captain's merge click; ${whyRefused}`,
+            );
           const beforePolicies = input.policies
             ? effectiveTaskPolicies(
                 record,
@@ -226,6 +267,9 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
           // keeping its key, branch and working copy (INF-849).
           const moveTo =
             record.kind === "work" && record.status === "active" ? input.model?.trim() : undefined;
+          // An empty model on started work also ends a switch to another
+          // model still waiting for its turn to end, as the record's Keep does.
+          const keepModel = moveTo === "" && record.shape?.model_switch !== undefined;
           // A repository named for started work of the same project moves it
           // there while it has no commits of its own (INF-6536 finding 1): its
           // crewmate stops and it starts again there.
@@ -261,7 +305,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
                 ...(input.resultSchema ? { result_schema: input.resultSchema } : {}),
                 ...(input.branchFrom?.trim() ? { branch_from: input.branchFrom } : {}),
                 ...(input.mergeFrom?.length ? { merge_from: input.mergeFrom } : {}),
-                ...(input.branch?.trim() ? { branch: input.branch } : {}),
+                ...(input.branch ? { branch: input.branch } : {}),
               },
               record.repoId,
               record.id,
@@ -300,13 +344,14 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
             if (held) throw new TaskGraphRefusal(held);
           }
           // A program's bound is the captain's consent (INF-799): raised only on the captain's turn.
-          if (input.programBound !== undefined && host.turn.origin !== "captain-turn")
+          if (input.programBound !== undefined && host.authority().origin !== "captain-turn")
             throw new TaskGraphRefusal(
               "program_bound is raised only on the captain's words: ask the captain on a card first.",
             );
           const rest = {
             // A title past its room is refused by updateFields, never cut here.
             ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+            ...(input.shortTitle !== undefined ? { shortTitle: input.shortTitle } : {}),
             ...(input.programBound !== undefined ? { programBound: input.programBound } : {}),
             ...(input.basis !== undefined ? { basis: input.basis } : {}),
             ...handOff,
@@ -319,7 +364,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
             ...(input.momentTag !== undefined ? { momentTag: input.momentTag } : {}),
             ...(input.internalStep !== undefined ? { internalStep: input.internalStep } : {}),
             ...(input.speed !== undefined ? { speed: input.speed } : {}),
-            ...(input.model !== undefined && !moveTo ? { model: input.model } : {}),
+            ...(input.model !== undefined && !moveTo && !keepModel ? { model: input.model } : {}),
             ...(input.reasoning !== undefined ? { reasoning: input.reasoning } : {}),
             ...(input.placementRequirements !== undefined
               ? { placementRequirements: input.placementRequirements }
@@ -396,7 +441,9 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
           );
           const move = moveTo
             ? await supervisor.moves.requestMove(record.id, { by: "firstmate", model: moveTo })
-            : undefined;
+            : keepModel
+              ? supervisor.moves.keepModel(record.id, "firstmate")
+              : undefined;
           const repositoryMove =
             toRepository !== undefined
               ? await supervisor.repositoryMoves.move(record.id, toRepository, "firstmate")
@@ -448,6 +495,11 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
           const policyNote = input.policies
             ? supervisor.policiesChanged(record.id, input.policies, beforePolicies)
             : "";
+          const ended = tasks.get(record.id)?.delivery?.mergeAuthorization;
+          const wrote =
+            clicked.length && ended?.status !== "standing"
+              ? writeCancelledLines(supervisor.cards, clicked, endedWhy)
+              : [];
           // A task under another parent or in another project, or told
           // where it runs, goes there.
           if (runsOn !== undefined || input.parent !== undefined || input.project !== undefined)
@@ -464,7 +516,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
             supervisor.intake.graphChanged();
           }
           const now = tasks.get(record.id);
-          return `Updated ${now?.key || record.id}: ${changes.join(", ")}.${policyNote ? ` ${policyNote}` : ""}${repositoryMove ? ` ${repositoryMove.text}` : ""}${move ? ` ${move.text}` : ""}${backlog ? ` ${backlog.text}` : ""}${stopText ? ` ${stopText}` : ""}`;
+          return `Updated ${now?.key || record.id}: ${changes.join(", ")}.${policyNote ? ` ${policyNote}` : ""}${wrote.length ? ` The app wrote your reason as your line under card ${wrote.join(", ")}, where the captain's merge click ended.` : ""}${repositoryMove ? ` ${repositoryMove.text}` : ""}${move ? ` ${move.text}` : ""}${backlog ? ` ${backlog.text}` : ""}${stopText ? ` ${stopText}` : ""}`;
         })();
         // The change took effect: the task is the message's work.
         if (about) host.asks.attach(about, "update_task");
@@ -524,12 +576,22 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
           const closed = TaskService.isClosed(task) ? `closed ${task.status}` : undefined;
           // A watch that could not be made lifted the gate.
           const outside = event && eventStartWait(task) ? [`the outside event: ${event.why}`] : [];
-          const all = [...waits, ...outside];
+          const tag = TaskGraph.startsAtTag(task)
+            ? [tagWaitWords(task.shape?.side_effect_tag)]
+            : [];
+          const all = [...waits, ...outside, ...tag];
+          const shows = [
+            ...(waits.length
+              ? [`${waits.join(", ")} ${waits.length > 1 ? "are" : "is"} done`]
+              : []),
+            ...(outside.length && event ? [`the outside event comes: ${event.why}`] : []),
+            ...(tag.length ? [`${tag[0]} is found`] : []),
+          ];
           const when =
             closed ??
             (kind === "step"
-              ? waits.length
-                ? `its card shows when ${waits.join(", ")} ${waits.length > 1 ? "are" : "is"} done`
+              ? shows.length
+                ? `its card shows when ${shows.join(" and ")}`
                 : "its card shows when your turn ends"
               : all.length
                 ? `waits for ${all.join(", ")}`
@@ -648,12 +710,17 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         const cited = from?.startsWith("d:")
           ? supervisor.overrides.citedDirection(record.id, from)
           : captainWordsIn(
-              host.turn,
+              host.authority(),
               input.from,
               (cite) => supervisor.overrides.citedCaptainWords(record.id, cite, { partOf: true }),
               SCHEDULED_CITES_DIRECTION,
             );
-        if (!cited.ok) return cited.text;
+        // INF-11899 part G: no override records a task's proof gaps; the
+        // captain accepts them on a card bound to them, which the refusal names.
+        const gapRoute = input.holds.includes("proof")
+          ? gapAcceptanceRoute(record, stackAsks(supervisor.cards))
+          : "";
+        if (!cited.ok) return `${cited.text}${gapRoute}`;
         const said = {
           words: cited.words,
           ...("mergeClick" in cited && cited.mergeClick ? { mergeClick: true as const } : {}),
@@ -670,14 +737,16 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
           // Words that pass the cost limit lift the hold standing on it.
           supervisor.costLimits.overrideChanged(record.id);
         }
-        return declared.ok ? `${declared.text}${declaredPartsWords(record.id)}` : declared.text;
+        return declared.ok
+          ? `${declared.text}${declaredPartsWords(record.id)}${gapRoute}`
+          : `${declared.text}${gapRoute}`;
       }),
     costLimit: (input) =>
       asText(() => {
         const record = resolve(input.task);
         // A cost limit is the captain's consent to spend (docs/usage.md,
         // "The cost limit"): set only on their words.
-        if (host.turn.origin !== "captain-turn")
+        if (host.authority().origin !== "captain-turn")
           return "cost_limit is set only on the captain's words: ask them on a card first.";
         host.asks.attach(record.id, "update_task", undefined, "tie");
         supervisor.costLimits.setTaskLimit(record.id, input.limit);

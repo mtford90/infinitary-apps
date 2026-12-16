@@ -23,6 +23,8 @@ export type DeviceUpdateEvent = Extract<FmEvent, { type: "device_update" }>;
 /** What the list needs; a restart's SSH route and feed lines are `RestartHost`'s. */
 export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & {
   pairing: DevicePairing;
+  /** This computer's own work service, whose work could not join the first mate (`joinWorkHere`); read at each list. */
+  joinFailedId?: (() => string | null) | undefined;
   work: WorkDevices;
   tasks: TaskService;
   repos: RepoRegistry;
@@ -46,9 +48,11 @@ export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & 
    * docs/devices.md, "Saving work before an update"), resolving `saved`
    * once each running turn there stopped and telling `waiting` meanwhile
    * which tasks' turns it waits for, or once `caughtUp` reads true; `withdrawn`
-   * once `signal` aborts first (Update later). With `now` (Update now) its
-   * turns are cut from here, as for a computer that does not save its own
-   * work. `resumeTasks` carries it on once the update is over, whatever came of it.
+   * once `signal` aborts first (Update later). Aborting `cut` (the save's
+   * limit passed) cuts each turn still running there from here, as for a
+   * computer that does not save its own work, and it resolves `saved` once they ended or a
+   * quit's settle time passed. `resumeTasks` carries it on once the update
+   * is over, whatever came of it.
    */
   pauseTasks?: (
     deviceId: string,
@@ -56,7 +60,7 @@ export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & 
       signal: AbortSignal;
       waiting: (tasks: string[]) => void;
       caughtUp?: () => boolean;
-      now?: boolean;
+      cut?: AbortSignal;
       forkTrial?: boolean;
     },
   ) => Promise<"saved" | "withdrawn">;
@@ -91,6 +95,12 @@ export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & 
   home?: { app?: string; contract: string; build?: BuildIdentity };
   /** Only the installed home whose verified activation was acknowledged can offer a fork to workers. */
   forkWorkerTarget?: () => (ForkWorkerTarget & { archive?: string }) | null;
+  /**
+   * Whether that computer's administrator policy, as it said it, keeps it on
+   * stable releases (docs/managed-policy.md, "The update channel"): Update
+   * then sends it no alpha.
+   */
+  keepsStable?: (deviceId: string) => boolean;
   /** Updates Firstmate on a computer added by its address, over Remote Login (`RemoteLogin.update`). */
   updateOverRemoteLogin?: (
     deviceId: string,

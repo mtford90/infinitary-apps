@@ -1,47 +1,84 @@
-import type {
-  HostBrowserOpen,
-  HostBrowserPage,
-  HostChromeFallback,
-  InstalledBrowser,
+import {
+  type HostBrowserOpen,
+  type HostBrowserPage,
+  type HostChromeFallback,
+  HostEngineRefused,
+  type InstalledBrowser,
 } from "@core/host";
 
 /** Installed browsers are opt-in for internal trials only. */
 export const ENGINE_SWITCH = "INFINITARY_TASK_BROWSER_ENGINE";
 
-export function installedEngineOrder(env: NodeJS.ProcessEnv): readonly InstalledBrowser[] {
+/**
+ * The installed browsers a task browser tries, in order. Without the switch
+ * only the built-in engine opens, unless `installedOnly` (the managed key
+ * `disableBuiltInBrowserEngine`) rules it out: then Chrome, then Edge, as
+ * the managed key promises (docs/managed-policy.md).
+ */
+export function installedEngineOrder(
+  env: NodeJS.ProcessEnv,
+  installedOnly = false,
+): readonly InstalledBrowser[] {
   switch (env[ENGINE_SWITCH]) {
     case "chrome":
       return ["chrome"];
     case "edge":
       return ["edge"];
-    default:
+    case "built-in":
       return [];
+    default:
+      return installedOnly ? ["chrome", "edge"] : [];
   }
 }
 
 type Open = (input: HostBrowserOpen) => Promise<HostBrowserPage>;
 
+/**
+ * Open a task browser in the first installed browser that can, else in the
+ * built-in engine with the last reason one declined. With `installedOnly`
+ * the built-in engine is never asked: the open fails with that reason
+ * instead, `not-installed` when this computer tries no installed browser.
+ * Under it an installed browser missing an extension its policy forces
+ * also ends the choice, so no later browser opens the page without that
+ * extension (the captain's answer to INF-10824's review).
+ */
 export async function openInEngine(
   input: HostBrowserOpen,
   engines: {
     installed: readonly { kind: InstalledBrowser; open: Open }[];
     builtIn: Open;
-    declined: (error: unknown) => { reason: HostChromeFallback } | undefined;
+    declined: (
+      error: unknown,
+    ) => { reason: HostChromeFallback; extension?: string | undefined } | undefined;
     log: (line: string) => void;
   },
 ): Promise<HostBrowserPage> {
-  let fallback: HostChromeFallback | undefined;
+  let declined:
+    | { kind: InstalledBrowser; reason: HostChromeFallback; extension?: string }
+    | undefined;
   for (const { kind, open } of engines.installed) {
     try {
       return await open(input);
     } catch (error) {
-      const declined = engines.declined(error);
-      if (!declined) throw error;
-      fallback = declined.reason;
-      engines.log(`[task-browser] ${kind} declined (${fallback}): ${String(error)}`);
+      const why = engines.declined(error);
+      if (!why) throw error;
+      declined = {
+        kind,
+        reason: why.reason,
+        ...(why.extension ? { extension: why.extension } : {}),
+      };
+      engines.log(`[task-browser] ${kind} declined (${why.reason}): ${String(error)}`);
+      if (input.installedOnly && why.reason === "extension-missing") break;
     }
   }
+  if (input.installedOnly) {
+    throw new HostEngineRefused(
+      declined?.reason ?? "not-installed",
+      declined?.kind,
+      declined?.extension,
+    );
+  }
   const page = await engines.builtIn(input);
-  page.engine = { kind: "built-in", ...(fallback ? { fallback } : {}) };
+  page.engine = { kind: "built-in", ...(declined ? { fallback: declined.reason } : {}) };
   return page;
 }

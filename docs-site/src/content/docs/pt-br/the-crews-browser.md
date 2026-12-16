@@ -3,7 +3,7 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "3806a907f76a0eba"
+    "e33b144df71ab1e4"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
@@ -47,6 +47,7 @@ Se o computador de trabalho estiver desconectado quando o computador principal d
 O navegador roda no computador onde a tarefa roda e pertence só a essa tarefa.
 Ele começa vazio e sem login em nada, separado do seu próprio navegador, então nunca usa os logins, o histórico ou as senhas salvas do seu navegador.
 A tarefa usa o navegador integrado do Infinitary. Ele não aparece na sua tela, nem quando o tripulante tira uma imagem da página.
+Em um computador que sua organização gerencia, o administrador pode exigir o Chrome ou o Edge: então cada navegador começa com um perfil novo sob a política de navegador da organização e, se nenhum puder ser usado, o navegador não abre, e o tripulante e a aba Navegador dizem por quê.
 Nada que uma página peça se abre no seu próprio navegador ou em outro app.
 Um login que tenta abrir um app do seu computador, como um autenticador, também é recusado.
 Enquanto você tem o controle, a linha abaixo da barra de endereço avisa: faça login de outro jeito, como com um código.
@@ -62,7 +63,8 @@ Um site que pede uma chave de acesso fica sabendo que não há nenhuma, então o
 Quando uma página precisa de um login, um código ou um pagamento, o tripulante pede a você ([veja abaixo](#when-a-page-needs-you)).
 
 O navegador para quando o tripulante o fecha, quando você aperta **Parar o navegador**, quando a tarefa dele é encerrada, depois de 30 minutos sem uso enquanto ninguém acompanha, ou quando o Infinitary é fechado.
-Um computador roda no máximo quatro navegadores de tarefa ao mesmo tempo.
+Cada computador roda ao mesmo tempo tantos navegadores de tarefa quanto a memória dele permite: um a cada 4 GB, no máximo um por processador, e nunca mais de 16.
+Um computador de 16 GB roda quatro, e um de 8 GB roda dois.
 
 ## Como ele encontra páginas {#how-it-finds-pages}
 

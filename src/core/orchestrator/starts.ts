@@ -3,6 +3,7 @@ import type { AttachmentRef } from "@shared/attachments";
 import { isClientIssueReason } from "@shared/claudeClient";
 import { preparedPublicationRemote } from "@shared/contributions";
 import { COMPUTER, HERE } from "@shared/deviceNames";
+import { said, saidLine } from "@shared/i18n/said";
 import { levelModel, levelModels, levelName } from "@shared/levelWords";
 import { placementNamedModelWait, UNCOMPARED_WAIT } from "@shared/placement";
 import type { TASK_CARD_VIA } from "@shared/provenance";
@@ -18,9 +19,11 @@ import {
 } from "@shared/routingPolicy";
 import { CUT_OFF_REFUSED, CUT_OFF_SIGNED_OUT } from "../accounts/credentialHealth";
 import { DeviceOutOfReachError } from "../connection/connection";
+import { computerBehind } from "../connection/contractChanges";
 import { capWithOverflow, type MessageFile } from "../overflow";
 import { crewmateReaderDir } from "../paths";
 import { type PlacedCopy, PreparationUnknown } from "../placed/placedCopies";
+import { localYesRefusalOf } from "../policy/localYes";
 import { KIND_SOURCE, kindEstablished } from "../routing/kindClassifier";
 import { legacyShapeFromDifficulty, tierFor } from "../routing/policy";
 import { type RouteResult, requiresReasoningWait } from "../routing/router";
@@ -137,7 +140,8 @@ export function downgradeLine(
   const held = `${lead}. ${name}'s ${levelModels(routed.bucket)} are paused`;
   if (withheld.reason === CUT_OFF_SIGNED_OUT) return `${held} until you sign in again.`;
   if (withheld.reason === CUT_OFF_REFUSED) return `${held} while ${name} refuses your sign-in.`;
-  if (isClientIssueReason(withheld.reason)) return `${held}: ${name} cannot run on ${HERE.this}.`;
+  if (isClientIssueReason(withheld.reason))
+    return `${held}: ${name} cannot run on ${withheld.place ?? HERE.this}.`;
   return `${held} right now.`;
 }
 
@@ -171,6 +175,8 @@ export type DispatchOptions = {
  * `CrewCore`.
  */
 export class CrewStarts {
+  /** Starts on different computers can overlap before either has recorded its branch. */
+  private readonly startingBranches = new Map<string, string>();
   /** Dispatches running now, by task, so a sweep never starts the same row twice at once. */
   private readonly dispatching = new Map<string, Promise<boolean | undefined>>();
   /**
@@ -204,6 +210,16 @@ export class CrewStarts {
       ignoreAsk: boolean;
     }
   >();
+
+  /**
+   * Tasks named for a computer whose person said Not now to their start, so
+   * each waits in the backlog for a Start. That Start can meet the same Not
+   * now still standing there (`LOCAL_NOT_NOW_MS`), which asks nothing: the
+   * task then stays in line and tries again at each sweep until it ends and
+   * the person is asked. Kept until it starts or its person is asked; kept in
+   * memory, so after a restart such a refusal holds it again.
+   */
+  private readonly heldAfterNotNow = new Set<string>();
 
   /**
    * Whether a lost start still needs the computer it lost: the task still
@@ -349,12 +365,15 @@ export class CrewStarts {
     title: string,
   ): TaskBranchStem {
     return {
-      stem: taskBranchStem({
-        id: taskId,
-        key: record?.key || taskId,
-        title: record?.title ?? title,
-        written: record?.shape?.branch,
-      }),
+      ...(record?.shape?.branch
+        ? { name: record.shape.branch }
+        : {
+            stem: taskBranchStem({
+              id: taskId,
+              key: record?.key || taskId,
+              title: record?.title ?? title,
+            }),
+          }),
       savedByAnother: (branch) =>
         this.core.options.tasks.starts.branchSavedByAnother(record?.repoId ?? null, branch, taskId),
     };
@@ -453,7 +472,24 @@ export class CrewStarts {
     let step: StartStep = "checks";
     // Whether the working copy begins at its branch_from source (the brief says so).
     let fromSource = false;
+    const exact =
+      !record?.branch && !live && !inPlace && !readerFolder ? record?.shape?.branch : undefined;
+    const claim = exact && `${spec.repoId ?? ""}\0${exact}`;
     try {
+      if (claim && exact) {
+        if (this.startingBranches.has(claim))
+          throw new Error(
+            `Another task is starting on ${exact}. Give this task another branch name.`,
+          );
+        if (
+          record?.shape?.into === exact ||
+          (spec.repoId && this.core.options.repos.get(spec.repoId)?.workingBranch === exact)
+        )
+          throw new Error(
+            `${exact} is the branch work goes into. Give this task another branch name.`,
+          );
+        this.startingBranches.set(claim, taskId);
+      }
       if (record && deliverableOf(record) === "change") {
         const pending = await this.core.options.prepareContribution?.(taskId);
         if (pending) throw new Error(pending);
@@ -791,15 +827,69 @@ export class CrewStarts {
         },
       );
       this.captainStarts.delete(taskId);
+      this.heldAfterNotNow.delete(taskId);
       personal?.beginLiveTask(taskId);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       const current = this.core.tasks.get(taskId) === task;
+      // The computer it runs on refused the start until it is updated: it
+      // goes back in line with its computer and waits for that update, as a
+      // turn it refused does (`CrewUpdates.waitForUpdate`); no loss is counted.
+      // Only another computer refuses this way, so naming `machine` implies it is placed.
+      const behind = current ? computerBehind(caught) : undefined;
+      const updateFirst = behind?.deviceId === machine ? behind : undefined;
+      // The computer it runs on waits for its person's yes, or they said Not
+      // now (docs/managed-policy.md, "A yes on this computer"): nothing
+      // began. While it waits, it goes back in line with the refusal's
+      // words. After Not now, Automatic placement chooses another computer
+      // for it; a task named for that computer waits in the backlog for the
+      // captain's Start, so the person there is not asked again on its own
+      // (`heldAfterNotNow`).
+      const yes = current && placed && !updateFirst ? localYesRefusalOf(caught) : undefined;
+      if (yes) {
+        await task.unsubscribe?.();
+        task.session?.dispose();
+        this.core.tasks.delete(taskId);
+        const refused = yes.refusal.state === "refused";
+        const automatic = record !== undefined && this.core.placement.automaticFor(record);
+        if (refused && automatic) {
+          this.core.options.automaticPlacement?.refusedThere(taskId, machine);
+          if (record?.placement)
+            this.core.options.tasks.placement.releasePlacement(
+              taskId,
+              record.placement.snapshot.orderId,
+              "ended",
+            );
+        }
+        // A Start after Not now that met it still standing tries again, unasked so far.
+        const startedAgain = refused && this.heldAfterNotNow.has(taskId);
+        const held = refused && !automatic && !startedAgain;
+        if (held) this.heldAfterNotNow.add(taskId);
+        else if (!refused) this.heldAfterNotNow.delete(taskId);
+        const line = held
+          ? saidLine(said("localYesHeldOn", { computer: yes.refusal.computer }))
+          : refused && !startedAgain
+            ? {
+                text: yes.message,
+                said: said("localYesRefusedOn", { computer: yes.refusal.computer }),
+              }
+            : saidLine(said("localYesWaitingOn", { computer: yes.refusal.computer }));
+        this.core.options.tasks.starts.returnStart(taskId, {
+          kind: "retry",
+          ...line,
+          ...(held ? { backlog: true as const } : {}),
+        });
+        // A Start from the backlog keeps its go: the next sweep starts it again.
+        if (!held) this.core.options.tasks.starts.queueForStart(taskId);
+        this.core.cards.scheduleBroadcast();
+        this.core.facts.broadcastCrewCounts();
+        return { taskId, crewmate: "queued" };
+      }
       // A start that lost a computer it needs - the one it runs on, or the
       // one its brief reads from - goes back in line and waits for that
       // computer, once per step: lost again at the same step, it could not
       // start, and the first mate hears which step (INF-5142 part 4).
-      const loss = current ? lostComputer(caught) : undefined;
+      const loss = current && !updateFirst ? lostComputer(caught) : undefined;
       const needs = loss ? (loss.deviceId ?? (placed ? machine : undefined)) : undefined;
       const prior = this.lostAt.get(taskId);
       const lostAgain = needs !== undefined && prior?.step === step && prior.device === needs;
@@ -846,6 +936,7 @@ export class CrewStarts {
       if (
         record?.placement &&
         !backInLine &&
+        !updateFirst &&
         (!placed ||
           elsewhere ||
           !this.core.options.tasks.get(taskId)?.placement?.preparationStarted)
@@ -861,7 +952,7 @@ export class CrewStarts {
       // backlog: the working copy stays for the start that tries again.
       const held = caught instanceof PremiumUnasked || caught instanceof SourceNotHome;
       const keep = !forge && !held && (spec.asked || spec.backlog);
-      if (spec.fresh && !forge && !keep && !backInLine && !held) {
+      if (spec.fresh && !forge && !keep && !backInLine && !held && !updateFirst) {
         await this.core.sessions.cleanupFailedSpawn(task);
         this.spent.failed(taskId, caught); // Asks the captain, as a queued start does; nothing is listed.
         throw new StartFailure(message, { cause: caught });
@@ -889,6 +980,17 @@ export class CrewStarts {
           heldForPremium(this.core, taskId, now, false, caught.wait);
         return { taskId, crewmate: "queued" };
       }
+      if (updateFirst) {
+        const name = this.core.options.machines?.nameOf(machine) ?? machine;
+        this.core.options.tasks.starts.returnStart(taskId, {
+          kind: "behind",
+          ...saidLine(said("updateStartReturned", { name })),
+        });
+        this.core.updates.waitForUpdate(taskId, updateFirst);
+        this.core.cards.scheduleBroadcast();
+        this.core.facts.broadcastCrewCounts();
+        return { taskId, crewmate: "queued" };
+      }
       if (backInLine) {
         // A working copy there stays for the start that tries again, which
         // the computer answers where it is; nothing began a crewmate turn.
@@ -912,6 +1014,8 @@ export class CrewStarts {
       // A review held for its sign-in is queued: nobody waits on it to fail.
       if (forge && spec.fresh) return { taskId, crewmate: "queued" };
       throw new StartFailure(reason ?? message, { cause: caught });
+    } finally {
+      if (claim && this.startingBranches.get(claim) === taskId) this.startingBranches.delete(claim);
     }
     this.lostAt.delete(taskId);
     this.spent.started(taskId);
@@ -1217,7 +1321,7 @@ export class CrewStarts {
           waiting?.wait ??
           this.core.options.tasks.get(taskId)?.shape?.placement_wait ??
           UNCOMPARED_WAIT;
-        this.core.options.tasks.placement.waitForPlacement(taskId, ignoreAsk, wait.words);
+        this.core.options.tasks.placement.waitForPlacement(taskId, ignoreAsk, wait);
         this.core.placement.sayAutomaticWait(record, wait);
         // No computer runs a system it requires, which no room or reading
         // changes: the first mate hears it at once, once (INF-720).
@@ -1294,11 +1398,11 @@ export class CrewStarts {
       const named = shape.override_model_id?.trim();
       if (routed && named && !this.core.placement.servesNamed(named, target, routed)) {
         if (heldForUseOn(this.core, record, routed, ignoreAsk)) return;
-        const wait = { kind: "model", words: placementNamedModelWait(named) } as const;
-        this.core.options.tasks.placement.waitForPlacement(taskId, ignoreAsk, wait.words);
+        const wait = placementNamedModelWait(named);
+        this.core.options.tasks.placement.waitForPlacement(taskId, ignoreAsk, wait);
         // This attempt cleared Automatic's saved wait; the earlier record says if it was said.
         if (record.shape?.placement_wait?.words === wait.words)
-          this.core.options.tasks.placement.setPlacementWait(taskId, record.shape.placement_wait);
+          this.core.options.tasks.placement.setPlacementWait(taskId, wait);
         else this.core.placement.sayAutomaticWait(record, wait);
         this.core
           .hooks()
@@ -1314,6 +1418,20 @@ export class CrewStarts {
         return;
       }
       if (heldWithNoModel(this.core, record, routed, ignoreAsk)) return;
+      // The same sign-in wait here, read only once routing found nothing: a
+      // model this computer serves with no account of its own never waits
+      // on one.
+      if (
+        routed &&
+        !routed.choice &&
+        !selected &&
+        target === null &&
+        !this.core.tasks.has(taskId) &&
+        this.core.placement.waitsForSignInHere(record, ignoreAsk)
+      ) {
+        this.core.facts.broadcastCrewCounts();
+        return;
+      }
       // A wait it said before, such as for the named model, is over.
       if (!selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       if (!ignoreAsk && routed && requiresReasoningWait(shape, routed)) {

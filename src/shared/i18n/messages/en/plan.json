@@ -5,6 +5,8 @@
   "planNeedPartMerged": "part {part} merges",
   "planNeedPartMergedFor": "part {part} merges, for {why}",
   "planNeedStepDone": "you finish “{title}”",
+  "planNeedTag": "a tag holds that work",
+  "planNeedTagMatching": "a tag matching {expression} holds that work",
   "planNeedTaskApproved": "{key} “{title}” is approved to merge",
   "planNeedTaskDone": "{key} “{title}” is done",
   "planNeedTaskMerged": "{key} “{title}” merges",

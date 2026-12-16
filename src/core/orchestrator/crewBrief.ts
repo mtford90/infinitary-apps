@@ -7,6 +7,7 @@ import { hasChangeRequests } from "@shared/forge";
 import { inheritedOverrideWords } from "@shared/holds";
 import { NO_POLICY } from "@shared/managedPolicy";
 import { ridingAndMore } from "@shared/pictureSets";
+import { isHostAssessment } from "@shared/planCritique";
 import { deliveryForRecord, opensPullRequest } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import type { RunbookFacts } from "@shared/runbooks";
@@ -23,6 +24,7 @@ import { renderBriefKnowledge, renderReferenceImport, savedKnowledge } from "../
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { MessageFile } from "../overflow";
 import { crewmateSourceCardsDir } from "../paths";
+import { type CrewServing, crewServing } from "../runbooks/runbooks";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { currentReceipt } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -31,7 +33,7 @@ import { sha256OfFile } from "../tasks/handoverFiles";
 import { TaskGraph } from "../tasks/taskGraph";
 import type { TaskService } from "../tasks/taskService";
 import { isAncestor, resolveCommit } from "../workspace/changeReading";
-import { checkedOutRefFor } from "../workspace/workspaceService";
+import { checkedOutRefFor, keptRefFor } from "../workspace/workspaceService";
 import { decisionCardsBriefLine } from "./automaticChoice";
 import type { CardService } from "./cardService";
 import { otherCheckedOutBranch } from "./checkedOutHead";
@@ -397,6 +399,43 @@ export class CrewBrief {
     return "refused" in again ? null : resolveCommit(repoDir, again.ref);
   }
 
+  /**
+   * A stronger-model retry's brief names the earlier attempt's kept ref, which
+   * the home holds once that attempt's save answered. On a computer that runs
+   * work the ref crosses first and the brief names it there, as a part's
+   * starting work does. A save that never reached the home leaves the brief as
+   * written: there is nothing here to carry.
+   */
+  private async carryPreviousWork(
+    taskId: string,
+    record: TaskRecord | undefined,
+    brief: string,
+  ): Promise<string> {
+    const from = record?.shape?.escalation?.from;
+    if (!record || !from) return brief;
+    const machine = this.host.machineOf(taskId);
+    if (machine === LOCAL_MACHINE_ID) return brief;
+    const previous = this.options.tasks.resolve(from);
+    if (!previous) return brief;
+    const kept = keptRefFor(previous.id);
+    if (!brief.includes(kept)) return brief;
+    const repoDir = record.repoId
+      ? this.options.repos.get(record.repoId)?.path
+      : await this.options.workspace.ensureDefaultRepo();
+    if (!repoDir || !(await resolveCommit(repoDir, kept))) return brief;
+    const machines = this.options.machines;
+    if (!machines?.sourceRef)
+      throw new Error("Update Infinitary on the work computer to carry starting work.");
+    const carried = await machines.sourceRef(
+      machine,
+      taskId,
+      record.repoId ?? null,
+      previous.id,
+      kept,
+    );
+    return brief.replaceAll(kept, carried);
+  }
+
   private async mintInWords(
     taskId: string,
     brief: string,
@@ -440,7 +479,7 @@ export class CrewBrief {
     if (inherited) sections.push([inheritedOverrideWords(inherited.override, inherited.from)]);
     const deliverable = deliverableOf(record);
     // A brief another task's turn filed for this one is read in this one's words.
-    let base = renderKeptAppToolMentions(brief);
+    let base = await this.carryPreviousWork(taskId, record, renderKeptAppToolMentions(brief));
     // Whatever the brief was rendered from: a crewmate's follow-up has no
     // intent, and its tools follow the deliverable all the same (FI3-598).
     if (deliverable === "answer") {
@@ -568,6 +607,7 @@ export class CrewBrief {
             withWords === base ? facts : { ...facts, carried: undefined },
             "basis",
             builder,
+            !builder && !isHostAssessment(record?.shape),
           ),
         );
         base = withWords;
@@ -924,12 +964,16 @@ export class CrewBrief {
   }
 
   /**
-   * Whether the person's own runbooks serve this task, as its crewmate's
-   * open read them (`disablePersonalResources`, docs/managed-policy.md), so
-   * a policy notice adds nothing its dispatch kept out.
+   * How runbooks serve this task, as its crewmate's open read them from the
+   * task's policy (`disablePersonalResources`, `runbooks` and its
+   * computer's `allowedInstallSources`, docs/managed-policy.md), so a policy notice adds nothing its dispatch
+   * kept out.
    */
-  private personalRunbooks(taskId: string): boolean {
-    return !(this.options.policyOf?.(taskId) ?? NO_POLICY).disablePersonalResources;
+  private runbookServing(taskId: string): CrewServing {
+    return crewServing(
+      this.options.policyOf?.(taskId) ?? NO_POLICY,
+      this.options.computerPolicyOf?.(taskId),
+    );
   }
 
   /**
@@ -946,16 +990,16 @@ export class CrewBrief {
   ): string[] {
     if (!this.options.runbooks) return [];
     const backend = this.host.backendOf(taskId) ?? "";
-    const personal = this.personalRunbooks(taskId);
+    const serving = this.runbookServing(taskId);
     const now = this.options.runbooks.crewSections(
       this.runbookFacts(taskId, crewmateProcedureFor(policies), backend),
-      personal,
+      serving,
     );
     const earlier = new Set(
       before
         ? this.options.runbooks.crewSections(
             this.runbookFacts(taskId, crewmateProcedureFor(before), backend),
-            personal,
+            serving,
           )
         : now,
     );
@@ -976,11 +1020,11 @@ export class CrewBrief {
   ): void {
     if (!this.options.runbooks || !before) return;
     const backend = this.host.backendOf(taskId) ?? "";
-    const personal = this.personalRunbooks(taskId);
+    const serving = this.runbookServing(taskId);
     const wakesFor = (chosen: EffectiveTaskPolicies) =>
       this.options.runbooks?.crew(
         this.runbookFacts(taskId, crewmateProcedureFor(chosen), backend),
-        { personal },
+        serving,
       ).wakes ?? [];
     const earlier = new Set(wakesFor(before));
     const added = wakesFor(policies).filter((wake) => !earlier.has(wake));

@@ -3,7 +3,7 @@ source:
   start:
     "660e0826e0708ebf"
   "#give-a-standing-direction":
-    "2a582127e9b73a95"
+    "23e242a9526004f7"
   "#who-follows-a-direction":
     "452ad73bf8c2e39a"
   "#see-change-or-retire-a-direction":
@@ -38,12 +38,23 @@ Diga ao seu imediato, com as suas palavras, como você quer que algo seja feito 
 Por exemplo, “daqui em diante, me pergunte antes de mesclar qualquer coisa em website” ou “use o Claude em todas as tarefas do projeto docs”.
 Seu imediato decide quando suas palavras são para durar e as guarda como uma diretriz.
 Ele também pode guardar uma a partir de uma escolha que você faz em um cartão, quando essa escolha deve valer para trabalhos futuros.
+Quando você corrige sua tripulação em uma resposta, seu imediato pode oferecer, em um cartão com o título **Guardar isto para trabalhos futuros?**, guardar sua correção onde ela se encaixa: para um projeto, em todo lugar ou só para o seu imediato.
+O cartão pergunta pelo lugar que seu imediato propõe, como **Guardar para Harbor**, e pode oferecer outro, como **Guardar em todo lugar**; a regra fica guardada onde diz o botão que você apertar.
+Escolha **Só desta vez** para não guardar nada, ou responda no cartão para mudar antes a redação ou o lugar.
+Quando sua correção muda uma diretriz que você já tem, o cartão mostra a redação atual ao lado da proposta: as palavras removidas aparecem riscadas e as adicionadas, destacadas.
+
+Quando você quer que uma regra valha já enquanto uma tarefa a incorpora ao app, seu imediato pode guardá-la até esse trabalho ser entregue: quando a tarefa for mesclada ou, se a mudança chega a você numa versão, quando uma versão a contiver.
+Então o app retira a diretriz e registra isso na tarefa.
+Se o trabalho for fechado sem ser entregue, a diretriz continua, e seu imediato pergunta se você quer mantê-la.
 
 Uma diretriz é para uma destas opções, que diz quem a lê:
 
 - **Em todo lugar**: seu imediato a lê, e também cada tripulante em cada projeto, inclusive os projetos que você adicionar depois.
 - **Só o imediato**: seu imediato a lê, e nenhum tripulante.
 - Um projeto: seu imediato a lê, e também todo tripulante nas tarefas desse projeto.
+
+Para ampliar uma diretriz que você guardou antes, peça ao seu imediato com as suas palavras, como “guarde essa regra em todo lugar”.
+Ele move a diretriz e mantém o histórico dela.
 
 Uma regra sobre como o código do próprio projeto é escrito, testado ou enviado em commit não é guardada como diretriz.
 Seu imediato pede a um tripulante que a escreva nos documentos do próprio projeto, para que ela fique junto do código.
