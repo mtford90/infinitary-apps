@@ -1178,18 +1178,37 @@ function startingCandidatePins(candidate) {
   return { version: 1, publisher: currentPublisher(), candidate };
 }
 
-function assertCandidateRecord(check, id, pins, conclusion) {
+// Observed values come from GitHub's answer: print only short plain tokens, never arbitrary response text.
+function shownCheckValue(value) {
+  if (value === undefined) return "missing";
+  if (value === null || Number.isSafeInteger(value)) return String(value);
+  if (typeof value === "string" && /^[\w .:·/-]{1,100}$/u.test(value)) return JSON.stringify(value);
+  return typeof value === "string" ? `[${value.length}-character string omitted]` : `[${typeof value} omitted]`;
+}
+
+// `source` names which GitHub answer was read, so a refusal tells a stale read-back from a bad write response.
+function assertCandidateRecord(check, id, pins, conclusion, source) {
   const status = conclusion ? "completed" : "in_progress";
-  if (check?.id !== id || check.name !== CANDIDATE_CHECK || check.head_sha !== pins.candidate.head_sha ||
-      check.app?.slug !== "github-actions" || check.status !== status || (check.conclusion ?? null) !== conclusion) {
-    throw new Error(`GitHub did not return the exact ${status} candidate check ${id}.`);
+  const differences = [
+    ["id", check?.id, id],
+    ["name", check?.name, CANDIDATE_CHECK],
+    ["head_sha", check?.head_sha, pins.candidate.head_sha],
+    ["app.slug", check?.app?.slug, "github-actions"],
+    ["status", check?.status, status],
+    ["conclusion", check?.conclusion ?? null, conclusion],
+  ].filter(([, observed, expected]) => observed !== expected)
+    .map(([field, observed, expected]) => `${field} expected ${shownCheckValue(expected)}, observed ${shownCheckValue(observed)}`);
+  if (differences.length > 0) {
+    throw new Error(`GitHub's ${source} did not return the exact ${status} candidate check ${id}: ${differences.join("; ")}.`);
   }
   const text = JSON.stringify(pins);
-  if (check.external_id !== candidateExternalId(text)) {
-    throw new Error(`The ${status} candidate check external_id does not match the expected validation attempt for check ${id}.`);
+  const externalId = candidateExternalId(text);
+  if (check.external_id !== externalId) {
+    throw new Error(`The ${status} candidate check external_id in GitHub's ${source} does not match the expected validation attempt for check ${id}: expected ${externalId}, observed ${shownCheckValue(check.external_id)}.`);
   }
   if (check.output?.text !== text) {
-    throw new Error(`The ${status} candidate check output.text does not match the expected validation attempt for check ${id}.`);
+    const observed = typeof check.output?.text === "string" ? `${check.output.text.length} characters` : shownCheckValue(check.output?.text);
+    throw new Error(`The ${status} candidate check output.text in GitHub's ${source} does not match the expected validation attempt for check ${id}: expected ${text.length} characters, observed ${observed}.`);
   }
 }
 
@@ -1212,8 +1231,8 @@ async function writeCandidateRecord({ pins, title, summary, conclusion = null, s
   });
   const id = checkId ?? result?.id;
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("GitHub did not return a candidate check run ID.");
-  assertCandidateRecord(result, id, pins, conclusion);
-  assertCandidateRecord(await api(`${path}/${id}`), id, pins, conclusion);
+  assertCandidateRecord(result, id, pins, conclusion, `${checkId ? "PATCH" : "POST"} response`);
+  assertCandidateRecord(await api(`${path}/${id}`), id, pins, conclusion, "read-back after the write");
   return id;
 }
 
@@ -1237,7 +1256,7 @@ async function completeCandidateResultCheck({ checkId, candidate, result, conclu
   if (!Number.isSafeInteger(id) || id < 1) throw new Error("Candidate check run ID is missing.");
   const starting = startingCandidatePins(candidate);
   const check = await api(`/repos/${FORK}/check-runs/${id}`);
-  assertCandidateRecord(check, id, starting, null);
+  assertCandidateRecord(check, id, starting, null, "read before completing");
   const pins = { ...starting, publisher: { ...starting.publisher, check_run_id: id }, ...result };
   await writeCandidateRecord({ pins, conclusion, title, summary });
 }

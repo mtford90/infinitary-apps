@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-check-record-mismatch-fields",
+      "reason": "Changes only the fork update workflow's failure message for a candidate check record, not the app or an installed update."
+    }
+  ]
+}
