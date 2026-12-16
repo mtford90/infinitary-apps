@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -419,11 +420,31 @@ describe("the requested fork stable-tag sync", () => {
       tag_sha: fixture.tagSha,
     });
 
+    // The check API truncated the original JSON mid-branch in publish run 49729824952.
+    const candidate = {
+      pull_number: pull.number,
+      head_sha: output.candidate_sha,
+      base_sha: fixture.baseSha,
+      branch: output.branch,
+    };
+    const publisher = { run_id: 1200, attempt: 1 };
+    const starting = JSON.stringify({ version: 1, publisher, candidate });
+    expect(fixture.api.checkRuns[output.candidate_sha]?.at(-1)).toMatchObject({
+      external_id: `sha256:${createHash("sha256").update(starting).digest("hex")}`,
+      output: { text: starting },
+    });
     const baselines = await dispatchCandidateChecks(fixture, output);
     const recorded = await recordCandidateCheck(fixture, output, baselines);
     expect(recorded.status, recorded.stderr).toBe(0);
     const result = fixture.api.checkRuns[output.candidate_sha]?.at(-1);
     const runPrefix = `fork-stable-sync-${pull.number}-${output.candidate_sha.slice(0, 12)}-1200-1`;
+    const completed = JSON.stringify({
+      version: 1,
+      publisher: { ...publisher, check_run_id: output.candidate_check_id },
+      candidate,
+      ci: { id: 9001, attempt: 1, key: `${runPrefix}-ci` },
+      journeys: { id: 9002, attempt: 1, key: `${runPrefix}-journeys` },
+    });
     expect(result).toMatchObject({
       id: output.candidate_check_id,
       name: CANDIDATE_CHECK,
@@ -431,18 +452,8 @@ describe("the requested fork stable-tag sync", () => {
       status: "completed",
       conclusion: "success",
       app: { slug: "github-actions" },
-      external_id: JSON.stringify({
-        version: 1,
-        publisher: { run_id: 1200, attempt: 1, check_run_id: output.candidate_check_id },
-        candidate: {
-          pull_number: pull.number,
-          head_sha: output.candidate_sha,
-          base_sha: fixture.baseSha,
-          branch: output.branch,
-        },
-        ci: { id: 9001, attempt: 1, key: `${runPrefix}-ci` },
-        journeys: { id: 9002, attempt: 1, key: `${runPrefix}-journeys` },
-      }),
+      external_id: `sha256:${createHash("sha256").update(completed).digest("hex")}`,
+      output: { text: completed },
     });
     expect(result?.output?.summary).toContain(
       "Candidate CI: [run 9001](https://github.com/mtford90/infinitary-apps/actions/runs/9001)",
@@ -458,17 +469,23 @@ describe("the requested fork stable-tag sync", () => {
     expect(writes.map((request) => [request.method, request.path])).toEqual([
       ["POST", `/repos/${FORK}/pulls`],
       ["POST", `/repos/${FORK}/check-runs`],
+      ["GET", `/repos/${FORK}/check-runs/${output.candidate_check_id}`],
       ["POST", `/repos/${FORK}/actions/workflows/ci.yml/dispatches`],
       ["POST", `/repos/${FORK}/actions/workflows/journeys.yml/dispatches`],
       ["GET", `/repos/${FORK}/check-runs/${output.candidate_check_id}`],
       ["PATCH", `/repos/${FORK}/check-runs/${output.candidate_check_id}`],
+      ["GET", `/repos/${FORK}/check-runs/${output.candidate_check_id}`],
     ]);
-    expect(writes[2]?.body).toEqual({
+    for (const request of [writes[1], writes[6]]) {
+      expect(request?.body?.external_id).toBeTypeOf("string");
+      expect(String(request?.body?.external_id).length).toBeLessThanOrEqual(255);
+    }
+    expect(writes[3]?.body).toEqual({
       ref: output.branch,
       inputs: { candidate_run: `${runPrefix}-ci` },
       return_run_details: true,
     });
-    expect(writes[3]?.body).toEqual({
+    expect(writes[4]?.body).toEqual({
       ref: output.branch,
       inputs: {
         candidate_run: `${runPrefix}-journeys`,
@@ -479,6 +496,71 @@ describe("the requested fork stable-tag sync", () => {
       },
       return_run_details: true,
     });
+  });
+
+  // A successful Checks API status alone did not prove the attempt record survived.
+  it.each(["POST", "GET"])("refuses a changed starting check ID on %s", async (method) => {
+    const fixture = await createFixture();
+    fixture.api.onCheckResponse = (verb, check) => {
+      if (verb === method) check.external_id = check.external_id?.slice(0, -1);
+    };
+    const result = await fixture.runWithEnv(
+      {
+        GITHUB_EVENT_NAME: "schedule",
+        GITHUB_RUN_ID: "49729824952",
+        GITHUB_RUN_ATTEMPT: "1",
+        FORK_STABLE_SYNC_PUBLISH: "true",
+      },
+      "--publish",
+    );
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("in_progress candidate check external_id");
+    expect(result.stdout).not.toContain("candidate-pull-request");
+  });
+
+  it.each(["PATCH", "GET"])("refuses changed completed attempt data on %s", async (method) => {
+    const fixture = await createFixture();
+    const { output } = await publish(fixture);
+    fixture.api.onCheckResponse = (verb, check) => {
+      if (verb === method && check.status === "completed" && check.output) {
+        check.output.text = check.output.text?.slice(0, -1);
+      }
+    };
+    const result = await recordCandidateDispatchFailure(fixture, output);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("completed candidate check output.text");
+    expect(result.stdout).not.toContain("candidate-dispatch-failure-recorded");
+  });
+
+  it("never completes another publisher attempt's check even with intact metadata", async () => {
+    const fixture = await createFixture();
+    const { output } = await publish(fixture, "1200", "2");
+    const result = await recordCandidateDispatchFailure(fixture, output);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("in_progress candidate check external_id");
+    expect(fixture.api.checkRuns[output.candidate_sha]?.at(-1)?.status).toBe("in_progress");
+  });
+
+  it("refuses a passing check whose run record no longer matches its digest", async () => {
+    const fixture = await createFixture();
+    const { output, pull } = await publish(fixture);
+    createPullMergeRef(fixture, pull);
+    const runs = await dispatchCandidateChecks(fixture, output);
+    const recorded = await recordCandidateCheck(fixture, output, runs);
+    expect(recorded.status, recorded.stderr).toBe(0);
+    const check = fixture.api.checkRuns[output.candidate_sha]?.at(-1);
+    if (!check?.output) throw new Error("Missing candidate check output.");
+    check.output.text = `${check.output.text} `;
+    const merge = await fixture.runWithEnv(
+      { GITHUB_EVENT_NAME: "workflow_dispatch", FORK_STABLE_SYNC_PUBLISH: "true" },
+      "--merge-candidate",
+      String(pull.number),
+      output.candidate_sha,
+      fixture.baseSha,
+    );
+    expect(merge.status).not.toBe(0);
+    expect(merge.stderr).toContain("candidate check external_id");
+    expect(git(fixture.forkBare, "rev-parse", "refs/heads/stable")).toBe(fixture.baseSha);
   });
 
   it("records a failed newer PR check when a required workflow dispatch fails", async () => {

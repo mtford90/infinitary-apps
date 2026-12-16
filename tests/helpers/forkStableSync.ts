@@ -106,7 +106,7 @@ type CheckRun = {
   started_at: string;
   external_id?: string;
   app?: { slug: string };
-  output?: { summary: string; title?: string };
+  output?: { summary: string; title?: string; text?: string };
 };
 type WorkflowRun = {
   id: number;
@@ -155,6 +155,7 @@ type SyncFixture = {
     failedWorkflowDispatches: Set<string>;
     failCandidateCheckPost: boolean;
     failCandidateMarkerPatch: boolean;
+    onCheckResponse?: (method: string, check: CheckRun) => void;
     afterPullRead?: (pull: CandidatePull) => void;
     afterPublisherJobsRead?: (runId: number, attempt: number) => void | Promise<void>;
     afterBranchRead?: (sha: string) => void | Promise<void>;
@@ -447,6 +448,13 @@ export async function createFixture(): Promise<SyncFixture> {
           check_runs: api.checkRuns[checkSha] ?? [],
         });
       }
+      const checkResponse = (check: CheckRun, status = 200) => {
+        // GitHub persists at most 255 characters, even on a successful write.
+        if (method !== "GET") check.external_id = check.external_id?.slice(0, 255);
+        const response = structuredClone(check);
+        api.onCheckResponse?.(method, response);
+        return json(response, status);
+      };
       if (url.pathname === `/repos/${FORK}/check-runs` && method === "POST") {
         if (api.failCandidateCheckPost)
           return json({ message: "fixture candidate check POST failure" }, 500);
@@ -458,7 +466,7 @@ export async function createFixture(): Promise<SyncFixture> {
         const runs = api.checkRuns[check.head_sha] ?? [];
         api.checkRuns[check.head_sha] = runs;
         runs.push(check);
-        return json(check, 201);
+        return checkResponse(check, 201);
       }
       const checkRunMatch = new RegExp(`^/repos/${FORK}/check-runs/(\\d+)$`).exec(url.pathname);
       if (checkRunMatch) {
@@ -467,10 +475,10 @@ export async function createFixture(): Promise<SyncFixture> {
           .flat()
           .find((item) => item.id === id);
         if (!check) return json({ message: "Not Found" }, 404);
-        if (method === "GET") return json(check);
+        if (method === "GET") return checkResponse(check);
         if (method === "PATCH") {
           Object.assign(check, body);
-          return json(check);
+          return checkResponse(check);
         }
       }
       const commitPath = `/repos/${FORK}/commits/`;
