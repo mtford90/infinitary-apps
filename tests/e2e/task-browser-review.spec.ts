@@ -270,7 +270,7 @@ test("Review together keeps one card and its thread beside the page across round
         .toContain(`${MOCK_REVIEW_FINAL_REPORT} ${reviewPicks(MOCK_REVIEW_ROUNDS)}`);
     });
 
-    await test.step("a reply under the review card served the crewmate the review guidance; one under the request did not", () => {
+    await test.step("the crewmate got the review guidance only with replies under the review card", () => {
       const lines = (launched.mockProvider?.requestBodies() ?? []).flatMap((body) =>
         providerMessages(body).filter((message) => message.role === "user"),
       );

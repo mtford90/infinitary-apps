@@ -117,6 +117,7 @@ function reviewStep(body: string, url: string): Step | undefined {
     const named = { answers_message: pending.number };
     // A reply names the card by the full id its wake gives, not the id the crewmate chose.
     const cardId = pending.card;
+    if (cardId === undefined) return undefined;
     const rounds = lines
       .filter((line) => line.number !== undefined && line.number <= (pending.number ?? 0))
       .flatMap((line) => MOCK_REVIEW_ROUNDS.filter((round) => line.text.includes(round)));

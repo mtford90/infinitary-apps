@@ -121,19 +121,6 @@ export class CardChoiceUnavailableError extends Error {
 }
 
 /**
- * Whether a crewmate's card carries a button that opens its task's browser,
- * apart from a request to take control of it (docs/task-browser.md,
- * "Reviewing together").
- */
-function browserDoorOf(card: Card): boolean {
-  return (
-    card.author === "crewmate" &&
-    card.attachment?.kind === "browser" &&
-    !card.attachment.handoff
-  );
-}
-
-/**
  * The refused click on a merge card behind its change (INF-4031): what
  * changed, and that the card now shows it, since the refusal holds or
  * redraws the card at once.
@@ -376,11 +363,7 @@ export class CardActions {
           answers,
           notes,
           ...this.captainFrom(),
-          ...(this.browsers.browserHeldFor(card)
-            ? { browserHeld: true as const }
-            : browserDoorOf(card) && this.core.cards.get(id)
-              ? { browserDoor: true as const }
-              : {}),
+          ...this.browsers.replyBrowserFact(card, this.core.cards.get(id) !== undefined),
           ...(card.author === "host" ? { appCard: true as const } : {}),
           ...(this.core.cards.get(id) ? {} : { ended: true as const }),
           // A reply's files reach its crewmate apart from the captain's words.
