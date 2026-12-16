@@ -311,6 +311,9 @@ describe("a pinned resolution of a conflicted source handoff", () => {
   });
 });
 
+// INFI-194: only the failed attempt still recorded on draft #44 can be replaced.
+const draftPublisher = "49776409041";
+
 // The interrupted source handoff already has a draft and a published resolution. Losing either
 // must not turn recovery into permission to publish a new candidate.
 async function recoveryFixture() {
@@ -328,7 +331,7 @@ async function recoveryFixture() {
     user: { login: "github-actions[bot]" },
     head: { repo: { full_name: FORK }, ref: branch, sha: head },
     base: { ref: "stable", sha: stableSha, repo: { full_name: FORK } },
-    body: `Keep this note.\n<!-- fork-stable-sync tag=${SELECTED_TAG} tag-sha=${fixture.tagSha} base-sha=${stableSha} candidate-sha=${head} publish-run=49729824952 publish-attempt=1 -->`,
+    body: `Keep this note.\n<!-- fork-stable-sync tag=${SELECTED_TAG} tag-sha=${fixture.tagSha} base-sha=${stableSha} candidate-sha=${head} publish-run=${draftPublisher} publish-attempt=1 -->`,
     state: "open",
     draft: true,
     merged: false,
@@ -396,10 +399,10 @@ describe("existing-draft recovery", () => {
       if (drift === "different base") pull.base.sha = fixture.baseSha;
       if (drift === "different target") pull.base.ref = "main";
       if (drift === "different publisher")
-        pull.body = pull.body.replace("49729824952", "49729824953");
+        pull.body = pull.body.replace(draftPublisher, "49729824952");
       if (drift === "different attempt") pull.body = pull.body.replace("attempt=1", "attempt=2");
       if (drift === "missing publisher")
-        pull.body = pull.body.replace(" publish-run=49729824952 publish-attempt=1", "");
+        pull.body = pull.body.replace(` publish-run=${draftPublisher} publish-attempt=1`, "");
     };
     const refs = () => git(fixture.forkBare, "show-ref", "--heads");
     const before = refs();
@@ -422,6 +425,17 @@ describe("existing-draft recovery", () => {
     ).toBe("");
   });
 
+  it("rejects a rerun of the spent publisher before writing", async () => {
+    const { fixture, env, writes } = await recoveryFixture();
+    const result = await fixture.runWithEnv(
+      { ...env, GITHUB_RUN_ID: draftPublisher, GITHUB_RUN_ATTEMPT: "2" },
+      "--publish",
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Recovery needs a fresh publisher run");
+    expect(writes()).toEqual([]);
+  });
+
   it("changes only the original marker, starts a fresh check and refuses a second recovery", async () => {
     const { draft, recover, writes, head, branch } = await recoveryFixture();
     const original = draft.body;
@@ -433,7 +447,7 @@ describe("existing-draft recovery", () => {
       candidate_sha: head,
       branch,
     });
-    expect(draft.body).toBe(original.replace("49729824952", "1500"));
+    expect(draft.body).toBe(original.replace(draftPublisher, "1500"));
     expect((await recover()).status).toBe(1);
     expect(writes()).toEqual(["PATCH pulls/44", "POST check-runs"]);
   });
@@ -452,7 +466,7 @@ describe("existing-draft recovery", () => {
       expect(fixture.api.checkRuns).toEqual({});
       const operation = `GitHub REST write PATCH /repos/${FORK}/pulls/44`;
       if (mode === "drop") {
-        expect(draft.body).toBe(original.replace("49729824952", "1500"));
+        expect(draft.body).toBe(original.replace(draftPublisher, "1500"));
         expect(result.stderr.trim()).toBe(
           `${operation}: fetch rejected; cause=UND_ERR_SOCKET; receipt unconfirmed.`,
         );
@@ -497,6 +511,21 @@ describe("existing-draft recovery", () => {
       expect(writes()).toEqual(expected);
       if (scenario === "valid") {
         expect(dispatched.status, dispatched.stderr).toBe(0);
+        const journeys = fixture.api.requests.find(({ path }) =>
+          path.endsWith("/workflows/journeys.yml/dispatches"),
+        );
+        expect(journeys?.body).toEqual({
+          ref: draft.head.ref,
+          inputs: {
+            candidate_run: `fork-stable-sync-44-${draft.head.sha.slice(0, 12)}-1500-1-journeys`,
+            files:
+              "tests/e2e/secret-ask.spec.ts tests/e2e/secret-project.spec.ts tests/e2e/secrets-signed-removals.spec.ts",
+            platforms: "both",
+            mac_runner: "mini-mac-journeys",
+            base: draft.base.sha,
+          },
+          return_run_details: true,
+        });
         const receipts = JSON.parse(dispatched.stdout);
         expect(receipts).toMatchObject({ ci_run_id: 9001, journeys_run_id: 9002 });
         createPullMergeRef(fixture, draft);

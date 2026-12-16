@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-recovery-journeys",
+      "reason": "Only the fork's guarded candidate validation changes its required draft marker and Mac journey runner. No app behavior changes."
+    }
+  ]
+}
