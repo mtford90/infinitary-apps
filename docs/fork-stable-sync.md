@@ -23,7 +23,7 @@ It also refuses if the highest published bare release is not the pinned tag, so 
 The reviewed `FORK_SOURCE_HANDOFF_RESOLUTION` fixes the head, its stable and upstream parents, and the resolution-specific branch name.
 The workflow's `--publish-pinned` publishes only when the merge it prepares adopts that pinned resolution, from a fresh publisher run, never run `49776409041`.
 The resolution-specific candidate branch must already hold exactly the pinned commit, pushed with the resolution before the dispatch; a missing or different branch stops it before any write.
-It then opens a new bot draft from that branch into `stable`, or refreshes the marker of an open bot draft already on it, through the general route's checks.
+It then opens a new bot draft from that branch into `stable` through the general route's checks, and refuses before any write if a pull request is already open on that branch; it never pushes the branch or edits an existing draft.
 Creating the draft needs the repository-wide permission for GitHub Actions to create pull requests, which stays off except for an approved publish run.
 The job rechecks the refs and the new draft against its own publisher before each check write and each dispatch.
 These reads and GitHub's writes are separate operations, not an atomic lock on the draft.
