@@ -12,6 +12,8 @@ import {
 } from "@shared/devices";
 import type { CoreInvokeChannel, InvokeResponse } from "@shared/ipc";
 import type { JoinAtAnswer, JoinAtOptions } from "@shared/joinByAddress";
+import { REMOTE_ACCESS_DISABLED, remoteRefusal } from "@shared/managedPolicy";
+import { remoteAllowed } from "@shared/remoteAccess";
 import { heard, type JoinRefusal, joinRefusal } from "./joinRefusals";
 import { type OwnedRun, sameRun } from "./runCommand";
 import type { BesideMode, HomeMode, ShellOptions, ViewMode } from "./shellOptions";
@@ -56,7 +58,7 @@ export type ShellJoinsHost = {
  */
 export class ShellJoins {
   /** The link Join by its address asked for, held in memory until the captain's yes or Cancel. */
-  private held: { link: string; host: string | null } | null = null;
+  private held: { link: string; host: string | null; signal?: AbortSignal } | null = null;
   /** A Join by its address step under way, so a second waits for none. */
   private signingIn = false;
 
@@ -78,10 +80,28 @@ export class ShellJoins {
    * another computer"). Beside a boot entry, which would start it again, it
    * is refused.
    */
-  async join(text: string): Promise<JoinOutcome> {
+  private remoteOff(): boolean {
+    const effective = this.options.policy?.current().effective;
+    return effective !== undefined && !remoteAllowed(effective, "computer-windows");
+  }
+
+  /** The organization's words for a view it keeps closed. */
+  private refusal(): string {
+    const effective = this.options.policy?.current().effective;
+    return effective ? remoteRefusal(effective) : REMOTE_ACCESS_DISABLED;
+  }
+
+  async join(
+    text: string,
+    signal = this.options.policy?.remoteAccessSignal(["computer-windows"]),
+  ): Promise<JoinOutcome> {
+    signal?.throwIfAborted();
+    if (this.remoteOff()) throw new Error(this.refusal());
     // Beside a command, the run this window's starter owns now: only it stops.
-    // A view stops nothing: it keeps the first mate it shows and joins one more.
-    const view = this.host.mode?.kind === "view";
+    // A view stops nothing: it keeps the first mate it shows and joins one more,
+    // as does the window beside a command while it shows another first mate.
+    const mode = this.host.mode;
+    const view = mode?.kind === "view" || (mode?.kind === "beside" && mode.shown !== null);
     const target = view ? null : this.joinTarget();
     if ((!view && !target) || this.host.switching) return { ok: false, refused: "other" };
     let kind: string;
@@ -92,13 +112,19 @@ export class ShellJoins {
     }
     // A link for another user on that Mac is not for Firstmate here.
     if (kind !== "mac" && kind !== "view") return { ok: false, refused: "kind" };
-    if (await this.keepsOthers()) return this.joinKeeping(text, kind);
+    const keeps = await this.keepsOthers();
+    signal?.throwIfAborted();
+    if (keeps) return this.joinKeeping(text, kind, signal);
     if (!target || this.host.switching) return { ok: false, refused: "other" };
     // The claim begins the switch, so a second join asked meanwhile is
     // refused, never run beside this one into a second view.
-    const claimed = this.claim(text, kind).then(heard);
+    const claimed = this.claim(text, kind, false, signal).then(heard);
     this.host.switching = claimed.then(() => undefined);
     const grant = await claimed;
+    if (signal?.aborted) {
+      this.host.switching = null;
+      return { ok: false, refused: "other" };
+    }
     if ("refused" in grant) {
       this.host.switching = null;
       return { ok: false, refused: grant.refused };
@@ -119,12 +145,15 @@ export class ShellJoins {
    * mates"): a view of another first mate keeps it, and so does this
    * computer's own first mate once anything was done with it (no turn,
    * sign-in, connection, ask, task, card or project: `FirstRunView.untouched`).
-   * At a first launch where nothing was done yet, and beside a command, a
-   * join replaces this computer's own first mate as it always has.
+   * At a first launch where nothing was done yet, and beside a command while
+   * the window shows that command's first mate, a join replaces this
+   * computer's own first mate as it always has.
    */
   async keepsOthers(): Promise<boolean> {
     const mode = this.host.mode;
     if (mode?.kind === "view") return true;
+    // Beside a command, a window that shows another first mate keeps them all, as at home.
+    if (mode?.kind === "beside") return mode.shown !== null;
     if (mode?.kind !== "home") return false;
     if (mode.shown) return true;
     const firstRun = await this.host.dispatch("inf:app:first-run", []).catch(() => null);
@@ -137,8 +166,12 @@ export class ShellJoins {
    * mates"). This computer only controls it: it hosts its own first mate or
    * runs work for another, and an account runs work for at most one.
    */
-  private async joinKeeping(text: string, kind: "mac" | "view"): Promise<JoinOutcome> {
-    const claimed = this.claimKeeping(text, kind);
+  private async joinKeeping(
+    text: string,
+    kind: "mac" | "view",
+    signal?: AbortSignal,
+  ): Promise<JoinOutcome> {
+    const claimed = this.claimKeeping(text, kind, signal);
     this.host.switching = claimed.then(() => undefined);
     const grant = await claimed;
     this.host.switching = null;
@@ -161,10 +194,11 @@ export class ShellJoins {
   private async claimKeeping(
     text: string,
     kind: "mac" | "view",
+    signal?: AbortSignal,
   ): Promise<DeviceGrant | { ok: false; refused: JoinRefusal }> {
-    const controlled = await this.claim(text, kind, true);
+    const controlled = await this.claim(text, kind, true, signal);
     if (!("refused" in controlled) || controlled.refused !== "malformed") return heard(controlled);
-    return heard(await this.claim(text, kind));
+    return heard(await this.claim(text, kind, false, signal));
   }
 
   /** Uses a pasted link once, or says why it did not join. */
@@ -172,6 +206,7 @@ export class ShellJoins {
     text: string,
     kind: "mac" | "view",
     controls = false,
+    signal = this.options.policy?.remoteAccessSignal(["computer-windows"]),
   ): Promise<DeviceGrant | { ok: false; refused: JoinRefusal | "malformed" }> {
     try {
       // A link for a Mac: it joins with its window, and the work that may
@@ -185,13 +220,20 @@ export class ShellJoins {
       // as one that only controls, and sets nothing up for work there
       // (docs/devices.md, "Joining").
       const system = hostPlatformProfile().system;
-      return await this.host.tailscale.claimLink(text, {
-        kind,
-        name: await this.options.deviceName(),
-        ...(user ? { window: true as const, user } : {}),
-        ...(system === "windows" || (system && !runsWorkHere()) ? { system } : {}),
-        ...(controls ? { controls: true as const } : {}),
-      });
+      signal?.throwIfAborted();
+      if (this.remoteOff()) throw new Error(this.refusal());
+      const grant = await this.host.tailscale.claimLink(
+        text,
+        {
+          kind,
+          name: await this.options.deviceName(),
+          ...(user ? { window: true as const, user } : {}),
+          ...(system === "windows" || (system && !runsWorkHere()) ? { system } : {}),
+          ...(controls ? { controls: true as const } : {}),
+        },
+        signal,
+      );
+      return signal?.aborted || this.remoteOff() ? { ok: false, refused: "other" } : grant;
     } catch (error) {
       if (controls && error instanceof PairRefusedError && error.refused === "malformed")
         return { ok: false, refused: "malformed" };
@@ -245,6 +287,8 @@ export class ShellJoins {
    */
   async joinAt(address: string, options: JoinAtOptions = {}): Promise<JoinAtAnswer> {
     this.held = null;
+    if (this.remoteOff()) return { refused: "failed" };
+    const signal = this.options.policy?.remoteAccessSignal(["computer-windows"]);
     const mode = this.host.mode;
     if (!mode || this.host.switching || this.signingIn) return { refused: "failed" };
     const signIn = mode.kind === "view" ? (this.options.signIn?.() ?? null) : null;
@@ -262,11 +306,12 @@ export class ShellJoins {
     const answer = await ask().finally(() => {
       this.signingIn = false;
     });
+    if (signal?.aborted) return { refused: "failed" };
     if (!("link" in answer)) return answer;
     const link = parsePairingLink(answer.link);
     // A link for another user there is not for Firstmate here.
     if (link.kind !== "mac" && link.kind !== "view") return { refused: "no-link" };
-    this.held = answer;
+    this.held = { ...answer, signal };
     // A join that keeps this computer's own first mate only controls the other.
     const keeps = await this.keepsOthers();
     return {
@@ -285,7 +330,7 @@ export class ShellJoins {
     const held = this.held;
     this.held = null;
     if (choice === "forget" || !held) return { ok: false, refused: "other" };
-    return this.join(linkDialingFirst(held.link, held.host));
+    return this.join(linkDialingFirst(held.link, held.host), held.signal);
   }
 
   /**
@@ -296,6 +341,7 @@ export class ShellJoins {
    * empty first mate beside it as `join` does. False when nothing changed.
    */
   async followAdded(): Promise<boolean> {
+    if (this.remoteOff()) return false;
     // Beside a command, only the run this window's starter owns stops by itself.
     const target = this.joinTarget();
     // While no command runs there is no first mate to ask whether anything was done here.
@@ -311,7 +357,7 @@ export class ShellJoins {
     // something done keeps its own first mate, after a restart too.
     if (firstRun && firstRun.untouched !== true)
       this.options.joined.keepOwn(waiting.grant.deviceId);
-    if (firstRun?.untouched !== true) return false;
+    if (this.remoteOff() || firstRun?.untouched !== true) return false;
     // Asked again after the wait: a join, a switch or another run may have started meanwhile.
     const again = this.joinTarget();
     if (
@@ -343,6 +389,7 @@ export class ShellJoins {
    * started is still starting. The window promises only these.
    */
   followsAdded(): { follows: boolean; joins: boolean; pastes: boolean; outside: boolean } {
+    if (this.remoteOff()) return { follows: false, joins: false, pastes: false, outside: false };
     // One reading for all four, so they never describe two different commands.
     const state = this.joinState();
     const target = typeof state === "object" ? state : null;

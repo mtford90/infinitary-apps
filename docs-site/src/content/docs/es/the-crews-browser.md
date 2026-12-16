@@ -3,7 +3,7 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "3806a907f76a0eba"
+    "e33b144df71ab1e4"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
@@ -49,6 +49,7 @@ Si el ordenador de trabajo está desconectado cuando el ordenador de casa desact
 El navegador se ejecuta en la computadora donde se ejecuta la tarea, y pertenece solo a esa tarea.
 Empieza vacío y sin sesión iniciada en nada, separado de tu propio navegador, así que nunca usa los inicios de sesión, el historial ni las contraseñas guardadas de tu propio navegador.
 La tarea usa el navegador integrado de Infinitary. No aparece en tu pantalla, ni siquiera cuando el tripulante toma una imagen de la página.
+En una computadora que administra tu organización, su administrador puede exigir Chrome o Edge: entonces cada navegador empieza con un perfil nuevo bajo la política de navegador de la organización y, si ninguno se puede usar, el navegador no se abre, y el tripulante y la pestaña Navegador dicen por qué.
 Nada de lo que pide una página se abre en tu propio navegador ni en otra app.
 También se rechaza un inicio de sesión que intenta abrir una app de tu computadora, como un autenticador.
 Mientras tienes el control, la línea bajo la barra de direcciones lo dice: inicia sesión de otra forma, como con un código.
@@ -64,7 +65,8 @@ A un sitio que pide una llave de acceso se le dice que no hay ninguna, así que 
 Cuando una página necesita un inicio de sesión, un código o un pago, el tripulante te pregunta ([más abajo](#when-a-page-needs-you)).
 
 El navegador se detiene cuando el tripulante lo cierra, cuando presionas **Detener el navegador**, cuando se cierra su tarea, tras 30 minutos sin uso mientras nadie lo mira, o cuando se cierra Infinitary.
-Una computadora ejecuta como máximo cuatro navegadores de tareas a la vez.
+Cada computadora ejecuta a la vez tantos navegadores de tareas como permite su memoria: uno por cada 4 GB, como máximo uno por procesador y nunca más de 16.
+Una computadora de 16 GB ejecuta cuatro y una de 8 GB, dos.
 
 ## Cómo encuentra páginas {#how-it-finds-pages}
 

@@ -1,7 +1,7 @@
 ---
 source:
   start:
-    "af6a28a5aeffad70"
+    "335b5731a5818aed"
   "#getting-it":
     "bdcf9aaa5370aeb3"
   "#join-your-computer":
@@ -11,7 +11,7 @@ source:
   "#more-than-one-computer":
     "9d8c6a349f2d62d9"
   "#what-it-shows":
-    "d188846b2dd4392d"
+    "d1dac04ffb8c65a6"
   "#swipe-to-decide":
     "e09f1059c2e57852"
   "#open-a-cards-files":
@@ -20,6 +20,8 @@ source:
     "d9a763349f0e0c7a"
   "#a-crewmates-browser-on-your-phone":
     "60fe2b60b724ce1b"
+  "#where-a-tasks-time-went":
+    "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -33,7 +35,7 @@ source:
   "#settings-on-the-phone":
     "7ff5290fa5aced0a"
   "#when-your-computer-is-out-of-reach":
-    "a7f9c33d0dd52724"
+    "0e0f4206a38beb13"
   "#tailscale-in-this-app":
     "92123e0341046ac6"
   "#leave-or-remove":
@@ -41,6 +43,8 @@ source:
 title: iPhone과 iPad
 description: App Store에서 iPhone과 iPad용 Infinitary를 받고, 컴퓨터에 연결해 카드를 읽고 메시지를 보내세요.
 ---
+
+조직이 일등 항해사가 있는 컴퓨터의 원격 접근을 끄면 iPhone 또는 iPad에 해당 컴퓨터에 연결할 수 없다고 표시됩니다. 제한이 해제되면 다시 페어링하지 않고 연결할 수 있습니다.
 
 iPhone과 iPad용 Infinitary는 컴퓨터에 있는 일등항해사를 보여 줘요.
 일등항해사, 그 작업들, 그리고 작업 내용은 컴퓨터에 그대로 있어요.
@@ -104,6 +108,9 @@ iPhone과 iPad용 Infinitary는 [App Store](https://apps.apple.com/app/infinitar
 - **활동**은 일어난 일을 보여 주고, 가장 새로운 것이 맨 아래에 있어요.
 
 패널이 켜져 있으면 네 번째 탭인 **패널**에서 패널을 하나씩 아래로 이어서 보여 줘요.
+패널의 버튼도 거기서 작동해요. 예를 들어 **일괄 끌어오기 요청** 패널의 **지금 시작**과 **일시 정지**, 작업을 시작하거나 대기열에 넣는 패널 버튼이 있어요. 탭하면 컴퓨터에서 실행돼요.
+휴대폰에서는 패널이 테마 같은 컴퓨터 자체의 모양을 바꿀 수 없어요.
+**필터**로 휴대폰을 한 프로젝트에 집중하는 동안에는 다른 프로젝트에서만 보이도록 설정한 패널이 **패널**에서 빠지고, **모든 프로젝트**를 고르면 같은 자리로 돌아와요. [일부 프로젝트에서만 패널 보이기](/ko/panels/#show-a-panel-only-in-some-projects)를 보세요.
 
 ## 스와이프로 결정 {#swipe-to-decide}
 
@@ -144,6 +151,11 @@ iPhone과 iPad용 Infinitary는 [App Store](https://apps.apple.com/app/infinitar
 https 페이지나, **설정 → 일반 → 신뢰하는 웹 주소**에 추가한 주소의 http 페이지는 휴대폰 자체에서 열리고, 컴퓨터 브라우저의 것은 아무것도 담지 않으며, 다운로드도 남기지 않아요.
 **가리키기**로 페이지의 한 곳을 탭하고 그곳에 대한 메모를 쓸 수 있어요.
 **받는 곳**에서는 내 글과 가리킨 곳을 읽을 상대를 **이 카드**, **선원**, **일등항해사** 중에서 골라요. 일등항해사는 페이지 자체를 보지 않아요.
+
+## 작업의 시간이 쓰인 곳 {#where-a-tasks-time-went}
+
+작업의 기록에서 **타임라인**은 **정보** 다음에 있고, 작업이 만들어진 때부터 닫힌 때까지, 또는 지금까지 시간이 어디에 쓰였는지 보여 줘요.
+각 레인(작업 중, 검사, 검토, 선장님을 기다림, 줄 서서 대기, 병합, 기록 없음)은 하나의 시계 위에 구간과 합계를 보여 줘요. 레인을 탭하면 구간 목록이 나와요.
 
 ## 휴대폰만의 테마 {#your-phones-own-theme}
 
@@ -216,6 +228,10 @@ Infinitary는 단축어 앱에 세 가지 동작을 추가해요. Siri나 Spotli
 
 휴대폰은 컴퓨터가 깨어 있고 Infinitary가 열려 있어야 해요.
 닿지 않으면 "컴퓨터에 연락이 닿지 않아요. Infinitary가 열려 있고 두 기기가 같은 네트워크에 있는지 확인하세요."라고 알려 줘요.
+
+일등항해사가 옮겨 간 뒤처럼 컴퓨터가 이제 다른 주소에서 응답하면, 휴대폰의 설정에서 **내 컴퓨터**를 탭하고 **다른 주소로 연결**을 사용하세요. 주소를 입력하고 **시도**를 탭하면 돼요.
+휴대폰은 컴퓨터가 그 주소에서 자신의 키로 응답할 때만 주소를 저장하고, 그곳으로 연결해요.
+일등항해사가 다른 컴퓨터로 옮겨 가기 전에, 휴대폰도 다른 기기처럼 그 컴퓨터에 닿을 수 있는지 확인해요.
 
 알림을 켜 두면 휴대폰에서 Infinitary가 닫혀 있어도 새 카드마다 알림이 와요.
 일등항해사를 보여 주는 컴퓨터 앞에 있는 동안에는 휴대폰이 조용해요. 그사이 온 카드는 자리를 떠나면 휴대폰에 와요. 키보드나 마우스를 5분 동안 쓰지 않거나 화면이 잠기면 떠난 거예요. 컴퓨터에서 이미 본 카드는 오지 않아요.

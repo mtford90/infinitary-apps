@@ -9,6 +9,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 
 Tudo no Infinitary funciona pelo teclado.
 Tab passa de um controle para outro, e as setas se movem dentro de uma lista.
+Em uma pergunta de um cartão, <kbd>⌘Enter</kbd> (<kbd>Ctrl+Enter</kbd> no Linux e no Windows) envia suas respostas e as palavras do campo de resposta como resposta, sem escolher.
 
 ## Buscar comandos {#command-search}
 
@@ -17,6 +18,8 @@ Digite algumas palavras, escolha um comando com as setas e pressione Enter.
 Todos os comandos desta página estão lá, com a tecla ao lado, inclusive os que não têm tecla.
 Digite para encontrar também cartões abertos por título, projeto, chave da tarefa ou autor.
 Escolha **Ir para um cartão** para listar os cartões abertos sem filtro.
+Digite também para encontrar um ajuste pelo nome ou por palavras como caixa de entrada ou tema, e Enter abre os Ajustes nesse ajuste.
+Escolha **Encontrar um ajuste** para listar só os ajustes.
 
 ## Predefinições {#presets}
 
@@ -112,6 +115,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Ir para as mensagens novas da conversa | — | — |
 | Tocar ou pausar o som do cartão | — | — |
 | Mostrar Informações | — | — |
+| Mostrar linha do tempo | — | — |
 | Mostrar Cartões | — | — |
 | Mostrar Arquivos | — | — |
 | Mostrar Atividade | — | — |
@@ -126,6 +130,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Escrever para o tripulante | — | — |
 | Escrever para o imediato | — | — |
 | Mover a tarefa para outro computador | — | — |
+| Trocar o modelo da tarefa | — | — |
 | Encerrar a tarefa como concluída | — | — |
 | Editar as etiquetas da tarefa | — | — |
 | Mostrar Navegador | — | — |
@@ -149,7 +154,6 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Organizar painéis | — | — |
 | Mostrar a atualização disponível | — | — |
 | Atualizar mais tarde | — | — |
-| Atualizar agora | — | — |
 | Verificar atualizações | — | — |
 | Atualizar o computador do imediato | — | — |
 | Mostrar as novidades | — | — |
@@ -176,6 +180,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Diminuir tudo | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
 | Voltar ao tamanho normal | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
 | Ir para um cartão | — | — |
+| Encontrar um ajuste | — | — |
 
 **Na mensagem principal e na resposta de um cartão**
 
@@ -258,6 +263,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Ir para as mensagens novas da conversa | — | — |
 | Tocar ou pausar o som do cartão | — | — |
 | Mostrar Informações | — | — |
+| Mostrar linha do tempo | — | — |
 | Mostrar Cartões | — | — |
 | Mostrar Arquivos | — | — |
 | Mostrar Atividade | — | — |
@@ -272,6 +278,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Escrever para o tripulante | — | — |
 | Escrever para o imediato | — | — |
 | Mover a tarefa para outro computador | — | — |
+| Trocar o modelo da tarefa | — | — |
 | Encerrar a tarefa como concluída | — | — |
 | Editar as etiquetas da tarefa | — | — |
 | Mostrar Navegador | — | — |
@@ -295,7 +302,6 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Organizar painéis | — | — |
 | Mostrar a atualização disponível | — | — |
 | Atualizar mais tarde | — | — |
-| Atualizar agora | — | — |
 | Verificar atualizações | — | — |
 | Atualizar o computador do imediato | — | — |
 | Mostrar as novidades | <kbd>⌃H N</kbd> quando você não está digitando | <kbd>Ctrl+H N</kbd> quando você não está digitando |
@@ -322,6 +328,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Diminuir tudo | <kbd>⌃X ⌃-</kbd>, <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+X Ctrl+Minus</kbd> quando você não está digitando, <kbd>Ctrl+Minus</kbd> |
 | Voltar ao tamanho normal | <kbd>⌃X ⌃0</kbd>, <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+X Ctrl+0</kbd> quando você não está digitando, <kbd>Ctrl+0</kbd> |
 | Ir para um cartão | — | — |
+| Encontrar um ajuste | — | — |
 
 **Na mensagem principal e na resposta de um cartão**
 
@@ -404,6 +411,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Ir para as mensagens novas da conversa | — | — |
 | Tocar ou pausar o som do cartão | — | — |
 | Mostrar Informações | — | — |
+| Mostrar linha do tempo | — | — |
 | Mostrar Cartões | — | — |
 | Mostrar Arquivos | — | — |
 | Mostrar Atividade | — | — |
@@ -418,6 +426,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Escrever para o tripulante | — | — |
 | Escrever para o imediato | — | — |
 | Mover a tarefa para outro computador | — | — |
+| Trocar o modelo da tarefa | — | — |
 | Encerrar a tarefa como concluída | — | — |
 | Editar as etiquetas da tarefa | — | — |
 | Mostrar Navegador | — | — |
@@ -441,7 +450,6 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Organizar painéis | — | — |
 | Mostrar a atualização disponível | — | — |
 | Atualizar mais tarde | — | — |
-| Atualizar agora | — | — |
 | Verificar atualizações | — | — |
 | Atualizar o computador do imediato | — | — |
 | Mostrar as novidades | — | — |
@@ -468,6 +476,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Diminuir tudo | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
 | Voltar ao tamanho normal | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
 | Ir para um cartão | — | — |
+| Encontrar um ajuste | — | — |
 
 **Na mensagem principal e na resposta de um cartão**
 
@@ -550,6 +559,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Ir para as mensagens novas da conversa | — | — |
 | Tocar ou pausar o som do cartão | — | — |
 | Mostrar Informações | — | — |
+| Mostrar linha do tempo | — | — |
 | Mostrar Cartões | — | — |
 | Mostrar Arquivos | — | — |
 | Mostrar Atividade | — | — |
@@ -564,6 +574,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Escrever para o tripulante | — | — |
 | Escrever para o imediato | — | — |
 | Mover a tarefa para outro computador | — | — |
+| Trocar o modelo da tarefa | — | — |
 | Encerrar a tarefa como concluída | — | — |
 | Editar as etiquetas da tarefa | — | — |
 | Mostrar Navegador | — | — |
@@ -587,7 +598,6 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Organizar painéis | — | — |
 | Mostrar a atualização disponível | — | — |
 | Atualizar mais tarde | — | — |
-| Atualizar agora | — | — |
 | Verificar atualizações | — | — |
 | Atualizar o computador do imediato | — | — |
 | Mostrar as novidades | — | — |
@@ -614,6 +624,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Diminuir tudo | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
 | Voltar ao tamanho normal | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
 | Ir para um cartão | — | — |
+| Encontrar um ajuste | — | — |
 
 **Na mensagem principal e na resposta de um cartão**
 
@@ -696,6 +707,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Ir para as mensagens novas da conversa | — | — |
 | Tocar ou pausar o som do cartão | — | — |
 | Mostrar Informações | — | — |
+| Mostrar linha do tempo | — | — |
 | Mostrar Cartões | — | — |
 | Mostrar Arquivos | — | — |
 | Mostrar Atividade | — | — |
@@ -710,6 +722,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Escrever para o tripulante | — | — |
 | Escrever para o imediato | — | — |
 | Mover a tarefa para outro computador | — | — |
+| Trocar o modelo da tarefa | — | — |
 | Encerrar a tarefa como concluída | — | — |
 | Editar as etiquetas da tarefa | — | — |
 | Mostrar Navegador | — | — |
@@ -733,7 +746,6 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Organizar painéis | — | — |
 | Mostrar a atualização disponível | — | — |
 | Atualizar mais tarde | — | — |
-| Atualizar agora | — | — |
 | Verificar atualizações | — | — |
 | Atualizar o computador do imediato | — | — |
 | Mostrar as novidades | — | — |
@@ -760,6 +772,7 @@ Duas teclas com um espaço entre elas são pressionadas uma depois da outra.
 | Diminuir tudo | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
 | Voltar ao tamanho normal | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
 | Ir para um cartão | — | — |
+| Encontrar um ajuste | — | — |
 
 **Na mensagem principal e na resposta de um cartão**
 

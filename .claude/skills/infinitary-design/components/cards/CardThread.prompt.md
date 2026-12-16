@@ -55,7 +55,7 @@ Headers of panels the person collapsed stay visible but reserve no card clearanc
 A panel folded only because its rail ends above the input reserves clearance as an expanded one does.
 So does one held on a header-only rail (`docs/renderer.md`, "The header-only fallback").
 The create-your-own-panel slot reserves it as an expanded panel does, so a wide card never covers it.
-A maximized card (`ResponseCard.prompt.md`, "Maximize") keeps its open thread as the right column at the same width rule, on a stage that is the whole window, and the card takes the rest; there are no edge tabs while it is maximized.
+A maximized card (`ResponseCard.prompt.md`, "Maximize") keeps its open thread as the right column at the same width rule, on a stage that is the room between the open side panels, or the whole window where they fold or none is open, and the card takes the rest; there are no edge tabs while it is maximized.
 Only if the pair still does not fit does the thread go **in place** - a segmented control in the card's head (`card` · `thread · N`) swaps the body for the message list - which needs a stage under 720px: out of reach at the window's 960px minimum, and the case in the card overlay's panel on a narrow display or at a large Size.
 A line that arrives after the thread's first read, the captain's own reply or its author's answer, turns the control to `thread`.
 
@@ -74,9 +74,10 @@ The status line never gives back height it reached while the same card version s
 A past card's thread keeps no status line.
 
 A message is a two-column grid: a mono `--fg-3` who in a column as wide as the longest of the language's four whos and never under `34px`, then the text at `--text-sm` / `--leading-body` in `--fg-1`, its line breaks kept (`pre-wrap`), with the time trailing in mono `--fg-3` on one line.
+The time takes no selection (`user-select: none`), so words copied from a line, by a drag or a triple-click, never end glued to its time.
 The who column is the same width on every row, so the words start at one edge, and a long who such as Spanish `tripulante` never runs into them; the width comes from the words themselves, never a count of characters, so it holds in any font and script.
 The captain's who takes `--captain`, the author's `--accent`.
-A host line - "revised: …", what the author changed instead of answering - is the whole row in `--fg-3` at one step down, with no accent: it is the app speaking, not a party to the conversation.
+A host line - "Changed “Checked”; the question and its choices are unchanged", what the author changed instead of answering - is the whole row in `--fg-3` at one step down, with no accent: it is the app speaking, not a party to the conversation.
 The settings a card sent with a captain's reply are never shown as the captain's words (the captain: "captain's message should not visibly show the appended settings value").
 Under the captain's words sits one quiet line, collapsed by default: a mono `--fg-3` button at `--text-xs` with a right-pointing caret and "settings · N values", `--fg-2` on hover, the caret turning down when open.
 It is a real button with `aria-expanded` and `aria-controls`.

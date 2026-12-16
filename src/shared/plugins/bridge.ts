@@ -12,6 +12,7 @@ import {
 import type { MoveKey } from "../keyboard";
 import { offeredKeySchema } from "../keyboardOffer";
 import { KNOWLEDGE_ID_EXACT } from "../knowledge";
+import { FRAME_LINK_HREF_MAX } from "../linkify";
 import { TASK_KEY_EXACT } from "../taskKeys";
 import { mediatedFetchRequestSchema } from "./fetch";
 import type { ReadTransfer } from "./readTransfer";
@@ -471,7 +472,7 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
   z.object({
     fm: fmMarker,
     type: z.literal("link"),
-    href: z.string().min(1).max(2_048),
+    href: z.string().min(1).max(FRAME_LINK_HREF_MAX),
     /** The key from `ready`, only when a real press on this link made the message. */
     press: z.string().max(128).optional(),
   }),
@@ -556,6 +557,20 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
   z.object({ fm: fmMarker, type: z.literal("pressed"), document: z.string() }),
   z.object({ fm: fmMarker, type: z.literal("key"), document: z.string(), press: offeredKeySchema }),
   z.object({ fm: fmMarker, type: z.literal("typing"), document: z.string(), typing: z.boolean() }),
+  /**
+   * The send key heard in the frame, offered back after the body's handlers;
+   * `asks` when it rested on a named question nothing used it on
+   * (docs/keyboard.md, "Moving between a card's questions").
+   */
+  z.object({
+    fm: fmMarker,
+    type: z.literal("send"),
+    document: z.string(),
+    asks: z.boolean(),
+    press: offeredKeySchema,
+  }),
+  /** Whether focus in the frame rests on a named question. */
+  z.object({ fm: fmMarker, type: z.literal("asking"), document: z.string(), asking: z.boolean() }),
   /** An Escape nothing in a card body used: the body asks to be left for its card. */
   z.object({ fm: fmMarker, type: z.literal("escape"), document: z.string() }),
   z.object({
@@ -728,8 +743,16 @@ export type HostMessage =
   /**
    * The document may report its drawing. `latePictures`: the host's pictures can arrive long after the body,
    * so the drawing waits only for the fonts its layout asked for, never for the page's load (INF-1562).
+   * `rebuildAccessibility`: the host's engine can keep stale parts of the body's accessibility tree, so the document
+   * has it rebuilt once, as it first reports its drawing (docs/android.md, "Home").
    */
-  | { fm: typeof FRAME_BRIDGE_VERSION; type: "initialize"; document: string; latePictures?: true }
+  | {
+      fm: typeof FRAME_BRIDGE_VERSION;
+      type: "initialize";
+      document: string;
+      latePictures?: true;
+      rebuildAccessibility?: true;
+    }
   | (FrameResponse & { ok: true; result?: unknown })
   | (FrameResponse & { ok: false; error: FrameError })
   | ({ fm: typeof FRAME_BRIDGE_VERSION; type: "data"; sub: number } & ReadTransfer)

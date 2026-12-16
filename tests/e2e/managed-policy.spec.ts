@@ -2,9 +2,11 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
+import { NO_POLICY } from "../../src/shared/managedPolicy";
 import { scratchDir } from "../helpers/scratchDirs";
 import { personalResourcesHome } from "./homeFixtures";
 import { launchApp } from "./launch";
+import { arrangeMacUpdates } from "./macUpdateFixture";
 import { SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { seedRunbookCopy } from "./personalFixtures";
 import { heroShot, regionShot } from "./pictures";
@@ -47,14 +49,7 @@ test("Administrator policy: read-only rows on a managed computer, the strictest 
       expect(await page.evaluate(() => window.infinitary.policy.get())).toEqual({
         sources: [],
         effective: {
-          disableBrowser: false,
-          disableRemoteAccess: false,
-          restrictLoopbackMcp: false,
-          disableDiagnostics: false,
-          disableUsageConnection: false,
-          disablePersonalResources: false,
-          disableClaudePluginSkills: false,
-          disableRepositorySkills: false,
+          ...NO_POLICY,
         },
       });
     });
@@ -114,11 +109,11 @@ test("Administrator policy: read-only rows on a managed computer, the strictest 
       writePolicy(dropIn, "20-team.json", {
         disableBrowser: false,
         allowTelemetry: true,
-        allowRemoteAccess: ["phones"],
+        allowExtensions: ["pdf-viewer"],
       });
       const unknown = settingRow(page, "policy-unknown");
       await expect(unknown).toContainText(
-        m.settingsPolicyUnknownDescription({ keys: "allowTelemetry, allowRemoteAccess" }),
+        m.settingsPolicyUnknownDescription({ keys: "allowTelemetry, allowExtensions" }),
       );
       await expect(settingRow(page, "policy-unreadable")).toHaveCount(0);
       await expect(unknown.locator("[data-policy-source]")).toHaveText(
@@ -135,31 +130,25 @@ test("Administrator policy: read-only rows on a managed computer, the strictest 
       );
       await expect(settingRow(page, "policy-disableRemoteAccess")).toHaveCount(0);
       expect((await page.evaluate(() => window.infinitary.policy.get())).effective).toEqual({
+        ...NO_POLICY,
         disableBrowser: true,
-        disableRemoteAccess: false,
-        restrictLoopbackMcp: false,
-        disableDiagnostics: false,
-        disableUsageConnection: false,
-        disablePersonalResources: false,
-        disableClaudePluginSkills: false,
-        disableRepositorySkills: false,
       });
       rmSync(dropIn, { recursive: true });
       await expect(unknown).toHaveCount(0);
     });
 
-    await test.step("a file that is not JSON turns both off and is named", async () => {
+    await test.step("a file that is not JSON turns all three off and is named", async () => {
       writePolicy(policyDir, "managed-policy.json", "{ disableBrowser: true");
       const unreadable = settingRow(page, "policy-unreadable");
       await expect(unreadable.locator("[data-policy-source]")).toHaveText(file);
-      for (const key of ["disableBrowser", "disableRemoteAccess"])
+      for (const key of ["disableBrowser", "disableRemoteAccess", "disableBuiltInBrowserEngine"])
         await expect(
           settingRow(page, `policy-${key}`).locator("[data-policy-value]"),
         ).toHaveAttribute("data-policy-value", "off");
       await page.screenshot({ path: test.info().outputPath("unreadable-json.png") });
     });
 
-    await test.step("a known key that is not a boolean turns both off too", async () => {
+    await test.step("a known key that is not a boolean turns all three off too", async () => {
       writePolicy(policyDir, "managed-policy.json", { disableBrowser: "yes" });
       await expect
         .poll(async () => (await page.evaluate(() => window.infinitary.policy.get())).sources)
@@ -174,7 +163,7 @@ test("Administrator policy: read-only rows on a managed computer, the strictest 
           },
         ]);
       await expect(settingRow(page, "policy-unreadable")).toBeVisible();
-      for (const key of ["disableBrowser", "disableRemoteAccess"])
+      for (const key of ["disableBrowser", "disableRemoteAccess", "disableBuiltInBrowserEngine"])
         await expect(
           settingRow(page, `policy-${key}`).locator("[data-policy-value]"),
         ).toHaveAttribute("data-policy-value", "off");
@@ -189,6 +178,57 @@ test("Administrator policy: read-only rows on a managed computer, the strictest 
         "allowed",
       );
       await expect(settingRow(page, "policy-disableRemoteAccess")).toHaveCount(0);
+    });
+
+    // The approved plan's part "browser-native rules" (docs/managed-policy.md,
+    // "The crew's browser"): each of the browser's rules gets its read-only
+    // row, and a header two sources give different values on one site is named.
+    await test.step("the crew's browser rules each show a row, a header clash named", async () => {
+      const site = "accounts.google.com";
+      writePolicy(policyDir, "managed-policy.json", {
+        browserBlockedUrls: ["example.com/admin", "*:8080"],
+        browserAllowedUrls: ["example.com", "google.com"],
+        browserRequestHeaders: [
+          { urls: ["google.com"], name: "X-GoogApps-Allowed-Domains", value: "example.com" },
+        ],
+        disableBrowserDownloads: true,
+        disableBrowserHttpOverride: true,
+      });
+      const dropIn = join(policyDir, "managed-policy.d");
+      mkdirSync(dropIn, { recursive: true });
+      writePolicy(dropIn, "30-team.json", {
+        browserRequestHeaders: [
+          { urls: [site], name: "X-GoogApps-Allowed-Domains", value: "example.org" },
+        ],
+      });
+      for (const key of ["disableBrowserDownloads", "disableBrowserHttpOverride"])
+        await expect(
+          settingRow(page, `policy-${key}`).locator("[data-policy-value]"),
+        ).toHaveAttribute("data-policy-value", "off");
+      await expect(settingRow(page, "policy-disableBrowserDownloads")).toContainText(
+        m.settingsPolicyBrowserDownloadsOff(),
+      );
+      await expect(settingRow(page, "policy-browserBlockedUrls")).toContainText(
+        m.settingsPolicyListBlocked({ items: "*:8080, example.com/admin" }),
+      );
+      await expect(settingRow(page, "policy-browserAllowedUrls")).toContainText(
+        m.settingsPolicyListAllowedOnly({ items: "example.com, google.com" }),
+      );
+      const headers = settingRow(page, "policy-browserRequestHeaders");
+      await expect(headers).toContainText(
+        m.settingsPolicyBrowserHeadersClash({ name: "X-GoogApps-Allowed-Domains", sites: site }),
+      );
+      await expect(headers.locator("[data-policy-source]")).toHaveText(
+        m.settingsPolicyFrom({ sources: `${file}, ${join(dropIn, "30-team.json")}` }),
+      );
+      await expect(settingRow(page, "policy-unknown")).toHaveCount(0);
+      await regionShot(section(page), test.info().outputPath("browser-rules-rows.png"));
+      await heroShot(app.app, page, {
+        region: section(page),
+        name: "browser-policy-rules",
+        dir: test.info().outputPath("hero"),
+      });
+      rmSync(dropIn, { recursive: true });
     });
   } finally {
     await app.close();
@@ -295,6 +335,132 @@ test("Administrator policy: turning off personal resources holds the switch, the
       const toggle = settingRow(page, "personal-resources").getByRole("switch");
       await expect(toggle).toBeChecked();
       await expect(toggle).toBeEnabled();
+    });
+  } finally {
+    await app.close();
+  }
+});
+
+// The approved enterprise controls plan's locked values (docs/managed-policy.md,
+// "The update channel" and "The runbooks key"): a policy that sets the update
+// channel shows it in place of the choice, with where it comes from, and the
+// app refuses to change it; a policy that turns runbooks on or off shows each
+// as read-only, refuses its switch with the organization's reason, and lists
+// a runbook it names that is not installed; lifting the policy brings back
+// both choices without a restart.
+test("Administrator policy: a locked update channel and locked runbooks show their value and sources and refuse a change", async () => {
+  const policyDir = scratchDir("infinitary-policy-values-");
+  const app = await launchApp({ env: { INFINITARY_MANAGED_POLICY_DIR: policyDir } });
+  try {
+    const { page, userDataDir } = app;
+    await arrangeMacUpdates(app, "0.5.1-alpha.9", { stable: "0.5.0" });
+    seedRunbookCopy(userDataDir, "sequences", "my-workflows", "My workflows");
+    const file = join(policyDir, "managed-policy.json");
+    const runbooks = {
+      lessons: false,
+      "formal-verification": true,
+      "studio-workflows": false,
+      "my-workflows": true,
+    };
+    writePolicy(policyDir, "managed-policy.json", { updateChannel: "stable", runbooks });
+    await expect
+      .poll(async () => (await page.evaluate(() => window.infinitary.policy.get())).effective)
+      .toMatchObject({ updateChannel: "stable", runbooks });
+    await pressWindowKey(app.app, ",", ["meta"]);
+    await expect(settingsSection(page, "general")).toBeVisible();
+
+    await test.step("the Update channel row reads Stable from the policy file, with no choice", async () => {
+      const row = settingRow(page, "update-channel");
+      await expect(row.locator("[data-policy-locked-value]")).toHaveText("Stable");
+      await expect(row).toContainText(m.settingsPolicyUpdateChannelStable());
+      await expect(row.locator('[data-policy-locked="updateChannel"]')).toHaveText(
+        m.settingsPolicyLockedFrom({ sources: file }),
+      );
+      await expect(row.getByRole("radio")).toHaveCount(0);
+      await expect(
+        page.evaluate(() => window.infinitary.update.setChannel("alpha")),
+      ).rejects.toThrow(m.settingsPolicyRefused({ setting: m.settingsPolicyUpdateChannel() }));
+      // The copy is an alpha ahead of the newest stable: it waits, never downgrading.
+      await page.evaluate(() => window.infinitary.update.check());
+      const status = await page.evaluate(() => window.infinitary.update.status());
+      expect({ channel: status.channel, updateAvailable: status.updateAvailable }).toEqual({
+        channel: "stable",
+        updateAvailable: false,
+      });
+      await regionShot(row, test.info().outputPath("update-channel-locked.png"));
+    });
+
+    await test.step("Set by your organization lists the channel and every named runbook, the missing one too", async () => {
+      const channel = settingRow(page, "policy-updateChannel");
+      await expect(channel.locator("[data-policy-value]")).toHaveAttribute(
+        "data-policy-value",
+        "stable",
+      );
+      const runbooks = settingRow(page, "policy-runbooks");
+      await expect(runbooks).toContainText(
+        m.settingsPolicyRunbooksMissing({ items: "studio-workflows" }),
+      );
+      await expect(runbooks.locator("[data-policy-source]")).toHaveText(
+        m.settingsPolicyFrom({ sources: file }),
+      );
+      await regionShot(section(page), test.info().outputPath("organization-values.png"));
+    });
+
+    await test.step("Settings > Runbooks shows each locked runbook's value in place of its switch and refuses a change", async () => {
+      await page.getByRole("tab", { name: "Runbooks", exact: true }).click();
+      const lessons = settingRow(page, "runbook-lessons");
+      await expect(lessons.locator("[data-policy-locked-value]")).toHaveText(m.settingsPolicyOff());
+      await expect(lessons.getByRole("switch")).toHaveCount(0);
+      await expect(
+        settingRow(page, "runbook-formal-verification").locator("[data-policy-locked-value]"),
+      ).toHaveText(m.settingsPolicyLockedOn());
+      await expect(
+        page.evaluate(() => window.infinitary.settings.setRunbook("lessons", true)),
+      ).rejects.toThrow(
+        m.settingsPolicyRefused({ setting: m.settingsPolicyRunbook({ name: "Lessons" }) }),
+      );
+      const served = await page.evaluate(() => window.infinitary.settings.getRunbooks());
+      expect(
+        served
+          .filter((book) => ["lessons", "formal-verification"].includes(book.id))
+          .map(({ id, enabled, policyLocked }) => ({ id, enabled, policyLocked })),
+      ).toEqual(
+        expect.arrayContaining([
+          { id: "lessons", enabled: false, policyLocked: true },
+          { id: "formal-verification", enabled: true, policyLocked: true },
+        ]),
+      );
+    });
+
+    await test.step("the built-in a locked-on copy replaces shows Off, names that copy and refuses a change", async () => {
+      const builtin = settingRow(page, "runbook-sequences");
+      await expect(builtin.locator("[data-policy-locked-value]")).toHaveText(m.settingsPolicyOff());
+      await expect(builtin.locator("[data-policy-line]")).toHaveText(
+        m.settingsRunbooksReplacedByPolicy({ name: "My workflows" }),
+      );
+      await expect(builtin.getByRole("switch")).toHaveCount(0);
+      await expect(
+        page.evaluate(() => window.infinitary.settings.setRunbook("sequences", true)),
+      ).rejects.toThrow(m.settingsRunbooksReplacedByPolicy({ name: "My workflows" }));
+      const served = await page.evaluate(() => window.infinitary.settings.getRunbooks());
+      expect(
+        served
+          .filter((book) => ["sequences", "my-workflows"].includes(book.id))
+          .map(({ id, enabled }) => ({ id, enabled })),
+      ).toEqual(
+        expect.arrayContaining([
+          { id: "sequences", enabled: false },
+          { id: "my-workflows", enabled: true },
+        ]),
+      );
+      await regionShot(builtin, test.info().outputPath("runbook-replaced-by-lock.png"));
+    });
+
+    await test.step("lifting the policy brings back the channel choice and the runbook switches", async () => {
+      rmSync(file);
+      await expect(settingRow(page, "runbook-lessons").getByRole("switch")).toHaveCount(1);
+      await page.getByRole("tab", { name: "General", exact: true }).click();
+      await expect(settingRow(page, "update-channel").getByRole("radio")).toHaveCount(2);
     });
   } finally {
     await app.close();

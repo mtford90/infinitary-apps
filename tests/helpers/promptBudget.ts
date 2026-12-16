@@ -11,9 +11,9 @@ import { LOCAL_CONTEXT_RESERVE } from "../../src/core/pi/ollamaStream";
  * Each budget is derived from the smallest local window; only the captain
  * raises one, when a trim finds that what every task needs no longer fits.
  * The first mate's budget is its derived one, since its situational guides
- * moved behind a read, and the captain raised a
- * crewmate's by 4,096 tokens when the trim after the per-task notes were
- * counted stopped at moves of conditional text the captain did not pick.
+ * moved behind a read, and the captain raised a crewmate's by 4,096 tokens
+ * after per-task notes were counted and by a further 3,072 tokens (to 33,792)
+ * when this trim stopped short of 90% with protected rules intact.
  * INF-2930's plan, which the captain approved ("fail only if we exceed budget
  * by a lot (say 50%), and anything lower than that result in a follow up trim
  * task not blocking release"), gives it two lines: the tests fail past the
@@ -32,15 +32,16 @@ const WINDOW_AFTER_RESERVE = OLLAMA_MIN_CONTEXT - LOCAL_CONTEXT_RESERVE;
  */
 const CREWMATE_DERIVED_BUDGET = WINDOW_AFTER_RESERVE / 2;
 
-/** The captain's raise of a crewmate's budget, by 4,096 tokens, to 30,720. */
-export const CREWMATE_BUDGET = CREWMATE_DERIVED_BUDGET + 4_096;
+/** The captain's raises of a crewmate's budget (+4,096, then +3,072), to 33,792. */
+export const CREWMATE_BUDGET = CREWMATE_DERIVED_BUDGET + 7_168;
 
 /**
  * The first mate's budget: the window less ten status blocks of the size
  * FI3-539 recorded (2,938 tokens) and the 4,096 recent tokens shortening
- * always keeps, which is 19,772.
+ * always keeps, which is 19,772, raised by 2,048 tokens (21,820) until the
+ * AXI change (INF-11011) brings the prompt back down.
  */
-export const FIRSTMATE_BUDGET = WINDOW_AFTER_RESERVE - (10 * 2_938 + 4_096);
+export const FIRSTMATE_BUDGET = WINDOW_AFTER_RESERVE - (10 * 2_938 + 4_096) + 2_048;
 
 /** The conversation the smallest local window still promises the first mate. */
 export const FIRSTMATE_PROMISED_CONVERSATION = WINDOW_AFTER_RESERVE - FIRSTMATE_BUDGET;

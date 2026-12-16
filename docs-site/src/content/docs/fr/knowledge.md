@@ -3,7 +3,7 @@ source:
   start:
     "660e0826e0708ebf"
   "#give-a-standing-direction":
-    "2a582127e9b73a95"
+    "23e242a9526004f7"
   "#who-follows-a-direction":
     "452ad73bf8c2e39a"
   "#see-change-or-retire-a-direction":
@@ -38,12 +38,23 @@ Dites à votre second, avec vos propres mots, comment vous voulez que quelque ch
 Par exemple, « désormais, demande-moi avant de fusionner quoi que ce soit dans website », ou « utilise Claude pour chaque tâche du projet docs ».
 Votre second décide quand vos mots sont faits pour durer, et les garde comme consigne.
 Il peut aussi en garder une à partir d’un choix que vous faites sur une carte, quand ce choix doit valoir pour le travail à venir.
+Quand vous corrigez votre équipage dans une réponse, votre second peut proposer, sur une carte intitulée **Garder ceci pour le travail à venir ?**, de garder votre correction là où elle convient : pour un projet, partout ou pour votre second uniquement.
+La carte demande pour l’endroit que votre second propose, comme **Garder pour Harbor**, et peut en proposer un autre, comme **Garder partout** ; la règle est gardée là où le dit le bouton sur lequel vous appuyez.
+Choisissez **Juste cette fois** pour ne rien garder, ou répondez sur la carte pour changer d’abord la formulation ou l’endroit.
+Quand votre correction change une consigne que vous avez déjà, la carte montre la formulation actuelle à côté de la formulation proposée : les mots retirés sont barrés et les mots ajoutés sont surlignés.
+
+Quand vous voulez qu’une règle s’applique dès maintenant pendant qu’une tâche l’intègre à l’app, votre second peut la garder jusqu’à ce que ce travail soit livré : à la fusion de la tâche ou, si le changement vous arrive dans une version, dès qu’une version le contient.
+L’app retire alors la consigne et l’indique sur la tâche.
+Si le travail se ferme sans être livré, la consigne reste, et votre second vous demande s’il faut la garder.
 
 Une consigne concerne l’un de ces cas, qui dit qui la lit :
 
 - **Partout** : votre second la lit, ainsi que chaque équipier dans chaque projet, y compris les projets que vous ajoutez plus tard.
 - **Second uniquement** : votre second la lit, et aucun équipier.
 - Un projet : votre second la lit, ainsi que chaque équipier sur les tâches de ce projet.
+
+Pour élargir une consigne gardée plus tôt, demandez-le à votre second avec vos propres mots, comme « garde cette règle partout ».
+Il déplace la consigne et garde son historique.
 
 Une règle sur la façon dont le code d’un projet est écrit, testé ou commité n’est pas gardée comme consigne.
 Votre second demande à un équipier de l’écrire dans les documents du projet lui-même, pour qu’elle reste avec le code.

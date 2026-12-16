@@ -42,7 +42,6 @@ import type { DeviceSignIns } from "./devices/deviceSignIns";
 import type { FarBuild } from "./devices/farBuilds";
 import type { NearbyMacs } from "./devices/nearby";
 import type { DevicePairing } from "./devices/pairing";
-import type { PhoneDoor } from "./devices/phoneDoor";
 import type { RemoteLogin } from "./devices/remoteLogin";
 import type { ResetFarewells } from "./devices/resetFarewells";
 import type { SshConnections } from "./devices/sshConnections";
@@ -51,6 +50,7 @@ import type { FirstRunService } from "./firstRun";
 import type { ForgeSignIns } from "./forge";
 import type { FreezeRecorder } from "./freeze/freezeRecorder";
 import type { StepRunner } from "./freeze/passSteps";
+import type { HomeImages } from "./image/homeImages";
 import type { Inbox, IntegrationsService, SavedOutsideData } from "./integrations";
 import type { JobManager } from "./jobs/jobManager";
 import type { KnowledgeService } from "./knowledge/knowledgeService";
@@ -82,6 +82,7 @@ import type { ShellGroups } from "./placed/shellGroups";
 import type { WorkDevices } from "./placed/workDevices";
 import type { MediatedFetch } from "./plugins/mediatedFetch";
 import type { SaidPolicies } from "./policy/computerPolicies";
+import type { LocalYes } from "./policy/localYes";
 import type { ManagedPolicyOwner } from "./policy/managedPolicy";
 import type { ShellPreferencesService } from "./preferences/shellPreferences";
 import type { AppDataWatch } from "./privacy/appDataWatch";
@@ -90,6 +91,7 @@ import type { QuotaService } from "./quota/quotaService";
 import type { ModelSlots } from "./routing/modelSlots";
 import type { Runbooks } from "./runbooks/runbooks";
 import type { RunNote } from "./runNote";
+import type { SearchKeys } from "./search/searchKeys";
 import type { SecretBrings } from "./secrets/bring";
 import type { SecretsSettings } from "./secrets/settings";
 import type { SharingService } from "./sharing/sharingService";
@@ -215,8 +217,8 @@ export type CoreServices = {
   };
   /** Settings → Intelligence's cost limit row: the app's own limit and what it would have asked about (docs/usage.md). */
   costLimit: {
-    view: () => AppCostLimitView;
-    set: (limit: CostLimit) => AppCostLimitView;
+    view: () => Promise<AppCostLimitView>;
+    set: (limit: CostLimit) => Promise<AppCostLimitView>;
   };
   /** The mediated fetch seam for plugin frames; serves no grant yet (D6). */
   pluginFetch: MediatedFetch;
@@ -227,6 +229,8 @@ export type CoreServices = {
   personal: PersonalExtensions;
   /** Removes one of the captain's own or added panels, as the first mate's remove does (`inf:plugins:remove`). */
   removePanel: (id: string, confirmed?: OffPanel) => Promise<PanelRemoveAnswer>;
+  /** Removes an added runbook through the installer's queue, as the first mate's remove does (`inf:settings:runbooks:remove`). */
+  removeRunbook: (id: string) => Promise<string>;
   /** What the window did with each panel, as it last said (`inf:plugins:personal:mounts`). */
   panelMounts: PanelMountsHolder;
   /**
@@ -340,7 +344,7 @@ export type CoreServices = {
   homeAnnouncement: HomeAnnouncement;
   tailscale: TailscaleService;
   /** The door a phone signed in over SSH asks for a link at; closed at dispose. */
-  phoneDoor?: PhoneDoor;
+  stopPhoneDoor: () => void;
   /**
    * The privacy watch on macOS (docs/macos-privacy.md): each "data from
    * other apps" question a crewmate's search raises, on its task's
@@ -386,8 +390,16 @@ export type CoreServices = {
    * Settings -> Intelligence draws it (docs/helper.md, "Its own sign-ins").
    */
   deviceSignIns: DeviceSignIns;
+  /** The search services the person added to the Web search list, their keys in Secrets (docs/web-search.md). */
+  webSearchKeys: SearchKeys;
+  /** The crew's pictures from a Codex plan and the Image generation list (docs/image-generation.md). */
+  images: HomeImages;
   /** This computer's administrator policy (docs/managed-policy.md). */
   policy: ManagedPolicyOwner;
+  /** The yes at this computer before another device controls its first mate (docs/managed-policy.md, "A yes on this computer"). */
+  localYes: LocalYes;
+  /** The person's own hooks for crew work, Settings, General's Hooks row (docs/hooks.md). */
+  hooks: import("./hooks/homeHooks").HomeHooks;
   /**
    * How a Claude Code policy on this computer sets the mode Claude runs in,
    * read fresh, or null when its Claude settings cannot be read.

@@ -5,6 +5,8 @@
   "planNeedPartMerged": "{part}번 부분이 병합되면",
   "planNeedPartMergedFor": "{part}번 부분이 병합되면 ({why}을(를) 위해)",
   "planNeedStepDone": "‘{title}’을(를) 마치면",
+  "planNeedTag": "태그에 그 작업이 포함되면",
+  "planNeedTagMatching": "{expression}에 맞는 태그에 그 작업이 포함되면",
   "planNeedTaskApproved": "{key} ‘{title}’의 병합이 승인되면",
   "planNeedTaskDone": "{key} ‘{title}’이(가) 끝나면",
   "planNeedTaskMerged": "{key} ‘{title}’이(가) 병합되면",

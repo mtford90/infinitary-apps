@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { BatchChange, BatchRecord } from "@shared/batches";
+import { type BatchChange, type BatchRecord, repairTrialOf } from "@shared/batches";
 import type { RepoView } from "@shared/repos";
 import { resolvedWorkBranch } from "@shared/workingBranch";
 import { gitFailure } from "../workspace/git";
@@ -24,6 +24,7 @@ import {
   toldPractice,
 } from "./line";
 import { tellStackMain } from "./rebuild";
+import { trialStands } from "./repairSet";
 import { type StackDisposition, stackPracticeKey, stackStands } from "./stackPractice";
 import { stackRefsStand } from "./stackReplay";
 import { BATCH_WORDS } from "./words";
@@ -32,13 +33,27 @@ import { BATCH_WORDS } from "./words";
 const PRACTICE_BASE_REF = "refs/infinitary/practice/base";
 const PRACTICE_HEAD_REF = "refs/infinitary/practice/head";
 
-export type PracticeLineState = "fits" | "rebuilding" | "waiting-repair";
+/**
+ * `waiting-base`: practice skipped it because of another change it is built on, named by
+ * `ahead`, which has not merged: held back while that change is out of line, waiting for it to
+ * combine, or left out until it is brought onto that change's version in line.
+ * `clashes`: it clashes on a held batch's early run, where practice tells no rebuild until
+ * that run's commit becomes the batch's version.
+ */
+export type PracticeLineState =
+  | "fits"
+  | "rebuilding"
+  | "waiting-repair"
+  | "waiting-base"
+  | "clashes";
 
 export type BatchPracticeSnapshot = {
   /** The open batch head practiced against, or null when practiced against the default branch alone. */
   onto: string | null;
   /** Whether practice ran against a verified held batch snapshot (never mixing waiting work into it). */
   held: boolean;
+  /** Present when practice ran onto a stale held batch's early run, whose commit `onto` names. */
+  trial?: true;
   entries: {
     taskId: string;
     head: string;
@@ -102,9 +117,11 @@ export class BatchPractice {
     const kept = this.snapshots.get(repoId);
     if (!kept) return undefined;
     const open = record.open?.members.length ? record.open : undefined;
-    if (open?.stale) return undefined;
-    if ((open?.head ?? null) !== kept.onto) return undefined;
-    if (Boolean(open?.hold) !== kept.held) return undefined;
+    const trial = earlyRunOf(record);
+    if (open?.stale && !trial) return undefined;
+    if ((trial?.head ?? open?.head ?? null) !== kept.onto) return undefined;
+    if (Boolean(trial) !== Boolean(kept.trial)) return undefined;
+    if (!trial && Boolean(open?.hold) !== kept.held) return undefined;
     return kept;
   }
 
@@ -112,6 +129,7 @@ export class BatchPractice {
     return JSON.stringify([
       repo.path,
       repo.origin,
+      earlyRunOf(record)?.head ?? null,
       stackPracticeKey(
         record,
         (child, parent) => this.host.options.stackReplay?.(repo, child, parent),
@@ -209,9 +227,12 @@ export class BatchPractice {
     await this.deleteUnnamed(repo);
     const record = this.host.record(repo.id);
     const open = record.open?.members.length ? record.open : undefined;
-    // A stale batch is waiting to recombine. A held batch's verified snapshot is permitted for
-    // provisional next-batch practice (pinned choice), never for admission to the held repair.
-    if (!this.host.options.rebuild || open?.stale) return;
+    // A stale batch is waiting to recombine, except onto its early run's commit, which only
+    // counts what fits there and tells nothing until that commit is the batch's version. A held
+    // batch's verified snapshot is permitted for provisional next-batch practice (pinned
+    // choice), never for admission to the held repair.
+    const trial = earlyRunOf(record);
+    if (!this.host.options.rebuild || (open?.stale && !trial)) return;
     if (open?.hold) {
       if (open.hold.head !== open.head) return;
       if (
@@ -227,8 +248,11 @@ export class BatchPractice {
     const line = carried({ ...record, open: undefined }, "none", closed).filter(
       (change) => declarationsOf(record, change).length === 0,
     );
+    const heldBack = heldInLine(record, line, closed);
     if (line.length === 0) {
-      if (this.snapshots.delete(repo.id)) this.host.onPracticed?.(repo.id);
+      if (heldBack.length === 0) {
+        if (this.snapshots.delete(repo.id)) this.host.onPracticed?.(repo.id);
+      } else this.keep(repo.id, snapshotOf(open, trial, heldBack));
       return;
     }
     const forge = this.host.options.forgeFor(repo);
@@ -240,7 +264,7 @@ export class BatchPractice {
       ref: PRACTICE_BASE_REF,
       ...remote,
     });
-    const onto = open?.head ?? main;
+    const onto = trial?.head ?? open?.head ?? main;
     // The open batch's version may be missing from this clone, as tryLine finds: nothing to practice on.
     if (!(await readable(repo.path, onto))) return;
     let stackKey = this.key(repo, record);
@@ -271,7 +295,7 @@ export class BatchPractice {
       defaultBranch,
       ...remote,
       changes: line,
-      priorMembers: open?.members,
+      priorMembers: trial?.members ?? open?.members,
       defaultTip: main,
       stackReplay: (child, parent) => this.host.options.stackReplay?.(repo, child, parent),
       at: this.host.options.now(),
@@ -285,7 +309,7 @@ export class BatchPractice {
       mergedWith,
     });
     if (!stands()) return;
-    const prefix = [...(open?.members ?? []), ...result.members];
+    const prefix = [...(trial?.members ?? open?.members ?? []), ...result.members];
     if (
       prefix.some((c) => c.appliedParent) &&
       (!this.host.approved ||
@@ -316,29 +340,44 @@ export class BatchPractice {
     }));
     // The changes still to be rebuilt ahead of each one, in line order.
     const clashing: BatchChange[] = [];
-    const snapshotEntries: BatchPracticeSnapshot["entries"] = [];
+    const snapshotEntries: BatchPracticeSnapshot["entries"] = [...heldBack];
+    const waitsBase = (change: BatchChange, ahead: string) =>
+      snapshotEntries.push({
+        taskId: change.taskId,
+        head: change.head,
+        state: "waiting-base",
+        ahead,
+      });
     for (const [index, change] of line.entries()) {
       if (result.members.some((m) => m.taskId === change.taskId && m.head === change.head)) {
         snapshotEntries.push({ taskId: change.taskId, head: change.head, state: "fits" });
         continue;
       }
-      if (result.waiting?.some((w) => w.taskId === change.taskId && w.head === change.head))
+      if (result.waiting?.some((w) => w.taskId === change.taskId && w.head === change.head)) {
+        if (change.after) waitsBase(change, change.after);
         continue;
+      }
       const left = result.leftOut.find((entry) => entry.change.taskId === change.taskId);
-      if (left?.stackMain) {
+      if (left?.stackMain && !trial) {
         if (!stands()) return;
         this.tellStackMain(repo, change, left.reason, left.stackMain);
         stackKey = currentKey();
       }
-      if (!left?.clash) continue;
+      if (!left?.clash) {
+        if (left?.behind && change.after && !baseMerged(change.after))
+          waitsBase(change, change.after);
+        continue;
+      }
       // A stacked change and a part built on another's version keep their own place until
       // what they build on merged: then each is a change of its own (INF-6854), so a stacked
       // pull request is not left untried until a batch forms.
       if (
         !left.stackFrom &&
         (change.after ? !baseMerged(change.after) : change.base && !left.stackLanded)
-      )
+      ) {
+        if (change.after) waitsBase(change, change.after);
         continue;
+      }
       // The rebuild owner alone can supply a usable target for an intervening clash.
       if (left.stackFrom) outcomes.set(change.taskId, "wait");
       const earlier = [...clashing];
@@ -405,6 +444,15 @@ export class BatchPractice {
           head: change.head,
           state: "waiting-repair",
           ahead: waitsOnEarlier.taskId,
+        });
+        continue;
+      }
+      if (trial) {
+        snapshotEntries.push({
+          taskId: change.taskId,
+          head: change.head,
+          state: "clashes",
+          ...(left.ahead ? { ahead: left.ahead } : {}),
         });
         continue;
       }
@@ -505,17 +553,15 @@ export class BatchPractice {
       });
     }
     this.practiced.set(repo.id, key());
-    this.stacks.set(repo.id, { key: stackKey, outcomes });
-    const nextSnapshot: BatchPracticeSnapshot = {
-      onto: open?.head ?? null,
-      held: Boolean(open?.hold),
-      entries: snapshotEntries,
-    };
-    const priorSnapshot = this.snapshots.get(repo.id);
-    if (JSON.stringify(priorSnapshot) !== JSON.stringify(nextSnapshot)) {
-      this.snapshots.set(repo.id, nextSnapshot);
-      this.host.onPracticed?.(repo.id);
-    }
+    // A stack's disposition waits while the batch is stale; a reading on the early run decides nothing.
+    if (!trial) this.stacks.set(repo.id, { key: stackKey, outcomes });
+    this.keep(repo.id, snapshotOf(open, trial, snapshotEntries));
+  }
+
+  private keep(repoId: string, next: BatchPracticeSnapshot): void {
+    if (JSON.stringify(this.snapshots.get(repoId)) === JSON.stringify(next)) return;
+    this.snapshots.set(repoId, next);
+    this.host.onPracticed?.(repoId);
   }
 
   /** Delete each published practice version no told rebuild names any more. */
@@ -538,4 +584,56 @@ export class BatchPractice {
     const { practiced: _practiced, ...rest } = now;
     this.host.save(repo.id, practiced.length ? { ...rest, practiced } : rest);
   }
+}
+
+/**
+ * The early run a stale held batch stands on (`trialStands`): the commit practice counts the
+ * waiting line against until `promoted` makes it the batch's version.
+ */
+function earlyRunOf(record: BatchRecord) {
+  return record.open?.stale && trialStands(record) ? repairTrialOf(record) : undefined;
+}
+
+function snapshotOf(
+  open: BatchRecord["open"],
+  trial: ReturnType<typeof earlyRunOf>,
+  entries: BatchPracticeSnapshot["entries"],
+): BatchPracticeSnapshot {
+  return trial
+    ? { onto: trial.head, held: false, trial: true, entries }
+    : { onto: open?.head ?? null, held: Boolean(open?.hold), entries };
+}
+
+/**
+ * The waiting changes the line holds back from practice (`inTurn`, src/core/batches/line.ts), each
+ * with the change it waits for: the change it is built on while that one has not closed, or else
+ * a change its rebuilt version carries that is still to come at the version it carried.
+ */
+function heldInLine(
+  record: BatchRecord,
+  line: readonly BatchChange[],
+  closed: (taskId: string) => boolean,
+): BatchPracticeSnapshot["entries"] {
+  const coming = record.line.filter(
+    (change) => !rebuildStands(record, change) && declarationsOf(record, change).length === 0,
+  );
+  const practiced = new Set(line.map((change) => change.taskId));
+  const entries: BatchPracticeSnapshot["entries"] = [];
+  for (const change of coming) {
+    if (practiced.has(change.taskId)) continue;
+    const ahead =
+      change.after !== undefined && !practiced.has(change.after) && !closed(change.after)
+        ? change.after
+        : change.onBatch?.members.find(
+            (carried) =>
+              carried.taskId !== change.taskId &&
+              !practiced.has(carried.taskId) &&
+              coming.some(
+                (entry) => entry.taskId === carried.taskId && entry.head === carried.head,
+              ),
+          )?.taskId;
+    if (ahead)
+      entries.push({ taskId: change.taskId, head: change.head, state: "waiting-base", ahead });
+  }
+  return entries;
 }

@@ -1,5 +1,7 @@
 import { join } from "node:path";
+import { browserRulesOf } from "@shared/browserRules";
 import type { FmEvent } from "@shared/events";
+import { browserRuleValues, type ManagedPolicy } from "@shared/managedPolicy";
 import { canOpenAgain } from "@shared/taskBrowser";
 import { AxiChannel } from "../axi/channel";
 import type { DevicePairing } from "../devices/pairing";
@@ -7,10 +9,17 @@ import type { HostCapabilities } from "../host";
 import type { JobManager } from "../jobs/jobManager";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import { type AppPaths, crewmateEvidenceDir } from "../paths";
-import { HomeBrowsers, PlacedBrowsers, type PlacedBrowsersOptions } from "../placed/placedBrowsers";
+import {
+  type AuditCrossed,
+  HomeBrowsers,
+  PlacedBrowsers,
+  type PlacedBrowsersOptions,
+} from "../placed/placedBrowsers";
 import type { ShellGroups } from "../placed/shellGroups";
 import type { TaskService } from "../tasks/taskService";
+import type { OrgTelemetry } from "../usageReport/orgTelemetry";
 import { BrowserImports } from "./browserImports";
+import { computerSizeStandIn, taskBrowserLimit, thisComputerSize } from "./browserLimit";
 import { browserLookup } from "./connectionGuard";
 import { keptPagesIn } from "./keptPages";
 import { PageStarts } from "./pageStarts";
@@ -18,6 +27,7 @@ import { PrivateSites } from "./privateSites";
 import { TaskBrowsers } from "./taskBrowsers";
 import { WebSignIns } from "./webSignIns";
 
+export type HomeBrowserAudit = Pick<OrgTelemetry, "audit" | "auditFrom" | "auditAddress">;
 /**
  * Each task's own browser (docs/task-browser.md), on a host that has one.
  * A task's browser goes when the task closes; the app's quit stops them
@@ -38,7 +48,8 @@ type HomeBrowserOptions = {
   /** The card stack, which hears the captain's Return control; absent until the supervisor holds it. */
   cardStack: () => Pick<CrewSupervisor, "cardActions"> | undefined;
   broadcastEvent: (event: FmEvent) => void;
-  disabled?: () => boolean;
+  /** This computer's own managed policy, with what an organization set (docs/managed-policy.md). */
+  policy: () => ManagedPolicy["effective"];
   taskDisabled?: (task: string) => boolean;
   computerDisabled?: (device: string) => boolean | undefined;
   browserPolicyReported?: PlacedBrowsersOptions["browserPolicyReported"];
@@ -46,11 +57,17 @@ type HomeBrowserOptions = {
   browserCapability?: (device: string) => boolean | undefined;
   /** A browser the captain opened ended, so its task closes. */
   launchedEnded?: (taskId: string) => void;
+  /**
+   * The home's sender of the organization's audit events (`OrgTelemetry`,
+   * docs/audit-stream.md): its own browsers' events, and those a computer
+   * that runs work crosses here.
+   */
+  audit?: HomeBrowserAudit;
   stores?: HomeBrowsers;
 };
 
 export function startTaskBrowsers(options: HomeBrowserOptions): HomeBrowsers | undefined {
-  if (options.disabled?.()) return undefined;
+  if (options.policy().disableBrowser) return undefined;
   return options.stores ?? createHomeBrowserStores(options);
 }
 
@@ -64,13 +81,24 @@ export function createHomeBrowserStores(options: HomeBrowserOptions): HomeBrowse
   const privateSites = new PrivateSites(paths.privateSitesFile);
   const localBrowsers = new TaskBrowsers({
     host: host.browser,
-    disabled: () => options.disabled?.() === true,
+    max: taskBrowserLimit(
+      computerSizeStandIn(process.env, host.app.packaged) ?? thisComputerSize(),
+    ),
+    disabled: () => options.policy().disableBrowser === true,
+    installedOnly: () => options.policy().disableBuiltInBrowserEngine === true,
+    rules: () => browserRulesOf(options.policy()),
     ...browserLookup(host.app.packaged),
     evidenceDir: (taskId) => crewmateEvidenceDir(paths, taskId),
     // A page's request for a file takes one from the task's working copy alone.
     workingCopy: (taskId) => tasks.get(taskId)?.worktreeDir ?? undefined,
     // What happens to a task's browser is news on its record.
     note: (taskId, text) => tasks.note(taskId, text, { news: true }),
+    ...(options.audit
+      ? {
+          audit: (taskId, body) => options.audit?.audit(taskId, body),
+          auditing: () => options.audit?.auditAddress() !== undefined,
+        }
+      : {}),
     // The record's Browser line and the view re-read the task's detail.
     onChange: (taskId) => broadcastEvent({ type: "task_browser", taskId }),
     // The captain's Return control is its crewmate's one wake, through
@@ -98,7 +126,7 @@ export function createHomeBrowserStores(options: HomeBrowserOptions): HomeBrowse
   });
   const placedBrowsers = new PlacedBrowsers({
     devices: options.workDevices,
-    homeDisabled: () => options.disabled?.() === true,
+    homeDisabled: () => options.policy().disableBrowser === true,
     taskDisabled: (task) => options.taskDisabled?.(task) === true,
     computerDisabled: (device) => options.computerDisabled?.(device),
     browserPolicyReported: options.browserPolicyReported,
@@ -122,12 +150,20 @@ export function createHomeBrowserStores(options: HomeBrowserOptions): HomeBrowse
         .filter((device) => device.kind === "work")
         .map((device) => device.id),
     privateSites,
+    installedOnly: () => options.policy().disableBuiltInBrowserEngine === true,
+    browserRules: () => browserRuleValues(options.policy()),
     note: (taskId, text) => tasks.note(taskId, text, { news: true }),
     onChange: (taskId) => broadcastEvent({ type: "task_browser", taskId }),
     onReturned: (taskId, returned) => cardStack()?.cardActions.browserReturned(taskId, returned),
     onUnanswered: (taskId, unanswered) =>
       cardStack()?.cardActions.pageUnanswered(taskId, unanswered),
     onSlotFree: (taskId, free) => cardStack()?.cardActions.browserSlotFree(taskId, free),
+    ...(options.audit
+      ? {
+          onAudit: (crossed: AuditCrossed) =>
+            options.audit?.auditFrom(crossed.event, crossed.computer, crossed.sentTo),
+        }
+      : {}),
   });
   // A change takes effect at once in every open browser, here and on each computer that runs work.
   privateSites.onChange((sites) => {

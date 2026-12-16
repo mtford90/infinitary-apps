@@ -38,11 +38,14 @@ export async function runEnv(userDataDir: string, extra: Record<string, string> 
   });
 }
 
-/** `<app> run <args>` as its starter runs it: what it says, and its end. */
-export function run(env: Record<string, string>, args: string[] = []) {
+/**
+ * `<app> <switches> run <args>` as its starter runs it: what it says, and its end. `switches` are
+ * Chromium's, which go before `run`, as the Linux user service's `--ozone-platform=x11` does.
+ */
+export function run(env: Record<string, string>, args: string[] = [], switches: string[] = []) {
   const child = spawn(
     electronPath as unknown as string,
-    [...STAND_IN_KEY_SWITCHES, builtAppDir(), "run", ...args],
+    [...STAND_IN_KEY_SWITCHES, builtAppDir(), ...switches, "run", ...args],
     {
       env,
       cwd: scratchDir("infinitary-run-command-cwd-"),
