@@ -23,6 +23,15 @@ Candidate dispatch and the `merge` mode refuse a candidate for any other tag; ev
 The `merge` job writes the `--merge-candidate` stdout to a file, prints it, exits with the script's status, and keeps the file as the run's `merge-candidate-stdout-<attempt>` artifact.
 Update preparation reads that artifact rather than a copy rebuilt from the log.
 
+### A conflicted source handoff
+
+When Git cannot merge the pinned tag onto fork `stable` by itself, the publish job stops with a merge conflict unless the workflow's `FORK_SOURCE_HANDOFF_RESOLUTION` names a commit that resolves it.
+That commit is a person's resolution of the same merge, made once in a task branch the fork keeps, so the publish job can fetch it by its SHA.
+Its parents must be exactly the stable base and the tag commit, in that order, and its message must be the one the job writes itself: `chore(fork-sync): merge upstream <tag>` with the tag, tag commit and stable base lines.
+The job adopts it as the candidate only for a conflicted merge of that tag onto that base; any other tag, base, parent list or message refuses before a write, and a merge Git makes alone ignores the pin.
+From there the candidate takes the same route as any other: the draft pull request, the candidate checks, the result check and the guarded merge, which keeps the true merge commit as `stable`'s new tip.
+A newer tag or a moved `stable` needs a new resolution and a reviewed change to the pin.
+
 Before setting that variable, confirm that the fork's Actions token policy permits the scoped `contents:write`, `pull-requests:write`, `actions:write`, and `checks:write` permissions, and run the read-only preview from `main`; the first publish run itself creates the bot-owned candidate PR.
 GitHub also requires the separate Workflows permission when a pushed commit changes workflow files.
 Include a published upstream tag that changes a file under `.github/workflows/` in the scoped hosted validation, and confirm the existing job tokens can publish the candidate branch and complete the guarded stable write.

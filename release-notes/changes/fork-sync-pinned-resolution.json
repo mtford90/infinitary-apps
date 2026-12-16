@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-sync-pinned-resolution",
+      "reason": "Lets the repository-only fork stable-tag sync adopt one reviewed resolution of a conflicted upstream merge, with no Infinitary app behavior."
+    }
+  ]
+}

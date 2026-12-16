@@ -307,6 +307,30 @@ function publicationHandoffTag() {
   return pinnedHandoffTag();
 }
 
+// A merge Git cannot make alone is resolved by a person once, committed with the exact message and parents the bot
+// would write, and pinned here by a reviewed change to main. The bot adopts that commit only for the conflicted
+// merge of the same tag onto the same stable base, so a stale pin never stands in for a later merge.
+function pinnedResolution() {
+  const value = process.env.FORK_SOURCE_HANDOFF_RESOLUTION;
+  if (value === undefined || value === "") return null;
+  return fullSha(value, "Pinned source-handoff resolution");
+}
+
+function adoptResolution(resolutionSha, { tag, tagSha, stableSha }) {
+  if (git(["cat-file", "-e", `${resolutionSha}^{commit}`], process.cwd(), true).status !== 0) {
+    const fetched = git(["fetch", "--no-tags", "origin", resolutionSha], process.cwd(), true);
+    if (fetched.status !== 0) throw new Error(`Pinned resolution ${resolutionSha} could not be fetched from the fork.`);
+  }
+  const message = git(["show", "-s", "--format=%B", resolutionSha]).stdout;
+  const provenance = parseCandidateProvenance(undefined, message, resolutionSha);
+  if (!provenance || !message.startsWith(`chore(fork-sync): merge upstream ${tag}\n`) || provenance.tag !== tag ||
+      provenance.tagSha !== tagSha || provenance.baseSha !== stableSha) {
+    throw new Error(`Pinned resolution ${resolutionSha} does not record the merge of ${tag} onto fork stable ${stableSha}.`);
+  }
+  assertCandidateParents(provenance, git(["show", "-s", "--format=%P", resolutionSha]).stdout, `Pinned resolution ${resolutionSha}`);
+  return resolutionSha;
+}
+
 function assertHandoffTag(handoffTag, tag) {
   if (handoffTag && tag !== handoffTag) {
     throw new Error(`Upstream ${tag} is not the pinned source-handoff tag ${handoffTag}; another tag needs a reviewed change to the pin.`);
@@ -471,6 +495,7 @@ async function prepare({ publish = false } = {}) {
   const expectedBase = process.env.FORK_STABLE_SYNC_EXPECTED_BASE ?
     fullSha(process.env.FORK_STABLE_SYNC_EXPECTED_BASE, "Expected stable base SHA") : null;
   const handoffTag = publish ? publicationHandoffTag() : expectedBase ? pinnedHandoffTag() : null;
+  const resolutionSha = pinnedResolution();
   if (handoffTag && !expectedBase) throw new Error("A manual source handoff needs the exact stable base SHA it builds on.");
   const [allReleases, branch] = await Promise.all([
     releases(), api(`/repos/${FORK}/branches/${TARGET}`),
@@ -528,22 +553,27 @@ async function prepare({ publish = false } = {}) {
       worktree,
       true,
     );
+    let candidateSha;
     if (merge.status !== 0) {
       git(["merge", "--abort"], worktree, true);
-      throw new Error(`Merge conflict while combining ${tag} with fork stable ${stableSha}; no candidate pull request was published.`);
+      if (!resolutionSha) {
+        throw new Error(`Merge conflict while combining ${tag} with fork stable ${stableSha}; no candidate pull request was published.`);
+      }
+      candidateSha = adoptResolution(resolutionSha, { tag, tagSha, stableSha });
+    } else {
+      git(
+        [
+          ...BOT_GIT_CONFIG,
+          "commit",
+          "-m",
+          `chore(fork-sync): merge upstream ${tag}`,
+          "-m",
+          `Upstream stable tag: ${tag}\nUpstream tag commit: ${tagSha}\nFork stable base: ${stableSha}`,
+        ],
+        worktree,
+      );
+      candidateSha = git(["rev-parse", "HEAD"], worktree).stdout;
     }
-    git(
-      [
-        ...BOT_GIT_CONFIG,
-        "commit",
-        "-m",
-        `chore(fork-sync): merge upstream ${tag}`,
-        "-m",
-        `Upstream stable tag: ${tag}\nUpstream tag commit: ${tagSha}\nFork stable base: ${stableSha}`,
-      ],
-      worktree,
-    );
-    let candidateSha = git(["rev-parse", "HEAD"], worktree).stdout;
     if (!isAncestor(baseTagSha, candidateSha) || !isAncestor(tagSha, candidateSha) ||
         !isAncestor(stableSha, candidateSha)) throw new Error("Candidate lost its stable or upstream tag ancestry.");
     await assertFinalRefs({ tag, tagSha, baseTag, baseTagSha, stableSha, priorPins });
