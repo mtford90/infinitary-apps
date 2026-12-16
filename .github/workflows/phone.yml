@@ -308,7 +308,9 @@ jobs:
   native-phone:
     needs: request
     name: ${{ inputs.evidence_run != '' && 'Manual request · Phone checks not requested' || format(inputs.waits && '{0} · Wait-clock tests ({1})' || inputs.tools && '{0} · Tool tests ({1})' || '{0} · Phone checks ({1})', inputs.trigger || 'Manual request', matrix.label || matrix.device == 'ipad' && 'iPad' || matrix.device == 'duo' && 'iPhone Duo' || matrix.device == 'every' && 'every device' || 'iPhone') }}
-    if: inputs.evidence_run == '' && needs.request.outputs.jobs != '[]'
+    # A repository whose MAC_QUEUES names no phone queue, the fork, has no Mac that holds the pinned Xcode, so the job
+    # skips instead of failing on a missing label.
+    if: inputs.evidence_run == '' && needs.request.outputs.jobs != '[]' && (fromJSON(vars.MAC_QUEUES || '{}').phone || '') != ''
     # INF-5387's plan, piece 2: a request the Linux chooser chose, and the phone release's call (INF-7079's fix 5), run
     # one job for each job it dealt, each on its own phone Mac, with `key` (job-1, job-2, ...) naming its groups, saved
     # passes and artifacts, `label` its name and `passes` what its gate runs. A call naming a device, and a wait-clock or
