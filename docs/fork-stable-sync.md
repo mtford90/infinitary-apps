@@ -22,7 +22,8 @@ A `publish` dispatch takes the exact fork `stable` SHA in `expected_base_sha` an
 It also refuses if the highest published bare release is not the pinned tag, so a newer release needs a reviewed change to the pin before launch.
 The reviewed `FORK_SOURCE_HANDOFF_RESOLUTION` fixes the head, its stable and upstream parents, and the resolution-specific branch name.
 Before changing the publisher marker, `--publish` reads those remote refs and the individual pull request, not just a list by branch.
-It requires the fork's open, unmerged bot draft #44 with the exact head and base repositories, refs, commits and original marker from run `49729824952`, attempt `1`.
+It requires the fork's open, unmerged bot draft #44 with the exact head and base repositories, refs, commits and marker from run `49776409041`, attempt `1`.
+Recovery requires a fresh publisher run, not a rerun of the marked attempt.
 Only the marker changes; once replaced, the same recovery cannot run again.
 The job checks the PATCH response and rechecks the refs and draft against the new publisher before each check write and each dispatch.
 These reads and GitHub's writes are separate operations, not an atomic lock on the draft.
@@ -62,6 +63,8 @@ A newer failed or incomplete attempt blocks merging even if neither its PR marke
 The publish job then creates a check bound to that attempt, candidate head, stable base, and branch before dispatching only `ci.yml` and `journeys.yml` on the candidate branch and pinned stable base.
 It requires a positive exact CI run ID before sending the journeys request and a journeys run ID before reporting success.
 It stores both IDs with the candidate result instead of searching by title.
+Only the guarded recovery dispatch sets `mac_runner` to `mini-mac-journeys` for the selected journeys, keeping both platforms and the same files.
+Before approving a dispatch, review the pinned candidate's workflow and the self-hosted Mac's isolation and resource limits; isolated app data does not isolate a build from its host.
 Both the starting and completed checks keep the full attempt JSON in `output.text` and its SHA-256 digest prefixed with `sha256:` in `external_id` (71 characters within GitHub's 255-character limit).
 The publisher and recorder verify the write response and then read the check back by ID, refusing any change to its identity, state or attempt data.
 A refusal names which answer it read (the write response, the read-back after the write, or the read before completing) and each differing field with its expected and observed values; it prints an observed value only as a short plain token and otherwise gives its length.

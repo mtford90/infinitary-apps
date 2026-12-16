@@ -17,7 +17,7 @@ const PUBLISH_JOB_SUFFIX = " · Publish draft stable-tag candidate";
 const API = process.env.GITHUB_API_URL ?? "https://api.github.com";
 const RECOVERY_ONLY = process.env.FORK_SOURCE_HANDOFF_RECOVERY_ONLY === "true";
 const RECOVERY_PULL = 44;
-const ORIGINAL_PUBLISHER = { publisherRunId: 49729824952, publisherAttempt: 1 };
+const ORIGINAL_PUBLISHER = { publisherRunId: 49776409041, publisherAttempt: 1 };
 const CANDIDATE_CHECK = "Fork stable sync · Candidate validation";
 const BOT_GIT_CONFIG = [
   "-c",
@@ -861,16 +861,27 @@ async function dispatchCandidateChecks(number, headSha, baseSha, branchName) {
   const ciRunKey = candidateRunKey(number, head, "ci");
   const journeysRunKey = candidateRunKey(number, head, "journeys");
   const candidate = { pull_number: number, head_sha: head, base_sha: base, branch };
-  if (RECOVERY_ONLY || number === RECOVERY_PULL) await readRecoveryDraft(candidate, publisherIdentity());
+  const recovery = RECOVERY_ONLY || number === RECOVERY_PULL;
+  if (recovery) await readRecoveryDraft(candidate, publisherIdentity());
   const ciDispatch = await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.ci.dispatch}/dispatches`, {
     method: "POST",
     body: { ref: branch, inputs: { candidate_run: ciRunKey }, return_run_details: true },
   });
   const ciRunId = dispatchedRunId(ciDispatch?.workflow_run_id, "ci.yml");
-  if (RECOVERY_ONLY || number === RECOVERY_PULL) await readRecoveryDraft(candidate, publisherIdentity());
+  if (recovery) await readRecoveryDraft(candidate, publisherIdentity());
   const journeysDispatch = await api(`/repos/${FORK}/actions/workflows/${CHECK_WORKFLOWS.journeys.dispatch}/dispatches`, {
     method: "POST",
-    body: { ref: branch, inputs: { candidate_run: journeysRunKey, files: CANDIDATE_JOURNEYS, platforms: "both", base }, return_run_details: true },
+    body: {
+      ref: branch,
+      inputs: {
+        candidate_run: journeysRunKey,
+        files: CANDIDATE_JOURNEYS,
+        platforms: "both",
+        base,
+        ...(recovery ? { mac_runner: "mini-mac-journeys" } : {}),
+      },
+      return_run_details: true,
+    },
   });
   console.log(JSON.stringify({
     outcome: "candidate-checks-dispatched",
