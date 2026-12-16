@@ -45,7 +45,7 @@ describe("the manual source handoff", () => {
         GITHUB_SERVER_URL: "https://github.com",
         FORK_STABLE_SYNC_EXPECTED_BASE: fixture.baseSha,
       },
-      "--publish",
+      "--publish-general",
     );
     expect(published.status, published.stderr).toBe(0);
     const output = {

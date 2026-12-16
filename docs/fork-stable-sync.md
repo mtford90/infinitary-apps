@@ -12,14 +12,23 @@ Given `expected_base_sha`, it also runs the source-handoff rechecks below withou
 The read-only preview follows `LINUX_RUNNER` and falls back to hosted `ubuntu-24.04`; write-capable candidate, result, and merge jobs stay on hosted `ubuntu-24.04` to keep their workflow tokens there.
 
 The copy on `main` has no schedule, so nothing starts a nightly candidate.
-The `publish` and `merge` modes run for every eligible tag only when the repository variable `FORK_STABLE_SYNC_PUBLISH` is exactly `true`.
+The `publish` job runs only the existing-draft recovery below, even when `FORK_STABLE_SYNC_PUBLISH` is true.
+It has read-only access to contents and never pushes a branch or creates a pull request.
 
 ## The manual source handoff
 
-While `FORK_STABLE_SYNC_PUBLISH` is unset or false, a manual dispatch from `main` can still publish and merge one candidate: the upstream tag pinned in the workflow's `FORK_SOURCE_HANDOFF_TAG`.
+While `FORK_STABLE_SYNC_PUBLISH` is unset or false, a manual dispatch from `main` can recover the pinned draft or request a guarded merge for the tag in `FORK_SOURCE_HANDOFF_TAG`.
 A `publish` dispatch takes the exact fork `stable` SHA in `expected_base_sha` and refuses before any write if `stable` is elsewhere.
 It also refuses if the highest published bare release is not the pinned tag, so a newer release needs a reviewed change to the pin before launch.
-Candidate dispatch and the `merge` mode refuse a candidate for any other tag; every other candidate, check and merge guard on this page still applies.
+The reviewed `FORK_SOURCE_HANDOFF_RESOLUTION` fixes the head, its stable and upstream parents, and the resolution-specific branch name.
+Before changing the publisher marker, `--publish` reads those remote refs and the individual pull request, not just a list by branch.
+It requires the fork's open, unmerged bot draft #44 with the exact head and base repositories, refs, commits and original marker from run `49729824952`, attempt `1`.
+Only the marker changes; once replaced, the same recovery cannot run again.
+The job checks the PATCH response and rechecks the refs and draft against the new publisher before each check write and each dispatch.
+These reads and GitHub's writes are separate operations, not an atomic lock on the draft.
+Missing or changed pins stop recovery; it never falls back to the separate `--publish-general` command for creating candidates, which the workflow does not call.
+Keep the repository-wide permission to create and approve pull requests off for recovery.
+Candidate dispatch and the `merge` mode retain their tag, check and merge guards.
 The `merge` job writes the `--merge-candidate` stdout to a file, prints it, exits with the script's status, and keeps the file as the run's `merge-candidate-stdout-<attempt>` artifact.
 Update preparation reads that artifact rather than a copy rebuilt from the log.
 
@@ -29,21 +38,21 @@ When Git cannot merge the pinned tag onto fork `stable` by itself, the publish j
 That commit is a person's resolution of the same merge, made once in a task branch the fork keeps, so the publish job can fetch it by its SHA.
 Its parents must be exactly the stable base and the tag commit, in that order, and its message must be the one the job writes itself: `chore(fork-sync): merge upstream <tag>` with the tag, tag commit and stable base lines.
 The job adopts it as the candidate only for a conflicted merge of that tag onto that base; any other tag, base, parent list or message refuses before a write, and a merge Git makes alone ignores the pin.
-An adopted resolution appends its full commit SHA to the candidate branch name, so a corrected resolution opens a separate draft without changing the earlier draft or branch.
+An adopted resolution appends its full commit SHA to the candidate branch name, so a corrected resolution cannot reuse the earlier draft or branch.
 The previous tag-and-base branch name remains valid for earlier drafts and merges Git makes without a resolution.
 Every candidate takes the same route: the draft pull request, the candidate checks, the result check and the guarded merge, which keeps the true merge commit as `stable`'s new tip.
 A newer tag or a moved `stable` needs a new resolution and a reviewed change to the pin.
 
-Before setting that variable, confirm that the fork's Actions token policy permits the scoped `contents:write`, `pull-requests:write`, `actions:write`, and `checks:write` permissions, and run the read-only preview from `main`; the first publish run itself creates the bot-owned candidate PR.
+The publish job needs `contents:read`, `pull-requests:write`, `actions:write` and `checks:write`.
+Only the guarded merge job needs `contents:write`.
 GitHub also requires the separate Workflows permission when a pushed commit changes workflow files.
-Include a published upstream tag that changes a file under `.github/workflows/` in the scoped hosted validation, and confirm the existing job tokens can publish the candidate branch and complete the guarded stable write.
-If either push is refused, leave publication disabled; do not add credentials to work around the refusal.
+If GitHub refuses a write, stop without retrying or adding credentials.
 
 Until a host-enforced rule prevents ordinary merging of a candidate without the exact-base and passing-build guard, leave `FORK_STABLE_SYNC_PUBLISH` unset or false; draft status alone does not enforce that guard.
 This workflow cannot prevent someone with merge access from using GitHub's ordinary merge route, so its manual guard is not an enforceable safeguard by itself.
 The PR-creation permission is separate from dispatching the two named check workflows.
 
-The publish job opens or reuses only a draft PR from a bot-owned `fork-stable-sync/` branch into `stable`; the PR records the full base, tag, peeled tag commit, and candidate commit SHAs.
+The draft PR from the `fork-stable-sync/` branch into `stable` records the full base, tag, peeled tag commit, and candidate commit SHAs.
 
 Before creating the PR-visible in-progress check, each publish attempt records its run ID and attempt in the candidate PR marker.
 The merge gate orders matching publisher attempts by GitHub's `run_started_at`, not by run ID or original creation time, and requires the PR marker to identify the latest non-skipped attempt, whose publish job must have succeeded.
@@ -51,7 +60,8 @@ A conclusively completed skipped publish job is ignored even when GitHub omits i
 If the branch-filtered workflow search reaches GitHub's 1,000-result cap, the gate refuses potentially truncated history instead of treating a later empty page as complete.
 A newer failed or incomplete attempt blocks merging even if neither its PR marker nor candidate check was saved, and an older passing check cannot authorize a reused PR.
 The publish job then creates a check bound to that attempt, candidate head, stable base, and branch before dispatching only `ci.yml` and `journeys.yml` on the candidate branch and pinned stable base.
-It asks GitHub to return each exact workflow run ID and stores those IDs with the candidate result instead of searching by title.
+It requires a positive exact CI run ID before sending the journeys request and a journeys run ID before reporting success.
+It stores both IDs with the candidate result instead of searching by title.
 Both the starting and completed checks keep the full attempt JSON in `output.text` and its SHA-256 digest prefixed with `sha256:` in `external_id` (71 characters within GitHub's 255-character limit).
 The publisher and recorder verify the write response and then read the check back by ID, refusing any change to its identity, state or attempt data.
 Before completing a check, the recorder matches its starting record to the current publisher run, attempt and candidate pins.
