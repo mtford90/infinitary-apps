@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-sync-window-hold-pin",
+      "reason": "Updates the repository-only fork stable-tag sync pin to the corrected resolution; stock builds are unchanged."
+    }
+  ]
+}
