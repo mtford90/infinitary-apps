@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { FORGE_SECTION_WORDS } from "../../src/shared/forges";
@@ -29,6 +31,8 @@ import { pressKey, typeInto } from "./windowKeys";
 const USER_CODE = "WDJB-MJHT";
 const ENTERPRISE = "acme.ghe.com";
 const GITHUB = "GitHub";
+/** The GitHub sign-in the lapsed Enterprise account still holds, which GitHub refuses. */
+const LAPSED_SIGN_IN = "gho_lapsed";
 /** The GitHub username the stand-in's `/user` answers with. */
 const USERNAME = "octocat";
 
@@ -106,6 +110,31 @@ async function standInClipboard(page: Page) {
       },
     });
   });
+}
+
+/**
+ * GitHub Enterprise's allowance read, answered on loopback: the app reads a
+ * Copilot account's allowance at `api.<domain>` with the GitHub sign-in, and
+ * GitHub refusing that sign-in with a 401 is what draws the row's Sign in
+ * (src/core/quota/providers/copilot.ts). The real api.acme.ghe.com answers
+ * for no tenant of ours, never with that refusal, so the read never leaves
+ * this computer.
+ */
+type EnterpriseMeter = { server: Server; url: string; seen: string[] };
+
+async function standInEnterpriseMeter(): Promise<EnterpriseMeter> {
+  const meter: EnterpriseMeter = { server: createServer(), url: "", seen: [] };
+  meter.server.on("request", (request, response) => {
+    request.resume();
+    request.on("end", () => {
+      meter.seen.push((request.headers.authorization ?? "").replace(/^Bearer /, ""));
+      response.writeHead(401, { "content-type": "application/json" });
+      response.end(JSON.stringify({ message: "Bad credentials", status: "401" }));
+    });
+  });
+  await new Promise<void>((resolve) => meter.server.listen(0, "127.0.0.1", resolve));
+  meter.url = `http://127.0.0.1:${(meter.server.address() as AddressInfo).port}/copilot_internal/user`;
+  return meter;
 }
 
 const copied = (page: Page) =>
@@ -211,7 +240,7 @@ test("signing in again to a GitHub Enterprise Copilot account asks nothing it al
     {
       [COPILOT_PROVIDER_ID]: {
         type: "oauth",
-        refresh: "gho_lapsed",
+        refresh: LAPSED_SIGN_IN,
         access: "tid=lapsed;exp=1;proxy-ep=proxy.individual.githubcopilot.com",
         expires: 1,
         enterpriseUrl: ENTERPRISE,
@@ -234,7 +263,11 @@ test("signing in again to a GitHub Enterprise Copilot account asks nothing it al
     {},
     { mode: 0o600 },
   );
-  const launched = await launchApp({ userDataDir });
+  const meter = await standInEnterpriseMeter();
+  const launched = await launchApp({
+    userDataDir,
+    env: { INFINITARY_COPILOT_USAGE_URL: meter.url },
+  });
   try {
     const { page } = launched;
     await standInGitHub(launched);
@@ -243,6 +276,7 @@ test("signing in again to a GitHub Enterprise Copilot account asks nothing it al
     const list = page.locator("[data-subscriptions-list]");
     const row = list.locator(`[data-account-row="${accountId}"]`);
     await pressKey(row.getByRole("button", { name: "Sign in", exact: true }), "Enter");
+    expect(meter.seen).toContain(LAPSED_SIGN_IN);
 
     const step = list.locator("[data-code-step]");
     await expect(step.locator("[data-code-step-code]")).toHaveText(USER_CODE);
@@ -260,5 +294,6 @@ test("signing in again to a GitHub Enterprise Copilot account asks nothing it al
     expect(stored).toMatchObject({ refresh: "gho_stand_in", enterpriseUrl: ENTERPRISE });
   } finally {
     await launched.close();
+    await new Promise<void>((resolve) => meter.server.close(() => resolve()));
   }
 });
