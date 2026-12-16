@@ -10,6 +10,7 @@ import { openInMemoryDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { BrowserGifts, type BrowserGiven } from "./browserGifts";
+import { BrowserImports } from "./browserImports";
 import { LAUNCHED_REFUSAL } from "./launchedBrowsers";
 import { PrivateSites } from "./privateSites";
 import { WebSignIns } from "./webSignIns";
@@ -66,6 +67,7 @@ function setup() {
     h.browsers,
     there,
     new PrivateSites(join(scratchDir("infinitary-give-private-sites-"), "private-sites.json")),
+    new BrowserImports(join(scratchDir("infinitary-give-imports-"), "imports.json")),
   );
   const gifts = new BrowserGifts({
     browsers: () => home,

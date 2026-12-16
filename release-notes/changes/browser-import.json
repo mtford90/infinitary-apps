@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "id": "browser-import",
+      "kind": "feature",
+      "title": "Import from another browser, held for now",
+      "body": "Settings, General has a new Import from another browser section, for bringing bookmarks and Safari's history over from another browser's export file. For now it says import is not available on any computer: other programs you run, your crew's included, can still ask Infinitary what its window asks, so what you imported would not stay out of their reach. Until that changes, nothing is read or kept.",
+      "area": "tasks",
+      "picture": {
+        "dark": "browser-import-dark.webp",
+        "light": "browser-import-light.webp",
+        "alt": "Settings' Import from another browser section showing only its title and the line that import isn't available yet, because programs that run as you, your crew's included, can still ask the app what this window asks"
+      },
+      "docsSite": [
+        "the-crews-browser",
+        "settings"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -895,6 +895,33 @@ export type HostCapabilities = {
    * Node. Absent, a file is set aside in the core's own process.
    */
   readonly setAsideProcess?: HostChildSpawner;
+  /**
+   * Starts the process one browser export file is read in
+   * (src/core/browser/importReaderProcess.ts, docs/task-browser.md): a file
+   * of up to 512 MB is parsed apart, so the core's own thread never stalls,
+   * and a cancel ends the read by ending the process. Electron spawns a
+   * utility process; a test forks the same entry with Node. Absent, the
+   * file is read in the core's own process.
+   */
+  readonly importReaderProcess?: HostChildSpawner;
+  /**
+   * Where the key that seals the browser import's bookmarks and history is
+   * kept (docs/task-browser.md, "Imported bookmarks and history"): custody
+   * that only this app reads, so an agent's shell running as the same person
+   * cannot open the imports. A Mac's Keychain on the person's own data
+   * folder supplies it, and a journey a disposable stand-in. Absent, the
+   * import is held: nothing is read or kept.
+   */
+  readonly browserImportKey?: SecretCustody;
+  /**
+   * The home answers the browser import's channels to this computer's window
+   * alone (docs/task-browser.md, "Imported bookmarks and history"). No app
+   * sets it yet: the local door admits any program of the same person by its
+   * key, as it admits the window (docs/connection.md, "The local door"), so
+   * an agent's shell could ask for imported history. A journey sets it to
+   * reach the store. Absent, the import is held before custody is asked.
+   */
+  readonly browserImportWindowOnly?: true;
 };
 
 /** A child process the core talks to by messages and may kill at any moment. */

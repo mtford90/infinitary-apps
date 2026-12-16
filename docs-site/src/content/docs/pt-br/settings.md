@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "97b90e667dc27fff"
+    "04f001d4e9133947"
   "#appearance":
     "026a5639e1a08b73"
   "#fonts":
@@ -77,6 +77,9 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 - **Endereços web confiáveis** lista os endereços http:// que os links dos cartões podem abrir no navegador deste computador, como uma página servida por outro computador da sua rede.
   Pressione **Endereço**, informe o endereço e pressione **Adicionar**.
   Só esse nome e essa porta exatos abrem, nunca um curinga; a lista começa vazia e fica neste computador.
+- **Importar de outro navegador**: ainda não está disponível, porque outros programas que você roda, incluindo os da sua tripulação, poderiam chegar ao que ela guarda.
+  Quando estiver disponível, ela trará seus favoritos e seu histórico de outro navegador, para que a barra de endereço de um navegador aqui os sugira enquanto você digita.
+  Veja [O navegador da tripulação](/pt-br/the-crews-browser/#import-your-bookmarks-and-history).
 - **Compartilhamento** contém o interruptor **Diagnóstico**, uma linha sobre o que a verificação de atualizações nos informa seja qual for a posição desse interruptor, e **O que sairia deste computador**.
   **Política de privacidade** abre nossa política de privacidade, que está em inglês, no seu navegador; os Ajustes do celular → **Geral** também a têm.
   Veja [O que sai do seu computador](/pt-br/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

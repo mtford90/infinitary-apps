@@ -554,6 +554,15 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       privateSites: () => invoke("inf:browser:private-sites"),
       addPrivateSite: (site) => invoke("inf:browser:private-sites:add", site),
       removePrivateSite: (site) => invoke("inf:browser:private-sites:remove", site),
+      imports: {
+        list: () => invoke("inf:browser:imports"),
+        preview: (request) => invoke("inf:browser:imports:preview", request),
+        cancel: (id) => invoke("inf:browser:imports:cancel", id),
+        import: (request) => invoke("inf:browser:imports:import", request),
+        remove: (id) => invoke("inf:browser:imports:remove", id),
+        removeAll: () => invoke("inf:browser:imports:remove-all"),
+        suggest: (typed) => invoke("inf:browser:imports:suggest", typed),
+      },
       input: (taskId, input) =>
         readableRequest("inf:browser:input", () => invoke("inf:browser:input", taskId, input)),
       size: (taskId, size) => invoke("inf:browser:size", taskId, size),

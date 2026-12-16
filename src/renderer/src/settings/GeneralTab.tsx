@@ -19,6 +19,7 @@ import { useShellStore } from "../app/store";
 import { Button, Input, KeyCap, Switch } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
+import { BrowserImportSection } from "./BrowserImportSection";
 import { ClaudePolicySection } from "./ClaudePolicySection";
 import { purgedTasksText, YOUR_PANELS_WORDS } from "./generalWords";
 import { HomeUpdateRow } from "./HomeUpdateRow";
@@ -733,6 +734,8 @@ export function GeneralTab() {
       <div style={{ marginTop: SECTION_GAP }}>
         <TrustedOriginsSection />
       </div>
+      {/* This computer's own window alone: a paired view is refused the import channels. */}
+      {!remote && <BrowserImportSection />}
       <OrganizationSection />
       <ClaudePolicySection />
       <SharingSection />

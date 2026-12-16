@@ -1,3 +1,4 @@
+import type { BrowserImportSuggestion } from "@shared/browserImports";
 import * as m from "@shared/i18n/messages.generated";
 import {
   ALLOW_ONCE_LABEL,
@@ -152,6 +153,19 @@ const DOT_TONE: Record<TaskBrowserDriver, "busy" | "idle" | "warn" | "captain"> 
  * cannot take focus; a press begun since the click decides where focus goes
  * instead. Once, and only for the browser the click named.
  */
+/**
+ * The address field's suggestions from the captain's imported bookmarks and
+ * history (docs/task-browser.md, "Imported bookmarks and history"): only in
+ * this computer's own window, whose core answers them; a paired view or a
+ * phone, which the core refuses, offers none.
+ */
+function importedSuggestions(
+  thisMac: Parameters<typeof isView>[0],
+): ((typed: string) => Promise<BrowserImportSuggestion[]>) | undefined {
+  if (isView(thisMac)) return undefined;
+  return window.infinitary.browser.imports?.suggest;
+}
+
 function useHandedOverFocus(
   taskId: string,
   fact: TaskBrowserFact | undefined,
@@ -1399,6 +1413,7 @@ export function TaskBrowserView({
                 onRefusal={setAddressRefusal}
                 pending={launched?.pending}
                 onPendingDone={pendingDone}
+                suggest={importedSuggestions(thisMac)}
               />
             </div>
             {pointOffered && (

@@ -64,6 +64,37 @@ export const SECRET_STANDBY_NAMES: Readonly<Record<BuildFlavor, string>> = {
 };
 
 /**
+ * The name the key that seals the browser import's bookmarks and history
+ * is kept under (docs/task-browser.md, "Imported bookmarks and history"):
+ * one per flavor, apart from Secrets, so neither ever reads the other.
+ * Renaming one loses every import that flavor kept.
+ */
+export const BROWSER_IMPORT_KEY_NAMES: Readonly<Record<BuildFlavor, string>> = {
+  // i18n-exempt: the Keychain item's service name, which Reset removes by this exact name
+  release: "Infinitary Browser Imports",
+  // i18n-exempt: the development build's Keychain item service name
+  dev: "Infinitary Browser Imports (development)",
+};
+
+/**
+ * The custody of the browser import's key: a Mac's alone, and only on the
+ * person's own data folder, as Secrets are. A Keychain item trusts only the
+ * app that made it, so an agent's shell running as the same person meets
+ * the Keychain's own dialog. Linux's Secret Service and Windows' Credential
+ * Manager hand their items to any program of the same person
+ * (docs/secrets.md, "Native custody"), so there the import keeps nothing.
+ */
+export function nativeBrowserImportKey(input: {
+  platform: NodeJS.Platform;
+  choice: UserDataChoice;
+}): SecretCustody | undefined {
+  if (input.platform !== "darwin" || input.choice.kind !== "flavor") return undefined;
+  const api = loadDarwinCustodyApi(accountKeychainPath());
+  const service = BROWSER_IMPORT_KEY_NAMES[input.choice.flavor];
+  return api && createDarwinSecretCustody(api, { service });
+}
+
+/**
  * This computer's lock for the secrets kept with its copy: on macOS, Linux
  * and Windows, only on the person's own data folder, as Secrets are, and only
  * where the computer can confirm the person. The work mode keeps it; the

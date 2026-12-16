@@ -579,6 +579,7 @@
         "!src/core/recordReads/recordReader.integration.test.ts",
         "!src/core/files/fileReachLocks.integration.test.ts",
         "!src/core/personal/panelKeptFiles.integration.test.ts",
+        "!src/core/browser/importReaders.integration.test.ts",
         "!src/core/program/programRunner.test.ts",
         "!src/core/axi/appToolCommands.integration.test.ts",
         "!src/core/axi/channel.test.ts",
