@@ -680,7 +680,9 @@ describe("the requested fork stable-tag sync", () => {
       "--publish-general",
     );
     expect(failedPublish.status).not.toBe(0);
-    expect(failedPublish.stderr).toContain("fixture candidate check POST failure");
+    expect(failedPublish.stderr).toContain(
+      `GitHub REST write POST /repos/${FORK}/check-runs: returned HTTP 500.`,
+    );
     expect(fixture.api.checkRuns[firstAttempt.output.candidate_sha]).toHaveLength(1);
     expect(firstAttempt.pull.body).toContain("publish-run=1241 publish-attempt=1");
 
@@ -716,7 +718,9 @@ describe("the requested fork stable-tag sync", () => {
       "--publish-general",
     );
     expect(failedPublish.status).not.toBe(0);
-    expect(failedPublish.stderr).toContain("fixture candidate marker PATCH failure");
+    expect(failedPublish.stderr).toContain(
+      `GitHub REST write PATCH /repos/${FORK}/pulls/${firstAttempt.pull.number}: returned HTTP 500.`,
+    );
     expect(firstAttempt.pull.body).toContain("publish-run=1200 publish-attempt=1");
     expect(fixture.api.checkRuns[firstAttempt.output.candidate_sha]).toHaveLength(1);
 

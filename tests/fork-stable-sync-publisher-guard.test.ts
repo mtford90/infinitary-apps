@@ -39,7 +39,9 @@ describe("the fork stable-sync publisher guard", () => {
       "--publish-general",
     );
     expect(failedRerun.status).not.toBe(0);
-    expect(failedRerun.stderr).toContain("fixture candidate marker PATCH failure");
+    expect(failedRerun.stderr).toContain(
+      `GitHub REST write PATCH /repos/${FORK}/pulls/${laterCreated.pull.number}: returned HTTP 500.`,
+    );
     expect(laterCreated.pull.body).toContain("publish-run=1201 publish-attempt=1");
     const rerun = fixture.api.publisherRuns.find((run) => run.id === 1200);
     if (!rerun) throw new Error("The fixture did not record the rerun of publisher run 1200.");

@@ -127,14 +127,42 @@ async function api(path, { method = "GET", body } = {}) {
   const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await response.text();
-  if (!response.ok) throw new Error(`GitHub ${method} ${path} returned HTTP ${response.status}${text ? `: ${text}` : ""}.`);
-  return text ? JSON.parse(text) : null;
+  const operation = method === "GET" ? "read" : "write";
+  const route = path.split("?", 1)[0];
+  const label = `GitHub REST ${operation} ${method} ${/^[\w./%-]+$/.test(route) ? route : "[route omitted]"}`;
+  const unconfirmed = operation === "write" ? "; receipt unconfirmed" : "";
+  const causeLabel = (error) => {
+    const cause = error?.cause;
+    const codes = ["ECONNRESET", "ECONNREFUSED", "EPIPE", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN",
+      "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"];
+    const names = ["TypeError", "AbortError", "TimeoutError", "AggregateError"];
+    return [cause?.code, error?.code].find((code) => codes.includes(code)) ??
+      [cause?.name, error?.name].find((name) => names.includes(name)) ?? "unknown";
+  };
+  let response;
+  try {
+    response = await fetch(`${API}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (error) {
+    throw new Error(`${label}: fetch rejected; cause=${causeLabel(error)}${unconfirmed}.`);
+  }
+  const requestId = response.headers.get("x-github-request-id") ?? "";
+  const receipt = /^[0-9a-f:]{4,128}$/i.test(requestId) ? `; request-id=${requestId}` : "";
+  let text;
+  try {
+    text = await response.text();
+  } catch (error) {
+    throw new Error(`${label}: response body unreadable after HTTP ${response.status}${receipt}; cause=${causeLabel(error)}${unconfirmed}.`);
+  }
+  if (!response.ok) throw new Error(`${label}: returned HTTP ${response.status}${receipt}.`);
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    throw new Error(`${label}: invalid JSON after HTTP ${response.status}${receipt}${unconfirmed}.`);
+  }
 }
 
 async function releases() {

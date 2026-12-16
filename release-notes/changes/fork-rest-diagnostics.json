@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-rest-diagnostics",
+      "reason": "Changes only the fork source workflow's failure diagnostics, not the app or an installed update."
+    }
+  ]
+}
