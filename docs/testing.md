@@ -2238,10 +2238,13 @@ A virtual Mac's size bounds it but guarantees it nothing, because its cores are 
 Repo rule: this describes the fork's own setup and changes no Infinitary app behavior.
 The fork `mtford90/infinitary-apps` has no placement service, so one self-hosted Mac runner serves the Mac kinds whose jobs never sign, and GitHub's hosted `macos-15` serves the native kind.
 Its `MAC_QUEUES` repository variable maps `check`, `journeys`, `light` and `split` to the labels `mini-mac-check` and `mini-mac-journeys`, maps `native` to `macos-15`, and names no `phone` queue.
-The runner is a lasting service in an everyday user account, not a disposable machine, so its jobs share that account's keychains and keychain search list.
+The runner runs as `forkrunner`, a standard macOS user of its own, so its jobs reach none of the crew account's files, keychains or keychain search list: the crew account's home is `drwx------`, since macOS makes a home readable by the `staff` group, which every local user is in.
+`scripts/fork-mac-runner-user.sh` sets this up: an administrator runs it once with `sudo` from the crew account, with a registration token in a file, and it creates the user, locks the crew account's home, installs and registers the runner under the same name and labels, and removes the copy that ran as the crew account.
+Desktop journeys open windows, so the runner is a LaunchAgent limited to `forkrunner`'s login session (`LimitLoadToSessionType` `Aqua`): it starts when that user logs in, by fast user switching or Screen Sharing, and keeps running after a switch back; after a restart it is offline, and Mac jobs wait in line, until someone logs `forkrunner` in again.
+The runner is still a lasting service, not a disposable machine, so what one job leaves in `forkrunner`'s home or keychains the next job sees.
 `verify.yml`'s `mac` lane, which asks for the native kind first, runs `pnpm codesign:local` and packages the app, and that signing can create, unlock or rebuild a keychain and edit the user search list (`docs/local-code-signing.md`), so the native kind stays on GitHub's disposable Mac.
 The `mac-unit` and parallel journey lanes go there with it, and the desktop journey lanes, which never sign, stay on the runner.
-A kind whose job signs (`native`, `sign`, `release_sign`, `testflight`) maps to the runner only once it runs in a user account of its own.
+A kind whose job signs (`native`, `sign`, `release_sign`, `testflight`) never maps to a runner that runs as the crew account.
 No Mac the fork holds has the pinned Xcode (27.1 runs only on Apple silicon), so fork changes merge without phone rounds; nothing on the fork requests a phone check, and a manual `phone.yml` request there fails at its missing `phone` queue.
 The runner takes one job at a time, so phone checks and Mac journeys wait in line for it.
 `journeys.yml`'s Mac part takes `macos-15` unless the request passes `mac_runner`, so a fork request for a `mac_once` round passes `mac_runner=mini-mac-journeys` with `platforms=mac`.

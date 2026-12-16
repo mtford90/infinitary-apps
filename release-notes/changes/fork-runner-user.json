@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "fork-runner-user",
+      "reason": "Internal: runs the fork's self-hosted Mac runner as a macOS user of its own. Only a setup script and docs/testing.md change; nothing in the app changes."
+    }
+  ]
+}
