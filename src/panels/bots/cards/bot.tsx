@@ -32,7 +32,8 @@ import { botStatusWords } from "../words";
  * - Memory: the files of its memory folder in the personal workspace, and
  *   the one chosen, read-only.
  * - Triggers: the Automation rules whose runs go to it, each opening its
- *   sheet in Settings → Automation.
+ *   sheet in Settings → Automation. Credential controls point there too;
+ *   no panel can handle a key.
  *
  * The tab and the file shown are the card's kept place (`card.keep`). ← →
  * move between tabs; ↑ ↓ move within a list.
@@ -391,35 +392,81 @@ export default function BotCard({ card, reads, point, settings }: PanelProps) {
           className="fm-bot-pane"
           data-bot-pane="triggers"
         >
-          {bot.rules.length === 0 ? (
-            <Empty>{m.botsPanelNoTriggers()}</Empty>
-          ) : (
-            <ul className="fm-bot-list" aria-label={m.botsPanelTriggersLabel()}>
-              {bot.rules.map((ref, index) => {
-                const rule = byId.get(ref.id);
-                const title = rule ? automationRuleTitle(rule) : ref.name;
-                const when = rule ? automationWhenWords(rule.spec, rule.when) : "";
-                return (
-                  <li key={ref.id} data-bot-trigger={ref.id}>
-                    <Row
-                      title={title}
-                      tone={rule?.state === "enabled" ? "ok" : "idle"}
-                      trailing={rule ? automationNextWords(rule) : undefined}
-                      rest={when}
-                      tabIndex={index === 0 ? 0 : -1}
-                      ariaLabel={m.botsPanelTriggerLabel({ title, when })}
-                      onKeyDown={(event) =>
-                        moveIn(rootRef.current, "[data-bot-trigger] button", event)
-                      }
-                      onClick={() =>
-                        void point.openSettings("automation", ref.id).catch(() => false)
-                      }
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {bot.rules.length === 0 && <Empty>{m.botsPanelNoTriggers()}</Empty>}
+          {[false, true].map((hooks) => {
+            const group = bot.rules.filter((ref) => {
+              const spec = byId.get(ref.id)?.spec;
+              return (
+                (spec?.kind === "event" &&
+                  spec.integration === "infinitary" &&
+                  spec.event === "webhook_call") === hooks
+              );
+            });
+            if (!hooks && group.length === 0) return null;
+            return (
+              <div key={String(hooks)}>
+                {hooks && <h3 className="fm-bot-heading">{m.botsPanelWebhooks()}</h3>}
+                {group.length > 0 && (
+                  <ul
+                    className="fm-bot-list"
+                    aria-label={hooks ? m.botsPanelWebhooks() : m.botsPanelTriggersLabel()}
+                  >
+                    {group.map((ref, index) => {
+                      const rule = byId.get(ref.id);
+                      const title = rule ? automationRuleTitle(rule) : ref.name;
+                      const when = rule ? automationWhenWords(rule.spec, rule.when) : "";
+                      return (
+                        <li key={ref.id} data-bot-trigger={ref.id} className="fm-bot-trigger">
+                          <Row
+                            title={title}
+                            tone={rule?.state === "enabled" ? "ok" : "idle"}
+                            trailing={rule ? automationNextWords(rule) : undefined}
+                            rest={when}
+                            tabIndex={index === 0 ? 0 : -1}
+                            ariaLabel={m.botsPanelTriggerLabel({ title, when })}
+                            onKeyDown={(event) =>
+                              moveIn(
+                                event.currentTarget.closest("ul"),
+                                "[data-bot-trigger] button:first-child",
+                                event,
+                              )
+                            }
+                            onClick={() =>
+                              void point.openSettings("automation", ref.id).catch(() => false)
+                            }
+                          />
+                          {hooks && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              data-webhook-link={ref.id}
+                              onClick={() =>
+                                void point
+                                  .openSettings("automation", `webhook:${bot.id}:${ref.id}`)
+                                  .catch(() => false)
+                              }
+                            >
+                              {m.botsPanelWebhookCopy()}
+                            </Button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+          <Button
+            size="sm"
+            variant="secondary"
+            data-webhook-add=""
+            onClick={() =>
+              void point.openSettings("automation", `webhook:${bot.id}`).catch(() => false)
+            }
+          >
+            {m.botsPanelWebhookAdd()}
+          </Button>
           <Button
             size="sm"
             variant="secondary"

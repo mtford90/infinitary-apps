@@ -80,6 +80,7 @@ export type HomeComputerOptions = {
   now: () => number;
   /** Its own working copies (`homeCopies`). */
   copies: ComputerCopiesSide;
+  webhook?: NonNullable<Computer["webhook"]>;
   /** Its own administrator's policy, read where it lives. */
   policy: Pick<ManagedPolicyOwner, "current">;
 };
@@ -101,6 +102,7 @@ export function homeComputer(options: HomeComputerOptions): Computer {
     place: null,
     reach: () => "here",
     supports: () => true,
+    ...(options.webhook ? { webhook: options.webhook } : {}),
     signIns: {
       now: () => nowHere(options),
       said,

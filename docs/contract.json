@@ -18878,6 +18878,9 @@
           "httpsEnabled": {
             "type": "boolean"
           },
+          "funnelAllowed": {
+            "type": "boolean"
+          },
           "certDomains": {
             "maxItems": 8,
             "type": "array",
@@ -18972,6 +18975,9 @@
                   "type": "boolean"
                 },
                 "httpsEnabled": {
+                  "type": "boolean"
+                },
+                "funnelAllowed": {
                   "type": "boolean"
                 },
                 "certDomains": {
@@ -19095,6 +19101,9 @@
           "httpsEnabled": {
             "type": "boolean"
           },
+          "funnelAllowed": {
+            "type": "boolean"
+          },
           "certDomains": {
             "maxItems": 8,
             "type": "array",
@@ -19197,6 +19206,9 @@
           "httpsEnabled": {
             "type": "boolean"
           },
+          "funnelAllowed": {
+            "type": "boolean"
+          },
           "certDomains": {
             "maxItems": 8,
             "type": "array",
@@ -19279,6 +19291,9 @@
                 "type": "boolean"
               },
               "httpsEnabled": {
+                "type": "boolean"
+              },
+              "funnelAllowed": {
                 "type": "boolean"
               },
               "certDomains": {
@@ -19561,6 +19576,9 @@
                 "type": "boolean"
               },
               "httpsEnabled": {
+                "type": "boolean"
+              },
+              "funnelAllowed": {
                 "type": "boolean"
               },
               "certDomains": {
@@ -127523,6 +127541,107 @@
         ]
       }
     },
+    "inf:bots:webhook": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "add"
+                  },
+                  "bot": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  },
+                  "computer": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "kind",
+                  "bot",
+                  "computer",
+                  "label"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "copy"
+                  },
+                  "bot": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  },
+                  "rule": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "bot",
+                  "rule"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "revoke"
+                  },
+                  "bot": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  },
+                  "rule": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "bot",
+                  "rule"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule"
+        ]
+      }
+    },
     "inf:bots:list": {
       "effect": "read",
       "reach": "views",
@@ -165728,6 +165847,9 @@
           "httpsEnabled": {
             "type": "boolean"
           },
+          "funnelAllowed": {
+            "type": "boolean"
+          },
           "certDomains": {
             "maxItems": 8,
             "type": "array",
@@ -165977,6 +166099,9 @@
                   "type": "boolean"
                 },
                 "httpsEnabled": {
+                  "type": "boolean"
+                },
+                "funnelAllowed": {
                   "type": "boolean"
                 },
                 "certDomains": {
@@ -182897,6 +183022,139 @@
   "tailscaleOrders": {
     "change": "computer-tailnet",
     "requests": {
+      "inf:tailscale:webhook": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "open"
+                    },
+                    "address": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "address"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "copy"
+                    },
+                    "address": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "address"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "revoke"
+                    },
+                    "address": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "address"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "next"
+                    },
+                    "address": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "cursor": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "address",
+                    "cursor"
+                  ]
+                }
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "cursor": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "call": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "body": {
+                  "type": "string",
+                  "maxLength": 4096
+                }
+              },
+              "required": [
+                "at",
+                "body"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
       "inf:tailscale:status": {
         "effect": "read",
         "request": {
@@ -182959,6 +183217,9 @@
               "type": "boolean"
             },
             "httpsEnabled": {
+              "type": "boolean"
+            },
+            "funnelAllowed": {
               "type": "boolean"
             },
             "certDomains": {
@@ -183061,6 +183322,9 @@
             "httpsEnabled": {
               "type": "boolean"
             },
+            "funnelAllowed": {
+              "type": "boolean"
+            },
             "certDomains": {
               "maxItems": 8,
               "type": "array",
@@ -183145,6 +183409,9 @@
               "type": "boolean"
             },
             "httpsEnabled": {
+              "type": "boolean"
+            },
+            "funnelAllowed": {
               "type": "boolean"
             },
             "certDomains": {

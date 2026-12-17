@@ -242,6 +242,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       pauseAll: () => invoke("inf:automation:pause-all"),
       delete: (id) => invoke("inf:automation:delete", id),
       kept: () => invoke("inf:automation:kept"),
+      webhook: (request) => invoke("inf:bots:webhook", request),
       checkKept: (id) => invoke("inf:automation:kept-check", id),
       removeKept: (id) => invoke("inf:automation:kept-remove", id),
       forgetKept: (id) => invoke("inf:automation:kept-forget", id),

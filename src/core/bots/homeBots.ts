@@ -9,6 +9,7 @@ import type { Runbooks } from "../runbooks/runbooks";
 import type { TaskService } from "../tasks/taskService";
 import { BotStore } from "./botStore";
 import { Bots } from "./bots";
+import { type WebhookComputers, Webhooks } from "./webhooks";
 
 /**
  * Home wiring for Bots (docs/bots.md): the one store in the app's folder,
@@ -19,6 +20,7 @@ import { Bots } from "./bots";
  * or a retired chat writes saved records.
  */
 export function startHomeBots({
+  port,
   userData,
   now,
   broadcastEvent,
@@ -31,6 +33,7 @@ export function startHomeBots({
   runbooks,
   policyOf,
 }: {
+  port?: () => WebhookComputers;
   userData: string;
   now: () => number;
   broadcastEvent: (event: FmEvent) => void;
@@ -41,14 +44,19 @@ export function startHomeBots({
     CrewSupervisor,
     "intake" | "steer" | "settling" | "cards" | "bindBots" | "watch" | "waits"
   >;
-  scheduler: Pick<Scheduler, "rules" | "bindBots">;
+  scheduler: Pick<Scheduler, "rules" | "bindBots" | "create" | "cancel" | "update" | "placed">;
   personal: Pick<PersonalExtensions, "workspaceDir" | "saveFiles">;
   runbooks: Pick<Runbooks, "crewSkillsOf">;
   /** A computer's policy, by device id, or the home's for null (`policyOnComputer`). */
   policyOf: (deviceId: string | null) => Pick<EffectivePolicy, "disablePersonalResources">;
 }): Bots {
+  const device = (computer: string) => (computer === RUNS_ON_THIS_MAC ? null : computer);
+  const store = new BotStore(join(userData, "bots"));
   const bots = new Bots({
-    store: new BotStore(join(userData, "bots")),
+    store,
+    ...(port
+      ? { webhooks: new Webhooks(store, scheduler, (computer) => port().at(device(computer))) }
+      : {}),
     now,
     broadcastEvent,
     computers: () => [{ id: RUNS_ON_THIS_MAC, name: homeName() }, ...computers.list()],
@@ -96,8 +104,7 @@ export function startHomeBots({
     // turns them off there.
     runbookSkills: (runbook, computer) =>
       runbooks.crewSkillsOf(runbook, {
-        personal: !policyOf(computer === RUNS_ON_THIS_MAC ? null : computer)
-          .disablePersonalResources,
+        personal: !policyOf(device(computer)).disablePersonalResources,
       }),
     witnesses: (taskId) => supervisor.waits.witnesses(taskId, now()),
     openCards: (taskId) => supervisor.cards.openCardsFor(taskId),

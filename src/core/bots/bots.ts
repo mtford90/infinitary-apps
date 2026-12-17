@@ -32,6 +32,7 @@ import { handoverFileName } from "../tasks/handoverFiles";
 import { TaskService } from "../tasks/taskService";
 import { botRules, chatGoal, firstmateWords, MEMORY_LIST_FILE, runGoal } from "./botBrief";
 import { type BotStore, type Briefed, briefedOf, type KeptBot } from "./botStore";
+import type { Webhooks } from "./webhooks";
 
 /** How often words still waiting for a bot's conversation are tried again. */
 const WAITING_RETRY_MS = 15_000;
@@ -47,6 +48,7 @@ const memoryListSchema = z.array(z.strictObject({ path: z.string(), file: z.stri
 
 type BotsOptions = {
   store: BotStore;
+  webhooks?: Webhooks;
   now: () => number;
   broadcastEvent: (event: FmEvent) => void;
   /** Every computer a bot may live on, by id and name: the first mate's own first, as `this-mac`. */
@@ -117,6 +119,10 @@ export class Bots {
 
   constructor(private readonly options: BotsOptions) {}
 
+  get webhooks() {
+    return this.options.webhooks;
+  }
+
   start(): void {
     this.timer ??= setInterval(() => {
       void this.deliverWaiting();
@@ -166,6 +172,20 @@ export class Bots {
           ? `Nothing was changed: ${parsed.error.issues.map((issue) => issue.message).join("; ")}.`
           : "Nothing was added: a new bot needs its name, purpose, runbook, memory folder and computer.",
       );
+    if (
+      kept?.hooks?.length &&
+      (kept.computer !== parsed.data.computer ||
+        kept.hooks.some((h) => rules && !rules.includes(h.rule)))
+    )
+      throw new Error(m.botsWebhookLocked());
+    if (
+      rules?.some((rule) =>
+        this.options.store
+          .list()
+          .some((b) => b.id !== edit.id && b.hooks?.some((h) => h.rule === rule)),
+      )
+    )
+      throw new Error(m.botsWebhookLocked());
     this.checkComputer(parsed.data.computer);
     this.skillsOf(parsed.data);
     const known = new Set(this.options.rules().map((rule) => rule.id));
@@ -183,6 +203,7 @@ export class Bots {
         : undefined;
     this.options.store.put({
       ...parsed.data,
+      ...(kept?.hooks ? { hooks: kept.hooks } : {}),
       createdAt: kept?.createdAt ?? this.options.now(),
       ...(kept?.chat && !replaced ? { chat: kept.chat } : {}),
       retiring: [...(kept?.retiring ?? []), ...(replaced ? [replaced] : [])],
@@ -201,6 +222,7 @@ export class Bots {
   /** Takes a bot away: its chat goes, its rules wake the first mate again, and its open tasks stay as they are. The trail is the catalog's. */
   remove(id: string): { text: string } {
     const bot = this.mustGet(id);
+    if (bot.hooks?.length) throw new Error(m.botsWebhookLocked());
     this.options.store.remove(id);
     return { text: m.botsRemoved({ name: bot.name }) };
   }
@@ -380,7 +402,9 @@ export class Bots {
       );
       return record.id;
     } catch (caught) {
-      // The run wakes the first mate instead, with the reason in the feed.
+      // A public payload belongs to this bot alone. Throw through the schedule transaction so its cursor stays put.
+      if (bot.hooks?.some((hook) => hook.rule === rule.id)) throw caught;
+      // Ordinary rules wake the first mate instead, with the reason in the feed.
       this.options.broadcastEvent({
         type: "firstmate_note",
         text: m.botsRunNotTaken({

@@ -190,3 +190,5 @@ Clique sur un bot, ou appuie sur Entrée dessus, pour ouvrir sa page.
 **Mémoire** montre les fichiers de son dossier de mémoire, et **Déclencheurs** liste les automatisations qui le lancent.
 Une automatisation qui nomme un bot le lance tout de suite sur son ordinateur, sans ton second, et publie ce qu'il a trouvé dans sa discussion.
 Un bot confie à ton second le travail qu'il ne fait pas lui-même, donc une modification d'un projet t'arrive toujours sous forme de carte.
+
+Dans **Déclencheurs**, ajoute une adresse de webhook et active-la. Copie-la dans un service qui envoie des requêtes HTTPS POST. Garde-la secrète : toute personne qui la connaît peut lancer ce bot. Révoque-la pour arrêter les appels. Réglages → Appareils indique si Tailscale Funnel autorise les appels sur cet ordinateur.

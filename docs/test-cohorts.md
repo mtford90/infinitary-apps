@@ -399,6 +399,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/personal/personalExtensionsKeptFiles.test.ts` | real git and the real panel process, at the run's own priority | 5 s default |
 | `src/core/personal/personalExtensionsSaveFiles.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/bots/botsMemory.test.ts` | real git in the personal workspace and on a computer joined to the home (`placedWorld.ts`), and the real panel process, at the run's own priority | 25 s (Intel Mac slowest 6.1 s) |
+| `src/core/bots/webhooks.test.ts` | built-in Tailscale stand-in process, local HTTP and restarts of the paired helper and home | 15 s (Intel Mac slowest 2.2 s) |
 | `tests/test-workload.test.ts` | node | 5 s default |
 | `src/core/jobs/jobManager.test.ts` | bash jobs, the login shell | 5 s default |
 | `src/core/personal/workspace.test.ts` | real git, at the run's own priority | 5 s default |

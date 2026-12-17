@@ -79,6 +79,7 @@ import {
   type WorkUpdateAnswer,
 } from "@shared/workUpdate";
 import type { WebSocket } from "ws";
+import { WebhookDoor } from "../bots/webhookDoor";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { offeredAddresses } from "../connection/addresses";
 import { contractChange, listsChange } from "../connection/contractChanges";
@@ -786,6 +787,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   let takeOver: TakeOverHere | undefined;
   // A move's reach check listens with the key this computer joined with, whose pin the home keeps.
   const moveFirewall = options.homeFirewall ?? ownFirewallLook();
+  const webhookDoor = new WebhookDoor(
+    join(dataDir, "webhooks", joined.grant.deviceId),
+    options.tailscale,
+  );
+  webhookDoor.start();
   const moveTailscale = options.tailscale;
   const moveReach = new ReachListener({
     own: () => ({ key: joined.grant.key, cert: joined.grant.cert }),
@@ -888,6 +894,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const end = (how: HelperEnded): Promise<void> => {
     if (ending) return ending;
     stopped = true;
+    webhookDoor.stop();
     // A stop asked for: what it cuts is a stop's cut, even past the let-go limit.
     runNote.end();
     // The home hears this computer leave before anything here lets go: it
@@ -1453,6 +1460,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (isTailscaleOrderChannel(channel)) {
         if (!options.tailscale)
           throw new Error("Built-in Tailscale is not available on this computer.");
+        if (channel === "inf:tailscale:webhook") {
+          const [order] = tailscaleOrders[channel].request.parse(args);
+          return webhookDoor.order(order);
+        }
         if (channel === "inf:tailscale:status") {
           tailscaleOrders[channel].request.parse(args);
           return options.tailscale.status();

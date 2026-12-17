@@ -1775,7 +1775,7 @@ ${content.join("\n")}
     const parts = value.split("/");
     if (parts.length !== 2)
       return false;
-    const [address, prefix] = parts;
+    const [address2, prefix] = parts;
     if (!prefix)
       return false;
     const prefixNum = Number(prefix);
@@ -1783,7 +1783,7 @@ ${content.join("\n")}
       return false;
     if (prefixNum < 0 || prefixNum > 128)
       return false;
-    return isValidIPv6(address);
+    return isValidIPv6(address2);
   }
   const $ZodCIDRv6 = /* @__PURE__ */ $constructor("$ZodCIDRv6", (inst, def) => {
     def.pattern ?? (def.pattern = cidrv6);
@@ -9736,69 +9736,69 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `All shown are added`;
   }
   function accountsCustomApiAnswerKind(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const kind = input2.kind;
     switch (currentLanguage()) {
       case "ar":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "de":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "es":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "fr":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "ja":
-        return `${address}（${kind}）`;
+        return `${address2}（${kind}）`;
       case "ko":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "pt-BR":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "ru":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "vi":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "zh-Hans":
-        return `${address}（${kind}）`;
+        return `${address2}（${kind}）`;
       case "zh-Hant":
-        return `${address}（${kind}）`;
+        return `${address2}（${kind}）`;
       case "en-XA":
-        return `[${address} (${kind}) ~]`;
+        return `[${address2} (${kind}) ~]`;
       case "ar-XB":
-        return `${address}‮ (‬${kind}‮)‬`;
+        return `${address2}‮ (‬${kind}‮)‬`;
     }
-    return `${address} (${kind})`;
+    return `${address2} (${kind})`;
   }
   function accountsCustomApiAnswerReserved(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `${address} (محجوز)`;
+        return `${address2} (محجوز)`;
       case "de":
-        return `${address} (reserviert)`;
+        return `${address2} (reserviert)`;
       case "es":
-        return `${address} (reservada)`;
+        return `${address2} (reservada)`;
       case "fr":
-        return `${address} (réservée)`;
+        return `${address2} (réservée)`;
       case "ja":
-        return `${address}（予約済み）`;
+        return `${address2}（予約済み）`;
       case "ko":
-        return `${address} (예약됨)`;
+        return `${address2} (예약됨)`;
       case "pt-BR":
-        return `${address} (reservado)`;
+        return `${address2} (reservado)`;
       case "ru":
-        return `${address} (зарезервирован)`;
+        return `${address2} (зарезервирован)`;
       case "vi":
-        return `${address} (địa chỉ dành riêng)`;
+        return `${address2} (địa chỉ dành riêng)`;
       case "zh-Hans":
-        return `${address}（保留地址）`;
+        return `${address2}（保留地址）`;
       case "zh-Hant":
-        return `${address}（保留位址）`;
+        return `${address2}（保留位址）`;
       case "en-XA":
-        return `[${address} (ŕéšéŕṽéð) ~~~~]`;
+        return `[${address2} (ŕéšéŕṽéð) ~~~~]`;
       case "ar-XB":
-        return `${address}‮ (reserved)‬`;
+        return `${address2}‮ (reserved)‬`;
     }
-    return `${address} (reserved)`;
+    return `${address2} (reserved)`;
   }
   function accountsCustomApiApproveCertificates() {
     switch (currentLanguage()) {
@@ -18464,36 +18464,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Could not reach ${host}. Check that it is running and that you are on its network.`;
   }
   function accountsCustomApiUseFix(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `استخدام ${address}`;
+        return `استخدام ${address2}`;
       case "de":
-        return `${address} verwenden`;
+        return `${address2} verwenden`;
       case "es":
-        return `Usar ${address}`;
+        return `Usar ${address2}`;
       case "fr":
-        return `Utiliser ${address}`;
+        return `Utiliser ${address2}`;
       case "ja":
-        return `${address} を使う`;
+        return `${address2} を使う`;
       case "ko":
-        return `${address} 사용`;
+        return `${address2} 사용`;
       case "pt-BR":
-        return `Usar ${address}`;
+        return `Usar ${address2}`;
       case "ru":
-        return `Использовать ${address}`;
+        return `Использовать ${address2}`;
       case "vi":
-        return `Dùng ${address}`;
+        return `Dùng ${address2}`;
       case "zh-Hans":
-        return `使用 ${address}`;
+        return `使用 ${address2}`;
       case "zh-Hant":
-        return `使用 ${address}`;
+        return `使用 ${address2}`;
       case "en-XA":
-        return `[Ûšé ${address} ~~]`;
+        return `[Ûšé ${address2} ~~]`;
       case "ar-XB":
-        return `‮Use ‬${address}`;
+        return `‮Use ‬${address2}`;
     }
-    return `Use ${address}`;
+    return `Use ${address2}`;
   }
   function accountsCustomApiUseForFirstMate(input2) {
     const model = input2.model;
@@ -21370,6 +21370,99 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${name}: chat`;
   }
+  function botsFunnelAllowed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Funnel مسموح`;
+      case "de":
+        return `Funnel erlaubt`;
+      case "es":
+        return `Funnel permitido`;
+      case "fr":
+        return `Funnel autorisé`;
+      case "ja":
+        return `Funnel を許可`;
+      case "ko":
+        return `Funnel 허용됨`;
+      case "pt-BR":
+        return `Funnel permitido`;
+      case "ru":
+        return `Funnel разрешён`;
+      case "vi":
+        return `Cho phép Funnel`;
+      case "zh-Hans":
+        return `允许 Funnel`;
+      case "zh-Hant":
+        return `允許 Funnel`;
+      case "en-XA":
+        return `[Ƒûññéļ áļļöŵéð ~~~~~]`;
+      case "ar-XB":
+        return `‮Funnel allowed‬`;
+    }
+    return `Funnel allowed`;
+  }
+  function botsFunnelDenied() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Funnel غير مسموح`;
+      case "de":
+        return `Funnel nicht erlaubt`;
+      case "es":
+        return `Funnel no permitido`;
+      case "fr":
+        return `Funnel non autorisé`;
+      case "ja":
+        return `Funnel を許可しない`;
+      case "ko":
+        return `Funnel 허용 안 됨`;
+      case "pt-BR":
+        return `Funnel não permitido`;
+      case "ru":
+        return `Funnel запрещён`;
+      case "vi":
+        return `Không cho phép Funnel`;
+      case "zh-Hans":
+        return `不允许 Funnel`;
+      case "zh-Hant":
+        return `不允許 Funnel`;
+      case "en-XA":
+        return `[Ƒûññéļ ñöţ áļļöŵéð ~~~~~~]`;
+      case "ar-XB":
+        return `‮Funnel not allowed‬`;
+    }
+    return `Funnel not allowed`;
+  }
+  function botsFunnelUnknown() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حالة Funnel غير معروفة`;
+      case "de":
+        return `Funnel-Status unbekannt`;
+      case "es":
+        return `Estado de Funnel desconocido`;
+      case "fr":
+        return `État de Funnel inconnu`;
+      case "ja":
+        return `Funnel の状態は不明`;
+      case "ko":
+        return `Funnel 상태 알 수 없음`;
+      case "pt-BR":
+        return `Estado do Funnel desconhecido`;
+      case "ru":
+        return `Статус Funnel неизвестен`;
+      case "vi":
+        return `Chưa rõ trạng thái Funnel`;
+      case "zh-Hans":
+        return `Funnel 状态未知`;
+      case "zh-Hant":
+        return `Funnel 狀態不明`;
+      case "en-XA":
+        return `[Ƒûññéļ šţáţûš ûñķñöŵñ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Funnel status unknown‬`;
+    }
+    return `Funnel status unknown`;
+  }
   function botsReadList() {
     switch (currentLanguage()) {
       case "ar":
@@ -21529,6 +21622,383 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Told ‬${name}‮.‬`;
     }
     return `Told ${name}.`;
+  }
+  function botsWebhookAddress() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عنوان Webhook`;
+      case "de":
+        return `Webhook-Adresse`;
+      case "es":
+        return `Dirección de webhook`;
+      case "fr":
+        return `Adresse de webhook`;
+      case "ja":
+        return `Webhook アドレス`;
+      case "ko":
+        return `웹훅 주소`;
+      case "pt-BR":
+        return `Endereço de webhook`;
+      case "ru":
+        return `Адрес вебхука`;
+      case "vi":
+        return `Địa chỉ webhook`;
+      case "zh-Hans":
+        return `Webhook 地址`;
+      case "zh-Hant":
+        return `Webhook 位址`;
+      case "en-XA":
+        return `[Ŵéƀĥööķ áððŕéšš ~~~~~]`;
+      case "ar-XB":
+        return `‮Webhook address‬`;
+    }
+    return `Webhook address`;
+  }
+  function botsWebhookCopy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نسخ العنوان`;
+      case "de":
+        return `Adresse kopieren`;
+      case "es":
+        return `Copiar dirección`;
+      case "fr":
+        return `Copier l’adresse`;
+      case "ja":
+        return `アドレスをコピー`;
+      case "ko":
+        return `주소 복사`;
+      case "pt-BR":
+        return `Copiar endereço`;
+      case "ru":
+        return `Скопировать адрес`;
+      case "vi":
+        return `Sao chép địa chỉ`;
+      case "zh-Hans":
+        return `复制地址`;
+      case "zh-Hant":
+        return `複製位址`;
+      case "en-XA":
+        return `[Çöþý áððŕéšš ~~~~]`;
+      case "ar-XB":
+        return `‮Copy address‬`;
+    }
+    return `Copy address`;
+  }
+  function botsWebhookEnable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تشغيل`;
+      case "de":
+        return `Einschalten`;
+      case "es":
+        return `Activar`;
+      case "fr":
+        return `Activer`;
+      case "ja":
+        return `オンにする`;
+      case "ko":
+        return `켜기`;
+      case "pt-BR":
+        return `Ativar`;
+      case "ru":
+        return `Включить`;
+      case "vi":
+        return `Bật`;
+      case "zh-Hans":
+        return `开启`;
+      case "zh-Hant":
+        return `開啟`;
+      case "en-XA":
+        return `[Ţûŕñ öñ ~~~]`;
+      case "ar-XB":
+        return `‮Turn on‬`;
+    }
+    return `Turn on`;
+  }
+  function botsWebhookError(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذر التحقق من السماح باستخدام Tailscale Funnel على ${computer}. تحقّق من Tailscale في الإعدادات، الأجهزة ثم أعد المحاولة.`;
+      case "de":
+        return `Ob Tailscale Funnel für ${computer} erlaubt ist, ließ sich nicht prüfen. Prüfe Tailscale unter Einstellungen, Geräte, und versuche es erneut.`;
+      case "es":
+        return `No se pudo comprobar si ${computer} admite Tailscale Funnel. Revisa Tailscale en Ajustes, Dispositivos y vuelve a intentarlo.`;
+      case "fr":
+        return `Impossible de vérifier si Tailscale Funnel est autorisé sur ${computer}. Vérifiez Tailscale dans Réglages, Appareils et réessayez.`;
+      case "ja":
+        return `${computer} で Tailscale Funnel が許可されているか確認できませんでした。設定の「デバイス」で Tailscale を確認してから再試行してください。`;
+      case "ko":
+        return `${computer}에서 Tailscale Funnel을 허용하는지 확인할 수 없습니다. 설정의 기기에서 Tailscale을 확인하고 다시 시도하세요.`;
+      case "pt-BR":
+        return `Não foi possível verificar se o Tailscale Funnel é permitido em ${computer}. Veja o Tailscale em Configurações, Dispositivos e tente novamente.`;
+      case "ru":
+        return `Не удалось проверить, разрешён ли Tailscale Funnel на ${computer}. Проверьте Tailscale в разделе «Устройства» настроек и повторите попытку.`;
+      case "vi":
+        return `Không thể kiểm tra xem ${computer} có được phép dùng Tailscale Funnel không. Kiểm tra Tailscale trong Cài đặt, Thiết bị rồi thử lại.`;
+      case "zh-Hans":
+        return `无法确认 ${computer} 是否允许 Tailscale Funnel。请在“设置”的“设备”中检查 Tailscale 后重试。`;
+      case "zh-Hant":
+        return `無法確認 ${computer} 是否允許 Tailscale Funnel。請在「設定」的「裝置」中檢查 Tailscale 後再試一次。`;
+      case "en-XA":
+        return `[Çöûļð ñöţ çĥéçķ ŵĥéţĥéŕ Ţáîļšçáļé Ƒûññéļ îš áļļöŵéð ƒöŕ ${computer}. Çĥéçķ Ţáîļšçáļé îñ Šéţţîñĝš, Ðéṽîçéš áñð ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Could not check whether Tailscale Funnel is allowed for ‬${computer}‮. Check Tailscale in Settings, Devices and try again.‬`;
+    }
+    return `Could not check whether Tailscale Funnel is allowed for ${computer}. Check Tailscale in Settings, Devices and try again.`;
+  }
+  function botsWebhookEvent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وصول استدعاء Webhook`;
+      case "de":
+        return `Ein Webhook-Aufruf geht ein`;
+      case "es":
+        return `Llega una llamada de webhook`;
+      case "fr":
+        return `Un appel de webhook arrive`;
+      case "ja":
+        return `Webhook 呼び出しが届く`;
+      case "ko":
+        return `웹훅 호출 도착`;
+      case "pt-BR":
+        return `Chega uma chamada de webhook`;
+      case "ru":
+        return `Поступил вызов вебхука`;
+      case "vi":
+        return `Có lượt gọi webhook`;
+      case "zh-Hans":
+        return `收到 Webhook 调用`;
+      case "zh-Hant":
+        return `收到 Webhook 呼叫`;
+      case "en-XA":
+        return `[Å ŵéƀĥööķ çáļļ áŕŕîṽéš ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A webhook call arrives‬`;
+    }
+    return `A webhook call arrives`;
+  }
+  function botsWebhookExplain(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `ينشئ عنوان HTTPS عامًا على ${computer} عبر Tailscale Funnel. يمكن لأي شخص لديه العنوان تشغيل هذا البوت، لذا احتفظ به سرًا.`;
+      case "de":
+        return `Erstellt über Tailscale Funnel eine öffentliche HTTPS-Adresse auf ${computer}. Wer die Adresse kennt, kann diesen Bot starten. Halte sie geheim.`;
+      case "es":
+        return `Crea una dirección HTTPS pública en ${computer} mediante Tailscale Funnel. Cualquiera que la tenga puede iniciar ejecuciones de este bot. Guárdala en privado.`;
+      case "fr":
+        return `Crée une adresse HTTPS publique sur ${computer} via Tailscale Funnel. Toute personne qui la connaît peut lancer ce bot. Gardez-la secrète.`;
+      case "ja":
+        return `Tailscale Funnel を使って ${computer} に公開 HTTPS アドレスを作成します。アドレスを知っている人は誰でもこのボットを実行できるため、秘密にしてください。`;
+      case "ko":
+        return `Tailscale Funnel을 통해 ${computer}에 공개 HTTPS 주소를 만듭니다. 이 주소를 아는 누구나 봇을 실행할 수 있으니 비공개로 유지하세요.`;
+      case "pt-BR":
+        return `Cria um endereço HTTPS público em ${computer} pelo Tailscale Funnel. Qualquer pessoa com esse endereço pode iniciar execuções do bot. Mantenha-o em segredo.`;
+      case "ru":
+        return `Создаёт публичный HTTPS-адрес на ${computer} через Tailscale Funnel. Любой, кто знает адрес, может запускать бота. Храните адрес в секрете.`;
+      case "vi":
+        return `Tạo địa chỉ HTTPS công khai trên ${computer} qua Tailscale Funnel. Ai biết địa chỉ này cũng có thể chạy bot, nên hãy giữ kín.`;
+      case "zh-Hans":
+        return `通过 Tailscale Funnel 在 ${computer} 上创建公开的 HTTPS 地址。任何拥有此地址的人都能启动此机器人，请妥善保密。`;
+      case "zh-Hant":
+        return `透過 Tailscale Funnel 在 ${computer} 上建立公開的 HTTPS 位址。知道此位址的人都能啟動此機器人，請妥善保密。`;
+      case "en-XA":
+        return `[Ṁáķéš á þûƀļîç ĤŢŢÞŠ áððŕéšš öñ ${computer} ţĥŕöûĝĥ Ţáîļšçáļé Ƒûññéļ. Åñýöñé ŵîţĥ ţĥîš áððŕéšš çáñ šţáŕţ ŕûñš ƒöŕ ţĥîš ƀöţ, šö ķééþ îţ þŕîṽáţé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Makes a public HTTPS address on ‬${computer}‮ through Tailscale Funnel. Anyone with this address can start runs for this bot, so keep it private.‬`;
+    }
+    return `Makes a public HTTPS address on ${computer} through Tailscale Funnel. Anyone with this address can start runs for this bot, so keep it private.`;
+  }
+  function botsWebhookLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسمية العنوان (اختيارية، مثل PostHog)`;
+      case "de":
+        return `Bezeichnung (optional, z. B. PostHog)`;
+      case "es":
+        return `Etiqueta de la dirección (opcional, por ejemplo PostHog)`;
+      case "fr":
+        return `Libellé de l’adresse (facultatif, par exemple PostHog)`;
+      case "ja":
+        return `アドレスの名前（任意、例：PostHog）`;
+      case "ko":
+        return `주소 이름(선택 사항, 예: PostHog)`;
+      case "pt-BR":
+        return `Nome do endereço (opcional, como PostHog)`;
+      case "ru":
+        return `Метка адреса (необязательно, например PostHog)`;
+      case "vi":
+        return `Nhãn địa chỉ (không bắt buộc, ví dụ PostHog)`;
+      case "zh-Hans":
+        return `地址标签（可选，例如 PostHog）`;
+      case "zh-Hant":
+        return `位址標籤（選填，例如 PostHog）`;
+      case "en-XA":
+        return `[Åððŕéšš ļáƀéļ (öþţîöñáļ, šûçĥ áš ÞöšţĤöĝ) ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Address label (optional, such as PostHog)‬`;
+    }
+    return `Address label (optional, such as PostHog)`;
+  }
+  function botsWebhookLocked() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ألغِ العنوان أولًا في علامة تبويب مشغّلات البوت.`;
+      case "de":
+        return `Widerrufe zuerst die Adresse unter „Auslöser“ des Bots.`;
+      case "es":
+        return `Revoca primero la dirección en la pestaña de activadores del bot.`;
+      case "fr":
+        return `Révoquez d’abord l’adresse dans l’onglet des déclencheurs du bot.`;
+      case "ja":
+        return `先にボットの「トリガー」タブでアドレスを無効にしてください。`;
+      case "ko":
+        return `먼저 봇의 트리거 탭에서 주소를 폐기하세요.`;
+      case "pt-BR":
+        return `Primeiro revogue o endereço na aba de gatilhos do bot.`;
+      case "ru":
+        return `Сначала отзовите адрес на вкладке триггеров бота.`;
+      case "vi":
+        return `Trước tiên hãy thu hồi địa chỉ ở thẻ kích hoạt của bot.`;
+      case "zh-Hans":
+        return `请先在机器人的“触发器”标签页撤销地址。`;
+      case "zh-Hant":
+        return `請先在機器人的「觸發條件」分頁撤銷位址。`;
+      case "en-XA":
+        return `[Ŕéṽöķé ţĥé áððŕéšš îñ ţĥé ƀöţ’š Ţŕîĝĝéŕš ţáƀ ƒîŕšţ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Revoke the address in the bot’s Triggers tab first.‬`;
+    }
+    return `Revoke the address in the bot’s Triggers tab first.`;
+  }
+  function botsWebhookNamedRule(input2) {
+    const label = input2.label;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Webhook ‏${label} لـ ${name}`;
+      case "de":
+        return `Webhook ${label} für ${name}`;
+      case "es":
+        return `Webhook de ${label} para ${name}`;
+      case "fr":
+        return `Webhook ${label} pour ${name}`;
+      case "ja":
+        return `${name} 用の ${label} Webhook`;
+      case "ko":
+        return `${name}의 ${label} 웹훅`;
+      case "pt-BR":
+        return `Webhook de ${label} para ${name}`;
+      case "ru":
+        return `Вебхук ${label} для ${name}`;
+      case "vi":
+        return `Webhook ${label} cho ${name}`;
+      case "zh-Hans":
+        return `${name} 的 ${label} Webhook`;
+      case "zh-Hant":
+        return `${name} 的 ${label} Webhook`;
+      case "en-XA":
+        return `[${label} ŵéƀĥööķ ƒöŕ ${name} ~~~~~]`;
+      case "ar-XB":
+        return `${label}‮ webhook for ‬${name}`;
+    }
+    return `${label} webhook for ${name}`;
+  }
+  function botsWebhookRevoke() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء العنوان`;
+      case "de":
+        return `Adresse widerrufen`;
+      case "es":
+        return `Revocar dirección`;
+      case "fr":
+        return `Révoquer l’adresse`;
+      case "ja":
+        return `アドレスを無効にする`;
+      case "ko":
+        return `주소 폐기`;
+      case "pt-BR":
+        return `Revogar endereço`;
+      case "ru":
+        return `Отозвать адрес`;
+      case "vi":
+        return `Thu hồi địa chỉ`;
+      case "zh-Hans":
+        return `撤销地址`;
+      case "zh-Hant":
+        return `撤銷位址`;
+      case "en-XA":
+        return `[Ŕéṽöķé áððŕéšš ~~~~~]`;
+      case "ar-XB":
+        return `‮Revoke address‬`;
+    }
+    return `Revoke address`;
+  }
+  function botsWebhookRevokeHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سيتوقف هذا العنوان عن العمل فورًا. ستحتاج أي خدمة تستخدمه إلى عنوان جديد.`;
+      case "de":
+        return `Diese Adresse funktioniert sofort nicht mehr. Dienste, die sie aufrufen, brauchen eine neue Adresse.`;
+      case "es":
+        return `Esta dirección dejará de funcionar de inmediato. Los servicios que la usen necesitarán otra.`;
+      case "fr":
+        return `Cette adresse cesse immédiatement de fonctionner. Les services qui l’utilisent auront besoin d’une nouvelle adresse.`;
+      case "ja":
+        return `このアドレスはすぐに使えなくなります。呼び出し元のサービスには新しいアドレスが必要です。`;
+      case "ko":
+        return `이 주소는 즉시 작동을 멈춥니다. 이 주소를 호출하는 서비스마다 새 주소가 필요합니다.`;
+      case "pt-BR":
+        return `Este endereço deixa de funcionar imediatamente. Os serviços que o usam precisarão de outro.`;
+      case "ru":
+        return `Адрес сразу перестанет работать. Сервисам, которые его используют, понадобится новый адрес.`;
+      case "vi":
+        return `Địa chỉ này ngừng hoạt động ngay. Các dịch vụ đang gọi địa chỉ này sẽ cần địa chỉ mới.`;
+      case "zh-Hans":
+        return `此地址将立即失效。调用它的服务需要新地址。`;
+      case "zh-Hant":
+        return `此位址將立即失效。呼叫它的服務將需要新位址。`;
+      case "en-XA":
+        return `[Ţĥîš áððŕéšš šţöþš ŵöŕķîñĝ áţ öñçé. Åñý šéŕṽîçé çáļļîñĝ îţ ŵîļļ ñééð á ñéŵ áððŕéšš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This address stops working at once. Any service calling it will need a new address.‬`;
+    }
+    return `This address stops working at once. Any service calling it will need a new address.`;
+  }
+  function botsWebhookRule(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استدعاءات Webhook لـ ${name}`;
+      case "de":
+        return `Webhook-Aufrufe für ${name}`;
+      case "es":
+        return `Llamadas de webhook para ${name}`;
+      case "fr":
+        return `Appels de webhook pour ${name}`;
+      case "ja":
+        return `${name} への Webhook 呼び出し`;
+      case "ko":
+        return `${name} 웹훅 호출`;
+      case "pt-BR":
+        return `Chamadas de webhook para ${name}`;
+      case "ru":
+        return `Вызовы вебхука для ${name}`;
+      case "vi":
+        return `Lượt gọi webhook cho ${name}`;
+      case "zh-Hans":
+        return `${name} 的 Webhook 调用`;
+      case "zh-Hant":
+        return `${name} 的 Webhook 呼叫`;
+      case "en-XA":
+        return `[Ŵéƀĥööķ çáļļš ƒöŕ ${name} ~~~~~~]`;
+      case "ar-XB":
+        return `‮Webhook calls for ‬${name}`;
+    }
+    return `Webhook calls for ${name}`;
   }
   function cardAccountSwitchActiveMake(input2) {
     const to = input2.to;
@@ -52227,37 +52697,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Not now`;
   }
   function devicesAddressCardResult(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `يبقى نائب القبطان على ${computer}، ويُنجز الحاسوب على ${address} العمل له. وبعد إضافته يمكنني نقل نائب القبطان إليه بدلًا من ذلك.`;
+        return `يبقى نائب القبطان على ${computer}، ويُنجز الحاسوب على ${address2} العمل له. وبعد إضافته يمكنني نقل نائب القبطان إليه بدلًا من ذلك.`;
       case "de":
-        return `Dein erster Offizier bleibt auf ${computer}, und der Computer unter ${address} erledigt Arbeit für ihn. Sobald er hinzugefügt ist, kann ich deinen ersten Offizier stattdessen dorthin umziehen.`;
+        return `Dein erster Offizier bleibt auf ${computer}, und der Computer unter ${address2} erledigt Arbeit für ihn. Sobald er hinzugefügt ist, kann ich deinen ersten Offizier stattdessen dorthin umziehen.`;
       case "es":
-        return `Tu primer oficial se queda en ${computer}, y la computadora en ${address} hace trabajo para él. Cuando esté agregada, puedo mover tu primer oficial allí en su lugar.`;
+        return `Tu primer oficial se queda en ${computer}, y la computadora en ${address2} hace trabajo para él. Cuando esté agregada, puedo mover tu primer oficial allí en su lugar.`;
       case "fr":
-        return `Votre second reste sur ${computer}, et l’ordinateur à ${address} fait du travail pour lui. Une fois l’ordinateur ajouté, je peux y déplacer votre second à la place.`;
+        return `Votre second reste sur ${computer}, et l’ordinateur à ${address2} fait du travail pour lui. Une fois l’ordinateur ajouté, je peux y déplacer votre second à la place.`;
       case "ja":
-        return `一等航海士は${computer}に残り、${address} のコンピューターがその作業を実行します。追加したあとで、一等航海士をそちらに移すこともできます。`;
+        return `一等航海士は${computer}に残り、${address2} のコンピューターがその作業を実行します。追加したあとで、一等航海士をそちらに移すこともできます。`;
       case "ko":
-        return `일등항해사는 ${computer}에 남고, ${address}의 컴퓨터가 그 작업을 실행해요. 추가한 뒤에는 일등항해사를 그곳으로 옮겨 드릴 수도 있어요.`;
+        return `일등항해사는 ${computer}에 남고, ${address2}의 컴퓨터가 그 작업을 실행해요. 추가한 뒤에는 일등항해사를 그곳으로 옮겨 드릴 수도 있어요.`;
       case "pt-BR":
-        return `Seu imediato fica em ${computer}, e o computador em ${address} faz trabalho para ele. Depois que ele for adicionado, posso mover seu imediato para lá em vez disso.`;
+        return `Seu imediato fica em ${computer}, e o computador em ${address2} faz trabalho para ele. Depois que ele for adicionado, posso mover seu imediato para lá em vez disso.`;
       case "ru":
-        return `Ваш старпом останется на компьютере ${computer}, а компьютер по адресу ${address} будет выполнять для него работу. Когда компьютер будет добавлен, я смогу перенести старпома туда.`;
+        return `Ваш старпом останется на компьютере ${computer}, а компьютер по адресу ${address2} будет выполнять для него работу. Когда компьютер будет добавлен, я смогу перенести старпома туда.`;
       case "vi":
-        return `Thuyền phó của bạn vẫn ở trên ${computer}, còn máy tính tại ${address} sẽ chạy công việc cho thuyền phó. Sau khi thêm xong, tôi có thể chuyển thuyền phó của bạn sang đó.`;
+        return `Thuyền phó của bạn vẫn ở trên ${computer}, còn máy tính tại ${address2} sẽ chạy công việc cho thuyền phó. Sau khi thêm xong, tôi có thể chuyển thuyền phó của bạn sang đó.`;
       case "zh-Hans":
-        return `你的大副留在${computer}上，位于 ${address} 的电脑为它运行工作。添加之后，我也可以改为把你的大副搬到那里。`;
+        return `你的大副留在${computer}上，位于 ${address2} 的电脑为它运行工作。添加之后，我也可以改为把你的大副搬到那里。`;
       case "zh-Hant":
-        return `你的大副留在${computer}上，位於 ${address} 的電腦為它執行工作。加入之後，我也可以改為把你的大副搬到那裡。`;
+        return `你的大副留在${computer}上，位於 ${address2} 的電腦為它執行工作。加入之後，我也可以改為把你的大副搬到那裡。`;
       case "en-XA":
-        return `[Ýöûŕ ƒîŕšţ ɱáţé šţáýš öñ ${computer}, áñð ţĥé çöɱþûţéŕ áţ ${address} ŕûñš ŵöŕķ ƒöŕ îţ. Öñçé îţ îš áððéð, Î çáñ ɱöṽé ýöûŕ ƒîŕšţ ɱáţé ţĥéŕé îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ýöûŕ ƒîŕšţ ɱáţé šţáýš öñ ${computer}, áñð ţĥé çöɱþûţéŕ áţ ${address2} ŕûñš ŵöŕķ ƒöŕ îţ. Öñçé îţ îš áððéð, Î çáñ ɱöṽé ýöûŕ ƒîŕšţ ɱáţé ţĥéŕé îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Your first mate stays on ‬${computer}‮, and the computer at ‬${address}‮ runs work for it. Once it is added, I can move your first mate there instead.‬`;
+        return `‮Your first mate stays on ‬${computer}‮, and the computer at ‬${address2}‮ runs work for it. Once it is added, I can move your first mate there instead.‬`;
     }
-    return `Your first mate stays on ${computer}, and the computer at ${address} runs work for it. Once it is added, I can move your first mate there instead.`;
+    return `Your first mate stays on ${computer}, and the computer at ${address2} runs work for it. Once it is added, I can move your first mate there instead.`;
   }
   function devicesAddressCardSetUp() {
     switch (currentLanguage()) {
@@ -52291,36 +52761,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `I set it up over SSH, with your own SSH key. Nothing needs to be open on it.`;
   }
   function devicesAddressCardTitle(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `إضافة الحاسوب على ${address}`;
+        return `إضافة الحاسوب على ${address2}`;
       case "de":
-        return `Den Computer unter ${address} hinzufügen`;
+        return `Den Computer unter ${address2} hinzufügen`;
       case "es":
-        return `Agregar la computadora en ${address}`;
+        return `Agregar la computadora en ${address2}`;
       case "fr":
-        return `Ajouter l’ordinateur à ${address}`;
+        return `Ajouter l’ordinateur à ${address2}`;
       case "ja":
-        return `${address} のコンピューターを追加`;
+        return `${address2} のコンピューターを追加`;
       case "ko":
-        return `${address}의 컴퓨터 추가`;
+        return `${address2}의 컴퓨터 추가`;
       case "pt-BR":
-        return `Adicionar o computador em ${address}`;
+        return `Adicionar o computador em ${address2}`;
       case "ru":
-        return `Добавить компьютер по адресу ${address}`;
+        return `Добавить компьютер по адресу ${address2}`;
       case "vi":
-        return `Thêm máy tính tại ${address}`;
+        return `Thêm máy tính tại ${address2}`;
       case "zh-Hans":
-        return `添加位于 ${address} 的电脑`;
+        return `添加位于 ${address2} 的电脑`;
       case "zh-Hant":
-        return `加入位於 ${address} 的電腦`;
+        return `加入位於 ${address2} 的電腦`;
       case "en-XA":
-        return `[Åðð ţĥé çöɱþûţéŕ áţ ${address} ~~~~~~~]`;
+        return `[Åðð ţĥé çöɱþûţéŕ áţ ${address2} ~~~~~~~]`;
       case "ar-XB":
-        return `‮Add the computer at ‬${address}`;
+        return `‮Add the computer at ‬${address2}`;
     }
-    return `Add the computer at ${address}`;
+    return `Add the computer at ${address2}`;
   }
   function devicesAddressFormNotNow() {
     switch (currentLanguage()) {
@@ -54514,36 +54984,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `${computer} cannot start Infinitary at every restart: it has no systemd.`;
   }
   function devicesHomeNotOpen(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `Infinitary غير مفتوح على ${address}. افتحه هناك واطلب مجددًا، أو أعدّه من هنا.`;
+        return `Infinitary غير مفتوح على ${address2}. افتحه هناك واطلب مجددًا، أو أعدّه من هنا.`;
       case "de":
-        return `Infinitary ist auf ${address} nicht geöffnet. Öffne es dort und frag erneut, oder richte es von hier aus ein.`;
+        return `Infinitary ist auf ${address2} nicht geöffnet. Öffne es dort und frag erneut, oder richte es von hier aus ein.`;
       case "es":
-        return `Infinitary no está abierto en ${address}. Ábrelo allí y vuelve a pedirlo, o configúralo desde aquí.`;
+        return `Infinitary no está abierto en ${address2}. Ábrelo allí y vuelve a pedirlo, o configúralo desde aquí.`;
       case "fr":
-        return `Infinitary n'est pas ouvert sur ${address}. Ouvrez-le là-bas et redemandez, ou installez-le d'ici.`;
+        return `Infinitary n'est pas ouvert sur ${address2}. Ouvrez-le là-bas et redemandez, ou installez-le d'ici.`;
       case "ja":
-        return `${address} で Infinitary が開いていません。そちらで開いてもう一度頼むか、ここから準備してください。`;
+        return `${address2} で Infinitary が開いていません。そちらで開いてもう一度頼むか、ここから準備してください。`;
       case "ko":
-        return `${address}에서 Infinitary가 열려 있지 않습니다. 그곳에서 열고 다시 요청하거나, 여기서 설정하세요.`;
+        return `${address2}에서 Infinitary가 열려 있지 않습니다. 그곳에서 열고 다시 요청하거나, 여기서 설정하세요.`;
       case "pt-BR":
-        return `O Infinitary não está aberto em ${address}. Abra-o lá e peça de novo, ou configure-o daqui.`;
+        return `O Infinitary não está aberto em ${address2}. Abra-o lá e peça de novo, ou configure-o daqui.`;
       case "ru":
-        return `По адресу ${address} Infinitary не открыт. Откройте его там и спросите снова или настройте отсюда.`;
+        return `По адресу ${address2} Infinitary не открыт. Откройте его там и спросите снова или настройте отсюда.`;
       case "vi":
-        return `Infinitary chưa được mở trên ${address}. Hãy mở ứng dụng ở đó rồi hỏi lại, hoặc thiết lập từ đây.`;
+        return `Infinitary chưa được mở trên ${address2}. Hãy mở ứng dụng ở đó rồi hỏi lại, hoặc thiết lập từ đây.`;
       case "zh-Hans":
-        return `${address} 上没有打开 Infinitary。请在那里打开后再请求一次，或从这里设置。`;
+        return `${address2} 上没有打开 Infinitary。请在那里打开后再请求一次，或从这里设置。`;
       case "zh-Hant":
-        return `${address} 上沒有開啟 Infinitary。請在那裡開啟後再要求一次，或從這裡設定。`;
+        return `${address2} 上沒有開啟 Infinitary。請在那裡開啟後再要求一次，或從這裡設定。`;
       case "en-XA":
-        return `[Îñƒîñîţáŕý îš ñöţ öþéñ öñ ${address}. Öþéñ îţ ţĥéŕé áñð ášķ áĝáîñ, öŕ šéţ îţ ûþ ƒŕöɱ ĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Îñƒîñîţáŕý îš ñöţ öþéñ öñ ${address2}. Öþéñ îţ ţĥéŕé áñð ášķ áĝáîñ, öŕ šéţ îţ ûþ ƒŕöɱ ĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Infinitary is not open on ‬${address}‮. Open it there and ask again, or set it up from here.‬`;
+        return `‮Infinitary is not open on ‬${address2}‮. Open it there and ask again, or set it up from here.‬`;
     }
-    return `Infinitary is not open on ${address}. Open it there and ask again, or set it up from here.`;
+    return `Infinitary is not open on ${address2}. Open it there and ask again, or set it up from here.`;
   }
   function devicesHomeNotStarted(input2) {
     const computer = input2.computer;
@@ -55867,37 +56337,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Type your account, then pick your ${computer} to fill its address.`;
   }
   function devicesJoinReaching(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `جارٍ الوصول إلى ${computer} على ${address}…`;
+        return `جارٍ الوصول إلى ${computer} على ${address2}…`;
       case "de":
-        return `${computer} unter ${address} wird erreicht …`;
+        return `${computer} unter ${address2} wird erreicht …`;
       case "es":
-        return `Conectando con la ${computer} en ${address}…`;
+        return `Conectando con la ${computer} en ${address2}…`;
       case "fr":
-        return `Connexion à l’${computer} à l’adresse ${address}…`;
+        return `Connexion à l’${computer} à l’adresse ${address2}…`;
       case "ja":
-        return `${address} の ${computer} に接続中…`;
+        return `${address2} の ${computer} に接続中…`;
       case "ko":
-        return `${address}의 ${computer}에 연결하는 중…`;
+        return `${address2}의 ${computer}에 연결하는 중…`;
       case "pt-BR":
-        return `Acessando o ${computer} em ${address}…`;
+        return `Acessando o ${computer} em ${address2}…`;
       case "ru":
-        return `Подключение: ${computer} по адресу ${address}…`;
+        return `Подключение: ${computer} по адресу ${address2}…`;
       case "vi":
-        return `Đang liên lạc với ${computer} tại ${address}…`;
+        return `Đang liên lạc với ${computer} tại ${address2}…`;
       case "zh-Hans":
-        return `正在连接位于 ${address} 的 ${computer}…`;
+        return `正在连接位于 ${address2} 的 ${computer}…`;
       case "zh-Hant":
-        return `正在連絡位於 ${address} 的 ${computer}…`;
+        return `正在連絡位於 ${address2} 的 ${computer}…`;
       case "en-XA":
-        return `[Ŕéáçĥîñĝ ţĥé ${computer} áţ ${address}… ~~~~~~]`;
+        return `[Ŕéáçĥîñĝ ţĥé ${computer} áţ ${address2}… ~~~~~~]`;
       case "ar-XB":
-        return `‮Reaching the ‬${computer}‮ at ‬${address}‮…‬`;
+        return `‮Reaching the ‬${computer}‮ at ‬${address2}‮…‬`;
     }
-    return `Reaching the ${computer} at ${address}…`;
+    return `Reaching the ${computer} at ${address2}…`;
   }
   function devicesJoinRefusedWorkOnly(input2) {
     const here = input2.here;
@@ -55963,36 +56433,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Set up from your first mate’s computer`;
   }
   function devicesJoinSetUpCompare(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `عندما يضيف هذا الحاسوب على ${address}، سيطلب منك حاسوب نائب القبطان مقارنة هذا السطر.`;
+        return `عندما يضيف هذا الحاسوب على ${address2}، سيطلب منك حاسوب نائب القبطان مقارنة هذا السطر.`;
       case "de":
-        return `Wenn er diesen Computer unter ${address} hinzufügt, bittet dich der Computer deines ersten Offiziers, diese Zeile zu vergleichen.`;
+        return `Wenn er diesen Computer unter ${address2} hinzufügt, bittet dich der Computer deines ersten Offiziers, diese Zeile zu vergleichen.`;
       case "es":
-        return `Cuando agregue esta computadora en ${address}, la computadora de tu primer oficial te pide comparar esta línea.`;
+        return `Cuando agregue esta computadora en ${address2}, la computadora de tu primer oficial te pide comparar esta línea.`;
       case "fr":
-        return `Quand il ajoute cet ordinateur à ${address}, l’ordinateur de votre second vous demande de comparer cette ligne.`;
+        return `Quand il ajoute cet ordinateur à ${address2}, l’ordinateur de votre second vous demande de comparer cette ligne.`;
       case "ja":
-        return `${address} でこのコンピューターを追加するとき、一等航海士のコンピューターで、この行と照らし合わせるよう求められます。`;
+        return `${address2} でこのコンピューターを追加するとき、一等航海士のコンピューターで、この行と照らし合わせるよう求められます。`;
       case "ko":
-        return `${address}에서 이 컴퓨터를 추가할 때 일등항해사의 컴퓨터에서 이 줄과 비교해 달라고 해요.`;
+        return `${address2}에서 이 컴퓨터를 추가할 때 일등항해사의 컴퓨터에서 이 줄과 비교해 달라고 해요.`;
       case "pt-BR":
-        return `Quando ele adicionar este computador em ${address}, o computador do seu imediato pede que você compare esta linha.`;
+        return `Quando ele adicionar este computador em ${address2}, o computador do seu imediato pede que você compare esta linha.`;
       case "ru":
-        return `Когда компьютер старпома будет добавлять этот компьютер по адресу ${address}, он попросит вас сверить эту строку.`;
+        return `Когда компьютер старпома будет добавлять этот компьютер по адресу ${address2}, он попросит вас сверить эту строку.`;
       case "vi":
-        return `Khi thêm máy tính này tại ${address}, máy tính của thuyền phó sẽ yêu cầu bạn đối chiếu dòng này.`;
+        return `Khi thêm máy tính này tại ${address2}, máy tính của thuyền phó sẽ yêu cầu bạn đối chiếu dòng này.`;
       case "zh-Hans":
-        return `在 ${address} 添加这台电脑时，你大副的电脑会请你比对这一行。`;
+        return `在 ${address2} 添加这台电脑时，你大副的电脑会请你比对这一行。`;
       case "zh-Hant":
-        return `在 ${address} 加入這台電腦時，你大副的電腦會請你比對這一行。`;
+        return `在 ${address2} 加入這台電腦時，你大副的電腦會請你比對這一行。`;
       case "en-XA":
-        return `[Ŵĥéñ îţ áððš ţĥîš çöɱþûţéŕ áţ ${address}, ýöûŕ ƒîŕšţ ɱáţé’š çöɱþûţéŕ ášķš ýöû ţö çöɱþáŕé ţĥîš ļîñé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŵĥéñ îţ áððš ţĥîš çöɱþûţéŕ áţ ${address2}, ýöûŕ ƒîŕšţ ɱáţé’š çöɱþûţéŕ ášķš ýöû ţö çöɱþáŕé ţĥîš ļîñé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮When it adds this computer at ‬${address}‮, your first mate’s computer asks you to compare this line.‬`;
+        return `‮When it adds this computer at ‬${address2}‮, your first mate’s computer asks you to compare this line.‬`;
     }
-    return `When it adds this computer at ${address}, your first mate’s computer asks you to compare this line.`;
+    return `When it adds this computer at ${address2}, your first mate’s computer asks you to compare this line.`;
   }
   function devicesJoinSetUpCopy() {
     switch (currentLanguage()) {
@@ -56586,38 +57056,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Try again`;
   }
   function devicesJoinWorkOnly(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     const here = input2.here;
     switch (currentLanguage()) {
       case "ar":
-        return `يتيح هذا الرابط لـ ${here} أن يأخذ العمل لنائب القبطان على ${computer} على ${address}. ولا يمكنه التحكم فيه.`;
+        return `يتيح هذا الرابط لـ ${here} أن يأخذ العمل لنائب القبطان على ${computer} على ${address2}. ولا يمكنه التحكم فيه.`;
       case "de":
-        return `Über diesen Link kann ${here} Arbeit für den ersten Offizier auf dem ${computer} unter ${address} übernehmen. Steuern kann er ihn nicht.`;
+        return `Über diesen Link kann ${here} Arbeit für den ersten Offizier auf dem ${computer} unter ${address2} übernehmen. Steuern kann er ihn nicht.`;
       case "es":
-        return `Este enlace permite que ${here} acepte trabajo para el primer oficial de la ${computer} en ${address}. No puede controlarlo.`;
+        return `Este enlace permite que ${here} acepte trabajo para el primer oficial de la ${computer} en ${address2}. No puede controlarlo.`;
       case "fr":
-        return `Ce lien permet à ${here} de prendre du travail pour le second de l’${computer} à l’adresse ${address}. Il ne peut pas le contrôler.`;
+        return `Ce lien permet à ${here} de prendre du travail pour le second de l’${computer} à l’adresse ${address2}. Il ne peut pas le contrôler.`;
       case "ja":
-        return `このリンクで、${here} は ${address} の ${computer} 上の一等航海士の作業を引き受けられます。一等航海士を操作することはできません。`;
+        return `このリンクで、${here} は ${address2} の ${computer} 上の一等航海士の作業を引き受けられます。一等航海士を操作することはできません。`;
       case "ko":
-        return `이 링크로 ${here}이(가) ${address}의 ${computer}에 있는 일등항해사의 작업을 맡을 수 있어요. 일등항해사를 조작할 수는 없어요.`;
+        return `이 링크로 ${here}이(가) ${address2}의 ${computer}에 있는 일등항해사의 작업을 맡을 수 있어요. 일등항해사를 조작할 수는 없어요.`;
       case "pt-BR":
-        return `Este link permite que ${here} aceite trabalho para o imediato do ${computer} em ${address}. Ele não pode controlá-lo.`;
+        return `Este link permite que ${here} aceite trabalho para o imediato do ${computer} em ${address2}. Ele não pode controlá-lo.`;
       case "ru":
-        return `С этой ссылкой ${here} берёт работу для старпома, который живёт по адресу ${address} (${computer}). Управлять им отсюда нельзя.`;
+        return `С этой ссылкой ${here} берёт работу для старпома, который живёт по адресу ${address2} (${computer}). Управлять им отсюда нельзя.`;
       case "vi":
-        return `Liên kết này cho phép ${here} nhận công việc cho thuyền phó trên ${computer} tại ${address}. Máy này không thể điều khiển thuyền phó đó.`;
+        return `Liên kết này cho phép ${here} nhận công việc cho thuyền phó trên ${computer} tại ${address2}. Máy này không thể điều khiển thuyền phó đó.`;
       case "zh-Hans":
-        return `此链接让 ${here} 为位于 ${address} 的 ${computer} 上的大副接工作。它无法控制该大副。`;
+        return `此链接让 ${here} 为位于 ${address2} 的 ${computer} 上的大副接工作。它无法控制该大副。`;
       case "zh-Hant":
-        return `這個連結讓 ${here} 為位於 ${address} 的 ${computer} 上的大副接工作。它無法控制該大副。`;
+        return `這個連結讓 ${here} 為位於 ${address2} 的 ${computer} 上的大副接工作。它無法控制該大副。`;
       case "en-XA":
-        return `[Ţĥîš ļîñķ ļéţš ${here} ţáķé ŵöŕķ ƒöŕ ţĥé ƒîŕšţ ɱáţé öñ ţĥé ${computer} áţ ${address}. Îţ çáññöţ çöñţŕöļ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥîš ļîñķ ļéţš ${here} ţáķé ŵöŕķ ƒöŕ ţĥé ƒîŕšţ ɱáţé öñ ţĥé ${computer} áţ ${address2}. Îţ çáññöţ çöñţŕöļ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮This link lets ‬${here}‮ take work for the first mate on the ‬${computer}‮ at ‬${address}‮. It cannot control it.‬`;
+        return `‮This link lets ‬${here}‮ take work for the first mate on the ‬${computer}‮ at ‬${address2}‮. It cannot control it.‬`;
     }
-    return `This link lets ${here} take work for the first mate on the ${computer} at ${address}. It cannot control it.`;
+    return `This link lets ${here} take work for the first mate on the ${computer} at ${address2}. It cannot control it.`;
   }
   function devicesJoinWorkOnlySay() {
     switch (currentLanguage()) {
@@ -56808,37 +57278,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Your first mate is starting a look on ${computer}. Its card will list what can go.`;
   }
   function devicesMoveReachAt(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const why = input2.why;
     switch (currentLanguage()) {
       case "ar":
-        return `على ${address}: ${why}.`;
+        return `على ${address2}: ${why}.`;
       case "de":
-        return `Unter ${address}: ${why}.`;
+        return `Unter ${address2}: ${why}.`;
       case "es":
-        return `En ${address}: ${why}.`;
+        return `En ${address2}: ${why}.`;
       case "fr":
-        return `À ${address} : ${why}.`;
+        return `À ${address2} : ${why}.`;
       case "ja":
-        return `${address}：${why}。`;
+        return `${address2}：${why}。`;
       case "ko":
-        return `${address}: ${why}.`;
+        return `${address2}: ${why}.`;
       case "pt-BR":
-        return `Em ${address}: ${why}.`;
+        return `Em ${address2}: ${why}.`;
       case "ru":
-        return `По адресу ${address}: ${why}.`;
+        return `По адресу ${address2}: ${why}.`;
       case "vi":
-        return `Tại ${address}: ${why}.`;
+        return `Tại ${address2}: ${why}.`;
       case "zh-Hans":
-        return `${address}：${why}。`;
+        return `${address2}：${why}。`;
       case "zh-Hant":
-        return `${address}：${why}。`;
+        return `${address2}：${why}。`;
       case "en-XA":
-        return `[Åţ ${address}: ${why}. ~~]`;
+        return `[Åţ ${address2}: ${why}. ~~]`;
       case "ar-XB":
-        return `‮At ‬${address}‮: ‬${why}‮.‬`;
+        return `‮At ‬${address2}‮: ‬${why}‮.‬`;
     }
-    return `At ${address}: ${why}.`;
+    return `At ${address2}: ${why}.`;
   }
   function devicesMoveReachFailed(input2) {
     const computer = input2.computer;
@@ -57094,70 +57564,70 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `the connection was refused or dropped`;
   }
   function devicesMoveReached(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `استجاب ${computer} على ${address}، حيث تحاول أجهزتك الوصول إليه أولًا بعد النقل.`;
+        return `استجاب ${computer} على ${address2}، حيث تحاول أجهزتك الوصول إليه أولًا بعد النقل.`;
       case "de":
-        return `${computer} hat unter ${address} geantwortet, wo deine Geräte es nach dem Umzug zuerst versuchen.`;
+        return `${computer} hat unter ${address2} geantwortet, wo deine Geräte es nach dem Umzug zuerst versuchen.`;
       case "es":
-        return `${computer} respondió en ${address}, donde tus dispositivos lo intentan primero después de la mudanza.`;
+        return `${computer} respondió en ${address2}, donde tus dispositivos lo intentan primero después de la mudanza.`;
       case "fr":
-        return `${computer} a répondu à ${address}, où vos appareils l’essaient en premier après le déplacement.`;
+        return `${computer} a répondu à ${address2}, où vos appareils l’essaient en premier après le déplacement.`;
       case "ja":
-        return `${computer} は ${address} で応答しました。移動後、デバイスはまずここに接続を試みます。`;
+        return `${computer} は ${address2} で応答しました。移動後、デバイスはまずここに接続を試みます。`;
       case "ko":
-        return `${computer}이(가) ${address}에서 응답했어요. 이동 후 기기는 이 주소로 먼저 연결을 시도해요.`;
+        return `${computer}이(가) ${address2}에서 응답했어요. 이동 후 기기는 이 주소로 먼저 연결을 시도해요.`;
       case "pt-BR":
-        return `${computer} respondeu em ${address}, onde seus dispositivos tentam primeiro depois da mudança.`;
+        return `${computer} respondeu em ${address2}, onde seus dispositivos tentam primeiro depois da mudança.`;
       case "ru":
-        return `Компьютер ${computer} ответил по адресу ${address}; после переноса ваши устройства сначала попробуют этот адрес.`;
+        return `Компьютер ${computer} ответил по адресу ${address2}; после переноса ваши устройства сначала попробуют этот адрес.`;
       case "vi":
-        return `${computer} đã phản hồi tại ${address}, nơi thiết bị của bạn thử kết nối trước tiên sau khi chuyển.`;
+        return `${computer} đã phản hồi tại ${address2}, nơi thiết bị của bạn thử kết nối trước tiên sau khi chuyển.`;
       case "zh-Hans":
-        return `${computer} 在 ${address} 作了响应，移动后你的设备会先尝试这个地址。`;
+        return `${computer} 在 ${address2} 作了响应，移动后你的设备会先尝试这个地址。`;
       case "zh-Hant":
-        return `${computer} 在 ${address} 作了回應，移動後你的裝置會先嘗試這個位址。`;
+        return `${computer} 在 ${address2} 作了回應，移動後你的裝置會先嘗試這個位址。`;
       case "en-XA":
-        return `[${computer} áñšŵéŕéð áţ ${address}, ŵĥéŕé ýöûŕ ðéṽîçéš ţŕý îţ ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${computer} áñšŵéŕéð áţ ${address2}, ŵĥéŕé ýöûŕ ðéṽîçéš ţŕý îţ ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${computer}‮ answered at ‬${address}‮, where your devices try it first after the move.‬`;
+        return `${computer}‮ answered at ‬${address2}‮, where your devices try it first after the move.‬`;
     }
-    return `${computer} answered at ${address}, where your devices try it first after the move.`;
+    return `${computer} answered at ${address2}, where your devices try it first after the move.`;
   }
   function devicesMoveReachedTailscale(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `استجاب ${computer} عبر Tailscale على ${address}، حيث تحاول أجهزتك الوصول إليه أولًا بعد النقل.`;
+        return `استجاب ${computer} عبر Tailscale على ${address2}، حيث تحاول أجهزتك الوصول إليه أولًا بعد النقل.`;
       case "de":
-        return `${computer} hat über Tailscale unter ${address} geantwortet, wo deine Geräte es nach dem Umzug zuerst versuchen.`;
+        return `${computer} hat über Tailscale unter ${address2} geantwortet, wo deine Geräte es nach dem Umzug zuerst versuchen.`;
       case "es":
-        return `${computer} respondió por Tailscale en ${address}, donde tus dispositivos lo intentan primero después de la mudanza.`;
+        return `${computer} respondió por Tailscale en ${address2}, donde tus dispositivos lo intentan primero después de la mudanza.`;
       case "fr":
-        return `${computer} a répondu via Tailscale à ${address}, où vos appareils l’essaient en premier après le déplacement.`;
+        return `${computer} a répondu via Tailscale à ${address2}, où vos appareils l’essaient en premier après le déplacement.`;
       case "ja":
-        return `${computer} は Tailscale 経由で ${address} で応答しました。移動後、デバイスはまずここに接続を試みます。`;
+        return `${computer} は Tailscale 経由で ${address2} で応答しました。移動後、デバイスはまずここに接続を試みます。`;
       case "ko":
-        return `${computer}이(가) Tailscale을 통해 ${address}에서 응답했어요. 이동 후 기기는 이 주소로 먼저 연결을 시도해요.`;
+        return `${computer}이(가) Tailscale을 통해 ${address2}에서 응답했어요. 이동 후 기기는 이 주소로 먼저 연결을 시도해요.`;
       case "pt-BR":
-        return `${computer} respondeu pelo Tailscale em ${address}, onde seus dispositivos tentam primeiro depois da mudança.`;
+        return `${computer} respondeu pelo Tailscale em ${address2}, onde seus dispositivos tentam primeiro depois da mudança.`;
       case "ru":
-        return `Компьютер ${computer} ответил через Tailscale по адресу ${address}; после переноса ваши устройства сначала попробуют этот адрес.`;
+        return `Компьютер ${computer} ответил через Tailscale по адресу ${address2}; после переноса ваши устройства сначала попробуют этот адрес.`;
       case "vi":
-        return `${computer} đã phản hồi qua Tailscale tại ${address}, nơi thiết bị của bạn thử kết nối trước tiên sau khi chuyển.`;
+        return `${computer} đã phản hồi qua Tailscale tại ${address2}, nơi thiết bị của bạn thử kết nối trước tiên sau khi chuyển.`;
       case "zh-Hans":
-        return `${computer} 通过 Tailscale 在 ${address} 作了响应，移动后你的设备会先尝试这个地址。`;
+        return `${computer} 通过 Tailscale 在 ${address2} 作了响应，移动后你的设备会先尝试这个地址。`;
       case "zh-Hant":
-        return `${computer} 透過 Tailscale 在 ${address} 作了回應，移動後你的裝置會先嘗試這個位址。`;
+        return `${computer} 透過 Tailscale 在 ${address2} 作了回應，移動後你的裝置會先嘗試這個位址。`;
       case "en-XA":
-        return `[${computer} áñšŵéŕéð öṽéŕ Ţáîļšçáļé áţ ${address}, ŵĥéŕé ýöûŕ ðéṽîçéš ţŕý îţ ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${computer} áñšŵéŕéð öṽéŕ Ţáîļšçáļé áţ ${address2}, ŵĥéŕé ýöûŕ ðéṽîçéš ţŕý îţ ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${computer}‮ answered over Tailscale at ‬${address}‮, where your devices try it first after the move.‬`;
+        return `${computer}‮ answered over Tailscale at ‬${address2}‮, where your devices try it first after the move.‬`;
     }
-    return `${computer} answered over Tailscale at ${address}, where your devices try it first after the move.`;
+    return `${computer} answered over Tailscale at ${address2}, where your devices try it first after the move.`;
   }
   function devicesMoveSpace(input2) {
     const computer = input2.computer;
@@ -58136,135 +58606,135 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Check that both computers stay on the same network or private network, such as Tailscale.`;
   }
   function devicesReachKeyNoKey(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const port = input2.port;
     switch (currentLanguage()) {
       case "ar":
-        return `أجاب شيء ما على ${address} في المنفذ ${port}، لكنه لم يرسل أي مفتاح SSH.`;
+        return `أجاب شيء ما على ${address2} في المنفذ ${port}، لكنه لم يرسل أي مفتاح SSH.`;
       case "de":
-        return `Unter ${address} hat an Port ${port} etwas geantwortet, aber keinen SSH-Schlüssel gesendet.`;
+        return `Unter ${address2} hat an Port ${port} etwas geantwortet, aber keinen SSH-Schlüssel gesendet.`;
       case "es":
-        return `Algo respondió en ${address} en el puerto ${port}, pero no envió ninguna clave SSH.`;
+        return `Algo respondió en ${address2} en el puerto ${port}, pero no envió ninguna clave SSH.`;
       case "fr":
-        return `Quelque chose a répondu à ${address} sur le port ${port}, mais n’a envoyé aucune clé SSH.`;
+        return `Quelque chose a répondu à ${address2} sur le port ${port}, mais n’a envoyé aucune clé SSH.`;
       case "ja":
-        return `${address} のポート ${port} で何かが応答しましたが、SSH キーは送られてきませんでした。`;
+        return `${address2} のポート ${port} で何かが応答しましたが、SSH キーは送られてきませんでした。`;
       case "ko":
-        return `${address}의 포트 ${port}에서 무언가 응답했지만 SSH 키를 보내지 않았어요.`;
+        return `${address2}의 포트 ${port}에서 무언가 응답했지만 SSH 키를 보내지 않았어요.`;
       case "pt-BR":
-        return `Algo respondeu em ${address} na porta ${port}, mas não enviou nenhuma chave SSH.`;
+        return `Algo respondeu em ${address2} na porta ${port}, mas não enviou nenhuma chave SSH.`;
       case "ru":
-        return `По адресу ${address} на порту ${port} что-то ответило, но не прислало ключ SSH.`;
+        return `По адресу ${address2} на порту ${port} что-то ответило, но не прислало ключ SSH.`;
       case "vi":
-        return `Có dịch vụ phản hồi tại ${address} trên cổng ${port}, nhưng không gửi khóa SSH nào.`;
+        return `Có dịch vụ phản hồi tại ${address2} trên cổng ${port}, nhưng không gửi khóa SSH nào.`;
       case "zh-Hans":
-        return `${address} 的端口 ${port} 有程序应答，但没有发来 SSH 密钥。`;
+        return `${address2} 的端口 ${port} 有程序应答，但没有发来 SSH 密钥。`;
       case "zh-Hant":
-        return `${address} 的連接埠 ${port} 有程式回應，但沒有傳來 SSH 金鑰。`;
+        return `${address2} 的連接埠 ${port} 有程式回應，但沒有傳來 SSH 金鑰。`;
       case "en-XA":
-        return `[Šöɱéţĥîñĝ áñšŵéŕéð áţ ${address} öñ þöŕţ ${port}, ƀûţ šéñţ ñö ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~]`;
+        return `[Šöɱéţĥîñĝ áñšŵéŕéð áţ ${address2} öñ þöŕţ ${port}, ƀûţ šéñţ ñö ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Something answered at ‬${address}‮ on port ‬${port}‮, but sent no SSH key.‬`;
+        return `‮Something answered at ‬${address2}‮ on port ‬${port}‮, but sent no SSH key.‬`;
     }
-    return `Something answered at ${address} on port ${port}, but sent no SSH key.`;
+    return `Something answered at ${address2} on port ${port}, but sent no SSH key.`;
   }
   function devicesReachKeySilent(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const port = input2.port;
     switch (currentLanguage()) {
       case "ar":
-        return `لم يُجب شيء على ${address} في المنفذ ${port} أثناء قراءة مفتاح SSH الخاص به.`;
+        return `لم يُجب شيء على ${address2} في المنفذ ${port} أثناء قراءة مفتاح SSH الخاص به.`;
       case "de":
-        return `Unter ${address} hat an Port ${port} nichts geantwortet, als sein SSH-Schlüssel gelesen wurde.`;
+        return `Unter ${address2} hat an Port ${port} nichts geantwortet, als sein SSH-Schlüssel gelesen wurde.`;
       case "es":
-        return `Nada respondió en ${address} en el puerto ${port} al leer su clave SSH.`;
+        return `Nada respondió en ${address2} en el puerto ${port} al leer su clave SSH.`;
       case "fr":
-        return `Rien n’a répondu à ${address} sur le port ${port} pendant la lecture de sa clé SSH.`;
+        return `Rien n’a répondu à ${address2} sur le port ${port} pendant la lecture de sa clé SSH.`;
       case "ja":
-        return `SSH キーの読み取り中、${address} のポート ${port} からは何も応答がありませんでした。`;
+        return `SSH キーの読み取り中、${address2} のポート ${port} からは何も応答がありませんでした。`;
       case "ko":
-        return `SSH 키를 읽는 동안 ${address}의 포트 ${port}에서 아무것도 응답하지 않았어요.`;
+        return `SSH 키를 읽는 동안 ${address2}의 포트 ${port}에서 아무것도 응답하지 않았어요.`;
       case "pt-BR":
-        return `Nada respondeu em ${address} na porta ${port} ao ler a chave SSH dele.`;
+        return `Nada respondeu em ${address2} na porta ${port} ao ler a chave SSH dele.`;
       case "ru":
-        return `По адресу ${address} на порту ${port} никто не ответил при чтении ключа SSH.`;
+        return `По адресу ${address2} на порту ${port} никто не ответил при чтении ключа SSH.`;
       case "vi":
-        return `Không có phản hồi tại ${address} trên cổng ${port} khi đọc khóa SSH của máy.`;
+        return `Không có phản hồi tại ${address2} trên cổng ${port} khi đọc khóa SSH của máy.`;
       case "zh-Hans":
-        return `读取 SSH 密钥时，${address} 的端口 ${port} 没有任何应答。`;
+        return `读取 SSH 密钥时，${address2} 的端口 ${port} 没有任何应答。`;
       case "zh-Hant":
-        return `讀取 SSH 金鑰時，${address} 的連接埠 ${port} 沒有任何回應。`;
+        return `讀取 SSH 金鑰時，${address2} 的連接埠 ${port} 沒有任何回應。`;
       case "en-XA":
-        return `[Ñöţĥîñĝ áñšŵéŕéð áţ ${address} öñ þöŕţ ${port} ŵĥéñ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ñöţĥîñĝ áñšŵéŕéð áţ ${address2} öñ þöŕţ ${port} ŵĥéñ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Nothing answered at ‬${address}‮ on port ‬${port}‮ when reading its SSH key.‬`;
+        return `‮Nothing answered at ‬${address2}‮ on port ‬${port}‮ when reading its SSH key.‬`;
     }
-    return `Nothing answered at ${address} on port ${port} when reading its SSH key.`;
+    return `Nothing answered at ${address2} on port ${port} when reading its SSH key.`;
   }
   function devicesReachKeyUnread(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const port = input2.port;
     switch (currentLanguage()) {
       case "ar":
-        return `تعذّرت قراءة مفتاح SSH الخاص بـ ${address} في المنفذ ${port}.`;
+        return `تعذّرت قراءة مفتاح SSH الخاص بـ ${address2} في المنفذ ${port}.`;
       case "de":
-        return `Der SSH-Schlüssel von ${address} an Port ${port} konnte nicht gelesen werden.`;
+        return `Der SSH-Schlüssel von ${address2} an Port ${port} konnte nicht gelesen werden.`;
       case "es":
-        return `No se pudo leer la clave SSH de ${address} en el puerto ${port}.`;
+        return `No se pudo leer la clave SSH de ${address2} en el puerto ${port}.`;
       case "fr":
-        return `Impossible de lire la clé SSH de ${address} sur le port ${port}.`;
+        return `Impossible de lire la clé SSH de ${address2} sur le port ${port}.`;
       case "ja":
-        return `${address} のポート ${port} で SSH キーを読み取れませんでした。`;
+        return `${address2} のポート ${port} で SSH キーを読み取れませんでした。`;
       case "ko":
-        return `${address}의 포트 ${port}에서 SSH 키를 읽을 수 없었어요.`;
+        return `${address2}의 포트 ${port}에서 SSH 키를 읽을 수 없었어요.`;
       case "pt-BR":
-        return `Não foi possível ler a chave SSH de ${address} na porta ${port}.`;
+        return `Não foi possível ler a chave SSH de ${address2} na porta ${port}.`;
       case "ru":
-        return `Не удалось прочитать ключ SSH по адресу ${address} на порту ${port}.`;
+        return `Не удалось прочитать ключ SSH по адресу ${address2} на порту ${port}.`;
       case "vi":
-        return `Không thể đọc khóa SSH của ${address} trên cổng ${port}.`;
+        return `Không thể đọc khóa SSH của ${address2} trên cổng ${port}.`;
       case "zh-Hans":
-        return `无法在端口 ${port} 读取 ${address} 的 SSH 密钥。`;
+        return `无法在端口 ${port} 读取 ${address2} 的 SSH 密钥。`;
       case "zh-Hant":
-        return `無法在連接埠 ${port} 讀取 ${address} 的 SSH 金鑰。`;
+        return `無法在連接埠 ${port} 讀取 ${address2} 的 SSH 金鑰。`;
       case "en-XA":
-        return `[Çöûļð ñöţ ŕéáð ţĥé ŠŠĤ ķéý öƒ ${address} öñ þöŕţ ${port}. ~~~~~~~~~~~~~~]`;
+        return `[Çöûļð ñöţ ŕéáð ţĥé ŠŠĤ ķéý öƒ ${address2} öñ þöŕţ ${port}. ~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Could not read the SSH key of ‬${address}‮ on port ‬${port}‮.‬`;
+        return `‮Could not read the SSH key of ‬${address2}‮ on port ‬${port}‮.‬`;
     }
-    return `Could not read the SSH key of ${address} on port ${port}.`;
+    return `Could not read the SSH key of ${address2} on port ${port}.`;
   }
   function devicesReachNone(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `تعذّر الوصول إلى ${address}.`;
+        return `تعذّر الوصول إلى ${address2}.`;
       case "de":
-        return `${address} ist nicht erreichbar.`;
+        return `${address2} ist nicht erreichbar.`;
       case "es":
-        return `No se pudo conectar con ${address}.`;
+        return `No se pudo conectar con ${address2}.`;
       case "fr":
-        return `Impossible de joindre ${address}.`;
+        return `Impossible de joindre ${address2}.`;
       case "ja":
-        return `${address} に到達できませんでした。`;
+        return `${address2} に到達できませんでした。`;
       case "ko":
-        return `${address}에 연결할 수 없었어요.`;
+        return `${address2}에 연결할 수 없었어요.`;
       case "pt-BR":
-        return `Não foi possível alcançar ${address}.`;
+        return `Não foi possível alcançar ${address2}.`;
       case "ru":
-        return `Не удалось подключиться к адресу ${address}.`;
+        return `Не удалось подключиться к адресу ${address2}.`;
       case "vi":
-        return `Không thể liên lạc với ${address}.`;
+        return `Không thể liên lạc với ${address2}.`;
       case "zh-Hans":
-        return `无法连接 ${address}。`;
+        return `无法连接 ${address2}。`;
       case "zh-Hant":
-        return `無法連到 ${address}。`;
+        return `無法連到 ${address2}。`;
       case "en-XA":
-        return `[Çöûļð ñöţ ŕéáçĥ ${address}. ~~~~~~]`;
+        return `[Çöûļð ñöţ ŕéáçĥ ${address2}. ~~~~~~]`;
       case "ar-XB":
-        return `‮Could not reach ‬${address}‮.‬`;
+        return `‮Could not reach ‬${address2}‮.‬`;
     }
-    return `Could not reach ${address}.`;
+    return `Could not reach ${address2}.`;
   }
   function devicesReachOrCommand() {
     switch (currentLanguage()) {
@@ -58330,69 +58800,69 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `The connection to ${name} dropped while sending Infinitary.`;
   }
   function devicesReachSignIn(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `تعذّر الوصول إلى ${address} لتسجيل الدخول، بعد قراءة مفتاح SSH الخاص به.`;
+        return `تعذّر الوصول إلى ${address2} لتسجيل الدخول، بعد قراءة مفتاح SSH الخاص به.`;
       case "de":
-        return `${address} war nach dem Lesen seines SSH-Schlüssels zum Anmelden nicht erreichbar.`;
+        return `${address2} war nach dem Lesen seines SSH-Schlüssels zum Anmelden nicht erreichbar.`;
       case "es":
-        return `No se pudo conectar con ${address} para iniciar sesión, tras leer su clave SSH.`;
+        return `No se pudo conectar con ${address2} para iniciar sesión, tras leer su clave SSH.`;
       case "fr":
-        return `Impossible de joindre ${address} pour se connecter, après la lecture de sa clé SSH.`;
+        return `Impossible de joindre ${address2} pour se connecter, après la lecture de sa clé SSH.`;
       case "ja":
-        return `SSH キーを読み取った後、サインインのために ${address} に到達できませんでした。`;
+        return `SSH キーを読み取った後、サインインのために ${address2} に到達できませんでした。`;
       case "ko":
-        return `SSH 키를 읽은 뒤 로그인하려고 ${address}에 연결할 수 없었어요.`;
+        return `SSH 키를 읽은 뒤 로그인하려고 ${address2}에 연결할 수 없었어요.`;
       case "pt-BR":
-        return `Não foi possível alcançar ${address} para entrar, depois de ler a chave SSH dele.`;
+        return `Não foi possível alcançar ${address2} para entrar, depois de ler a chave SSH dele.`;
       case "ru":
-        return `После чтения ключа SSH не удалось подключиться к адресу ${address} для входа.`;
+        return `После чтения ключа SSH не удалось подключиться к адресу ${address2} для входа.`;
       case "vi":
-        return `Không thể liên lạc với ${address} để đăng nhập sau khi đã đọc khóa SSH của máy.`;
+        return `Không thể liên lạc với ${address2} để đăng nhập sau khi đã đọc khóa SSH của máy.`;
       case "zh-Hans":
-        return `读取 SSH 密钥后，无法连接 ${address} 进行登录。`;
+        return `读取 SSH 密钥后，无法连接 ${address2} 进行登录。`;
       case "zh-Hant":
-        return `讀取 SSH 金鑰後，無法連到 ${address} 來登入。`;
+        return `讀取 SSH 金鑰後，無法連到 ${address2} 來登入。`;
       case "en-XA":
-        return `[Çöûļð ñöţ ŕéáçĥ ${address} ţö šîĝñ îñ, áƒţéŕ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~]`;
+        return `[Çöûļð ñöţ ŕéáçĥ ${address2} ţö šîĝñ îñ, áƒţéŕ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Could not reach ‬${address}‮ to sign in, after reading its SSH key.‬`;
+        return `‮Could not reach ‬${address2}‮ to sign in, after reading its SSH key.‬`;
     }
-    return `Could not reach ${address} to sign in, after reading its SSH key.`;
+    return `Could not reach ${address2} to sign in, after reading its SSH key.`;
   }
   function devicesReachSignInPort(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const port = input2.port;
     switch (currentLanguage()) {
       case "ar":
-        return `تعذّر الوصول إلى ${address} في المنفذ ${port} لتسجيل الدخول، بعد قراءة مفتاح SSH الخاص به.`;
+        return `تعذّر الوصول إلى ${address2} في المنفذ ${port} لتسجيل الدخول، بعد قراءة مفتاح SSH الخاص به.`;
       case "de":
-        return `${address} war an Port ${port} nach dem Lesen seines SSH-Schlüssels zum Anmelden nicht erreichbar.`;
+        return `${address2} war an Port ${port} nach dem Lesen seines SSH-Schlüssels zum Anmelden nicht erreichbar.`;
       case "es":
-        return `No se pudo conectar con ${address} en el puerto ${port} para iniciar sesión, tras leer su clave SSH.`;
+        return `No se pudo conectar con ${address2} en el puerto ${port} para iniciar sesión, tras leer su clave SSH.`;
       case "fr":
-        return `Impossible de joindre ${address} sur le port ${port} pour se connecter, après la lecture de sa clé SSH.`;
+        return `Impossible de joindre ${address2} sur le port ${port} pour se connecter, après la lecture de sa clé SSH.`;
       case "ja":
-        return `SSH キーを読み取った後、サインインのために ${address} のポート ${port} に到達できませんでした。`;
+        return `SSH キーを読み取った後、サインインのために ${address2} のポート ${port} に到達できませんでした。`;
       case "ko":
-        return `SSH 키를 읽은 뒤 로그인하려고 ${address}의 포트 ${port}에 연결할 수 없었어요.`;
+        return `SSH 키를 읽은 뒤 로그인하려고 ${address2}의 포트 ${port}에 연결할 수 없었어요.`;
       case "pt-BR":
-        return `Não foi possível alcançar ${address} na porta ${port} para entrar, depois de ler a chave SSH dele.`;
+        return `Não foi possível alcançar ${address2} na porta ${port} para entrar, depois de ler a chave SSH dele.`;
       case "ru":
-        return `После чтения ключа SSH не удалось подключиться к адресу ${address} на порту ${port} для входа.`;
+        return `После чтения ключа SSH не удалось подключиться к адресу ${address2} на порту ${port} для входа.`;
       case "vi":
-        return `Không thể liên lạc với ${address} trên cổng ${port} để đăng nhập sau khi đã đọc khóa SSH của máy.`;
+        return `Không thể liên lạc với ${address2} trên cổng ${port} để đăng nhập sau khi đã đọc khóa SSH của máy.`;
       case "zh-Hans":
-        return `读取 SSH 密钥后，无法通过端口 ${port} 连接 ${address} 进行登录。`;
+        return `读取 SSH 密钥后，无法通过端口 ${port} 连接 ${address2} 进行登录。`;
       case "zh-Hant":
-        return `讀取 SSH 金鑰後，無法透過連接埠 ${port} 連到 ${address} 來登入。`;
+        return `讀取 SSH 金鑰後，無法透過連接埠 ${port} 連到 ${address2} 來登入。`;
       case "en-XA":
-        return `[Çöûļð ñöţ ŕéáçĥ ${address} öñ þöŕţ ${port} ţö šîĝñ îñ, áƒţéŕ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Çöûļð ñöţ ŕéáçĥ ${address2} öñ þöŕţ ${port} ţö šîĝñ îñ, áƒţéŕ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Could not reach ‬${address}‮ on port ‬${port}‮ to sign in, after reading its SSH key.‬`;
+        return `‮Could not reach ‬${address2}‮ on port ‬${port}‮ to sign in, after reading its SSH key.‬`;
     }
-    return `Could not reach ${address} on port ${port} to sign in, after reading its SSH key.`;
+    return `Could not reach ${address2} on port ${port} to sign in, after reading its SSH key.`;
   }
   function devicesRemoteBack(input2) {
     const name = input2.name;
@@ -117476,37 +117946,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `${name} keeps one row for this Mac now, the one that runs its work. This window carries on with that row, so nothing changed here.`;
   }
   function settingsControllingJoined(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const when = input2.when;
     switch (currentLanguage()) {
       case "ar":
-        return `انضم ${when} · ${address}`;
+        return `انضم ${when} · ${address2}`;
       case "de":
-        return `beigetreten ${when} · ${address}`;
+        return `beigetreten ${when} · ${address2}`;
       case "es":
-        return `se unió ${when} · ${address}`;
+        return `se unió ${when} · ${address2}`;
       case "fr":
-        return `a rejoint ${when} · ${address}`;
+        return `a rejoint ${when} · ${address2}`;
       case "ja":
-        return `${when} に参加 · ${address}`;
+        return `${when} に参加 · ${address2}`;
       case "ko":
-        return `${when} 참여 · ${address}`;
+        return `${when} 참여 · ${address2}`;
       case "pt-BR":
-        return `entrou ${when} · ${address}`;
+        return `entrou ${when} · ${address2}`;
       case "ru":
-        return `подключён ${when} · ${address}`;
+        return `подключён ${when} · ${address2}`;
       case "vi":
-        return `đã tham gia ${when} · ${address}`;
+        return `đã tham gia ${when} · ${address2}`;
       case "zh-Hans":
-        return `加入于 ${when} · ${address}`;
+        return `加入于 ${when} · ${address2}`;
       case "zh-Hant":
-        return `${when} 加入 · ${address}`;
+        return `${when} 加入 · ${address2}`;
       case "en-XA":
-        return `[ĵöîñéð ${when} · ${address} ~~~~]`;
+        return `[ĵöîñéð ${when} · ${address2} ~~~~]`;
       case "ar-XB":
-        return `‮joined ‬${when}‮ · ‬${address}`;
+        return `‮joined ‬${when}‮ · ‬${address2}`;
     }
-    return `joined ${when} · ${address}`;
+    return `joined ${when} · ${address2}`;
   }
   function settingsControllingLabel() {
     switch (currentLanguage()) {
@@ -117825,36 +118295,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Address of ${name}`;
   }
   function settingsControllingReachNoAnswer(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `لم يُجب شيء على ${address}. لم يُحتفظ بشيء.`;
+        return `لم يُجب شيء على ${address2}. لم يُحتفظ بشيء.`;
       case "de":
-        return `Unter ${address} hat nichts geantwortet. Nichts wurde behalten.`;
+        return `Unter ${address2} hat nichts geantwortet. Nichts wurde behalten.`;
       case "es":
-        return `Nada respondió en ${address}. No se guardó nada.`;
+        return `Nada respondió en ${address2}. No se guardó nada.`;
       case "fr":
-        return `Rien n’a répondu à ${address}. Rien n’a été gardé.`;
+        return `Rien n’a répondu à ${address2}. Rien n’a été gardé.`;
       case "ja":
-        return `${address} では何も応答しませんでした。何も保存していません。`;
+        return `${address2} では何も応答しませんでした。何も保存していません。`;
       case "ko":
-        return `${address}에서 아무것도 응답하지 않았어요. 아무것도 저장하지 않았어요.`;
+        return `${address2}에서 아무것도 응답하지 않았어요. 아무것도 저장하지 않았어요.`;
       case "pt-BR":
-        return `Nada respondeu em ${address}. Nada foi guardado.`;
+        return `Nada respondeu em ${address2}. Nada foi guardado.`;
       case "ru":
-        return `По адресу ${address} никто не ответил. Ничего не сохранено.`;
+        return `По адресу ${address2} никто не ответил. Ничего не сохранено.`;
       case "vi":
-        return `Không có gì trả lời ở ${address}. Không giữ lại gì.`;
+        return `Không có gì trả lời ở ${address2}. Không giữ lại gì.`;
       case "zh-Hans":
-        return `${address} 没有任何应答。没有保留任何内容。`;
+        return `${address2} 没有任何应答。没有保留任何内容。`;
       case "zh-Hant":
-        return `${address} 沒有任何回應。沒有保留任何內容。`;
+        return `${address2} 沒有任何回應。沒有保留任何內容。`;
       case "en-XA":
-        return `[Ñöţĥîñĝ áñšŵéŕéð áţ ${address}. Ñöţĥîñĝ ŵáš ķéþţ. ~~~~~~~~~~~~~]`;
+        return `[Ñöţĥîñĝ áñšŵéŕéð áţ ${address2}. Ñöţĥîñĝ ŵáš ķéþţ. ~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Nothing answered at ‬${address}‮. Nothing was kept.‬`;
+        return `‮Nothing answered at ‬${address2}‮. Nothing was kept.‬`;
     }
-    return `Nothing answered at ${address}. Nothing was kept.`;
+    return `Nothing answered at ${address2}. Nothing was kept.`;
   }
   function settingsControllingReachNoRoute(input2) {
     const name = input2.name;
@@ -117952,37 +118422,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Reach ${name} at another address`;
   }
   function settingsControllingReachOtherKey(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const name = input2.name;
     switch (currentLanguage()) {
       case "ar":
-        return `أجاب حاسوب آخر على ${address}، وليس ${name}. لم يُحتفظ بشيء.`;
+        return `أجاب حاسوب آخر على ${address2}، وليس ${name}. لم يُحتفظ بشيء.`;
       case "de":
-        return `Unter ${address} hat ein anderer Computer geantwortet, nicht ${name}. Nichts wurde behalten.`;
+        return `Unter ${address2} hat ein anderer Computer geantwortet, nicht ${name}. Nichts wurde behalten.`;
       case "es":
-        return `Otra computadora respondió en ${address}, no ${name}. No se guardó nada.`;
+        return `Otra computadora respondió en ${address2}, no ${name}. No se guardó nada.`;
       case "fr":
-        return `Un autre ordinateur a répondu à ${address}, pas ${name}. Rien n’a été gardé.`;
+        return `Un autre ordinateur a répondu à ${address2}, pas ${name}. Rien n’a été gardé.`;
       case "ja":
-        return `${address} で応答したのは ${name} ではなく別のコンピューターです。何も保存していません。`;
+        return `${address2} で応答したのは ${name} ではなく別のコンピューターです。何も保存していません。`;
       case "ko":
-        return `${address}에서 ${name}이 아닌 다른 컴퓨터가 응답했어요. 아무것도 저장하지 않았어요.`;
+        return `${address2}에서 ${name}이 아닌 다른 컴퓨터가 응답했어요. 아무것도 저장하지 않았어요.`;
       case "pt-BR":
-        return `Outro computador respondeu em ${address}, não ${name}. Nada foi guardado.`;
+        return `Outro computador respondeu em ${address2}, não ${name}. Nada foi guardado.`;
       case "ru":
-        return `По адресу ${address} ответил другой компьютер, а не ${name}. Ничего не сохранено.`;
+        return `По адресу ${address2} ответил другой компьютер, а не ${name}. Ничего не сохранено.`;
       case "vi":
-        return `Một máy tính khác đã trả lời ở ${address}, không phải ${name}. Không giữ lại gì.`;
+        return `Một máy tính khác đã trả lời ở ${address2}, không phải ${name}. Không giữ lại gì.`;
       case "zh-Hans":
-        return `在 ${address} 应答的是另一台电脑，不是 ${name}。没有保留任何内容。`;
+        return `在 ${address2} 应答的是另一台电脑，不是 ${name}。没有保留任何内容。`;
       case "zh-Hant":
-        return `在 ${address} 回應的是另一台電腦，不是 ${name}。沒有保留任何內容。`;
+        return `在 ${address2} 回應的是另一台電腦，不是 ${name}。沒有保留任何內容。`;
       case "en-XA":
-        return `[Åñöţĥéŕ çöɱþûţéŕ áñšŵéŕéð áţ ${address}, ñöţ ${name}. Ñöţĥîñĝ ŵáš ķéþţ. ~~~~~~~~~~~~~~~~~~]`;
+        return `[Åñöţĥéŕ çöɱþûţéŕ áñšŵéŕéð áţ ${address2}, ñöţ ${name}. Ñöţĥîñĝ ŵáš ķéþţ. ~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Another computer answered at ‬${address}‮, not ‬${name}‮. Nothing was kept.‬`;
+        return `‮Another computer answered at ‬${address2}‮, not ‬${name}‮. Nothing was kept.‬`;
     }
-    return `Another computer answered at ${address}, not ${name}. Nothing was kept.`;
+    return `Another computer answered at ${address2}, not ${name}. Nothing was kept.`;
   }
   function settingsControllingReachPlaceholder() {
     switch (currentLanguage()) {
@@ -118016,37 +118486,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `host or host:port`;
   }
   function settingsControllingReachReached(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const name = input2.name;
     switch (currentLanguage()) {
       case "ar":
-        return `أجاب ${name} على ${address} بمفتاحه الخاص. يصل إليه هذا الحاسوب هناك الآن.`;
+        return `أجاب ${name} على ${address2} بمفتاحه الخاص. يصل إليه هذا الحاسوب هناك الآن.`;
       case "de":
-        return `${name} hat unter ${address} mit seinem eigenen Schlüssel geantwortet. Dieser Computer erreicht ihn jetzt dort.`;
+        return `${name} hat unter ${address2} mit seinem eigenen Schlüssel geantwortet. Dieser Computer erreicht ihn jetzt dort.`;
       case "es":
-        return `${name} respondió en ${address} con su propia clave. Esta computadora llega a ella allí ahora.`;
+        return `${name} respondió en ${address2} con su propia clave. Esta computadora llega a ella allí ahora.`;
       case "fr":
-        return `${name} a répondu à ${address} avec sa propre clé. Cet ordinateur le joint là désormais.`;
+        return `${name} a répondu à ${address2} avec sa propre clé. Cet ordinateur le joint là désormais.`;
       case "ja":
-        return `${name} が ${address} で自身の鍵で応答しました。このコンピューターは今後そこに接続します。`;
+        return `${name} が ${address2} で自身の鍵で応答しました。このコンピューターは今後そこに接続します。`;
       case "ko":
-        return `${name}이 ${address}에서 자신의 키로 응답했어요. 이제 이 컴퓨터는 그곳으로 연결해요.`;
+        return `${name}이 ${address2}에서 자신의 키로 응답했어요. 이제 이 컴퓨터는 그곳으로 연결해요.`;
       case "pt-BR":
-        return `${name} respondeu em ${address} com a própria chave. Este computador o alcança lá agora.`;
+        return `${name} respondeu em ${address2} com a própria chave. Este computador o alcança lá agora.`;
       case "ru":
-        return `${name} ответил по адресу ${address} своим собственным ключом. Теперь этот компьютер связывается с ним там.`;
+        return `${name} ответил по адресу ${address2} своим собственным ключом. Теперь этот компьютер связывается с ним там.`;
       case "vi":
-        return `${name} đã trả lời ở ${address} bằng khóa của chính nó. Giờ máy tính này kết nối với nó ở đó.`;
+        return `${name} đã trả lời ở ${address2} bằng khóa của chính nó. Giờ máy tính này kết nối với nó ở đó.`;
       case "zh-Hans":
-        return `${name} 在 ${address} 用自己的密钥应答了。这台电脑现在通过那里连接它。`;
+        return `${name} 在 ${address2} 用自己的密钥应答了。这台电脑现在通过那里连接它。`;
       case "zh-Hant":
-        return `${name} 在 ${address} 用自己的金鑰回應了。這台電腦現在透過那裡連線它。`;
+        return `${name} 在 ${address2} 用自己的金鑰回應了。這台電腦現在透過那裡連線它。`;
       case "en-XA":
-        return `[${name} áñšŵéŕéð áţ ${address} ŵîţĥ îţš öŵñ ķéý. Ţĥîš çöɱþûţéŕ ŕéáçĥéš îţ ţĥéŕé ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${name} áñšŵéŕéð áţ ${address2} ŵîţĥ îţš öŵñ ķéý. Ţĥîš çöɱþûţéŕ ŕéáçĥéš îţ ţĥéŕé ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${name}‮ answered at ‬${address}‮ with its own key. This computer reaches it there now.‬`;
+        return `${name}‮ answered at ‬${address2}‮ with its own key. This computer reaches it there now.‬`;
     }
-    return `${name} answered at ${address} with its own key. This computer reaches it there now.`;
+    return `${name} answered at ${address2} with its own key. This computer reaches it there now.`;
   }
   function settingsControllingReachTry() {
     switch (currentLanguage()) {
@@ -122228,36 +122698,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Could not remove that address. Please try again.`;
   }
   function settingsDevicesAddedRemoveNamed(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `إزالة ${address}`;
+        return `إزالة ${address2}`;
       case "de":
-        return `${address} entfernen`;
+        return `${address2} entfernen`;
       case "es":
-        return `Quitar ${address}`;
+        return `Quitar ${address2}`;
       case "fr":
-        return `Retirer ${address}`;
+        return `Retirer ${address2}`;
       case "ja":
-        return `${address} を削除`;
+        return `${address2} を削除`;
       case "ko":
-        return `${address} 제거`;
+        return `${address2} 제거`;
       case "pt-BR":
-        return `Remover ${address}`;
+        return `Remover ${address2}`;
       case "ru":
-        return `Удалить ${address}`;
+        return `Удалить ${address2}`;
       case "vi":
-        return `Gỡ bỏ ${address}`;
+        return `Gỡ bỏ ${address2}`;
       case "zh-Hans":
-        return `移除 ${address}`;
+        return `移除 ${address2}`;
       case "zh-Hant":
-        return `移除 ${address}`;
+        return `移除 ${address2}`;
       case "en-XA":
-        return `[Ŕéɱöṽé ${address} ~~~]`;
+        return `[Ŕéɱöṽé ${address2} ~~~]`;
       case "ar-XB":
-        return `‮Remove ‬${address}`;
+        return `‮Remove ‬${address2}`;
     }
-    return `Remove ${address}`;
+    return `Remove ${address2}`;
   }
   function settingsDevicesAddedSay(input2) {
     const home = input2.home;
@@ -122292,36 +122762,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Your devices try these after the addresses of ${home}, which does not listen on them: each reaches it through something in between, such as a forwarded port.`;
   }
   function settingsDevicesAddingDetail(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `حاسوب · ${address}`;
+        return `حاسوب · ${address2}`;
       case "de":
-        return `ein Computer · ${address}`;
+        return `ein Computer · ${address2}`;
       case "es":
-        return `una computadora · ${address}`;
+        return `una computadora · ${address2}`;
       case "fr":
-        return `un ordinateur · ${address}`;
+        return `un ordinateur · ${address2}`;
       case "ja":
-        return `コンピューター · ${address}`;
+        return `コンピューター · ${address2}`;
       case "ko":
-        return `컴퓨터 · ${address}`;
+        return `컴퓨터 · ${address2}`;
       case "pt-BR":
-        return `um computador · ${address}`;
+        return `um computador · ${address2}`;
       case "ru":
-        return `компьютер · ${address}`;
+        return `компьютер · ${address2}`;
       case "vi":
-        return `một máy tính · ${address}`;
+        return `một máy tính · ${address2}`;
       case "zh-Hans":
-        return `一台电脑 · ${address}`;
+        return `一台电脑 · ${address2}`;
       case "zh-Hant":
-        return `一台電腦 · ${address}`;
+        return `一台電腦 · ${address2}`;
       case "en-XA":
-        return `[á çöɱþûţéŕ · ${address} ~~~~~]`;
+        return `[á çöɱþûţéŕ · ${address2} ~~~~~]`;
       case "ar-XB":
-        return `‮a computer · ‬${address}`;
+        return `‮a computer · ‬${address2}`;
     }
-    return `a computer · ${address}`;
+    return `a computer · ${address2}`;
   }
   function settingsDevicesAddressAddSay(input2) {
     const sshOn = input2.sshOn;
@@ -123490,36 +123960,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Change the address of ${device}`;
   }
   function settingsDevicesCheckingRow(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `جارٍ التحقق من ${address}…`;
+        return `جارٍ التحقق من ${address2}…`;
       case "de":
-        return `${address} wird geprüft …`;
+        return `${address2} wird geprüft …`;
       case "es":
-        return `Comprobando ${address}…`;
+        return `Comprobando ${address2}…`;
       case "fr":
-        return `Vérification de ${address}…`;
+        return `Vérification de ${address2}…`;
       case "ja":
-        return `${address} を確認しています…`;
+        return `${address2} を確認しています…`;
       case "ko":
-        return `${address} 확인 중…`;
+        return `${address2} 확인 중…`;
       case "pt-BR":
-        return `Verificando ${address}…`;
+        return `Verificando ${address2}…`;
       case "ru":
-        return `Проверка адреса ${address}…`;
+        return `Проверка адреса ${address2}…`;
       case "vi":
-        return `Đang kiểm tra ${address}…`;
+        return `Đang kiểm tra ${address2}…`;
       case "zh-Hans":
-        return `正在检查 ${address}…`;
+        return `正在检查 ${address2}…`;
       case "zh-Hant":
-        return `正在檢查 ${address}…`;
+        return `正在檢查 ${address2}…`;
       case "en-XA":
-        return `[Çĥéçķîñĝ ${address}… ~~~~]`;
+        return `[Çĥéçķîñĝ ${address2}… ~~~~]`;
       case "ar-XB":
-        return `‮Checking ‬${address}‮…‬`;
+        return `‮Checking ‬${address2}‮…‬`;
     }
-    return `Checking ${address}…`;
+    return `Checking ${address2}…`;
   }
   function settingsDevicesConfirmThis() {
     switch (currentLanguage()) {
@@ -200362,11 +200832,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     botsChanged,
     botsChatStarted,
     botsChatTitle,
+    botsFunnelAllowed,
+    botsFunnelDenied,
+    botsFunnelUnknown,
     botsReadList,
     botsReadPage,
     botsRemoved,
     botsRunNotTaken,
     botsTold,
+    botsWebhookAddress,
+    botsWebhookCopy,
+    botsWebhookEnable,
+    botsWebhookError,
+    botsWebhookEvent,
+    botsWebhookExplain,
+    botsWebhookLabel,
+    botsWebhookLocked,
+    botsWebhookNamedRule,
+    botsWebhookRevoke,
+    botsWebhookRevokeHint,
+    botsWebhookRule,
     cardAccountSwitchActiveMake,
     cardAccountSwitchActiveResumeRoom,
     cardAccountSwitchActiveRoom,
@@ -206091,11 +206576,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "botsChanged": ["name"],
     "botsChatStarted": ["name", "task"],
     "botsChatTitle": ["name"],
+    "botsFunnelAllowed": [],
+    "botsFunnelDenied": [],
+    "botsFunnelUnknown": [],
     "botsReadList": [],
     "botsReadPage": [],
     "botsRemoved": ["name"],
     "botsRunNotTaken": ["name", "reason", "rule"],
     "botsTold": ["name"],
+    "botsWebhookAddress": [],
+    "botsWebhookCopy": [],
+    "botsWebhookEnable": [],
+    "botsWebhookError": ["computer"],
+    "botsWebhookEvent": [],
+    "botsWebhookExplain": ["computer"],
+    "botsWebhookLabel": [],
+    "botsWebhookLocked": [],
+    "botsWebhookNamedRule": ["label", "name"],
+    "botsWebhookRevoke": [],
+    "botsWebhookRevokeHint": [],
+    "botsWebhookRule": ["name"],
     "cardAccountSwitchActiveMake": ["to"],
     "cardAccountSwitchActiveResumeRoom": ["to"],
     "cardAccountSwitchActiveRoom": ["to"],
@@ -220956,6 +221456,110 @@ ${FRAME_KEYBOARD_SCRIPT}
     if (v6 !== void 0) return IPV6.test(v6) && v6.includes(":") ? { host: v6, port } : null;
     return name !== void 0 && HOST_NAME.test(name) ? { host: name, port } : null;
   }
+  const botIdSchema = string().trim().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "a bot's id is lowercase letters, digits and hyphens");
+  const botMemorySchema = string().trim().min(1).max(200).refine(
+    (path) => path.split("/").every((part) => /^[A-Za-z0-9_][A-Za-z0-9._ -]{0,79}$/.test(part)),
+    // i18n-exempt: a refusal served to the first mate's tool
+    "a memory folder is a folder in the personal workspace, such as insights"
+  );
+  const botComputerSchema = string().trim().min(1).max(64);
+  const botSchema = strictObject({
+    id: botIdSchema,
+    name: string().trim().min(1).max(60),
+    purpose: string().trim().min(1).max(400),
+    /** The runbook whose rules it follows, by its id. */
+    runbook: string().trim().min(1).max(80),
+    memory: botMemorySchema,
+    computer: botComputerSchema,
+    /** A model id its conversations run on; absent, the app's routing picks. */
+    model: string().trim().min(1).max(120).optional()
+  });
+  const botChatFromSchema = _enum(["captain", "firstmate", "bot", "rule"]);
+  const botChatEntrySchema = object({
+    at: number(),
+    from: botChatFromSchema,
+    text: string(),
+    /** The task whose report or run this line is, by its key. */
+    task: string().optional(),
+    /** The rule whose run this line is about, by its name. */
+    rule: string().optional()
+  });
+  const botStatusSchema = _enum(["idle", "working", "waiting"]);
+  const botNeedSchema = object({
+    cardId: string(),
+    taskId: string(),
+    title: string()
+  });
+  const botViewSchema = botSchema.extend({
+    computerName: string(),
+    status: botStatusSchema,
+    needsYou: array(botNeedSchema),
+    /** Its rules, by id and name: the Automation rules whose runs go to it. */
+    rules: array(object({ id: string(), name: string() }))
+  });
+  object({ bots: array(botViewSchema) });
+  const botMemoryFileSchema = object({ path: string(), bytes: number() });
+  object({
+    bot: botViewSchema,
+    /** The newest lines of its chat, oldest first. */
+    chat: array(botChatEntrySchema),
+    memory: object({
+      /** missing: the folder is not in the personal workspace yet. */
+      state: _enum(["ready", "missing"]),
+      files: array(botMemoryFileSchema),
+      /** The file the page asked for, as text, cut past `BOT_MEMORY_SHOWN_BYTES`. */
+      file: object({ path: string(), text: string(), cut: boolean() }).optional()
+    })
+  });
+  object({
+    id: botIdSchema,
+    file: string().max(400).optional()
+  });
+  strictObject({
+    id: botIdSchema,
+    name: string().trim().min(1).max(60).optional(),
+    purpose: string().trim().min(1).max(400).optional(),
+    runbook: string().trim().min(1).max(80).optional(),
+    memory: botMemorySchema.optional(),
+    computer: botComputerSchema.optional(),
+    model: string().trim().min(1).max(120).nullable().optional(),
+    /** The Automation rules whose runs go to this bot, by id; it replaces the list. */
+    rules: array(string().trim().min(1).max(64)).max(40).optional()
+  });
+  strictObject({
+    bot: botIdSchema,
+    text: string().trim().min(1).max(CARD_REPLY_MAX_CHARS),
+    from: _enum(["captain", "firstmate"]).optional()
+  });
+  object({ text: string() });
+  const WEBHOOK_BYTES = 4096;
+  discriminatedUnion("kind", [
+    strictObject({
+      kind: literal("add"),
+      bot: botIdSchema,
+      computer: string(),
+      label: string().trim().max(60)
+    }),
+    strictObject({ kind: literal("copy"), bot: botIdSchema, rule: string() }),
+    strictObject({ kind: literal("revoke"), bot: botIdSchema, rule: string() })
+  ]);
+  strictObject({ rule: string(), url: string().optional() });
+  const address = uuid();
+  const webhookOrder = discriminatedUnion("kind", [
+    strictObject({ kind: literal("open"), address }),
+    strictObject({ kind: literal("copy"), address }),
+    strictObject({ kind: literal("revoke"), address }),
+    strictObject({
+      kind: literal("next"),
+      address,
+      cursor: number().int().nonnegative().nullable()
+    })
+  ]);
+  strictObject({
+    url: string().optional(),
+    cursor: number().int().optional(),
+    call: strictObject({ at: number().int(), body: string().max(WEBHOOK_BYTES) }).optional()
+  });
   const tailscaleStateSchema = _enum(["off", "starting", "needs-login", "running", "error"]);
   strictObject({
     nodeName: string().max(255).optional(),
@@ -220977,6 +221581,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     keyExpiry: string().max(64).optional(),
     magicDnsEnabled: boolean().optional(),
     httpsEnabled: boolean().optional(),
+    funnelAllowed: boolean().optional(),
     certDomains: array(string().max(255)).max(8).optional(),
     error: string().max(500).optional()
   });
@@ -220995,6 +221600,9 @@ ${FRAME_KEYBOARD_SCRIPT}
     privateNetwork: literal(true).optional()
   });
   ({
+    "inf:tailscale:webhook": {
+      request: tuple([webhookOrder])
+    },
     "inf:tailscale:status": {
       request: tuple([])
     },

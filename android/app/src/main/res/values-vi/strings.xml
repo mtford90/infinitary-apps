@@ -636,6 +636,9 @@
     <string name="botsChanged">Đã đổi bot %1$s.</string>
     <string name="botsChatStarted">Đã bắt đầu cuộc trò chuyện của %1$s (%2$s) bằng lời của bạn.</string>
     <string name="botsChatTitle">%1$s: trò chuyện</string>
+    <string name="botsFunnelAllowed">Cho phép Funnel</string>
+    <string name="botsFunnelDenied">Không cho phép Funnel</string>
+    <string name="botsFunnelUnknown">Chưa rõ trạng thái Funnel</string>
     <string name="botsPanelChatEmpty">Chưa nói gì với %1$s. Hãy viết bên dưới để bắt đầu trò chuyện.</string>
     <string name="botsPanelChatLabel">Trò chuyện</string>
     <plurals name="botsPanelCount">
@@ -682,6 +685,9 @@
     <string name="botsPanelTabsLabel">Trang của bot</string>
     <string name="botsPanelTriggerLabel">%1$s · %2$s · Mở trong Cài đặt</string>
     <string name="botsPanelTriggersLabel">Tự động hóa chạy bot này</string>
+    <string name="botsPanelWebhookAdd">Thêm địa chỉ webhook</string>
+    <string name="botsPanelWebhookCopy">Sao chép địa chỉ</string>
+    <string name="botsPanelWebhooks">Địa chỉ webhook</string>
     <plurals name="botsPanelWorkingCount">
         <item quantity="other">%1$s đang làm</item>
     </plurals>
@@ -690,6 +696,18 @@
     <string name="botsRemoved">Đã gỡ bot %1$s.</string>
     <string name="botsRunNotTaken">Bot %1$s không nhận được một lần chạy của “%3$s”, nên nó được chuyển cho thuyền phó: %2$s</string>
     <string name="botsTold">Đã chuyển cho %1$s.</string>
+    <string name="botsWebhookAddress">Địa chỉ webhook</string>
+    <string name="botsWebhookCopy">Sao chép địa chỉ</string>
+    <string name="botsWebhookEnable">Bật</string>
+    <string name="botsWebhookError">Không thể kiểm tra xem %1$s có được phép dùng Tailscale Funnel không. Kiểm tra Tailscale trong Cài đặt, Thiết bị rồi thử lại.</string>
+    <string name="botsWebhookEvent">Có lượt gọi webhook</string>
+    <string name="botsWebhookExplain">Tạo địa chỉ HTTPS công khai trên %1$s qua Tailscale Funnel. Ai biết địa chỉ này cũng có thể chạy bot, nên hãy giữ kín.</string>
+    <string name="botsWebhookLabel">Nhãn địa chỉ (không bắt buộc, ví dụ PostHog)</string>
+    <string name="botsWebhookLocked">Trước tiên hãy thu hồi địa chỉ ở thẻ kích hoạt của bot.</string>
+    <string name="botsWebhookNamedRule">Webhook %1$s cho %2$s</string>
+    <string name="botsWebhookRevoke">Thu hồi địa chỉ</string>
+    <string name="botsWebhookRevokeHint">Địa chỉ này ngừng hoạt động ngay. Các dịch vụ đang gọi địa chỉ này sẽ cần địa chỉ mới.</string>
+    <string name="botsWebhookRule">Lượt gọi webhook cho %1$s</string>
     <string name="cardAccountSwitchActiveMake">Đặt %1$s làm tài khoản đang dùng</string>
     <string name="cardAccountSwitchActiveResumeRoom">%1$s hiện còn hạn mức. Công việc đang chờ sẽ tiếp tục tại đó.</string>
     <string name="cardAccountSwitchActiveRoom">%1$s hiện còn hạn mức. Các tác vụ được chuyển sẽ bắt đầu một cuộc trò chuyện mới tại đó.</string>

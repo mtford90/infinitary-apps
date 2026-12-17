@@ -3,6 +3,9 @@
   "botsChanged": "ボット{name}を変更しました。",
   "botsChatStarted": "あなたの言葉で{name}のチャット（{task}）を始めました。",
   "botsChatTitle": "{name}：チャット",
+  "botsFunnelAllowed": "Funnel を許可",
+  "botsFunnelDenied": "Funnel を許可しない",
+  "botsFunnelUnknown": "Funnel の状態は不明",
   "botsPanelChatEmpty": "{name}にはまだ何も伝えていません。下に書いてチャットを始めましょう。",
   "botsPanelChatLabel": "チャット",
   "botsPanelCount": {
@@ -53,6 +56,9 @@
   "botsPanelTabsLabel": "ボットのページ",
   "botsPanelTriggerLabel": "{title} · {when} · 設定で開く",
   "botsPanelTriggersLabel": "このボットを動かす自動化",
+  "botsPanelWebhookAdd": "Webhook アドレスを追加",
+  "botsPanelWebhookCopy": "アドレスをコピー",
+  "botsPanelWebhooks": "Webhook アドレス",
   "botsPanelWorkingCount": {
     "plural": "count",
     "other": "{count}件が作業中"
@@ -61,5 +67,17 @@
   "botsReadPage": "各ボットのチャットとメモリー",
   "botsRemoved": "ボット{name}を削除しました。",
   "botsRunNotTaken": "ボット{name}が「{rule}」の実行を引き受けられなかったため、一等航海士に回しました：{reason}",
-  "botsTold": "{name}に伝えました。"
+  "botsTold": "{name}に伝えました。",
+  "botsWebhookAddress": "Webhook アドレス",
+  "botsWebhookCopy": "アドレスをコピー",
+  "botsWebhookEnable": "オンにする",
+  "botsWebhookError": "{computer} で Tailscale Funnel が許可されているか確認できませんでした。設定の「デバイス」で Tailscale を確認してから再試行してください。",
+  "botsWebhookEvent": "Webhook 呼び出しが届く",
+  "botsWebhookExplain": "Tailscale Funnel を使って {computer} に公開 HTTPS アドレスを作成します。アドレスを知っている人は誰でもこのボットを実行できるため、秘密にしてください。",
+  "botsWebhookLabel": "アドレスの名前（任意、例：PostHog）",
+  "botsWebhookLocked": "先にボットの「トリガー」タブでアドレスを無効にしてください。",
+  "botsWebhookNamedRule": "{name} 用の {label} Webhook",
+  "botsWebhookRevoke": "アドレスを無効にする",
+  "botsWebhookRevokeHint": "このアドレスはすぐに使えなくなります。呼び出し元のサービスには新しいアドレスが必要です。",
+  "botsWebhookRule": "{name} への Webhook 呼び出し"
 }

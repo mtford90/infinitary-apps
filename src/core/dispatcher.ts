@@ -1437,6 +1437,10 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     ...automationHandlers(services, say),
     // Bots (docs/bots.md): the one service answers each; its words are the trail.
+    "inf:bots:webhook": (request) => {
+      if (!services.bots.webhooks) throw new Error("Webhooks unavailable.");
+      return services.bots.webhooks.change(request);
+    },
     "inf:bots:list": () => services.bots.list(),
     "inf:bots:page": (args) => services.bots.page(args),
     "inf:bots:edit": (edit) => services.bots.edit(edit),

@@ -378,6 +378,7 @@ export async function world(
   forgeFor?: ForgeFor,
   options: {
     remoteLogin?: string;
+    tailscale?: Parameters<typeof startHelper>[0]["tailscale"];
     /** This Mac's own subscriptions, for a home that routes. */
     routing?: Parameters<typeof startPlacedHome>[0]["routing"];
     /** The accounts the computer lists as its own sign-ins. */
@@ -549,6 +550,7 @@ export async function world(
     runTasks = undefined;
     const started = startHelper({
       dataDir,
+      ...(options.tailscale ? { tailscale: options.tailscale } : {}),
       say: () => {},
       retryMs: [20],
       ...(version ? { protocolVersion: version } : {}),

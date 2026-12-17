@@ -3,6 +3,9 @@
   "botsChanged": "Đã đổi bot {name}.",
   "botsChatStarted": "Đã bắt đầu cuộc trò chuyện của {name} ({task}) bằng lời của bạn.",
   "botsChatTitle": "{name}: trò chuyện",
+  "botsFunnelAllowed": "Cho phép Funnel",
+  "botsFunnelDenied": "Không cho phép Funnel",
+  "botsFunnelUnknown": "Chưa rõ trạng thái Funnel",
   "botsPanelChatEmpty": "Chưa nói gì với {name}. Hãy viết bên dưới để bắt đầu trò chuyện.",
   "botsPanelChatLabel": "Trò chuyện",
   "botsPanelCount": {
@@ -53,6 +56,9 @@
   "botsPanelTabsLabel": "Trang của bot",
   "botsPanelTriggerLabel": "{title} · {when} · Mở trong Cài đặt",
   "botsPanelTriggersLabel": "Tự động hóa chạy bot này",
+  "botsPanelWebhookAdd": "Thêm địa chỉ webhook",
+  "botsPanelWebhookCopy": "Sao chép địa chỉ",
+  "botsPanelWebhooks": "Địa chỉ webhook",
   "botsPanelWorkingCount": {
     "plural": "count",
     "other": "{count} đang làm"
@@ -61,5 +67,17 @@
   "botsReadPage": "cuộc trò chuyện và bộ nhớ của mỗi bot",
   "botsRemoved": "Đã gỡ bot {name}.",
   "botsRunNotTaken": "Bot {name} không nhận được một lần chạy của “{rule}”, nên nó được chuyển cho thuyền phó: {reason}",
-  "botsTold": "Đã chuyển cho {name}."
+  "botsTold": "Đã chuyển cho {name}.",
+  "botsWebhookAddress": "Địa chỉ webhook",
+  "botsWebhookCopy": "Sao chép địa chỉ",
+  "botsWebhookEnable": "Bật",
+  "botsWebhookError": "Không thể kiểm tra xem {computer} có được phép dùng Tailscale Funnel không. Kiểm tra Tailscale trong Cài đặt, Thiết bị rồi thử lại.",
+  "botsWebhookEvent": "Có lượt gọi webhook",
+  "botsWebhookExplain": "Tạo địa chỉ HTTPS công khai trên {computer} qua Tailscale Funnel. Ai biết địa chỉ này cũng có thể chạy bot, nên hãy giữ kín.",
+  "botsWebhookLabel": "Nhãn địa chỉ (không bắt buộc, ví dụ PostHog)",
+  "botsWebhookLocked": "Trước tiên hãy thu hồi địa chỉ ở thẻ kích hoạt của bot.",
+  "botsWebhookNamedRule": "Webhook {label} cho {name}",
+  "botsWebhookRevoke": "Thu hồi địa chỉ",
+  "botsWebhookRevokeHint": "Địa chỉ này ngừng hoạt động ngay. Các dịch vụ đang gọi địa chỉ này sẽ cần địa chỉ mới.",
+  "botsWebhookRule": "Lượt gọi webhook cho {name}"
 }

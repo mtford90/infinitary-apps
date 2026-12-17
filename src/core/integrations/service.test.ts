@@ -314,6 +314,19 @@ describe("IntegrationsService", () => {
           },
         ],
       },
+      // The approved bot webhooks plan: one event, with only the non-secret reference in the catalog.
+      {
+        id: "infinitary",
+        name: "Infinitary",
+        events: [
+          {
+            name: "webhook_call",
+            label: "A webhook call arrives",
+            every: 1,
+            filters: [{ name: "address", label: "Webhook address" }],
+          },
+        ],
+      },
     ]);
     expect(service.roster()).toContainEqual({
       name: "Tasks",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { webhookOrder, webhookReply } from "./botWebhooks";
 
 /** Tailscale admin console DNS page (MagicDNS and HTTPS certificates). */
 export const TAILSCALE_CONSOLE_DNS_URL = "https://login.tailscale.com/admin/dns";
@@ -32,6 +33,7 @@ export const tailscaleStatusSchema = z.strictObject({
   keyExpiry: z.string().max(64).optional(),
   magicDnsEnabled: z.boolean().optional(),
   httpsEnabled: z.boolean().optional(),
+  funnelAllowed: z.boolean().optional(),
   certDomains: z.array(z.string().max(255)).max(8).optional(),
   error: z.string().max(500).optional(),
 });
@@ -88,6 +90,11 @@ export const COMPUTER_TAILNET_CHANGE = "computer-tailnet";
 
 /** Orders the home asks a connected work computer for its own built-in Tailscale device. */
 export const tailscaleOrders = {
+  "inf:tailscale:webhook": {
+    effect: "change",
+    request: z.tuple([webhookOrder]),
+    response: webhookReply,
+  },
   "inf:tailscale:status": {
     effect: "read",
     request: z.tuple([]),

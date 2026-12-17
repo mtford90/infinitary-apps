@@ -139,6 +139,7 @@ export function integrationEventLabel(
  * agents (src/core/integrations/appEvents.ts).
  */
 const APP_EVENT_LABELS: Record<string, (() => string) | undefined> = {
+  "infinitary/webhook_call": m.botsWebhookEvent,
   "tasks/task_closed": m.settingsAutomationEventTaskClosed,
   "github/release_published": m.settingsAutomationEventReleasePublished,
   "tasks/task_tagged": m.settingsAutomationEventTaskTagged,
@@ -155,6 +156,7 @@ const FILTER_LABELS: Record<string, (() => string) | undefined> = {
   "google/message_received/search": m.settingsAutomationFilterGmailSearch,
   "github/release_published/repository": m.settingsAutomationFilterReleaseRepository,
   "github/release_published/at_least": m.settingsAutomationFilterReleaseAtLeast,
+  "infinitary/webhook_call/address": m.botsWebhookAddress,
   "tasks/task_tagged/tasks": m.settingsAutomationFilterTaggedTasks,
   "tasks/task_tagged/tag": m.settingsAutomationFilterTaggedTag,
   "mcp/thread_replied/thread": m.settingsAutomationFilterSlackThread,

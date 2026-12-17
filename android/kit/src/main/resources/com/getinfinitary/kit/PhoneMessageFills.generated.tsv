@@ -585,6 +585,9 @@ botsAdded	name
 botsChanged	name	
 botsChatStarted	name,task	
 botsChatTitle	name	
+botsFunnelAllowed		
+botsFunnelDenied		
+botsFunnelUnknown		
 botsPanelChatEmpty	name	
 botsPanelChatLabel		
 botsPanelCount	count	count
@@ -623,12 +626,27 @@ botsPanelTabTriggers
 botsPanelTabsLabel		
 botsPanelTriggerLabel	title,when	
 botsPanelTriggersLabel		
+botsPanelWebhookAdd		
+botsPanelWebhookCopy		
+botsPanelWebhooks		
 botsPanelWorkingCount	count	count
 botsReadList		
 botsReadPage		
 botsRemoved	name	
 botsRunNotTaken	name,reason,rule	
 botsTold	name	
+botsWebhookAddress		
+botsWebhookCopy		
+botsWebhookEnable		
+botsWebhookError	computer	
+botsWebhookEvent		
+botsWebhookExplain	computer	
+botsWebhookLabel		
+botsWebhookLocked		
+botsWebhookNamedRule	label,name	
+botsWebhookRevoke		
+botsWebhookRevokeHint		
+botsWebhookRule	name	
 cardAccountSwitchActiveMake	to	
 cardAccountSwitchActiveResumeRoom	to	
 cardAccountSwitchActiveRoom	to	

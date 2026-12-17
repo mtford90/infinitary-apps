@@ -636,6 +636,9 @@
     <string name="botsChanged">ボット%1$sを変更しました。</string>
     <string name="botsChatStarted">あなたの言葉で%1$sのチャット（%2$s）を始めました。</string>
     <string name="botsChatTitle">%1$s：チャット</string>
+    <string name="botsFunnelAllowed">Funnel を許可</string>
+    <string name="botsFunnelDenied">Funnel を許可しない</string>
+    <string name="botsFunnelUnknown">Funnel の状態は不明</string>
     <string name="botsPanelChatEmpty">%1$sにはまだ何も伝えていません。下に書いてチャットを始めましょう。</string>
     <string name="botsPanelChatLabel">チャット</string>
     <plurals name="botsPanelCount">
@@ -682,6 +685,9 @@
     <string name="botsPanelTabsLabel">ボットのページ</string>
     <string name="botsPanelTriggerLabel">%1$s · %2$s · 設定で開く</string>
     <string name="botsPanelTriggersLabel">このボットを動かす自動化</string>
+    <string name="botsPanelWebhookAdd">Webhook アドレスを追加</string>
+    <string name="botsPanelWebhookCopy">アドレスをコピー</string>
+    <string name="botsPanelWebhooks">Webhook アドレス</string>
     <plurals name="botsPanelWorkingCount">
         <item quantity="other">%1$s件が作業中</item>
     </plurals>
@@ -690,6 +696,18 @@
     <string name="botsRemoved">ボット%1$sを削除しました。</string>
     <string name="botsRunNotTaken">ボット%1$sが「%3$s」の実行を引き受けられなかったため、一等航海士に回しました：%2$s</string>
     <string name="botsTold">%1$sに伝えました。</string>
+    <string name="botsWebhookAddress">Webhook アドレス</string>
+    <string name="botsWebhookCopy">アドレスをコピー</string>
+    <string name="botsWebhookEnable">オンにする</string>
+    <string name="botsWebhookError">%1$s で Tailscale Funnel が許可されているか確認できませんでした。設定の「デバイス」で Tailscale を確認してから再試行してください。</string>
+    <string name="botsWebhookEvent">Webhook 呼び出しが届く</string>
+    <string name="botsWebhookExplain">Tailscale Funnel を使って %1$s に公開 HTTPS アドレスを作成します。アドレスを知っている人は誰でもこのボットを実行できるため、秘密にしてください。</string>
+    <string name="botsWebhookLabel">アドレスの名前（任意、例：PostHog）</string>
+    <string name="botsWebhookLocked">先にボットの「トリガー」タブでアドレスを無効にしてください。</string>
+    <string name="botsWebhookNamedRule">%2$s 用の %1$s Webhook</string>
+    <string name="botsWebhookRevoke">アドレスを無効にする</string>
+    <string name="botsWebhookRevokeHint">このアドレスはすぐに使えなくなります。呼び出し元のサービスには新しいアドレスが必要です。</string>
+    <string name="botsWebhookRule">%1$s への Webhook 呼び出し</string>
     <string name="cardAccountSwitchActiveMake">%1$s をアクティブにする</string>
     <string name="cardAccountSwitchActiveResumeRoom">%1$s に利用枠があります。待機中の作業はそこで続行します。</string>
     <string name="cardAccountSwitchActiveRoom">%1$s には利用枠があります。移動したタスクはそこで新しい会話を始めます。</string>

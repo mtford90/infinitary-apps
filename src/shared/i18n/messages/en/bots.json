@@ -3,6 +3,9 @@
   "botsChanged": "Changed the bot {name}.",
   "botsChatStarted": "Started {name}'s chat ({task}) with your words.",
   "botsChatTitle": "{name}: chat",
+  "botsFunnelAllowed": "Funnel allowed",
+  "botsFunnelDenied": "Funnel not allowed",
+  "botsFunnelUnknown": "Funnel status unknown",
   "botsPanelChatEmpty": "Nothing said to {name} yet. Write below to start its chat.",
   "botsPanelChatLabel": "Chat",
   "botsPanelCount": {
@@ -57,6 +60,9 @@
   "botsPanelTabsLabel": "Bot pages",
   "botsPanelTriggerLabel": "{title} · {when} · Open in Settings",
   "botsPanelTriggersLabel": "Automations that run this bot",
+  "botsPanelWebhookAdd": "Add webhook address",
+  "botsPanelWebhookCopy": "Copy address",
+  "botsPanelWebhooks": "Webhook addresses",
   "botsPanelWorkingCount": {
     "plural": "count",
     "one": "{count} working",
@@ -66,5 +72,17 @@
   "botsReadPage": "each bot's chat and memory",
   "botsRemoved": "Removed the bot {name}.",
   "botsRunNotTaken": "The bot {name} could not take a run of “{rule}”, so it went to the first mate: {reason}",
-  "botsTold": "Told {name}."
+  "botsTold": "Told {name}.",
+  "botsWebhookAddress": "Webhook address",
+  "botsWebhookCopy": "Copy address",
+  "botsWebhookEnable": "Turn on",
+  "botsWebhookError": "Could not check whether Tailscale Funnel is allowed for {computer}. Check Tailscale in Settings, Devices and try again.",
+  "botsWebhookEvent": "A webhook call arrives",
+  "botsWebhookExplain": "Makes a public HTTPS address on {computer} through Tailscale Funnel. Anyone with this address can start runs for this bot, so keep it private.",
+  "botsWebhookLabel": "Address label (optional, such as PostHog)",
+  "botsWebhookLocked": "Revoke the address in the bot’s Triggers tab first.",
+  "botsWebhookNamedRule": "{label} webhook for {name}",
+  "botsWebhookRevoke": "Revoke address",
+  "botsWebhookRevokeHint": "This address stops working at once. Any service calling it will need a new address.",
+  "botsWebhookRule": "Webhook calls for {name}"
 }
