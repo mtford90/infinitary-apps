@@ -45,7 +45,9 @@ restore
 trap - EXIT
 
 APP="dist/mac-universal/Infinitary Fork.app"
-/usr/bin/lipo -verify_arch x86_64 arm64 "$APP/Contents/MacOS/Infinitary Fork"
+# The input path goes first: lipo reads every word after -verify_arch as an
+# architecture, so a path there is a usage error that refuses every app.
+/usr/bin/lipo "$APP/Contents/MacOS/Infinitary Fork" -verify_arch x86_64 arm64
 OUT="dist/fork"
 mkdir -p "$OUT"
 ditto -c -k --keepParent "$APP" "$OUT/notarize-upload.zip"

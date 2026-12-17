@@ -67,6 +67,8 @@ export const MAC_UNIT_FILES = [
   // Signing stand-ins, bundle tools and real Homebrew (where installed).
   "tests/local-codesign.test.ts",
   "tests/release-contract.test.ts",
+  // The fork packaging script's slice check, read by the Mac's own lipo.
+  "tests/fork-mac-package.test.ts",
   "tests/cask-consumers.test.ts",
   // LaunchServices and Apple's compiler: the app's own executables.
   "tests/mac-app-launcher.test.ts",
