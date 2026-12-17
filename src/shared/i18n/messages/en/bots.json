@@ -1,0 +1,70 @@
+{
+  "botsAdded": "Added the bot {name}.",
+  "botsChanged": "Changed the bot {name}.",
+  "botsChatStarted": "Started {name}'s chat ({task}) with your words.",
+  "botsChatTitle": "{name}: chat",
+  "botsPanelChatEmpty": "Nothing said to {name} yet. Write below to start its chat.",
+  "botsPanelChatLabel": "Chat",
+  "botsPanelCount": {
+    "plural": "count",
+    "one": "{count} bot",
+    "other": "{count} bots"
+  },
+  "botsPanelEmpty": "No bots yet",
+  "botsPanelFileCut": "Only the start of this file is shown.",
+  "botsPanelFileSize": "{kib} KB",
+  "botsPanelFromFirstmate": "First mate",
+  "botsPanelFromRule": "Automation",
+  "botsPanelFromYou": "You",
+  "botsPanelListLabel": "Bots",
+  "botsPanelLivesOn": "on {computer}",
+  "botsPanelLoading": "Reading the bot",
+  "botsPanelMemoryEmpty": "Its memory folder holds no files yet",
+  "botsPanelMemoryFiles": "Memory files",
+  "botsPanelMemoryMissing": "Its memory folder is not in the personal workspace yet; the bot makes it when it first saves something",
+  "botsPanelMessageLabel": "Message {name}",
+  "botsPanelMessagePlaceholder": "Ask it something or hand it a job",
+  "botsPanelNeedLabel": "{title} · Open",
+  "botsPanelNeedsCount": {
+    "plural": "count",
+    "one": "{count} needs you",
+    "other": "{count} need you"
+  },
+  "botsPanelNeedsHeading": "Needs you",
+  "botsPanelNoTriggers": "No automation runs this bot yet. Ask the first mate to point a rule at it.",
+  "botsPanelOpenAutomation": "Open Automation",
+  "botsPanelOpenTask": "Open its task",
+  "botsPanelPickFile": "Choose a file to read it",
+  "botsPanelRowLabel": {
+    "plural": "count",
+    "one": "{name} · {status} · {computer} · {count} card waits for you",
+    "other": "{name} · {status} · {computer} · {count} cards wait for you"
+  },
+  "botsPanelRowTrailing": {
+    "plural": "count",
+    "one": "{computer} · {count} for you",
+    "other": "{computer} · {count} for you"
+  },
+  "botsPanelRunbook": "runbook {runbook}",
+  "botsPanelSend": "Send",
+  "botsPanelSending": "sending",
+  "botsPanelStatusIdle": "Idle",
+  "botsPanelStatusWaiting": "Waiting for you",
+  "botsPanelStatusWorking": "Working",
+  "botsPanelTabChat": "Chat",
+  "botsPanelTabMemory": "Memory",
+  "botsPanelTabTriggers": "Triggers",
+  "botsPanelTabsLabel": "Bot pages",
+  "botsPanelTriggerLabel": "{title} · {when} · Open in Settings",
+  "botsPanelTriggersLabel": "Automations that run this bot",
+  "botsPanelWorkingCount": {
+    "plural": "count",
+    "one": "{count} working",
+    "other": "{count} working"
+  },
+  "botsReadList": "your bots and what each waits on",
+  "botsReadPage": "each bot's chat and memory",
+  "botsRemoved": "Removed the bot {name}.",
+  "botsRunNotTaken": "The bot {name} could not take a run of “{rule}”, so it went to the first mate: {reason}",
+  "botsTold": "Told {name}."
+}

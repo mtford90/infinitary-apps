@@ -152,6 +152,7 @@
     "src/renderer/src/plugins/panelTasks.ts",
     "src/panels/knowledge/words.ts",
     "src/panels/knowledge/messages.generated.ts",
+    "src/panels/bots/messages.generated.ts",
     "src/panels/now/words.ts",
     "src/panels/now/messages.generated.ts",
     // Numbers the e2e specs read from their owner: the frame watchdog's pace

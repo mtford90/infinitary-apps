@@ -587,6 +587,54 @@ public enum PhoneMessages {
     public static func `bootOffRunAgain`() -> String { PhoneWords.format("bootOffRunAgain", []) }
     public static func `bootOffStopRefusedLinux`(`reason`: String, `user`: String) -> String { PhoneWords.format("bootOffStopRefusedLinux", [`reason`, `user`]) }
     public static func `bootOffStopRefusedMac`(`reason`: String, `user`: String) -> String { PhoneWords.format("bootOffStopRefusedMac", [`reason`, `user`]) }
+    public static func `botsAdded`(`name`: String) -> String { PhoneWords.format("botsAdded", [`name`]) }
+    public static func `botsChanged`(`name`: String) -> String { PhoneWords.format("botsChanged", [`name`]) }
+    public static func `botsChatStarted`(`name`: String, `task`: String) -> String { PhoneWords.format("botsChatStarted", [`name`, `task`]) }
+    public static func `botsChatTitle`(`name`: String) -> String { PhoneWords.format("botsChatTitle", [`name`]) }
+    public static func `botsPanelChatEmpty`(`name`: String) -> String { PhoneWords.format("botsPanelChatEmpty", [`name`]) }
+    public static func `botsPanelChatLabel`() -> String { PhoneWords.format("botsPanelChatLabel", []) }
+    public static func `botsPanelCount`(`count`: Int) -> String { PhoneWords.format("botsPanelCount", [`count`]) }
+    public static func `botsPanelEmpty`() -> String { PhoneWords.format("botsPanelEmpty", []) }
+    public static func `botsPanelFileCut`() -> String { PhoneWords.format("botsPanelFileCut", []) }
+    public static func `botsPanelFileSize`(`kib`: String) -> String { PhoneWords.format("botsPanelFileSize", [`kib`]) }
+    public static func `botsPanelFromFirstmate`() -> String { PhoneWords.format("botsPanelFromFirstmate", []) }
+    public static func `botsPanelFromRule`() -> String { PhoneWords.format("botsPanelFromRule", []) }
+    public static func `botsPanelFromYou`() -> String { PhoneWords.format("botsPanelFromYou", []) }
+    public static func `botsPanelListLabel`() -> String { PhoneWords.format("botsPanelListLabel", []) }
+    public static func `botsPanelLivesOn`(`computer`: String) -> String { PhoneWords.format("botsPanelLivesOn", [`computer`]) }
+    public static func `botsPanelLoading`() -> String { PhoneWords.format("botsPanelLoading", []) }
+    public static func `botsPanelMemoryEmpty`() -> String { PhoneWords.format("botsPanelMemoryEmpty", []) }
+    public static func `botsPanelMemoryFiles`() -> String { PhoneWords.format("botsPanelMemoryFiles", []) }
+    public static func `botsPanelMemoryMissing`() -> String { PhoneWords.format("botsPanelMemoryMissing", []) }
+    public static func `botsPanelMessageLabel`(`name`: String) -> String { PhoneWords.format("botsPanelMessageLabel", [`name`]) }
+    public static func `botsPanelMessagePlaceholder`() -> String { PhoneWords.format("botsPanelMessagePlaceholder", []) }
+    public static func `botsPanelNeedLabel`(`title`: String) -> String { PhoneWords.format("botsPanelNeedLabel", [`title`]) }
+    public static func `botsPanelNeedsCount`(`count`: Int) -> String { PhoneWords.format("botsPanelNeedsCount", [`count`]) }
+    public static func `botsPanelNeedsHeading`() -> String { PhoneWords.format("botsPanelNeedsHeading", []) }
+    public static func `botsPanelNoTriggers`() -> String { PhoneWords.format("botsPanelNoTriggers", []) }
+    public static func `botsPanelOpenAutomation`() -> String { PhoneWords.format("botsPanelOpenAutomation", []) }
+    public static func `botsPanelOpenTask`() -> String { PhoneWords.format("botsPanelOpenTask", []) }
+    public static func `botsPanelPickFile`() -> String { PhoneWords.format("botsPanelPickFile", []) }
+    public static func `botsPanelRowLabel`(`computer`: String, `count`: Int, `name`: String, `status`: String) -> String { PhoneWords.format("botsPanelRowLabel", [`computer`, `count`, `name`, `status`]) }
+    public static func `botsPanelRowTrailing`(`computer`: String, `count`: Int) -> String { PhoneWords.format("botsPanelRowTrailing", [`computer`, `count`]) }
+    public static func `botsPanelRunbook`(`runbook`: String) -> String { PhoneWords.format("botsPanelRunbook", [`runbook`]) }
+    public static func `botsPanelSend`() -> String { PhoneWords.format("botsPanelSend", []) }
+    public static func `botsPanelSending`() -> String { PhoneWords.format("botsPanelSending", []) }
+    public static func `botsPanelStatusIdle`() -> String { PhoneWords.format("botsPanelStatusIdle", []) }
+    public static func `botsPanelStatusWaiting`() -> String { PhoneWords.format("botsPanelStatusWaiting", []) }
+    public static func `botsPanelStatusWorking`() -> String { PhoneWords.format("botsPanelStatusWorking", []) }
+    public static func `botsPanelTabChat`() -> String { PhoneWords.format("botsPanelTabChat", []) }
+    public static func `botsPanelTabMemory`() -> String { PhoneWords.format("botsPanelTabMemory", []) }
+    public static func `botsPanelTabTriggers`() -> String { PhoneWords.format("botsPanelTabTriggers", []) }
+    public static func `botsPanelTabsLabel`() -> String { PhoneWords.format("botsPanelTabsLabel", []) }
+    public static func `botsPanelTriggerLabel`(`title`: String, `when`: String) -> String { PhoneWords.format("botsPanelTriggerLabel", [`title`, `when`]) }
+    public static func `botsPanelTriggersLabel`() -> String { PhoneWords.format("botsPanelTriggersLabel", []) }
+    public static func `botsPanelWorkingCount`(`count`: Int) -> String { PhoneWords.format("botsPanelWorkingCount", [`count`]) }
+    public static func `botsReadList`() -> String { PhoneWords.format("botsReadList", []) }
+    public static func `botsReadPage`() -> String { PhoneWords.format("botsReadPage", []) }
+    public static func `botsRemoved`(`name`: String) -> String { PhoneWords.format("botsRemoved", [`name`]) }
+    public static func `botsRunNotTaken`(`name`: String, `reason`: String, `rule`: String) -> String { PhoneWords.format("botsRunNotTaken", [`name`, `reason`, `rule`]) }
+    public static func `botsTold`(`name`: String) -> String { PhoneWords.format("botsTold", [`name`]) }
     public static func `cardAccountSwitchActiveMake`(`to`: String) -> String { PhoneWords.format("cardAccountSwitchActiveMake", [`to`]) }
     public static func `cardAccountSwitchActiveResumeRoom`(`to`: String) -> String { PhoneWords.format("cardAccountSwitchActiveResumeRoom", [`to`]) }
     public static func `cardAccountSwitchActiveRoom`(`to`: String) -> String { PhoneWords.format("cardAccountSwitchActiveRoom", [`to`]) }
@@ -2681,6 +2729,7 @@ public enum PhoneMessages {
     public static func `panelChangeAutomationPauseAll`() -> String { PhoneWords.format("panelChangeAutomationPauseAll", []) }
     public static func `panelChangeAutomationState`() -> String { PhoneWords.format("panelChangeAutomationState", []) }
     public static func `panelChangeAwayMode`() -> String { PhoneWords.format("panelChangeAwayMode", []) }
+    public static func `panelChangeBotMessage`() -> String { PhoneWords.format("panelChangeBotMessage", []) }
     public static func `panelChangeCardSize`() -> String { PhoneWords.format("panelChangeCardSize", []) }
     public static func `panelChangeCopyStop`() -> String { PhoneWords.format("panelChangeCopyStop", []) }
     public static func `panelChangeCostLimit`() -> String { PhoneWords.format("panelChangeCostLimit", []) }
@@ -7623,6 +7672,54 @@ extension PhoneWords {
         "bootOffRunAgain": [],
         "bootOffStopRefusedLinux": ["reason", "user"],
         "bootOffStopRefusedMac": ["reason", "user"],
+        "botsAdded": ["name"],
+        "botsChanged": ["name"],
+        "botsChatStarted": ["name", "task"],
+        "botsChatTitle": ["name"],
+        "botsPanelChatEmpty": ["name"],
+        "botsPanelChatLabel": [],
+        "botsPanelCount": ["count"],
+        "botsPanelEmpty": [],
+        "botsPanelFileCut": [],
+        "botsPanelFileSize": ["kib"],
+        "botsPanelFromFirstmate": [],
+        "botsPanelFromRule": [],
+        "botsPanelFromYou": [],
+        "botsPanelListLabel": [],
+        "botsPanelLivesOn": ["computer"],
+        "botsPanelLoading": [],
+        "botsPanelMemoryEmpty": [],
+        "botsPanelMemoryFiles": [],
+        "botsPanelMemoryMissing": [],
+        "botsPanelMessageLabel": ["name"],
+        "botsPanelMessagePlaceholder": [],
+        "botsPanelNeedLabel": ["title"],
+        "botsPanelNeedsCount": ["count"],
+        "botsPanelNeedsHeading": [],
+        "botsPanelNoTriggers": [],
+        "botsPanelOpenAutomation": [],
+        "botsPanelOpenTask": [],
+        "botsPanelPickFile": [],
+        "botsPanelRowLabel": ["computer", "count", "name", "status"],
+        "botsPanelRowTrailing": ["computer", "count"],
+        "botsPanelRunbook": ["runbook"],
+        "botsPanelSend": [],
+        "botsPanelSending": [],
+        "botsPanelStatusIdle": [],
+        "botsPanelStatusWaiting": [],
+        "botsPanelStatusWorking": [],
+        "botsPanelTabChat": [],
+        "botsPanelTabMemory": [],
+        "botsPanelTabTriggers": [],
+        "botsPanelTabsLabel": [],
+        "botsPanelTriggerLabel": ["title", "when"],
+        "botsPanelTriggersLabel": [],
+        "botsPanelWorkingCount": ["count"],
+        "botsReadList": [],
+        "botsReadPage": [],
+        "botsRemoved": ["name"],
+        "botsRunNotTaken": ["name", "reason", "rule"],
+        "botsTold": ["name"],
         "cardAccountSwitchActiveMake": ["to"],
         "cardAccountSwitchActiveResumeRoom": ["to"],
         "cardAccountSwitchActiveRoom": ["to"],
@@ -9717,6 +9814,7 @@ extension PhoneWords {
         "panelChangeAutomationPauseAll": [],
         "panelChangeAutomationState": [],
         "panelChangeAwayMode": [],
+        "panelChangeBotMessage": [],
         "panelChangeCardSize": [],
         "panelChangeCopyStop": [],
         "panelChangeCostLimit": [],
@@ -14099,6 +14197,11 @@ extension PhoneWords {
         "batchesPanelWaiting": "count",
         "batchesPanelWaitingCount": "count",
         "batchesPanelWhoPassedRunning": "count",
+        "botsPanelCount": "count",
+        "botsPanelNeedsCount": "count",
+        "botsPanelRowLabel": "count",
+        "botsPanelRowTrailing": "count",
+        "botsPanelWorkingCount": "count",
         "cardAfterMergeWait": "count",
         "cardAnswersDefaults": "count",
         "cardAnswersToAnswer": "count",

@@ -41,6 +41,7 @@ import {
   WINDOW_VALUE_OF,
   type WindowChannel,
 } from "@shared/windowAsks";
+import { botMessageFrom } from "../bots/bots";
 import { addedPrivateSite } from "../browser/privateSites";
 import { keepSeveralTimes } from "../connection/automationCompatibility";
 import type { CoreServices } from "../coreServices";
@@ -156,7 +157,11 @@ export function createCatalogDispatch({
                 { tally: true },
               ),
             );
-    const args = heardFromActor(channel, parseInvokeRequest(channel, rawArgs), actor);
+    const args = botMessageFrom(
+      channel,
+      heardFromActor(channel, parseInvokeRequest(channel, rawArgs), actor),
+      actor,
+    );
     const names = ACTION_NAMES.filter(
       (name) =>
         ACTIONS[name].change === channel ||

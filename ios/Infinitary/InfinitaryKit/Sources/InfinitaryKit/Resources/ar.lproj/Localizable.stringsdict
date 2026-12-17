@@ -579,6 +579,126 @@
       <string>نجح الفحص الفاشل عند إعادة تشغيله. ستُدمج تلقائيًا فور انتهاء الـ %1$ld فحص الأخرى. لا يلزمك فعل شيء.</string>
     </dict>
   </dict>
+  <key>botsPanelCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>الروبوتات: %1$ld</string>
+      <key>one</key>
+      <string>الروبوتات: %1$ld</string>
+      <key>two</key>
+      <string>الروبوتات: %1$ld</string>
+      <key>few</key>
+      <string>الروبوتات: %1$ld</string>
+      <key>many</key>
+      <string>الروبوتات: %1$ld</string>
+      <key>other</key>
+      <string>الروبوتات: %1$ld</string>
+    </dict>
+  </dict>
+  <key>botsPanelNeedsCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>بانتظارك: %1$ld</string>
+      <key>one</key>
+      <string>بانتظارك: %1$ld</string>
+      <key>two</key>
+      <string>بانتظارك: %1$ld</string>
+      <key>few</key>
+      <string>بانتظارك: %1$ld</string>
+      <key>many</key>
+      <string>بانتظارك: %1$ld</string>
+      <key>other</key>
+      <string>بانتظارك: %1$ld</string>
+    </dict>
+  </dict>
+  <key>botsPanelRowLabel</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%3$@ · %4$@ · %1$@ · بطاقات بانتظارك: %2$ld</string>
+      <key>one</key>
+      <string>%3$@ · %4$@ · %1$@ · بطاقات بانتظارك: %2$ld</string>
+      <key>two</key>
+      <string>%3$@ · %4$@ · %1$@ · بطاقات بانتظارك: %2$ld</string>
+      <key>few</key>
+      <string>%3$@ · %4$@ · %1$@ · بطاقات بانتظارك: %2$ld</string>
+      <key>many</key>
+      <string>%3$@ · %4$@ · %1$@ · بطاقات بانتظارك: %2$ld</string>
+      <key>other</key>
+      <string>%3$@ · %4$@ · %1$@ · بطاقات بانتظارك: %2$ld</string>
+    </dict>
+  </dict>
+  <key>botsPanelRowTrailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$@ · لك: %2$ld</string>
+      <key>one</key>
+      <string>%1$@ · لك: %2$ld</string>
+      <key>two</key>
+      <string>%1$@ · لك: %2$ld</string>
+      <key>few</key>
+      <string>%1$@ · لك: %2$ld</string>
+      <key>many</key>
+      <string>%1$@ · لك: %2$ld</string>
+      <key>other</key>
+      <string>%1$@ · لك: %2$ld</string>
+    </dict>
+  </dict>
+  <key>botsPanelWorkingCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>يعمل: %1$ld</string>
+      <key>one</key>
+      <string>يعمل: %1$ld</string>
+      <key>two</key>
+      <string>يعمل: %1$ld</string>
+      <key>few</key>
+      <string>يعمل: %1$ld</string>
+      <key>many</key>
+      <string>يعمل: %1$ld</string>
+      <key>other</key>
+      <string>يعمل: %1$ld</string>
+    </dict>
+  </dict>
   <key>cardAfterMergeWait</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

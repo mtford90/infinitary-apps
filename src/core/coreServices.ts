@@ -26,6 +26,7 @@ import type {
 import type { UsageWrapped, UsageWrappedQuery } from "@shared/usageWrapped";
 import type { AxiChannel } from "./axi/channel";
 import type { Batches } from "./batches/batches";
+import type { Bots } from "./bots/bots";
 import type { BrowserGifts } from "./browser/browserGifts";
 import type { BrowserLaunches } from "./browser/browserLaunches";
 import type { ComputerPort } from "./computers/computers";
@@ -145,6 +146,8 @@ export type CoreServices = {
   vault: AccountVault;
   flagship: Flagship;
   scheduler: Scheduler;
+  /** Standing agents with their own chat, memory and rules (docs/bots.md). */
+  bots: Bots;
   /** Rules from each repository's own files (docs/project-files.md). */
   projectFiles: ProjectFileRules;
   /** The host's one clock and interval (P5); stopped at dispose. */

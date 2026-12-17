@@ -150,3 +150,14 @@ Once you have an automation, the **Automation** panel shows on the side of the w
 It lists each automation's state and next run.
 Click one to open it in Settings.
 See [Panels](/panels/).
+
+## Bots
+
+A bot is a standing helper you keep: a name, a purpose, a runbook it follows, a memory folder in your personal workspace, the computer it lives on and a model.
+Ask your first mate to make one.
+Once you have a bot, the **Bots** panel shows under Tasks.
+Click a bot, or press Enter on it, to open its page.
+**Chat** is its one conversation: write to it there and read what it found, with the cards that wait for you under **Needs you**.
+**Memory** shows the files in its memory folder, and **Triggers** lists the automations that run it.
+An automation that names a bot runs it straight away on its computer, without your first mate, and posts what it found in its chat.
+A bot hands work it does not do itself to your first mate, so a change to a project still reaches you as a card.

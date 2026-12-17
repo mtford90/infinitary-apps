@@ -1,9 +1,9 @@
-import { runbookGatesOf } from "@shared/surfaces";
+import { appPanelFoldersFor, runbookGatesOf } from "@shared/surfaces";
 import { describe, expect, it } from "vitest";
 import batchesManifest from "../../../resources/runbooks/batches/panel/manifest.json" with {
   type: "json",
 };
-import { appPanelChangeGrant } from "./appPanelsServed";
+import { appPanelChangeGrant, appPanelGates } from "./appPanelsServed";
 
 // Intent: the approved plan's "the Batches panel and the first mate both call" one catalog line,
 // with the panel's manifest granting `project-batch-control` and `project-batch-answer`. An app
@@ -24,5 +24,33 @@ describe("an app panel's change grant", () => {
     expect(appPanelChangeGrant(gates(true), "batches-panel", "theme")).toBeNull();
     expect(appPanelChangeGrant(gates(false), "batches-panel", "project-batch-control")).toBeNull();
     expect(appPanelChangeGrant(gates(true), "look", "project-batch-control")).toBeNull();
+  });
+});
+
+// Intent: the approved Bots plan - the Bots panel sits on the right rail under Tasks once a bot
+// exists, the phone draws it through the same panel route, and its chat's message box sends
+// `bot-message`, granted by its manifest only while the panel is open.
+describe("the Bots panel's gate", () => {
+  const sources = (bots: readonly unknown[]) => ({
+    bots: { list: () => ({ bots }) },
+    scheduler: { rules: () => [] },
+    keptJobs: { list: () => [] },
+    runbooks: { list: () => [] },
+  });
+
+  it("opens the panel once a bot is saved, right after Tasks, and grants its message box", () => {
+    const gates = appPanelGates(sources([{ id: "insights" }]));
+    expect(gates.bots).toBe(true);
+    const ids = appPanelFoldersFor(gates).map((folder) => folder.id);
+    // Tasks is the "now" folder.
+    expect(ids.slice(ids.indexOf("now"), ids.indexOf("now") + 2)).toEqual(["now", "bots"]);
+    expect(appPanelChangeGrant(gates, "bots", "bot-message")).toBe("Bots");
+  });
+
+  it("keeps the panel and its grant closed while no bot is saved", () => {
+    const gates = appPanelGates(sources([]));
+    expect(gates.bots).toBe(false);
+    expect(appPanelFoldersFor(gates).map((folder) => folder.id)).not.toContain("bots");
+    expect(appPanelChangeGrant(gates, "bots", "bot-message")).toBeNull();
   });
 });

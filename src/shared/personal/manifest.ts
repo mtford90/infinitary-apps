@@ -109,6 +109,8 @@ export const PANEL_READ_NAMES = [
   "forge.changes",
   "automation.list",
   "automation.kept",
+  "bots.list",
+  "bots.page",
   "batches.list",
   "knowledge.collections",
   "knowledge.graph",

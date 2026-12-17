@@ -7,6 +7,7 @@ import { ambientLines } from "./ambientActions";
 import { appearanceLines } from "./appearanceActions";
 import { automationLines } from "./automationActions";
 import { batchLines } from "./batchActions";
+import { botLines } from "./botActions";
 import { budgetLines } from "./budgetActions";
 import { shortCommit } from "./buildIdentity";
 import { type AppCostLimitView, costLimitSchema, formatUsd } from "./costLimit";
@@ -1665,6 +1666,7 @@ const actionLines = {
     done: (v) => `${v.surface} ${v.collapsed ? "collapsed" : "expanded"}`,
   },
   ...automationLines,
+  ...botLines,
   // Kept running's Remove (docs/leftover-programs.md, "Kept running"): a job
   // the captain asked to keep past its task's close, removed on the
   // computer it runs on by the command its crewmate recorded.

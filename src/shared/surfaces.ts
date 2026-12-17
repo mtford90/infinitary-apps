@@ -3,6 +3,7 @@ import batchesManifest from "../../resources/runbooks/batches/panel/manifest.jso
 };
 import activityManifest from "../panels/activity/manifest.json" with { type: "json" };
 import automationManifest from "../panels/automation/manifest.json" with { type: "json" };
+import botsManifest from "../panels/bots/manifest.json" with { type: "json" };
 import knowledgeManifest from "../panels/knowledge/manifest.json" with { type: "json" };
 import nowManifest from "../panels/now/manifest.json" with { type: "json" };
 import type { PersonalManifest } from "./personal/contracts";
@@ -47,10 +48,11 @@ export type AppPanelFolder = {
  * A gate an app panel can wait on: `knowledge` is open while there is some
  * to show, in every build (docs/knowledge.md, "Who has it"); `automation`
  * while a saved automation rule exists or a job is kept running past its
- * task's close (docs/automation.md, "The Automation panel"); `runbook-<id>` while that built-in runbook is on, for the panels
+ * task's close (docs/automation.md, "The Automation panel"); `bots` while
+ * a bot is saved (docs/bots.md); `runbook-<id>` while that built-in runbook is on, for the panels
  * it shows (docs/runbooks.md, "Panels").
  */
-export type AppPanelGate = "knowledge" | "automation" | RunbookPanelGate;
+export type AppPanelGate = "knowledge" | "automation" | "bots" | RunbookPanelGate;
 
 /** The gate a built-in runbook's panels wait on: the runbook being on. */
 export type RunbookPanelGate = `runbook-${string}`;
@@ -88,15 +90,22 @@ export type AppPanelGates = Readonly<Partial<Record<AppPanelGate, boolean>>>;
 /**
  * The folders, by id: Activity on the left rail, whose dock shows from the
  * start, and Tasks on the right, which shows only while the board has a row
- * to list. Both are bottom-docked, on opposite rails. Knowledge sits under
- * Tasks while there is some to show, and Automation under them while a rule
- * is saved or a job is kept running. Batches sits between Tasks and Knowledge while the Batched pull
+ * to list. Both are bottom-docked, on opposite rails. Bots sits right under
+ * Tasks while a bot is saved, Knowledge under them while there is some to
+ * show, and Automation under them while a rule is saved or a job is kept
+ * running. Batches sits between Tasks and Knowledge while the Batched pull
  * requests runbook is on. A manifest the panel schema
  * refuses fails at load, so a broken folder never reaches a session.
  */
 export const APP_PANEL_FOLDERS: readonly AppPanelFolder[] = [
   { id: "activity", manifest: personalManifestSchema.parse(activityManifest), views: [] },
   { id: "now", manifest: personalManifestSchema.parse(nowManifest), views: ["board"] },
+  {
+    id: "bots",
+    manifest: personalManifestSchema.parse(botsManifest),
+    views: ["bot"],
+    gate: "bots",
+  },
   {
     id: "knowledge",
     manifest: personalManifestSchema.parse(knowledgeManifest),

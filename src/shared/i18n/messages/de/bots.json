@@ -1,0 +1,70 @@
+{
+  "botsAdded": "Bot {name} hinzugefügt.",
+  "botsChanged": "Bot {name} geändert.",
+  "botsChatStarted": "Chat von {name} ({task}) mit deinen Worten begonnen.",
+  "botsChatTitle": "{name}: Chat",
+  "botsPanelChatEmpty": "Noch nichts an {name} geschrieben. Schreib unten, um den Chat zu beginnen.",
+  "botsPanelChatLabel": "Chat",
+  "botsPanelCount": {
+    "plural": "count",
+    "one": "{count} Bot",
+    "other": "{count} Bots"
+  },
+  "botsPanelEmpty": "Noch keine Bots",
+  "botsPanelFileCut": "Nur der Anfang dieser Datei wird gezeigt.",
+  "botsPanelFileSize": "{kib} KB",
+  "botsPanelFromFirstmate": "Erster Offizier",
+  "botsPanelFromRule": "Automatisierung",
+  "botsPanelFromYou": "Du",
+  "botsPanelListLabel": "Bots",
+  "botsPanelLivesOn": "auf {computer}",
+  "botsPanelLoading": "Bot wird gelesen",
+  "botsPanelMemoryEmpty": "Sein Gedächtnisordner enthält noch keine Dateien",
+  "botsPanelMemoryFiles": "Gedächtnisdateien",
+  "botsPanelMemoryMissing": "Sein Gedächtnisordner ist noch nicht im persönlichen Arbeitsbereich; der Bot legt ihn an, wenn er zum ersten Mal etwas speichert",
+  "botsPanelMessageLabel": "Nachricht an {name}",
+  "botsPanelMessagePlaceholder": "Frag ihn etwas oder gib ihm eine Aufgabe",
+  "botsPanelNeedLabel": "{title} · Öffnen",
+  "botsPanelNeedsCount": {
+    "plural": "count",
+    "one": "{count} braucht dich",
+    "other": "{count} brauchen dich"
+  },
+  "botsPanelNeedsHeading": "Braucht dich",
+  "botsPanelNoTriggers": "Noch keine Automatisierung startet diesen Bot. Bitte den Ersten Offizier, eine Regel auf ihn zu richten.",
+  "botsPanelOpenAutomation": "Automatisierung öffnen",
+  "botsPanelOpenTask": "Seine Aufgabe öffnen",
+  "botsPanelPickFile": "Wähle eine Datei, um sie zu lesen",
+  "botsPanelRowLabel": {
+    "plural": "count",
+    "one": "{name} · {status} · {computer} · {count} Karte wartet auf dich",
+    "other": "{name} · {status} · {computer} · {count} Karten warten auf dich"
+  },
+  "botsPanelRowTrailing": {
+    "plural": "count",
+    "one": "{computer} · {count} für dich",
+    "other": "{computer} · {count} für dich"
+  },
+  "botsPanelRunbook": "Runbook {runbook}",
+  "botsPanelSend": "Senden",
+  "botsPanelSending": "wird gesendet",
+  "botsPanelStatusIdle": "Untätig",
+  "botsPanelStatusWaiting": "Wartet auf dich",
+  "botsPanelStatusWorking": "Arbeitet",
+  "botsPanelTabChat": "Chat",
+  "botsPanelTabMemory": "Gedächtnis",
+  "botsPanelTabTriggers": "Auslöser",
+  "botsPanelTabsLabel": "Bot-Seiten",
+  "botsPanelTriggerLabel": "{title} · {when} · In den Einstellungen öffnen",
+  "botsPanelTriggersLabel": "Automatisierungen, die diesen Bot starten",
+  "botsPanelWorkingCount": {
+    "plural": "count",
+    "one": "{count} arbeitet",
+    "other": "{count} arbeiten"
+  },
+  "botsReadList": "deine Bots und worauf jeder wartet",
+  "botsReadPage": "Chat und Gedächtnis jedes Bots",
+  "botsRemoved": "Bot {name} entfernt.",
+  "botsRunNotTaken": "Der Bot {name} konnte einen Lauf von „{rule}“ nicht übernehmen, deshalb ging er an den ersten Offizier: {reason}",
+  "botsTold": "An {name} weitergegeben."
+}

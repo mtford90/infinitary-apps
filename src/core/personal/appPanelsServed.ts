@@ -16,7 +16,8 @@ import { appPanelFilePins } from "./panelLibrary";
  * The gates open now, for the app panels that wait on one, as the window
  * opens them (`startGatedPanels`): Knowledge's while this build keeps
  * knowledge and there is some to show, Automation's while a rule is saved
- * or a job is kept running past its task's close, and a built-in runbook's
+ * or a job is kept running past its task's close, Bots' while a bot is
+ * saved, and a built-in runbook's
  * while it is on. The first mate's surfaces and the panels a phone draws
  * both read this one rule.
  */
@@ -24,13 +25,15 @@ export function appPanelGates(from: GateSources): AppPanelGates {
   return {
     knowledge: from.knowledge?.held() ?? false,
     automation: from.scheduler.rules().length > 0 || from.keptJobs.list().length > 0,
+    bots: (from.bots?.list().bots.length ?? 0) > 0,
     ...runbookGatesOf(from.runbooks.list()),
   };
 }
 
-/** What the gates read: the knowledge kept, the rules saved, the jobs kept running and the runbooks. */
+/** What the gates read: the knowledge kept, the rules saved, the jobs kept running, the bots and the runbooks. */
 type GateSources = {
   knowledge?: { held(): boolean };
+  bots?: { list(): { bots: readonly unknown[] } };
   scheduler: { rules(): readonly unknown[] };
   keptJobs: { list(): readonly unknown[] };
   runbooks: { list(): readonly Pick<RunbookView, "id" | "source" | "enabled">[] };
@@ -42,9 +45,10 @@ export function appPanelGatesOf(
     keptRunning: { list(): { jobs: readonly unknown[] } };
   },
 ): AppPanelGates {
-  const { knowledge, scheduler, runbooks, keptRunning } = services;
+  const { knowledge, scheduler, runbooks, keptRunning, bots } = services;
   return appPanelGates({
     knowledge,
+    bots,
     scheduler,
     runbooks,
     keptJobs: { list: () => keptRunning.list().jobs },
