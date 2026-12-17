@@ -37,3 +37,4 @@ The script puts the fork keychain on the user's keychain search list for the pac
 
 `codesign --verify --deep --strict`, `spctl --assess --type execute` (source: Notarized Developer ID) and `xcrun stapler validate` on the unzipped app all pass.
 The script runs the first two.
+Before it makes the upload archive, it checks that the app's executable carries both the `arm64` and `x86_64` slices, and stops without contacting Apple if either is missing.
