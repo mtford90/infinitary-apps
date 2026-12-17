@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-sync-app",
+      "reason": "Only the fork's guarded merge workflow changes its resolution pin and Git credential. No app behavior changes."
+    }
+  ]
+}

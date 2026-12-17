@@ -239,3 +239,53 @@ it("keeps the merge producer's exact stdout as an artifact and exits as the prod
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// The fork's squash exception belongs only to the sync App, for the reviewed resolution.
+it("rejects a stale head before minting the fork-only Git credential on the guarded job", () => {
+  type Step = {
+    run?: string;
+    id?: string;
+    uses?: string;
+    env?: Record<string, string>;
+    with?: Record<string, string>;
+  };
+  const { env, jobs } = loadYamlFile(".github/workflows/fork-stable-sync.yml") as {
+    env: Record<string, string>;
+    jobs: Record<string, { environment?: string; steps: Step[] }>;
+  };
+  expect(Object.keys(jobs).filter((key) => jobs[key]?.environment === "fork-stable-sync")).toEqual([
+    "merge",
+  ]);
+  const [guard, mint, checkout] = jobs.merge?.steps ?? [];
+  const run = guard?.run;
+  const headInput = guard?.env?.EXPECTED_HEAD_SHA;
+  const pin = env.FORK_SOURCE_HANDOFF_RESOLUTION;
+  if (!run || !headInput || !pin || !mint?.id || !checkout?.with?.token)
+    throw new Error("Missing the pin guard, App token or authenticated checkout.");
+  const check = (head: string) =>
+    spawnSync("bash", ["-e", "-c", run], {
+      env: {
+        ...env,
+        EXPECTED_HEAD_SHA: workflowString(headInput, {
+          inputs: { expected_head_sha: head },
+        }),
+      },
+    }).status;
+  expect(check("384e12a17658689086eb93a5db6f2c3025e5e7c5")).toBe(1);
+  expect(check(pin)).toBe(0);
+  expect(mint.uses).toMatch(/^actions\/create-github-app-token@[0-9a-f]{40}$/);
+  expect(mint.with).toEqual({
+    "app-id": "6261177",
+    "private-key": "${{ secrets.FORK_SYNC_APP_PRIVATE_KEY }}",
+    repositories: "infinitary-apps",
+    "permission-contents": "write",
+    "permission-workflows": "write",
+  });
+  expect(checkout.uses).toMatch(/^actions\/checkout@/);
+  expect(
+    workflowString(checkout.with.token, {
+      steps: { [mint.id]: { outputs: { token: "installation" } } },
+      github: { token: "built-in" },
+    }),
+  ).toBe("installation");
+});

@@ -29,9 +29,9 @@ env:
   # The one upstream tag a manual source handoff may publish and merge while FORK_STABLE_SYNC_PUBLISH is off.
   # The script refuses it once a newer eligible release exists, so a later tag needs a reviewed change here.
   FORK_SOURCE_HANDOFF_TAG: v0.8.19
-  # The reviewed merge of that tag onto fork stable 94b099babf, adopted only when Git cannot merge them alone
+  # The reviewed merge of that tag onto fork stable 6c045b26d0, adopted only when Git cannot merge them alone
   # and only for that same tag and base; it lives on a kept fork branch so the publish job can fetch it.
-  FORK_SOURCE_HANDOFF_RESOLUTION: 384e12a17658689086eb93a5db6f2c3025e5e7c5
+  FORK_SOURCE_HANDOFF_RESOLUTION: 8d94241eda5196f23095d81c6b17f46861eaf3fb
 
 concurrency:
   group: fork-stable-sync-${{ github.repository }}
@@ -167,16 +167,33 @@ jobs:
       (vars.FORK_STABLE_SYNC_PUBLISH == 'true' || inputs.expected_base_sha != '')
     name: Manual request · Guarded stable-tag candidate merge
     runs-on: ubuntu-24.04
+    environment: fork-stable-sync
     permissions:
       actions: read
       checks: read
-      contents: write
+      contents: read
       pull-requests: read
     steps:
+      - name: Require the reviewed resolution before requesting write access
+        env:
+          EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+        run: |
+          test -n "$FORK_SOURCE_HANDOFF_RESOLUTION"
+          test "$EXPECTED_HEAD_SHA" = "$FORK_SOURCE_HANDOFF_RESOLUTION"
+      - id: sync
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: '6261177'
+          private-key: ${{ secrets.FORK_SYNC_APP_PRIVATE_KEY }}
+          repositories: infinitary-apps
+          permission-contents: write
+          permission-workflows: write
+      # Git uses the installation token; the producer's API checks keep the read-only workflow token.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          token: ${{ steps.sync.outputs.token }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
