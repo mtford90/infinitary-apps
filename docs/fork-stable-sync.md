@@ -47,8 +47,12 @@ Every candidate takes the same route: the draft pull request, the candidate chec
 A newer tag or a moved `stable` needs a new resolution and a reviewed change to the pin.
 
 The publish job needs `contents:read`, `pull-requests:write`, `actions:write` and `checks:write`.
-Only the guarded merge job needs `contents:write`.
-GitHub also requires the separate Workflows permission when a pushed commit changes workflow files.
+Only the guarded merge job uses the `fork-stable-sync` environment, which must allow only the `main` branch.
+It rejects a head other than the reviewed resolution before requesting a short-lived installation token with `FORK_SYNC_APP_PRIVATE_KEY`.
+Checkout persists that token for Git on the hosted runner; the producer reads the API with the separate read-only workflow token.
+The private sync App needs Contents and Workflows write on this fork alone because the candidate can change workflows.
+Only this App may bypass the squash-only pull request rule on `stable`; the separate deletion and force-push rule has no bypass.
+The environment restricts branches, not workflow names, so review any change on `main` that can use it.
 If GitHub refuses a write, stop without retrying or adding credentials.
 
 Until a host-enforced rule prevents ordinary merging of a candidate without the exact-base and passing-build guard, leave `FORK_STABLE_SYNC_PUBLISH` unset or false; draft status alone does not enforce that guard.

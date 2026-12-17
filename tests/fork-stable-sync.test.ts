@@ -1655,7 +1655,7 @@ describe("the requested fork stable-tag sync", () => {
     const eventShaExpression = `\${{ github.sha }}`;
     expect(workflow.jobs.preview?.steps?.[0]?.with?.ref).toBe(eventShaExpression);
     expect(workflow.jobs.publish?.steps?.[0]?.with?.ref).toBe(eventShaExpression);
-    expect(workflow.jobs.merge?.steps?.[0]?.with?.ref).toBe(eventShaExpression);
+    expect(workflow.jobs.merge?.steps?.[2]?.with?.ref).toBe(eventShaExpression);
     expect(workflow.jobs.publish?.permissions).toEqual({
       actions: "write",
       checks: "write",
@@ -1671,7 +1671,7 @@ describe("the requested fork stable-tag sync", () => {
     expect(workflow.jobs.merge?.permissions).toEqual({
       actions: "read",
       checks: "read",
-      contents: "write",
+      contents: "read",
       "pull-requests": "read",
     });
     expect(workflow.jobs["candidate-result"]?.needs).toEqual(["publish"]);
