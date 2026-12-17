@@ -171,6 +171,95 @@ describe("batches.list", () => {
     });
   });
 
+  // Intent: the captain's ask "why is that one not checked?" (INF-11415's answer): a waiting
+  // change practice skipped for the change it is built on names that change by its key, with no
+  // practice result of its own, so an older panel still counts it as not checked yet.
+  it("names the change a waiting change waits for when practice skipped it for that change", () => {
+    const [repo] = batchesView({
+      ...sources([{ ...METER, batch: RECORD }]),
+      practice: () => ({
+        onto: HEAD,
+        held: false,
+        entries: [
+          {
+            taskId: "t-legend",
+            head: RECORD.line[0]?.head ?? "",
+            state: "waiting-base",
+            ahead: "t-export",
+          },
+        ],
+      }),
+    }).repos;
+    const [legend] = repo?.line ?? [];
+    expect(legend).toMatchObject({ taskId: "t-legend", practiceWaitsKey: "MTR-14" });
+    expect(legend).not.toHaveProperty("practice");
+    expect(legend).not.toHaveProperty("practiceAheadKey");
+  });
+
+  // Intent: the captain's ask (INF-11973), "usually the waiting batch should show how many
+  // fits": while the held batch ahead is stale, the line shows its count on the early run with
+  // the batch's fix, or says each change waits for that batch when no early run stands.
+  describe("while the open batch is stale", () => {
+    const open = RECORD.open as NonNullable<BatchRecord["open"]>;
+    const fix = {
+      taskId: "t-repair",
+      branch: "inf/repair",
+      head: "7777777777777777777777777777777777777777",
+      title: "fix(build): repair the held batch",
+      body: "",
+      at: 2_000,
+      commit: "8888888888888888888888888888888888888888",
+    };
+    const trial: BatchTrial = {
+      task: fix.taskId,
+      version: fix.head,
+      head: fix.commit,
+      base: open.base,
+      members: [...open.members, fix],
+      at: NOW - 60_000,
+    };
+    const stale: BatchRecord = { ...RECORD, open: { ...open, stale: true } };
+    const withRun: BatchRecord = {
+      ...stale,
+      repairSet: {
+        held: [HEAD],
+        members: open.members.map(({ taskId, head }) => ({ taskId, head })),
+        sentBack: [],
+        fixes: [{ taskId: fix.taskId, trial }],
+      },
+    };
+    const legendHead = RECORD.line[0]?.head ?? "";
+
+    it("marks a reading on the early run and a change that clashes there", () => {
+      const [repo] = batchesView({
+        ...sources([{ ...METER, batch: withRun }]),
+        practice: () => ({
+          onto: trial.head,
+          held: false,
+          trial: true,
+          entries: [{ taskId: "t-legend", head: legendHead, state: "clashes" }],
+        }),
+      }).repos;
+      expect(repo?.practiceOnTrial).toBe(true);
+      expect(repo).not.toHaveProperty("practiceOnHeld");
+      const [legend] = repo?.line ?? [];
+      expect(legend).toMatchObject({ taskId: "t-legend", practiceClashes: true });
+      expect(legend).not.toHaveProperty("practice");
+      expect(legend).not.toHaveProperty("practiceWaitsBatch");
+    });
+
+    it("says each change waits for the batch ahead when no early run stands", () => {
+      const [repo] = batchesView(sources([{ ...METER, batch: stale }])).repos;
+      expect(repo?.line[0]).toMatchObject({ taskId: "t-legend", practiceWaitsBatch: true });
+    });
+
+    it("leaves a change not checked yet while an early run stands with no reading on it yet", () => {
+      const [repo] = batchesView(sources([{ ...METER, batch: withRun }])).repos;
+      expect(repo?.line[0]).not.toHaveProperty("practiceWaitsBatch");
+      expect(repo?.line[0]).not.toHaveProperty("practice");
+    });
+  });
+
   // Intent: INF-6147's accepted plan, piece 1, with the captain's answer to its review (let the
   // first rebuild stand): a version told to rebuild while in line, whose batch merged first,
   // waits in no batch, so the panel lists it as left out with why and what it waits for.

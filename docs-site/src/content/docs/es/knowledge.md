@@ -3,7 +3,7 @@ source:
   start:
     "660e0826e0708ebf"
   "#give-a-standing-direction":
-    "2a582127e9b73a95"
+    "23e242a9526004f7"
   "#who-follows-a-direction":
     "452ad73bf8c2e39a"
   "#see-change-or-retire-a-direction":
@@ -38,12 +38,23 @@ Dile a tu primer oficial, con tus propias palabras, cómo quieres que se haga al
 Por ejemplo, «de ahora en adelante, pregúntame antes de fusionar cualquier cosa en website», o «usa Claude para cada tarea del proyecto docs».
 Tu primer oficial decide cuándo tus palabras deben perdurar, y las guarda como una directriz.
 También puede guardar una a partir de una elección que haces en una tarjeta, cuando esa elección debe valer para el trabajo posterior.
+Cuando corriges a tu tripulación en una respuesta, tu primer oficial puede ofrecerte, en una tarjeta titulada **¿Guardar esto para trabajos futuros?**, guardar tu corrección donde encaje: para un proyecto, en todas partes o solo para tu primer oficial.
+La tarjeta pregunta por el lugar que propone tu primer oficial, como **Guardar para Harbor**, y puede ofrecer otro, como **Guardar en todas partes**; la regla se guarda donde dice el botón que pulses.
+Elige **Solo esta vez** para no guardar nada, o responde en la tarjeta para cambiar antes la redacción o el lugar.
+Cuando tu corrección cambia una directriz que ya tienes, la tarjeta muestra la redacción actual junto a la propuesta: las palabras que quita aparecen tachadas y las que añade, resaltadas.
+
+Cuando quieres que se siga una regla ya mientras una tarea la incorpora a la app, tu primer oficial puede guardarla hasta que ese trabajo se entregue: cuando la tarea se fusione o, si el cambio te llega en una versión, cuando una versión lo contenga.
+Entonces la app retira la directriz y lo indica en la tarea.
+Si el trabajo se cierra sin entregarse, la directriz se mantiene, y tu primer oficial te pregunta si quieres conservarla.
 
 Una directriz es para una de estas opciones, que dice quién la lee:
 
 - **En todas partes**: la lee tu primer oficial, y también cada tripulante en cada proyecto, incluidos los proyectos que añadas más adelante.
 - **Solo el primer oficial**: la lee tu primer oficial, y ningún tripulante.
 - Un proyecto: la lee tu primer oficial, y también cada tripulante en las tareas de ese proyecto.
+
+Para ampliar una directriz que guardaste antes, pídeselo a tu primer oficial con tus propias palabras, como «guarda esa regla en todas partes».
+Mueve la directriz y conserva su historial.
 
 Una regla sobre cómo se escribe, se prueba o se confirma el código propio de un proyecto no se guarda como directriz.
 Tu primer oficial pide a un tripulante que la escriba en los documentos propios del proyecto, para que se quede con el código.

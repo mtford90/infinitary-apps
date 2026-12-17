@@ -13,7 +13,7 @@ A stand-in for something outside the app (GitHub, a provider, the first mate's m
 A real guard that grows stronger then meets the same valid input it meets in use.
 
 - **A happy path satisfies the real input contract.**
-  Heads exist in the task branch's own git history, a pull request carries the title and body it was opened with, a provider object is complete, and a save point follows the naming runbook.
+  Heads exist in the task branch's own git history, a pull request carries the title and body it was opened with, a provider object is complete, and a save point keeps the chosen subject.
   The GitHub stand-in and the save-point helpers below keep that for forge and personal work.
 - **A stand-in is tested through its real producer and consumer.**
   `tests/githubStub.test.ts` drives the stand-in through the app's own forge.
@@ -61,7 +61,7 @@ The journey still owns its scenario values, enabled accounts, timestamps, author
 | A paired computer reached from elsewhere | `tests/e2e/deviceFixtures.ts` |
 | Staged card media directories | `tests/e2e/cardFixtures.ts` |
 | Closed tasks' working files kept apart | `tests/e2e/keptFilesFixtures.ts` |
-| Isolated service-manager behavior and retained sign-in sentinels | `tests/e2e/workFixtures.ts` |
+| Isolated service-manager behavior, retained sign-in sentinels, a taken-back join's note and a join held part way | `tests/e2e/workFixtures.ts` |
 
 The existing fixture helpers for Claude seats, GitHub, GitLab, knowledge, older profiles, project origins, card revisions, usage and crew rosters also declare their product readers.
 `e2e-fixture-owner` in `scripts/lint-e2e-frames.ts` checks journey files and their helpers, not unit files.
@@ -109,8 +109,8 @@ A merge is GitHub's squash at the head the app asks for, recorded with its title
 The mergeability read by number initially says clean, as GitHub's can lag; after a 405, reads of that head report the known conflict until it is resolved, so an idle boundary during a background repair does not request the same refused merge again.
 `headSha` and `setHead` name heads only for a change whose checks are read and that is never put in.
 A wrong or missing title, a head this Mac lacks, a head that moved, or failing checks is a named refusal case (`settle-effects.spec.ts`), never an accidentally malformed happy path.
-Personal workspace reports remain unmodified in the task record, while a report the naming runbook would refuse gets the runbook's `compose` form in git history (`chore:` under the built-in).
-A journey asserts what the save point promises (`tests/e2e/savePoints.ts`): exactly one new save point, named so the host's own guard (`requireNamed`, under the bundled naming runbook a journey's app runs with) accepts it, touching the intended files and carrying the report, with nothing left unsaved.
+Personal workspace reports remain unmodified in the task record; the save point carries the first sentence as its subject without applying a naming convention.
+A journey asserts what the save point promises (`tests/e2e/savePoints.ts`): exactly one new save point, touching the intended files and carrying the report, with nothing left unsaved.
 The exact subject belongs to the unit tests that compose it (`panelInstructions.test.ts`, `liveWorkspace.test.ts`, `personalExtensions.test.ts`), never to a journey.
 
 ## Scripted first mate turns
@@ -143,6 +143,7 @@ A task record opened on an empty stage is unseen and takes no pointer until it i
 A journey opens its words or presses its controls only once the shown entry's opacity reads 1.
 A record that replaces a card is unseen the same way but already takes the keyboard's focus, and if the card it replaced leaves the stack first, as a dismissed question does, it turns inert under that focus, so a journey waits for its opacity of 1 there too (`tests/e2e/card-leave.spec.ts`).
 `tests/e2e/record-tall-open.spec.ts` opens records whose facts push that frame out of view at 1280 × 800 and requires the stage's own `stage:drawn` mark before `stage:visible`, never a millisecond budget.
+During each open it holds back the drawing reports of the body frame that mounts in it and delivers them once the open is judged: a newly mounted frame runs in a process of its own and draws until the window's next layout tells that process it is out of sight, so unheld it sometimes finished drawing before or just after its record was ready.
 `pressRow` focuses the Tasks panel and clicks a row with no `pointerdown`, so the window hears no press begin: a journey that presses another Tasks row with it right after waits for `shownEntry` to reach full opacity, or the card can take the focus `pressRow` gave the Tasks panel before its click counts, and no record opens (`tests/e2e/now-panel.spec.ts`).
 A row's card takes that focus only once the Tasks panel's page has answered as well, which can come after the card reads as shown at full opacity.
 A journey's own `focus()` and a window key the app takes begin no press, so a journey that moves focus or presses a key after `pressRow` first waits for `shownEntry` to hold the focus, or the card's focus lands after the journey's and takes it away (`tests/e2e/card-leave.spec.ts`).
@@ -240,6 +241,11 @@ A journey launched with `launchSecrets` reads and writes the saved data through 
 That holds because the app keeps no statement open across turns: every `iterate()` over the saved data ends within the call that started it.
 A probe that touches only Electron's own objects, such as a window's size, needs no turn.
 
+The inspector answers a probe only when the turn it interrupted ends, and the inspector of Electron 43's V8 (15.0) holds the probe's result only weakly until then: a full garbage collection later in that turn freed it, and the probe, which had run, failed with "Resulting promise was garbage collected" (INF-12509; V8 15.2 holds it strongly).
+So `patches/playwright-core@1.62.1.patch` wraps every call into Electron's main process, `evaluate`, `evaluateHandle` and a handle's own calls alike, so the main process keeps the result until the inspector's reaction to it has run, and lets it go right after; calls into a page are left as Playwright makes them.
+`tests/e2e/main-process-answers.spec.ts` ends each main-process turn with a full collection and expects every one of forty reads answered.
+The upgrade to an Electron whose V8 is 15.2 or later removes that hunk.
+
 ## Words come from their owner
 
 Words a person reads are the product's to change, and a spec that re-types them breaks the day they move: the lowercase start sentence, the on-hold wording, a stand-in contract version and a close warning the app no longer showed each failed an alpha's Mac check after a change whose own pull request ran green.
@@ -319,7 +325,7 @@ A session runs turns when it names a session (`--session-id=`, `--resume=`) or a
 `tests/e2e/claude-crew-turn.spec.ts` is the first spec on it: a Claude crewmate's `emit_card` becomes a card, and a steer lands mid-turn.
 
 - **The box.**
-  The client runs with `CLAUDE_CONFIG_DIR`, `TMPDIR` and `CLAUDE_CODE_TMPDIR` inside the run's throwaway HOME - the account's own folder when the app names one, else that HOME's `.claude`, and a folder outside HOME is refused; the client keeps its own scratch in `/tmp/claude-<uid>` unless `CLAUDE_CODE_TMPDIR` names another folder, and never removes it - the dummy `MOCK_CLAUDE_API_KEY`, `ANTHROPIC_BASE_URL` at the mock provider, nonessential traffic and the updater off, and a Keychain shim first on its `PATH`.
+  The client runs with `CLAUDE_CONFIG_DIR`, `TMPDIR` and `CLAUDE_CODE_TMPDIR` inside the run's throwaway HOME - the account's own folder when the app names one, else that HOME's `.claude`, and a folder outside HOME is refused; the client keeps its own scratch in `/tmp/claude-<uid>` unless `CLAUDE_CODE_TMPDIR` names another folder, and never removes it, so the box keeps a `CLAUDE_CODE_TMPDIR` the app names inside that HOME, as a crewmate's task's temporary folder, and otherwise names its own - the dummy `MOCK_CLAUDE_API_KEY`, `ANTHROPIC_BASE_URL` at the mock provider, nonessential traffic and the updater off, and a Keychain shim first on its `PATH`.
   Neither the client nor the app inherits the session that ran the tests: the e2e global setup drops its `CLAUDECODE`, `AI_AGENT`, `CLAUDE_*` and `ANTHROPIC_*`, and `tests/e2e/launch.ts` builds the app's environment without them (`tests/helpers/runnerSession.ts`).
   A run from a Claude crewmate therefore hands the client no messaging socket, token, session id or effort, and the client's entrypoint and SDK version are the SDK's own, as in CI; every `CLAUDE_*` it sees is the app's or the box's.
   The shim records each lookup and answers "not found" (exit 44).
@@ -368,7 +374,10 @@ A session runs turns when it names a session (`--session-id=`, `--resume=`) or a
 - **The first mate on Claude** (W1 S12, `tests/e2e/claudeSeat.ts`): the captain pins a Claude model, and every first mate turn runs on the boxed client with a dummy subscription token (so the client reads the plan-window headers a person's login would) and no retries.
   The app itself runs as `NO_CLAUDE_LOGIN_USER`: the macOS Keychain names the machine's Claude login by service and `$USER`, so under a user no login was saved for, every sign-in and allowance lookup of the app's own finds nothing - no value is read, no permission asked - and a spec may press Connect or Sign in for Claude.
   The store is signed in with the plain-file credential.
-  The mock provider cuts the seat off per class (`cutClaudeSeat`: the vendor's 401, a 429 with `rejected` plan-window headers and a reset, the 403 organisation refusal), and holds a first mate step open for a steer (`FM_SEAT_HOLD_MARKER`, `releaseHeldFirstmate`): the spec releases it only once the client's own transcript shows the steer queued - an order, never a clock.
+  The mock provider cuts the seat off per class (`cutClaudeSeat`: the vendor's 401, a 429 with `rejected` plan-window headers and a reset, the 403 organisation refusal).
+  A lost sign-in's 401 meets every request the boxed client signs, the reply check on the seat's own account included, since a reply served on that login would read as the provider accepting it again and end the pause (`docs/quota.md`).
+  The mock provider also holds a first mate step open for a steer (`FM_SEAT_HOLD_MARKER`, `releaseHeldFirstmate`): the spec releases it only once the client's own transcript shows the steer queued - an order, never a clock.
+  The card answering the steer names both captain messages the turn holds, the look and the steer, as one answer to several messages does, so neither is left to the answer check's retry and its missed-message notice.
   A Codex account beside it signs in with a dummy token shaped like Codex's (its claims name a ChatGPT account) and the app's `models.json` points Codex at the mock, which answers Codex's own dialect (`POST .../codex/responses`, server-sent Responses events, the zstd-compressed body read plain; the client's WebSocket attempt meets no upgrade and falls back) - so a move to Codex, and one back to Claude, run end to end.
 
 ## A helper in the test process
@@ -385,7 +394,9 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Playwright's electron loader calls `app.whenReady()` before the main script's `setPath`, so without the switch every parallel electron shares `~/Library/Application Support/Electron` and a peer can SIGTERM a process that has not opened its singleton socket yet (verify run 35928921757, `first-launch.spec.ts`).
   Those temp dirs are removed when the Playwright worker exits (`close()` keeps them: a relaunch reads the same userData after quit).
   `close()` asks the app to quit and waits for its process to end; the quit itself takes milliseconds, and the rest is Chromium's own shutdown, which a loaded Mac can stretch to seconds (`docs/architecture.md`, the sharp edges).
-  After 20 seconds the helper kills the process and says so on the log, so a quit that never ends costs a warning rather than a file's `afterAll`.
+  After 20 seconds the helper kills the process and says so on the log, so a quit that never ends costs a warning rather than a file's `afterAll`; `close()` then answers `killed`, and otherwise `quit`, which a journey whose intent is a prompt quit asserts (the Secrets restart journey in `secrets.spec.ts`).
+  Playwright's own close also waits for every pipe to the process to close and for the app's debugging connection to drop, and on Linux a program the app starts inherits the app's descriptors, those pipes and that connection among them.
+  So once the process has ended, the helper gives Playwright 2 more seconds, then closes its ends of the pipes, says so on the log and answers `quit`: a program the app leaves running, such as an approved Secrets run, does not hold the close until it ends.
   An app closes once: a second `close()` - a `finally` after a step that already closed it - waits for the first, and an app that quit by itself has nothing left to close, so the step's own failure is the one reported (`app-close.spec.ts`).
   Playwright answers `app.process()` only while the app is open, so the helper reads the process as the app launches and never asks again.
   An app never outlives the worker that launched it: Playwright stops a worker's apps from the worker's own exit handlers, which a killed worker never runs, and a cancelled CI job's runner kills a job's processes one by one from a list it took first, so an app launched meanwhile would run on with no parent.
@@ -398,6 +409,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   A spec names `absent` in `env` to see dictation hide, and a check with the real model on disk passes `useAppVoiceHelper` to run the app's own helper on this computer's library (`voice-freeze.check`).
   A voice journey presses the dictation key and reads its words through `tests/e2e/dictation.ts`: right ⌥ on a Mac and right Ctrl on Linux, from `desktopConventions`.
   `INFINITARY_MEMORY_PRESSURE=normal` stands in macOS's memory pressure level, so a loaded Mac running the suite never wakes a journey's first mate about its own memory, which with no signed-in model puts up a sign-in card the journey never asked for (INF-2108); a spec names another level in `env`.
+  `INFINITARY_COMPUTER_SIZE=16gb/8` stands in the computer's memory and processors, so every runner runs the four task browsers a 16 GB computer does, where a small runner's own size would allow one or two (`docs/task-browser.md`, "What a crewmate has"); a spec names another size in `env`.
   Quota fixtures ride `INFINITARY_QUOTA_FIXTURE_DIR`.
   A seeded Grok API key's allowance read goes to a local port nothing listens on (`INFINITARY_GROK_KEY_URL`), never to xAI; a spec that serves that read names its own stub in `env` (`quota-live-sensor.spec.ts`, `docs/quota.md`).
   An OpenCode Go key's allowance read goes to that same unused port (`INFINITARY_OPENCODE_GO_USAGE_URL`), never to OpenCode; `opencode-go.spec.ts` names its own stub.

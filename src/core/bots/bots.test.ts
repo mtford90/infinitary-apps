@@ -75,7 +75,7 @@ function world(
     broadcastEvent: (event) => h.events.push(event),
     computers: { list: () => [{ id: "mill-device", name: "mill" }] },
     runbooks,
-    policyOf: () => ({ disablePersonalResources: false }),
+    runbookServing: () => ({ personal: true }),
     homeName: () => "Studio",
     tasks: h.tasks,
     supervisor: h.supervisor,

@@ -15,7 +15,8 @@ import { describe, expect, it } from "vitest";
 import { fakeBinding } from "../../../tests/helpers/fakeSession";
 import { runbookGuidesRead } from "../../../tests/helpers/firstmateGuides";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { PolicyLocked } from "../../shared/managedPolicy";
+import { ACTIONS } from "../../shared/actions";
+import { NO_POLICY, PolicyLocked, type PolicyLocks, policyOf } from "../../shared/managedPolicy";
 import { repoDeliverySchema } from "../../shared/repos";
 import { rigorSchema } from "../../shared/rigor";
 import { CLEANUP_LOOK_OFFER, type RunbookFacts, runbookMatches } from "../../shared/runbooks";
@@ -26,15 +27,16 @@ import { compilePersonalModule } from "../personal/compiler";
 import { createCrewmateResourceLoader } from "../pi/piResourceLoader";
 import { CREWMATE_LOAD_LINE } from "../pi/piResources";
 import { ASK_SECRET_TOOL_DESCRIPTION } from "../pi/secretTools";
+import { PluginRecords } from "../plugins/pluginRecords";
 import { validSecretBring } from "../secrets/bring";
 import { CREWMATE_SECRETS_CATALOG_LINE, CREWMATE_SECRETS_LINE } from "../secrets/commandWords";
 import { LOCAL_MACHINE_ID } from "../session/session";
+import { plainSettingsChannels } from "../settingsChannels";
 import { computerCleanupStaysOn } from "../storage/computerCleanupMigration";
 import { openDatabase, openInMemoryDatabase } from "../storage/db";
 import { MIGRATIONS } from "../storage/migrations";
 import { SettingsStore } from "../storage/settingsStore";
-import { requireNamed } from "../workspace/naming";
-import { BUILTIN_RUNBOOK_ORDER, Runbooks, stageRunbookSkills } from "./runbooks";
+import { BUILTIN_RUNBOOK_ORDER, crewServing, Runbooks, stageRunbookSkills } from "./runbooks";
 
 const root = join(__dirname, "../../../resources/runbooks");
 const code: RunbookFacts = {
@@ -447,6 +449,286 @@ describe("runbooks over existing prompt and skill doors", () => {
     expect(books.list().find((book) => book.id === "my-workflows")?.policyOff).toBeUndefined();
   });
 
+  // The approved plan INF-10462, part "policy-install-sources"
+  // (docs/managed-policy.md, "Install sources"): an added runbook whose saved
+  // source the policy no longer allows stops serving, its row says why with
+  // only Remove, and the built-in it replaced serves again.
+  it("serves no added runbook the policy blocks, says why, and serves the built-in it replaced", () => {
+    const { settings } = fixture();
+    const added = join(scratchDir("inf-policy-installed-"), "studio-workflows");
+    cpSync(join(root, "sequences"), added, { recursive: true });
+    writeFileSync(
+      join(added, "runbook.json"),
+      JSON.stringify({
+        ...JSON.parse(readFileSync(join(added, "runbook.json"), "utf8")),
+        id: "studio-workflows",
+        name: "Studio workflows",
+        author: "Studio",
+        version: "1.0.0",
+        replaces: "sequences",
+      }),
+    );
+    writeFileSync(
+      join(added, "guide.md"),
+      readFileSync(join(added, "guide.md"), "utf8").replace(
+        "# Common workflows",
+        "# Studio workflows",
+      ),
+    );
+    let blocked = new Set<string>();
+    const books = new Runbooks(
+      root,
+      settings,
+      () => [added],
+      undefined,
+      () => [],
+      () => true,
+      () => ({}),
+      () => blocked,
+    );
+    // What serves with no runbook added: the built-ins alone.
+    const builtIns = new Runbooks(root, fixture().settings, () => []).firstmate();
+    books.set("studio-workflows", true);
+    expect(runbookGuidesRead(books)).toContain("# Studio workflows");
+    expect(runbookGuidesRead(books)).not.toContain("# Common workflows");
+
+    blocked = new Set(["studio-workflows"]);
+    books.policyChanged();
+    expect(books.firstmate()).toEqual(builtIns);
+    const row = books.list().find((book) => book.id === "studio-workflows");
+    expect(row).toMatchObject({ source: "installed", enabled: false, policyBlocked: true });
+    expect(row?.error).toBeUndefined();
+    expect(books.list().find((book) => book.id === "sequences")?.enabled).toBe(true);
+    expect(() => books.set("studio-workflows", true)).toThrow(PolicyLocked);
+
+    blocked = new Set();
+    books.policyChanged();
+    expect(runbookGuidesRead(books)).toContain("# Studio workflows");
+    expect(
+      books.list().find((book) => book.id === "studio-workflows")?.policyBlocked,
+    ).toBeUndefined();
+  });
+
+  // The runbooks key (docs/managed-policy.md, "The runbooks key"; the approved
+  // enterprise plan's locked values): off wins, a runbook locked on or off
+  // serves as locked whatever its switch says, and its switch - from
+  // Settings or the first mate's runbook action - is refused with the
+  // organization's reason naming that runbook.
+  it("serves a locked runbook as the policy locks it and refuses its switch with the organization's reason", () => {
+    const { settings } = fixture();
+    let locks: PolicyLocks = {};
+    const books = new Runbooks(
+      root,
+      settings,
+      () => [],
+      undefined,
+      () => [],
+      () => true,
+      () => locks,
+    );
+    books.set("formal-verification", false);
+    books.set("lessons", true);
+    const saved = settings.getRunbookStates();
+
+    locks = { "formal-verification": true, lessons: false };
+    expect(switches(books)).toMatchObject({ "formal-verification": true, lessons: false });
+    expect(books.list().find((book) => book.id === "lessons")).toMatchObject({
+      enabled: false,
+      policyLocked: true,
+    });
+    expect(books.list().find((book) => book.id === "sequences")?.policyLocked).toBeUndefined();
+    expect(books.locked("lessons")).toBe(true);
+    expect(books.locked("sequences")).toBe(false);
+
+    let refusal: unknown;
+    try {
+      books.set("lessons", true);
+    } catch (caught) {
+      refusal = caught;
+    }
+    expect(refusal).toBeInstanceOf(PolicyLocked);
+    expect(refusal).toMatchObject({
+      key: "runbooks",
+      message:
+        "Set by your organization on this computer: the Lessons runbook. It cannot be changed here.",
+    });
+    // The first mate's runbook action sends the same channel Settings does.
+    const channels = plainSettingsChannels({
+      runbooks: books,
+    } as unknown as Parameters<typeof plainSettingsChannels>[0]);
+    const action = ACTIONS.runbook;
+    expect(action.change).toBe("inf:settings:runbooks:set");
+    expect(() =>
+      channels["inf:settings:runbooks:set"](
+        ...(action.toRequest(
+          { id: "formal-verification", enabled: false },
+          null,
+          (path) => path,
+        ) as [string, boolean]),
+      ),
+    ).toThrow(
+      "Set by your organization on this computer: the Formal verification runbook. It cannot be changed here.",
+    );
+    expect(settings.getRunbookStates()).toEqual(saved);
+    // A runbook the policy does not name keeps its switch.
+    books.set("sequences", false);
+    expect(switches(books).sequences).toBe(false);
+    books.set("sequences", true);
+
+    // Lifting the lock serves the saved switches again.
+    locks = {};
+    expect(switches(books)).toMatchObject({ "formal-verification": false, lessons: true });
+    expect(books.list().every((book) => book.policyLocked === undefined)).toBe(true);
+  });
+
+  it("changes no runbook under a policy that could not be read", () => {
+    const { settings } = fixture();
+    const unreadable = policyOf([
+      {
+        kind: "file",
+        location: "/Library/Application Support/Infinitary/managed-policy.json",
+        state: "unreadable",
+        values: {},
+        unknownKeys: [],
+        unknownValues: [],
+      },
+    ]);
+    const books = new Runbooks(
+      root,
+      settings,
+      () => [],
+      undefined,
+      () => [],
+      () => true,
+      () => unreadable.effective.runbooks,
+    );
+    expect(books.list()).toEqual(fixture().books.list());
+    books.set("lessons", false);
+    expect(switches(books).lessons).toBe(false);
+  });
+
+  it("turns off the built-in a copy locked on replaces, unless the policy names that built-in too", () => {
+    const { settings } = fixture();
+    const personal = join(scratchDir("inf-locked-copy-"), "runbooks");
+    let locks: PolicyLocks = {};
+    let allowed = true;
+    let installed: string[] = [];
+    const books = new Runbooks(
+      root,
+      settings,
+      () => installed,
+      personal,
+      () => [],
+      () => allowed,
+      () => locks,
+    );
+    books.copy("sequences", "my-workflows", "My workflows");
+    expect(switches(books)).toMatchObject({ sequences: true, "my-workflows": false });
+
+    locks = { "my-workflows": true };
+    expect(switches(books)).toMatchObject({ sequences: false, "my-workflows": true });
+    // The captain's answer on this change's review: the built-in kept off says
+    // which runbook replaces it, and its switch refuses with that reason.
+    expect(books.list().find((book) => book.id === "sequences")).toMatchObject({
+      enabled: false,
+      policyReplacedBy: "My workflows",
+    });
+    const saved = settings.getRunbookStates();
+    expect(() => books.set("sequences", true)).toThrow(
+      new PolicyLocked(
+        "runbooks",
+        "Off: your organization keeps the My workflows runbook on in its place. It cannot be changed here.",
+      ),
+    );
+    expect(settings.getRunbookStates()).toEqual(saved);
+
+    locks = { "my-workflows": true, sequences: true };
+    expect(switches(books)).toMatchObject({ sequences: true, "my-workflows": true });
+    expect(books.list().find((book) => book.id === "sequences")?.policyReplacedBy).toBeUndefined();
+
+    // Turning off personal runbooks wins over a lock that keeps one on, and
+    // the built-in it replaced serves in its place.
+    locks = { "my-workflows": true };
+    allowed = false;
+    expect(switches(books)).toMatchObject({ sequences: true, "my-workflows": false });
+    const row = books.list().find((book) => book.id === "my-workflows");
+    expect(row).toMatchObject({ policyOff: true });
+    expect(row?.policyLocked).toBeUndefined();
+    expect(books.list().find((book) => book.id === "sequences")?.policyReplacedBy).toBeUndefined();
+
+    // A built-in the policy locks off stays off even then.
+    locks = { "my-workflows": true, sequences: false };
+    expect(switches(books)).toMatchObject({ sequences: false, "my-workflows": false });
+
+    // An installed runbook the policy locks on keeps the built-in off even
+    // while personal runbooks are off and the person's own copy of it is on:
+    // the row, the refusal and what serves agree.
+    const team = join(scratchDir("inf-locked-installed-"), "team-workflows");
+    cpSync(join(personal, "my-workflows"), team, { recursive: true });
+    const manifest = JSON.parse(readFileSync(join(team, "runbook.json"), "utf8"));
+    writeFileSync(
+      join(team, "runbook.json"),
+      JSON.stringify({ ...manifest, id: "team-workflows", name: "Team workflows" }),
+    );
+    installed = [team];
+    settings.setRunbookStates({ ...settings.getRunbookStates(), "my-workflows": true });
+    locks = { "team-workflows": true };
+    expect(switches(books)).toMatchObject({
+      sequences: false,
+      "team-workflows": true,
+      "my-workflows": false,
+    });
+    expect(books.list().find((book) => book.id === "sequences")).toMatchObject({
+      enabled: false,
+      policyReplacedBy: "Team workflows",
+    });
+    expect(() => books.set("sequences", true)).toThrow(PolicyLocked);
+  });
+
+  // INF-11366's approved plan, part 5 (docs/managed-policy.md, "The runbooks
+  // key"): a task's crew is served under the strictest of the home's locks
+  // and those its computer said, and names each runbook it serves, so the
+  // computer can hold them to its own policy.
+  it("serves a task's crew under its computer's runbook locks beside the home's, and names what it serves", () => {
+    const { settings } = fixture();
+    let home: PolicyLocks = {};
+    const books = new Runbooks(
+      root,
+      settings,
+      () => [],
+      undefined,
+      () => [],
+      () => true,
+      () => home,
+    );
+    books.set("formal-verification", true);
+    books.set("lessons", false);
+    const ids = (served: { served: { id: string }[] }) => served.served.map(({ id }) => id);
+    const skills = (served: { skills: { name: string }[] }) =>
+      served.skills.map(({ name }) => name);
+
+    const alone = books.crew(code);
+    expect(ids(alone)).toContain("formal-verification");
+    expect(ids(alone)).not.toContain("lessons");
+    expect(alone.served.find(({ id }) => id === "formal-verification")?.source).toBe("builtin");
+
+    const there = books.crew(code, { locks: { "formal-verification": false, lessons: true } });
+    expect(ids(there)).not.toContain("formal-verification");
+    expect(skills(there)).not.toContain("formal-verification");
+    expect(ids(there)).toContain("lessons");
+    expect(skills(there)).toContain("lessons");
+    // Formal verification's crew text leaves with it; it serves while on alone.
+    const FORMAL = "is checked by machine across cases";
+    expect(alone.text).toContain(FORMAL);
+    expect(there.text).not.toContain(FORMAL);
+
+    // A computer's lock on never loosens the home's lock off.
+    home = { "formal-verification": false };
+    expect(ids(books.crew(code, { locks: { "formal-verification": true } }))).not.toContain(
+      "formal-verification",
+    );
+  });
+
   // The same rule for one task whose computer's own policy turns them off:
   // its crew is served the built-ins alone while the home's policy allows them.
   it("serves a task's crew no personal runbook when its computer's policy turns them off", () => {
@@ -511,6 +793,76 @@ describe("runbooks over existing prompt and skill doors", () => {
     const own = readdirSync(join(root, "feedback/skills")).sort();
     expect(books.crewSkillsOf("my-feedback")).toEqual(own);
     expect(books.crewSkillsOf("lessons")).toEqual(readdirSync(join(root, "lessons/skills")).sort());
+  });
+
+  // The approved plan INF-10462 ("A task reads the strictest of its home's and
+  // its computer's policy, lists included") with its part
+  // "policy-install-sources" (docs/managed-policy.md, "Install sources"): a
+  // task on a computer whose own policy leaves out where a runbook was added
+  // from is not served it, while the home and its other tasks still are.
+  it("serves a task's crew no added runbook its computer's own install sources leave out", () => {
+    const { db, settings } = fixture();
+    const approved = scratchDir("inf-policy-computer-sources-");
+    const added = join(approved, "studio-testing");
+    cpSync(join(root, "testing"), added, { recursive: true });
+    writeFileSync(
+      join(added, "runbook.json"),
+      JSON.stringify({
+        ...JSON.parse(readFileSync(join(added, "runbook.json"), "utf8")),
+        id: "studio-testing",
+        name: "Studio testing",
+        author: "Studio",
+        version: "1.0.0",
+      }),
+    );
+    const records = new PluginRecords(db);
+    records.commit("studio-testing", {
+      kind: "runbook",
+      source: "path",
+      spec: added,
+      pinned: "sha256:0",
+      name: "studio-testing",
+      version: "1.0.0",
+      title: "Studio testing",
+      capabilities: {},
+      stagedAt: 0,
+    });
+    const books = new Runbooks(
+      root,
+      settings,
+      () => [added],
+      undefined,
+      () => [],
+      () => true,
+      () => ({}),
+      (computer) => records.blocked(computer),
+    );
+    books.set("studio-testing", true);
+    const computer = (entries: string[]) =>
+      policyOf([
+        {
+          kind: "file",
+          location: "/Library/Application Support/Infinitary/managed-policy.json",
+          state: "read",
+          values: { allowedInstallSources: entries },
+          unknownKeys: [],
+          unknownValues: [],
+        },
+      ]);
+    const served = (computerPolicy: ReturnType<typeof computer> | null) =>
+      books.crew(code, crewServing(NO_POLICY, computerPolicy)).served.map(({ id }) => id);
+
+    expect(served(null)).toContain("studio-testing");
+    expect(served(computer([`folder:${approved}`]))).toContain("studio-testing");
+    const elsewhere = served(computer([`folder:${scratchDir("inf-policy-elsewhere-")}`]));
+    expect(elsewhere).not.toContain("studio-testing");
+    expect(elsewhere).toEqual(
+      new Runbooks(root, fixture().settings).crew(code).served.map(({ id }) => id),
+    );
+    // The home's own policy allows it, so its Settings row is not blocked.
+    expect(
+      books.list().find((book) => book.id === "studio-testing")?.policyBlocked,
+    ).toBeUndefined();
   });
   it("lists a runbook's panels by title, offers them only while it is on, and tells listeners of each switch", () => {
     // Intent: the captain's ask that runbooks can include panels; a copy of
@@ -773,16 +1125,11 @@ describe("runbooks over existing prompt and skill doors", () => {
       expect(runbookMatches({ [key]: [] }, code)).toBe(false);
     expect(runbookMatches(undefined, code)).toBe(true);
   });
-  it("serves naming to agents and the host from the same enabled manifest", () => {
+  it("serves the active naming guide to both agents and removes it when switched off", () => {
     const { books } = fixture();
-    expect(requireNamed("feat(runbooks): add guidance", "title", books.naming())).toContain(
-      "guidance",
-    );
-    expect(() => requireNamed("a plain title", "title", books.naming())).toThrow(
-      "does not follow the naming runbook",
-    );
+    expect(books.crew(code).text).toContain("Name every commit subject");
+    expect(runbookGuidesRead(books)).toContain("Name every commit subject");
     books.set("naming", false);
-    expect(requireNamed("a plain title", "title", books.naming())).toBe("a plain title");
     expect(books.crew(code).text).not.toContain("Name every commit subject");
     expect(runbookGuidesRead(books)).not.toContain("Name every commit subject");
   });

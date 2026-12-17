@@ -162,6 +162,11 @@ export type PanelQuotaProvider = {
   /** Quota provider id: codex, grok, claude. */
   provider: string;
   label: string;
+  /**
+   * The account's name here: the one the captain gave it, or for a Claude
+   * account its place among the Claude accounts ("Account 2"), never a
+   * sign-in email. Absent when the reading names no account: show `label`.
+   */
   accountLabel?: string;
   plan?: string;
   /**
@@ -238,6 +243,11 @@ export type PanelTaskRow = {
   firstmate?: "assigned" | "handed";
   kind: "work" | "question" | "decision" | "operation";
   title: string;
+  /**
+   * Its name in at most three words, as its title's author wrote it. Absent when none was written,
+   * and on an older home: the title's first three words stand in for it.
+   */
+  shortTitle?: string;
   goal: string | null;
   /** 0 urgent .. 3 low. */
   priority: number;
@@ -316,9 +326,9 @@ export type PanelTaskRow = {
   /**
    * Where it runs when another computer runs it: that computer's name as the feed says it, where as
    * the row says it after the project (`on <name>`, or `as <user>` for another user of this
-   * computer), and, on open or underway work, the core's single reach reading; `catchingUpSince`
-   * (epoch ms) while that computer is connected and still catching up with the task. Absent for a
-   * task this computer runs.
+   * computer), both in the window's language, and, on open or underway work, the core's single
+   * reach reading; `catchingUpSince` (epoch ms) while that computer is connected and still catching
+   * up with the task. Absent for a task this computer runs.
    */
   place?: {
     name: string;
@@ -603,6 +613,8 @@ export type PanelBatchRepo = {
   paused?: number | null;
   /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
   practiceOnHeld?: boolean;
+  /** Waiting-line practice ran against the early run's commit of the stale held batch ahead. */
+  practiceOnTrial?: boolean;
   /** The approved changes waiting, in approval order. */
   line: (PanelBatchTask & {
     at: number;
@@ -610,6 +622,12 @@ export type PanelBatchRepo = {
     fix: boolean;
     practice?: "fits" | "rebuilding" | "waiting-repair";
     practiceAheadKey?: string | null;
+    /** Key of the unmerged change practice skipped it for, with no `practice` result of its own. */
+    practiceWaitsKey?: string;
+    /** It clashes on the early run's commit, with no `practice` result of its own. */
+    practiceClashes?: boolean;
+    /** No reading: the open batch ahead is stale with no early run to count on. */
+    practiceWaitsBatch?: boolean;
   })[];
   open: {
     number: number | null;
@@ -630,6 +648,11 @@ export type PanelBatchRepo = {
     stale: boolean;
     /** The declared fixes for its hold, by key. */
     fixKeys: string[];
+    /**
+     * Ready to merge, the members whose crewmates have not yet answered your newer words, each
+     * since the batch first waited for it; absent with none, and from an older home.
+     */
+    waits?: (PanelBatchTask & { since: number })[];
     checks: PanelBatchChecks | null;
     /**
      * The task repairing its hold: the one recorded as its repair, or a held batch of one's own
@@ -713,7 +736,10 @@ export type PanelSettingValues = {
   font: { fonts: { app?: string; reading?: string; code?: string } };
   "window-wash": { strength: number };
   "window-size": { size: number };
+  /** Whether the crew labels show at all, whatever they show. */
   "crew-model-names": { visible: boolean };
+  /** What each crewmate's label in the crew animation shows: its model, its task's key, its task's short title, or nothing. */
+  "crew-labels": { label: "model" | "key" | "short" | "off" };
   /** Whether the ambient music is on, paused by the captain, its style and its volume in percent. */
   "ambient-music": { on: boolean; paused: boolean; style: string; volume: number };
   notifications: { enabled: boolean };
@@ -790,7 +816,8 @@ export type SqlViewName =
   | "v_routing_v1"
   | "v_placements_v1"
   | "v_projects_v1"
-  | "v_repos_v1";
+  | "v_repos_v1"
+  | "v_task_time_v1";
 
 /** A value bound to a `?` in the query, in order. */
 export type SqlParam = string | number | null;
@@ -1222,6 +1249,7 @@ export type PanelChangeSetting =
   | "copy-stop"
   | "cost-limit"
   | "crew-grouping"
+  | "crew-labels"
   | "crew-model-names"
   | "crew-reasoning"
   | "crew-slots"

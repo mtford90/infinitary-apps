@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { appToolAxi, type BridgeToolSpec, type JsonSchema } from "../src/core/axi/appToolCommands";
 import {
   APP_TOOL_COMMANDS,
+  type AppToolVerbDef,
   appCommandForTool,
   CARD_AXI_COMMAND,
   CHANGE_AXI_COMMAND,
@@ -168,11 +169,13 @@ type Home = "prompt" | { command: string; verb: string; flag?: string };
 
 type DecodedVerbHelp = {
   description?: string;
-  flags?: Record<string, { description?: string }>;
+  required?: { flag: string; description?: string }[];
+  optional?: { flag: string; description?: string }[];
 };
 
 const verbHelpCache = new Map<string, DecodedVerbHelp>();
 
+/** A verb's whole help (`--help --full`), the home that carries every word of its tool's text. */
 async function loadVerbHelp(command: string, verb: string): Promise<DecodedVerbHelp> {
   const key = `${command}:${verb}`;
   const cached = verbHelpCache.get(key);
@@ -192,7 +195,7 @@ async function loadVerbHelp(command: string, verb: string): Promise<DecodedVerbH
       appToolAxi(command, specs, "0.0.0-test", async () => {
         throw new Error("command help must not connect to the task channel");
       }),
-      [verb, "--help"],
+      [verb, "--help", "--full"],
       {
         write: (chunk) => {
           stdout += chunk;
@@ -201,7 +204,7 @@ async function loadVerbHelp(command: string, verb: string): Promise<DecodedVerbH
     );
     const exitCode = Number(process.exitCode ?? 0);
     if (exitCode !== 0) {
-      throw new Error(`${command} ${verb} --help exited with code ${exitCode}`);
+      throw new Error(`${command} ${verb} --help --full exited with code ${exitCode}`);
     }
   } finally {
     process.exitCode = savedExitCode;
@@ -228,9 +231,14 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
     says: "Do no unrelated work on the side.",
   },
   {
-    rule: "a stronger model is the first mate's to arrange, never the crewmate's own switch",
+    rule: "another model for the same work is the first mate's to arrange, and the card stays up through the switch",
     home: "prompt",
-    says: "For merging, discarding, a stronger model or unrelated work, close your card and report the captain's words verbatim with needs_firstmate, naming the card's id; the first mate acts.",
+    says: "When their words ask to continue this same work on another model, named or described, report them verbatim with needs_firstmate, naming the card's id, and leave the card up: a model switch keeps the task's cards and the captain's unsent picks.",
+  },
+  {
+    rule: "a fresh try after a rejected result is the first mate's to arrange, never the crewmate's own switch",
+    home: "prompt",
+    says: "For merging, discarding, a fresh try after they reject the result or unrelated work, close your card and report the captain's words verbatim with needs_firstmate, naming the card's id; the first mate acts.",
   },
   {
     rule: "a blocker names the decision or access only the captain can give",
@@ -266,7 +274,12 @@ async function textOf(
 ): Promise<string> {
   if (home === "prompt") return promptFor(runtime, kind);
   const decoded = await loadVerbHelp(home.command, home.verb);
-  if (home.flag) return decoded.flags?.[home.flag]?.description ?? "";
+  if (home.flag)
+    return (
+      [...(decoded.required ?? []), ...(decoded.optional ?? [])].find(
+        (row) => row.flag === home.flag,
+      )?.description ?? ""
+    );
   return decoded.description ?? "";
 }
 
@@ -339,6 +352,18 @@ const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: stri
   },
   {
     intent: "tests",
+    rule: "a newly added test has no failing baseline on main (INF-12216 part 3)",
+    home: { command: CHANGE_AXI_COMMAND, verb: "check", flag: "--diagnosis" },
+    says: "For baseline-blocked, show the same failure on untouched main and name its separate owner; for a test, show that same test failing there. A test your change adds has no baseline: own-regression.",
+  },
+  {
+    intent: "tests",
+    rule: "a deferred test without an owner is not filed as a main-line failure",
+    home: { command: TASK_AXI_COMMAND, verb: "followup" },
+    says: "Also file deferred coverage when a test your change adds needs unbuilt work and no task owns it; this is not a main-line test failure.",
+  },
+  {
+    intent: "tests",
     rule: "a failing test is diagnosed before its expectation changes",
     home: "prompt",
     says: "A failing test is a bug report first: diagnose the cause before touching its expectation.",
@@ -405,7 +430,14 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
     }
     const lineTokens = Math.ceil(block.length / 4);
     expect(lineTokens).toBeGreaterThan(0);
-    expect(lineTokens).toBeLessThan(600);
+    // A verb marked described-whole carries its tool's description under its template, which
+    // INF-13348's approved plan adds to the prompt (progress, 504 characters); the templates and
+    // command lines keep their own 600.
+    const described = APP_TOOL_COMMANDS.flatMap((def) =>
+      (def.verbs as readonly AppToolVerbDef[]).filter((verb) => verb.describedWhole),
+    ).map((verb) => CREWMATE_TOOLS.find((tool) => tool.name === verb.tool)?.description ?? "");
+    const describedTokens = Math.ceil(described.join("\n    ").length / 4);
+    expect(lineTokens).toBeLessThan(600 + describedTokens);
 
     const rows = RUNTIMES.flatMap((runtime) =>
       KINDS.map((kind) => {
@@ -629,6 +661,20 @@ describe("the crewmate's protected sentences (INF-6559 part 4)", () => {
       }
     }
   });
+
+  // INF-12216 part 3: only branch-delivery prompts carry the repair and handoff procedure.
+  it.each(["direct-pr", "queue-pr"] as const)(
+    "protects the new-test handoff for %s",
+    (delivery) => {
+      const prompt = promptFor("pi", { delivery, rigor: "standard" });
+      expect(prompt).toContain(
+        "Make it pass for the work you owe. If it tests work outside your change that is not built yet, take it out of your change and hand the test to the task that builds that work.",
+      );
+      expect(prompt).toContain(
+        "Name its key in your report; if none owns it, use file_followup for the deferred coverage. Record what you left out in the story's Not done. For a test that was there before, follow the project's rules on removal.",
+      );
+    },
+  );
 
   it("keeps a sentence for each intent it protects", () => {
     expect(intentsWithoutSentence(PROTECTED)).toEqual([]);

@@ -9,14 +9,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** A computer announcing Infinitary on this network: the name it announces and the address it answers at. */
-data class NearbyComputer(val name: String, val address: String)
+data class NearbyComputer(val name: String, val address: String, val port: Int = 0) {
+    /** The host part of the address, brackets kept off an IPv6 address. */
+    val host: String get() = address.substringBeforeLast(':').removePrefix("[").removeSuffix("]")
+}
 
 /**
  * Computers that announce Infinitary (`_infinitary._tcp`) on this network, found through Android's network service
  * discovery while the joining screen shows. An announcement says where to try, never who to trust: picking one opens the
  * scanner, and only the pin in the computer's code says which computer answered.
  */
-class NearbyComputers(context: Context) {
+class NearbyComputers(context: Context, private val service: String = SERVICE, private val limit: Int = LIMIT) {
     private val nsd = context.getSystemService(NsdManager::class.java)
     private val _found = MutableStateFlow<List<NearbyComputer>>(emptyList())
     val found: StateFlow<List<NearbyComputer>> = _found.asStateFlow()
@@ -40,7 +43,7 @@ class NearbyComputers(context: Context) {
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
             override fun onServiceFound(info: NsdServiceInfo) {
                 // A network that announces without end never grows the list past what the iPhone keeps.
-                if (listener !== this || seen >= LIMIT) return
+                if (listener !== this || seen >= limit) return
                 seen += 1
                 synchronized(this@NearbyComputers) { waiting.addLast(info) }
                 resolveNext(this)
@@ -50,7 +53,7 @@ class NearbyComputers(context: Context) {
             }
         }
         listener = next
-        runCatching { nsd.discoverServices(SERVICE, NsdManager.PROTOCOL_DNS_SD, next) }.onFailure { _refused.value = true; listener = null }
+        runCatching { nsd.discoverServices(service, NsdManager.PROTOCOL_DNS_SD, next) }.onFailure { _refused.value = true; listener = null }
     }
 
     @Synchronized private fun resolveNext(owner: NsdManager.DiscoveryListener) {
@@ -72,7 +75,7 @@ class NearbyComputers(context: Context) {
             val name = info.serviceName
             if (listener !== owner || name.isEmpty() || name.length > 64 || info.port !in 1..65535) return
             val address = if (host is Inet6Address) "[${host.hostAddress?.substringBefore('%')}]:${info.port}" else "${host.hostAddress}:${info.port}"
-            _found.value = (_found.value.filter { it.name != name } + NearbyComputer(name, address)).sortedBy { it.name }
+            _found.value = (_found.value.filter { it.name != name } + NearbyComputer(name, address, info.port)).sortedBy { it.name }
         }
     }
 
@@ -83,7 +86,7 @@ class NearbyComputers(context: Context) {
         _found.value = emptyList()
     }
 
-    private companion object {
+    internal companion object {
         const val SERVICE = "_infinitary._tcp."
         const val LIMIT = 16
     }

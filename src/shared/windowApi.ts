@@ -1,5 +1,6 @@
 import type { AccountView } from "./accounts";
 import type { AllowanceReaderCheck } from "./allowanceReader";
+import type { ApprovalMode, CrewActionsView } from "./approvalMode";
 import type { ChosenFile, DroppedPath, SentPictureOwner, SentPictureRead } from "./attachments";
 import type {
   AutomationList,
@@ -86,7 +87,7 @@ import type { CrewCounts, FmEvent } from "./events";
 import type { FeedLine } from "./feed";
 import type { FileViewAnswer } from "./fileViewer";
 import type { MoveLeave } from "./firstMateRoles";
-import type { FirstMatesView } from "./firstMates";
+import type { FirstMatesView, ShowFirstMateAnswer } from "./firstMates";
 import type { CrewWord, FirstRunView } from "./firstRun";
 import type {
   CommitIdentity,
@@ -102,6 +103,8 @@ import type {
 import type { HomeAtAnswer, HomeAtOptions } from "./homeAt";
 import type { HomeMoveProgress, HomeMoveReady } from "./homeMove";
 import type { HomeUpdate } from "./homeUpdate";
+import type { HookFileText, HooksChange, HooksView } from "./hooks";
+import type { ImageGenerationRow, ImageGenerationView } from "./imageGeneration";
 import type {
   IntegrationAddHow,
   IntegrationConfigure,
@@ -120,9 +123,11 @@ import type { MainCommandId, PanelCommand, PanelCommandId, ShellCommandId } from
 import type { KeymapSnapshot, SavedKeymap } from "./keymap";
 import type { LastTurn } from "./lastTurn";
 import type { LocalOrchestratorSetting, LocalOrchestratorView } from "./localOrchestrator";
+import type { LocalYesAnswer, LocalYesState, LocalYesWorkState } from "./localYes";
 import type { ManagedPolicy } from "./managedPolicy";
 import type { ModelCheck } from "./modelCheck";
 import type { ModelSlotsView, ReasoningChoice, Slot } from "./modelSlots";
+import type { SwitchOptions } from "./modelSwitch";
 import type { NearbyMacsView } from "./nearbyMacs";
 import type { ObserveSessionDetail, ObserveSessionSummary } from "./observe";
 import type { OwnList, OwnListRemoval } from "./ownList";
@@ -247,7 +252,7 @@ import type {
   UsageConnectionView,
 } from "./usageConnection";
 import type { MicAccess, RecognizerPlace, VoiceDownloadProgress, VoiceStatus } from "./voice";
-import type { WebSearchRow, WebSearchView } from "./webSearch";
+import type { SearchService, WebSearchAdded, WebSearchRow, WebSearchView } from "./webSearch";
 
 /** The one frozen API surface the preload exposes as `window.infinitary`. */
 export type FirstmateApi = {
@@ -440,6 +445,18 @@ export type FirstmateApi = {
     ) => Promise<CrewSendResult>;
     /** ⌃C or Stop in the Crewmate tab: his interrupt of the crewmate's running turn. */
     interrupt: (taskId: string) => Promise<CrewSendResult>;
+    /**
+     * The record's switch to another model: a named model or a Difficulty
+     * level, which waits for a running turn to end; "now" for Switch now,
+     * which ends that turn and carries the work on on the new model; or null
+     * for Keep.
+     */
+    switchModel: (
+      taskId: string,
+      to: { model: string } | { level: Slot } | "now" | null,
+    ) => Promise<{ ok: true; text: string } | { ok: false; text: string }>;
+    /** What the record's model menu lists: each level's app pick and placed models, with why one cannot take it. */
+    switchOptions: (taskId: string) => Promise<SwitchOptions>;
   };
   automation: {
     list: () => Promise<AutomationList>;
@@ -518,6 +535,12 @@ export type FirstmateApi = {
     setPanels: (panels: PanelCommand[]) => Promise<KeymapSnapshot>;
     /** Offers an unused key from the native focused document, never a command. */
     offer: (press: import("./keyboard").KeyPress, frame?: string) => Promise<{ ok: true }>;
+    /** Offers back a card body's send key, and hears whether it sends (`asked` and the person's own press). */
+    send: (
+      press: import("./keyboard").KeyPress,
+      frame: string,
+      asked: boolean,
+    ) => Promise<{ sent: boolean }>;
     letterCommandRan: () => Promise<{ ok: true }>;
     /** Records keys in Keyboard settings: the window's keys pass to it until it stops. */
     record: (recording: boolean) => Promise<{ ok: true }>;
@@ -649,10 +672,16 @@ export type FirstmateApi = {
     /** Moving the first mate to a computer that runs work (docs/devices.md, "Moving the first mate"). */
     homeMove: {
       /** The Ready list: each gap on that computer before the move. */
-      ready: (deviceId: string, leave?: MoveLeave) => Promise<HomeMoveReady>;
+      ready: (deviceId: string, leave?: MoveLeave, address?: string) => Promise<HomeMoveReady>;
       /** The captain's click: answers at once, and progress pushes say the rest. */
       /** `leave` is what this computer keeps on once the first mate left (`MoveLeave`); both when absent. */
-      start: (deviceId: string, leave?: MoveLeave) => Promise<{ ok: boolean; text: string }>;
+      start: (
+        deviceId: string,
+        leave?: MoveLeave,
+        address?: string,
+      ) => Promise<{ ok: boolean; text: string }>;
+      /** Where the running move stands, as its last push said; null with no move running. */
+      now: () => Promise<HomeMoveProgress | null>;
       /** Stops a move that has not stopped the first mate yet. */
       cancel: () => Promise<{ ok: boolean; text: string }>;
       /** Starts the first mate here again once the computer it moves to stayed out of reach. */
@@ -739,16 +768,17 @@ export type FirstmateApi = {
     /** Cancel: the setup under way at that address stops at its next step. */
     cancelHomeAt: (address: string) => Promise<{ ok: true }>;
     /**
-     * Leaves the first mate the window shows and keeps every other
-     * (docs/view.md, "Several first mates"): the window shows the most
-     * recently shown other, else this computer's own, else its first launch.
+     * Leaves one kept first mate - the one the window shows, or `id` - and
+     * keeps every other (docs/view.md, "Several first mates"): leaving the
+     * shown one shows the most recently shown other, else this computer's
+     * own, else its first launch.
      */
-    leave: () => Promise<{ ok: true }>;
+    leave: (id?: string) => Promise<{ ok: true }>;
     /** The first mates this computer keeps, each with whether its live link answers, read fresh as a list opens. */
     firstMates: () => Promise<FirstMatesView>;
     onFirstMates: (listener: (view: FirstMatesView) => void) => () => void;
-    /** Shows another kept first mate, or this computer's own (`own`); false while it cannot switch. */
-    showFirstMate: (id: string) => Promise<{ shown: boolean }>;
+    /** Shows another kept first mate, or this computer's own (`own`); a refusal says why. */
+    showFirstMate: (id: string) => Promise<ShowFirstMateAnswer>;
     /**
      * Takes over as the first mate's computer from the copy this Mac keeps,
      * once confirmed with Touch ID or the password (docs/devices.md, "Taking over"):
@@ -1093,6 +1123,7 @@ export type FirstmateApi = {
     openRunbooksFolder: () => Promise<{ ok: true }>;
     viewRunbook: (id: string) => Promise<{ ok: true }>;
     setRunbook: (id: string, enabled: boolean) => Promise<RunbookView[]>;
+    removeRunbook: (id: string) => Promise<RunbookView[]>;
     getPersonalResources: () => Promise<boolean>;
     setPersonalResources: (enabled: boolean) => Promise<boolean>;
     /** The app's own cost limit for each task (docs/usage.md, "The cost limit"). */
@@ -1102,11 +1133,25 @@ export type FirstmateApi = {
     getUsageConnection: () => Promise<UsageConnectionView>;
     saveUsageConnection: (input: UsageConnectionSave) => Promise<UsageConnectionSaved>;
     removeUsageConnection: () => Promise<UsageConnectionView>;
+    /** The person's Crew actions pick and what the policy allows (docs/managed-policy.md). */
+    getCrewActions: () => Promise<CrewActionsView>;
+    setCrewActions: (pick: ApprovalMode) => Promise<CrewActionsView>;
+    /** The person's own hooks for crew work (docs/hooks.md). */
+    getHooks: () => Promise<HooksView>;
+    changeHooks: (change: HooksChange) => Promise<HooksView>;
+    /** A file a listed hook names, by the hook's id and the file's fingerprint. */
+    readHookFile: (id: string, sha256: string) => Promise<HookFileText>;
     /** Where long conversations summarize (Settings → Intelligence; INF-6693). */
     getSummaryPoint: () => Promise<SummaryPointView>;
     setSummaryPoint: (point: SummaryPoint) => Promise<SummaryPointView>;
+    /** The Image generation list (docs/image-generation.md). */
+    getImageGeneration: () => Promise<ImageGenerationView>;
+    setImageGeneration: (row: ImageGenerationRow, allowed: boolean) => Promise<ImageGenerationView>;
     getWebSearch: () => Promise<WebSearchView>;
     setWebSearch: (row: WebSearchRow, allowed: boolean) => Promise<WebSearchView>;
+    /** Keeps the key in Secrets and adds the service to the Web search list. */
+    addWebSearchService: (service: SearchService, key: string) => Promise<WebSearchAdded>;
+    removeWebSearchService: (service: SearchService) => Promise<WebSearchView>;
     getNotifications: () => Promise<boolean>;
     setNotifications: (enabled: boolean) => Promise<boolean>;
     /** Away mode on the first mate's own computer (docs/heavy-runs.md, "Away mode"). */
@@ -1182,10 +1227,11 @@ export type FirstmateApi = {
     check: () => Promise<UpdateStatus>;
     setChannel: (channel: UpdateChannel) => Promise<UpdateStatus>;
     openReleasePage: () => Promise<{ ok: true }>;
-    /** `now`, Update now: running work is cut rather than waited for. */
     install: (options?: LocalUpdateInstallOptions) => Promise<UpdateInstallResult>;
     /** Update later: lets an update go while it saves the crew's work. */
     later: () => Promise<UpdateStatus>;
+    /** Turn off updates with no password (`inf:update:password-free-off`). */
+    passwordFreeOff: () => Promise<UpdateStatus>;
     /** A paired view started this computer's update (`inf:update:asked`): its name. */
     onAsked: (listener: (asked: UpdateAsked) => void) => () => void;
     /**
@@ -1217,6 +1263,24 @@ export type FirstmateApi = {
     get: () => Promise<ManagedPolicy>;
     onChange: (listener: (policy: ManagedPolicy) => void) => () => void;
     onWorkerChange: (listener: (event: null) => void) => () => void;
+  };
+  /**
+   * The yes at this computer (docs/managed-policy.md, "A yes on this
+   * computer"): its own first mate's, answered through its connection, and
+   * the work it runs for another first mate's, answered through that run's
+   * door. Only the person here answers either.
+   */
+  localYes: {
+    get: () => Promise<LocalYesState>;
+    answer: (ask: string, answer: LocalYesAnswer) => Promise<LocalYesState>;
+    end: (device?: string) => Promise<LocalYesState>;
+    onChange: (listener: (state: LocalYesState) => void) => () => void;
+    work: {
+      get: () => Promise<LocalYesWorkState>;
+      answer: (ask: string, answer: LocalYesAnswer) => Promise<LocalYesWorkState>;
+      end: (device?: string) => Promise<LocalYesWorkState>;
+      onChange: (listener: (state: LocalYesWorkState) => void) => () => void;
+    };
   };
   /** How a Claude Code policy on the first mate's computer sets Claude's mode (docs/harness-policies.md). */
   claudePolicy: {

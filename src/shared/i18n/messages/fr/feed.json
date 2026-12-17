@@ -1,4 +1,7 @@
 {
+  "feedAddRefusedNowhere": "Impossible d’ajouter « {title} » : la politique de votre organisation n’autorise l’ajout de procédures et de panneaux depuis aucun emplacement.",
+  "feedAddRefusedSources": "Impossible d’ajouter « {title} » : la politique de votre organisation n’autorise l’ajout de procédures et de panneaux que depuis {entries}.",
+  "feedAddRefusedUnreadable": "Impossible d’ajouter « {title} » : une source de la politique de votre organisation est illisible, donc aucune procédure ni aucun panneau ne peut être ajouté depuis où que ce soit.",
   "feedAmbientMusicOff": "{who}musique d’ambiance désactivée, volume {volume} %, style {style}",
   "feedAmbientMusicOffThere": "{who}musique d’ambiance désactivée, volume {volume} %, style {style} sur {computer}",
   "feedAmbientMusicOn": "{who}musique d’ambiance activée, volume {volume} %, style {style}",
@@ -27,6 +30,7 @@
   "feedBatchHeldUnanswered": "{project} : {label} est retenu, car {place} n’a pas confirmé la fusion et la demande de tirage y est toujours ouverte. Rien n’a été renvoyé : Réessayer envoie une nouvelle fusion.",
   "feedBatchHeldUnansweredHost": "{project} : {label} est retenu, car l’hébergeur du projet n’a pas confirmé la fusion et la demande de tirage y est toujours ouverte. Rien n’a été renvoyé : Réessayer envoie une nouvelle fusion.",
   "feedBatchHeldUnnamed": "{project} : {label} est retenu, car ses vérifications ont échoué. Les modifications approuvées entre-temps l’attendent.",
+  "feedBatchLeftForWords": "{project} : {task} a quitté {label}, car son équipier n’avait pas répondu à tes nouveaux mots 30 minutes après la réussite des vérifications. Les autres modifications continuent sans elle, et {task} reprend sa place dans la file dès que son équipier répond.",
   "feedBatchMergeRunning": "{project} : {place} a accepté la fusion de {label} et l’indique toujours comme en cours, donc rien n’est renvoyé et les modifications approuvées entre-temps attendent. Réessayer dans Réglages → Projets ferme cette demande de tirage et regroupe les modifications dans une nouvelle.",
   "feedBatchMergeRunningHost": "{project} : l’hébergeur du projet a accepté la fusion de {label} et l’indique toujours comme en cours, donc rien n’est renvoyé et les modifications approuvées entre-temps attendent. Réessayer dans Réglages → Projets ferme cette demande de tirage et regroupe les modifications dans une nouvelle.",
   "feedBatchMergedMany": {
@@ -44,6 +48,7 @@
   "feedBatchTrial": "{project} : {label} exécute ses vérifications avec son correctif déclaré, avant l’approbation du correctif. Une fois le correctif approuvé à cette version et ces vérifications réussies, le lot est fusionné tel quel.",
   "feedBatchTrialFailed": "{project} : {label} reste retenu, car ces vérifications ont échoué avec son correctif déclaré : {checks}. L’équipier du correctif le répare dans une nouvelle version.",
   "feedBatchTrialFailedUnnamed": "{project} : {label} reste retenu, car ses vérifications ont échoué avec son correctif déclaré. L’équipier du correctif le répare dans une nouvelle version.",
+  "feedBatchWaitsForWords": "{project} : {label} a réussi ses vérifications et attend {task}, dont l’équipier n’a pas encore répondu à tes nouveaux mots. Il sera fusionné dès sa réponse, ou continuera sans {task} après 30 minutes.",
   "feedBranchPushed": "Branche poussée",
   "feedBrowserOpened": "{who}a ouvert un navigateur pour vous seul",
   "feedBrowserOpenedThere": "{who}a ouvert un navigateur pour vous seul sur {computer}",
@@ -72,6 +77,12 @@
   "feedClaudeBypassWithheld": "une politique Claude Code ne laisse à cet équipier ni le contournement des autorisations ni le mode automatique, donc il ne peut ni exécuter de commandes ni modifier de fichiers",
   "feedComputerControlOff": "{name} ne peut plus contrôler votre second.{where}",
   "feedComputerControlOn": "{name} peut maintenant contrôler votre second.{where}",
+  "feedComputerCopiesKept": {
+    "plural": "count",
+    "one": "{name} : {count} tâche fermée garde sa copie de travail, car son travail n’a pas pu être enregistré d’abord : {titles}.",
+    "many": "{name} : {count} de tâches fermées gardent leurs copies de travail, car leur travail n’a pas pu être enregistré d’abord : {titles}.",
+    "other": "{name} : {count} tâches fermées gardent leurs copies de travail, car leur travail n’a pas pu être enregistré d’abord : {titles}."
+  },
   "feedComputerJoinedControlOnly": "{name} a rejoint. Il peut contrôler votre second et ne prend aucun travail. Les tâches et la conversation de votre second restent sur {computer}.",
   "feedComputerJoinedControlOnlyLocal": "{name} a rejoint. Il peut contrôler votre second et ne prend aucun travail. Les tâches et la conversation de votre second restent sur {computer}. Il a joint {computer} sur ce réseau.",
   "feedComputerJoinedControlOnlyPrivate": "{name} a rejoint. Il peut contrôler votre second et ne prend aucun travail. Les tâches et la conversation de votre second restent sur {computer}. Il a joint {computer} sur votre réseau privé.",
@@ -90,6 +101,7 @@
   "feedDeliveryInPlace": "construit sur place",
   "feedDeliveryLocal": "fusion locale",
   "feedDeliveryPull": "demande de tirage",
+  "feedDirectionRetiredAtClose": "La consigne qui valait jusqu’à la fin de cette tâche est retirée : {text}",
   "feedDiscarded": "Abandonnée",
   "feedDiskFilling": "Le disque se remplit · {computer}",
   "feedDiskLow": "Peu d’espace disque · {computer}",
@@ -105,6 +117,7 @@
   "feedFirstMateSet": "Second · {text}",
   "feedFirstmateStepFiled": "Enregistrée pour votre second quand {change} a été fusionnée, comme sa carte de fusion l’indiquait",
   "feedFirstmateStepFiledWhy": "Enregistrée pour votre second quand {change} a été fusionnée, comme sa carte de fusion l’indiquait : {why}",
+  "feedGuidanceKeepsPlace": "Ta fusion de « {task} » est conservée, et sa modification garde sa place. Elle sera fusionnée dès que son équipier dira que tes nouveaux mots laissent le travail approuvé tel quel.",
   "feedHandedToFirstmate": "Remise à votre second, qui la fait avec ses propres outils",
   "feedMerged": "Fusionnée",
   "feedMergesOnItsOwn": "fusionne seul",
@@ -152,6 +165,7 @@
   "feedRunsOnFromHere": "{name} s’exécute désormais {where}. Sa prochaine tâche y démarre ; celle en cours {here} se termine {here}.",
   "feedRunsOnHere": "{name} s’exécute désormais sur {computer}. Sa prochaine tâche démarre {here}.",
   "feedRunsOnThere": "{name} s’exécute désormais {where}. Sa prochaine tâche y démarre ; une tâche déjà en cours se termine là où elle a commencé.",
+  "feedServerReason": "{line} · Le serveur a répondu : {reason}",
   "feedStarted": "Démarrée",
   "feedStopped": "Arrêtée",
   "feedTagCheckFinished": {

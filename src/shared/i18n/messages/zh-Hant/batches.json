@@ -99,16 +99,22 @@
   "batchesPanelPausedFor": "已暫停 {duration}",
   "batchesPanelPausedHeading": "新批次已暫停",
   "batchesPanelPausedLine": "你在 {time} 暫停了新批次。",
+  "batchesPanelPracticeClashes": {
+    "plural": "count",
+    "other": "{count} 項衝突"
+  },
   "batchesPanelPracticeFits": {
     "plural": "count",
     "other": "{count} 項可合入"
   },
   "batchesPanelPracticeHeldNote": "已依暫緩批次 #{number} 的快照預檢。等待中的變更不會混入其修復。",
   "batchesPanelPracticeOnHeld": "依暫緩快照",
+  "batchesPanelPracticeOnTrial": "依提前執行",
   "batchesPanelPracticeRebuilding": {
     "plural": "count",
     "other": "{count} 項重建中"
   },
+  "batchesPanelPracticeTrialNote": "已依暫緩批次 #{number} 的提前執行預檢。在那裡衝突的變更，要等該執行成為批次的版本後才會被要求重建。",
   "batchesPanelPracticeUnchecked": {
     "plural": "count",
     "other": "{count} 項尚未檢查"
@@ -116,6 +122,18 @@
   "batchesPanelPracticeWaitingRepair": {
     "plural": "count",
     "other": "{count} 項等待修復"
+  },
+  "batchesPanelPracticeWaitsBatchCombine": {
+    "plural": "count",
+    "other": "{count} 項等待 #{number} 重新合併"
+  },
+  "batchesPanelPracticeWaitsBatchRepair": {
+    "plural": "count",
+    "other": "{count} 項等待 #{number} 修復"
+  },
+  "batchesPanelPracticeWaitsFor": {
+    "plural": "count",
+    "other": "{count} 項等待 {key}"
   },
   "batchesPanelRepairing": "修復中 {duration}",
   "batchesPanelRerunPassed": "重新執行已通過",
@@ -126,6 +144,7 @@
   "batchesPanelStateCombining": "正在最新的主分支上重新合成這些變更",
   "batchesPanelStateOpening": "正在開啟這個批次的 pull request",
   "batchesPanelStateQueue": "檢查已通過，正在專案的合併佇列中等待",
+  "batchesPanelStateWaitsForWords": "檢查已通過；從 {time} 起等待 {key} 的船員回答你的新話",
   "batchesPanelStop": "停止",
   "batchesPanelStopAsk": "停止批次 #{number}？",
   "batchesPanelStopConfirm": "停止批次",
@@ -148,11 +167,16 @@
     "other": "{count} 項等待中"
   },
   "batchesPanelWaitingHeading": "等待中",
-  "batchesPanelWaitsAfter": "等 {key} 先合併",
+  "batchesPanelWaitsAfter": "緊跟在它所基於的 {key} 之後",
+  "batchesPanelWaitsBase": "等待 {key}，之後才會為下一批次檢查",
   "batchesPanelWaitsBatch": "加入 #{number} 之後的批次",
+  "batchesPanelWaitsBatchCombine": "等待 #{number} 重新合併，之後才會為下一批次檢查",
+  "batchesPanelWaitsBatchRepair": "等待 #{number} 修復，之後才會為下一批次檢查",
+  "batchesPanelWaitsClashesTrial": "在 #{number} 的提前執行上衝突；該執行成為批次的版本後再重建",
   "batchesPanelWaitsFits": "可直接進入下一批次",
   "batchesPanelWaitsFitsAfter": "緊隨 {key} 之後進入下一批次",
   "batchesPanelWaitsFix": "作為修正加入暫緩的批次",
+  "batchesPanelWaitsForWords": "等待 {key} {duration}",
   "batchesPanelWaitsGap": "{time} 加入下一個批次",
   "batchesPanelWaitsNow": "加入下一個批次",
   "batchesPanelWaitsPaused": "你開始或繼續新批次後，加入下一個批次",

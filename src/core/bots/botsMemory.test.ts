@@ -77,7 +77,7 @@ async function pairedRun(
     broadcastEvent: () => {},
     computers: { list: () => [{ id: at.deviceId, name: "mill" }] },
     runbooks: { crewSkillsOf: () => ["tiwtor-insights"] },
-    policyOf: () => ({ disablePersonalResources: false }),
+    runbookServing: () => ({ personal: true }),
     homeName: () => "Studio",
     tasks: home.tasks,
     supervisor: home.supervisor,

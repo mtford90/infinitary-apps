@@ -263,6 +263,16 @@ export function isWorkInvokeChannel(channel: CoreInvokeChannel): channel is Work
 export const WORK_INVOKE_CHANNELS = CORE_INVOKE_CHANNELS.filter(isWorkInvokeChannel);
 
 /**
+ * What only the person at this computer answers, in its own window
+ * (docs/managed-policy.md, "A yes on this computer"): a command never
+ * reaches them, as the crew's programs run commands.
+ */
+export const PERSON_HERE_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
+  "inf:local-yes:answer",
+  "inf:local-yes:end",
+]);
+
+/**
  * Core channels only the window's own program asks, never its page nor the
  * captain's command: Join by its address's link, which stays in the main
  * process (docs/view.md, "Joining by its address"), and a reset's undoing

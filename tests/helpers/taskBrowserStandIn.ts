@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { taskBrowserLimit } from "../../src/core/browser/browserLimit";
 import type { ConnectionGuardOptions } from "../../src/core/browser/connectionGuard";
 import { signOutOfKept } from "../../src/core/browser/keptSignOut";
 import type { BrowserNode } from "../../src/core/browser/outline";
@@ -19,11 +20,13 @@ import type {
   HostBrowserOpen,
   HostBrowserPage,
   HostCookie,
+  HostEngineRefused,
   HostLoadOutcome,
   HostOriginStorage,
   HostPageStorage,
   HostTaskBrowser,
 } from "../../src/core/host";
+import { MAC_16GB } from "./computerSizes";
 import { scratchDir } from "./scratchDirs";
 
 /**
@@ -377,6 +380,14 @@ export function harness(
     privateSites?: TaskBrowsersOptions["privateSites"];
     /** Set when the host should open no page, as one that cannot start a browser. */
     refuseOpen?: () => boolean;
+    /** Awaited as each open the host was asked for begins: a test then decides when it finishes, or makes it fail. */
+    holdOpen?: () => Promise<void>;
+    /** Whether the organization's policy keeps the browser in an installed Chrome or Edge. */
+    installedOnly?: TaskBrowsersOptions["installedOnly"];
+    /** The organization's rules for the browser (docs/task-browser.md, "An organization's rules"); none when absent. */
+    rules?: TaskBrowsersOptions["rules"];
+    /** Why no installed browser opens, as the host refuses an open that may use only one; one opens when absent. */
+    installedRefusal?: HostEngineRefused;
     /** Where stopped pages are kept across a restart; none when absent. */
     keptPages?: TaskBrowsersOptions["kept"];
     /** What a loopback port answers; unknown, and so nothing, when absent. */
@@ -391,6 +402,10 @@ export function harness(
     disabled?: () => boolean;
     /** The installed browser that draws every page; the built-in engine when absent. */
     engine?: HostBrowserEngine;
+    /** Where each audit event goes (docs/audit-stream.md); none when absent. */
+    audit?: TaskBrowsersOptions["audit"];
+    /** Whether anything takes the audit events now; always when absent. */
+    auditing?: TaskBrowsersOptions["auditing"];
   } = {},
 ) {
   const pages: FakePage[] = [];
@@ -404,7 +419,14 @@ export function harness(
   const pending: { ms: number; fn: () => void; cancelled: boolean }[] = [];
   const evidence = scratchDir("infinitary-browser-");
   /** Each browser's connection guard, as the stand-in for the real one on loopback. */
-  const guards: (ConnectionGuardOptions & { closed: boolean; rechecks: number })[] = [];
+  const guards: (ConnectionGuardOptions & {
+    closed: boolean;
+    rechecks: number;
+    /** Each window it carried callers without the sign-in, by `admitUnsigned`. */
+    unsigned: { ms: number; open: boolean }[];
+  })[] = [];
+  /** For each open the host was asked for, whether a guard's unsigned window was open then. */
+  const unsignedAtOpen: boolean[] = [];
   /** The kept profile's site data, which every page opened in it shares and no browser's stop clears. */
   const kept: {
     cookies: FakeJar;
@@ -414,7 +436,10 @@ export function harness(
   } = { cookies: new FakeJar(), store: new FakeStore() };
   const host: HostTaskBrowser = {
     open: async (input) => {
+      unsignedAtOpen.push(guards.some((guard) => guard.unsigned.some((window) => window.open)));
       if (options.refuseOpen?.()) throw new Error("no browser could start");
+      await options.holdOpen?.();
+      if (input.installedOnly && options.installedRefusal) throw options.installedRefusal;
       const page = input.kept ? new FakePage(input, kept.cookies, kept.store) : new FakePage(input);
       if (options.engine) page.engine = options.engine;
       pages.push(page);
@@ -454,13 +479,23 @@ export function harness(
     ...(options.keptPages ? { kept: options.keptPages } : {}),
     ...(options.starts ? { starts: options.starts } : {}),
     ...(options.session ? { session: options.session } : {}),
-    ...(options.max !== undefined ? { max: options.max } : {}),
+    // The common 16 GB computer's limit, whatever computer runs the test.
+    max: options.max ?? taskBrowserLimit(MAC_16GB),
     ...(options.signIns ? { signIns: options.signIns } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.serve ? { serve: options.serve } : {}),
     ...(options.privateSites ? { privateSites: options.privateSites } : {}),
+    ...(options.installedOnly ? { installedOnly: options.installedOnly } : {}),
+    ...(options.rules ? { rules: options.rules } : {}),
+    ...(options.audit ? { audit: options.audit } : {}),
+    ...(options.auditing ? { auditing: options.auditing } : {}),
     guard: async (guardOptions) => {
-      const guard = { ...guardOptions, closed: false, rechecks: 0 };
+      const guard = {
+        ...guardOptions,
+        closed: false,
+        rechecks: 0,
+        unsigned: [] as { ms: number; open: boolean }[],
+      };
       guards.push(guard);
       return {
         host: "127.0.0.1",
@@ -472,6 +507,13 @@ export function harness(
         },
         recheck: () => {
           guard.rechecks += 1;
+        },
+        admitUnsigned: (ms) => {
+          const window = { ms, open: true };
+          guard.unsigned.push(window);
+          return () => {
+            window.open = false;
+          };
         },
       };
     },
@@ -506,6 +548,7 @@ export function harness(
     slotFree,
     ended,
     guards,
+    unsignedAtOpen,
     kept,
   };
 }

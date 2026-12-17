@@ -3,7 +3,7 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "3806a907f76a0eba"
+    "e33b144df71ab1e4"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
@@ -49,6 +49,7 @@ Nếu máy tính làm việc mất kết nối khi máy tính chính tắt trìn
 Trình duyệt chạy trên máy tính nơi tác vụ chạy, và thuộc về riêng tác vụ đó.
 Nó bắt đầu trống và chưa đăng nhập vào đâu cả, tách biệt với trình duyệt của bạn, nên không bao giờ dùng các đăng nhập, lịch sử hay mật khẩu đã lưu của trình duyệt của bạn.
 Tác vụ dùng trình duyệt tích hợp của Infinitary. Trình duyệt không hiện trên màn hình của bạn, kể cả khi thủy thủ chụp ảnh trang.
+Trên máy tính do tổ chức của bạn quản lý, quản trị viên có thể yêu cầu dùng Chrome hoặc Edge: khi đó mỗi trình duyệt khởi động với một hồ sơ mới theo chính sách trình duyệt của tổ chức, và nếu không dùng được cái nào, trình duyệt không mở, đồng thời thủy thủ và thẻ Trình duyệt cho biết lý do.
 Không có gì mà một trang yêu cầu được mở trong trình duyệt của bạn hay trong ứng dụng khác.
 Một lần đăng nhập cố mở ứng dụng trên máy tính của bạn, chẳng hạn ứng dụng xác thực, cũng bị từ chối.
 Khi bạn đang điều khiển, dòng dưới thanh địa chỉ sẽ cho biết: hãy đăng nhập theo cách khác, chẳng hạn bằng mã.
@@ -64,7 +65,8 @@ Một trang yêu cầu passkey sẽ được báo là không có, nên trang đ�
 Khi một trang cần đăng nhập, mã hoặc thanh toán, thủy thủ sẽ hỏi bạn ([bên dưới](#when-a-page-needs-you)).
 
 Trình duyệt dừng khi thủy thủ đóng nó, khi bạn nhấn **Dừng trình duyệt**, khi tác vụ của nó đóng, sau 30 phút không dùng trong lúc không ai theo dõi, hoặc khi Infinitary thoát.
-Một máy tính chạy tối đa bốn trình duyệt tác vụ cùng lúc.
+Mỗi máy tính chạy cùng lúc số trình duyệt tác vụ mà bộ nhớ của nó cho phép: một cho mỗi 4 GB, tối đa một cho mỗi bộ xử lý, và không bao giờ quá 16.
+Máy tính 16 GB chạy bốn, máy 8 GB chạy hai.
 
 ## Cách thủy thủ tìm trang {#how-it-finds-pages}
 

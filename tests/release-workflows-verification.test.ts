@@ -32,6 +32,7 @@ import {
   githubScript,
   hookedClient,
   journeysRun,
+  loadCi,
   loadYamlFile,
   PUBLISHES,
   root,
@@ -51,6 +52,11 @@ import {
 vi.setConfig({ testTimeout: 10_000 });
 
 /** Which verification a release waits for and inherits (release.yml, verify.yml). */
+
+// The Mac unit lane's command, keeping its log for an outside pull request's
+// confirm (docs/testing.md, "An outside contributor's pull request").
+const MAC_UNIT_RUN =
+  'set -o pipefail\nmac_tests="$(node scripts/mac-unit-tests.ts)"\npnpm test $mac_tests 2>&1 | tee "$RUNNER_TEMP/lane-tests.log"\n';
 
 describe("the signed channel workflow", () => {
   const release = loadYamlFile(".github/workflows/release.yml") as Workflow;
@@ -207,10 +213,19 @@ describe("the signed channel workflow", () => {
               }) === true),
         )
         .map((candidate) => candidate.run);
-    // The requested full sweep's commands: a pull request's notes step has no
-    // pull request to compare on main.
+    // INF-12505 fix 2: the full gate always checks the helper, so compare
+    // against a requested sweep that reaches it, without its branch-only selector.
+    const selector = loadCi().jobs["code-checks"]?.steps.find(
+      (step) => step.id === "tailscale-paths",
+    );
     const tests = (run: string) => (/^pnpm test(:probes|:repeats)? /.test(run) ? "pnpm test" : run);
-    const mainGate = ciJobs("workflow_dispatch").flatMap(({ runs }) => runs.map(tests));
+    const mainGate = ciJobs("workflow_dispatch", true, {
+      build: true,
+      browser: true,
+      tailscale: true,
+    })
+      .flatMap(({ runs }) => runs.map(tests))
+      .filter((run) => run !== selector?.run?.trim());
     // INF-2646: linux-checks and the Linux test groups beside it run them
     // together, the tests in the groups alone.
     const linuxTests = verifyLinuxTests({}).flatMap(({ runs }) => runs.map(tests));
@@ -218,7 +233,7 @@ describe("the signed channel workflow", () => {
       [...new Set(mainGate)].toSorted(),
     );
     expect(runsIn("linux-checks").filter((run) => run?.startsWith("pnpm test"))).toEqual([]);
-    const macUnit = 'mac_tests="$(node scripts/mac-unit-tests.ts)"\npnpm test $mac_tests\n';
+    const macUnit = MAC_UNIT_RUN;
     // INF-10880: the Mac's unit files in a job of their own, from source, so
     // neither they nor the replay gate and package wait for the other.
     expect(runsIn("mac")).toEqual(expect.arrayContaining(["pnpm build", "pnpm replay:gate"]));
@@ -449,7 +464,7 @@ describe("the signed channel workflow", () => {
   // never imports a test or enables the opt-in Keychain probes.
   it("keeps the complete Linux suite and selects only the reviewed Mac files", () => {
     const unit = (lane.steps ?? []).find((candidate) => candidate.id === "unit");
-    expect(unit?.run).toBe('mac_tests="$(node scripts/mac-unit-tests.ts)"\npnpm test $mac_tests\n');
+    expect(unit?.run).toBe(MAC_UNIT_RUN);
     // Linux runs its tests in groups that name projects and shards alone,
     // never a file (INF-2646; their coverage is held above).
     const linuxTests = verifyLinuxTests({}).flatMap(({ runs }) =>

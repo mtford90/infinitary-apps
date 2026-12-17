@@ -1,8 +1,8 @@
 import { z } from "zod";
 import type { ActionLine } from "./actions";
-import type { DeviceAbility } from "./deviceAbilities";
+import type { AbilityAnswer, DeviceAbility } from "./deviceAbilities";
 import { HERE } from "./deviceNames";
-import { type DeviceView, deviceWords } from "./devices";
+import { type DeviceView, deviceWords, wordedDeviceLabel } from "./devices";
 import * as m from "./i18n/messages.generated";
 
 function slug(id: string): string {
@@ -39,6 +39,17 @@ export const deviceAbilityLines = {
         ...(abilities ? { control: abilities.control.on, work: abilities.work.on } : {}),
       })),
     }),
+    // One computer's one switch, read from the request and its row before: the
+    // devices list says neither which computer nor which switch (#1325).
+    trailOf: ([deviceId, ability, on], result, before) => {
+      const was = (before as DeviceView[]).find((device) => device.id === deviceId)?.abilities?.[
+        ability as DeviceAbility
+      ]?.on;
+      return (result as AbilityAnswer).ok && was !== undefined && was !== on
+        ? { deviceId, ability, on, was }
+        : null;
+    },
+    settlesAs: (v) => ({ target: `${v.deviceId}/${v.ability}`, from: v.was, to: v.on }),
     // i18n-exempt: served to the first mate, a model, never shown
     done: (v) =>
       `turned ${v.on ? "on" : "off"} ${v.ability === "control" ? "Can control your first mate" : "Can take work"}`,
@@ -61,7 +72,7 @@ export const deviceAbilityLines = {
       // Whether this is the computer's last switch on also counts a copy it keeps, which the
       // devices list does not carry: the row's question the card opens decides it
       // (lastSwitch in firstMateRoles.ts).
-      const label = deviceWords.label(device);
+      const label = wordedDeviceLabel(device);
       const title =
         ability === "control"
           ? on

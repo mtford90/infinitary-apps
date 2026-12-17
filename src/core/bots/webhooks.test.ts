@@ -88,7 +88,7 @@ it("opens only on activation, rejects a wrong key, and delivers each queued call
       },
     },
     runbooks: { crewSkillsOf: () => ["lessons"] },
-    policyOf: () => ({ disablePersonalResources: false }),
+    runbookServing: () => ({ personal: true }),
     port: () => ({
       at: (device) => {
         expect(device).toBe("worker");

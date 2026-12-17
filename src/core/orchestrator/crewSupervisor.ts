@@ -22,6 +22,7 @@ import { crewmateToolsFor } from "../pi/crewmateTaskTools";
 import type { PlacedHost } from "../placed/crewMachines";
 import { CrewPrograms, ProgramRunner } from "../program/programRunner";
 import { JobEnds, memoryJobRows } from "../session/conversationRules";
+import type { WritingModel } from "../session/session";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { bindTools, type EmittedCardInput } from "../session/tools";
 import type { DuplicateResult } from "../storage/cardStore";
@@ -60,6 +61,7 @@ import { TaskIntake } from "./intake";
 import { IntegrationAsks } from "./integrationAsks";
 import { oldestBoundJob } from "./jobWakes";
 import { mergeHold, standingAuthorization } from "./mergeAuthorization";
+import { approvalOwner } from "./mergeIssuerWords";
 import {
   type PlanStartHost,
   refuseStepWhen,
@@ -79,9 +81,10 @@ import { type MergeBehind, SettleFacts } from "./settleCardFacts";
 import { createSettleOwners, type SettleOwners } from "./settleOwners";
 import { CrewStarts } from "./starts";
 import { eventWatchGoneWake } from "./startWakes";
-import { StoryNoteReads } from "./storyNoteReads";
+import { heldMergeFact, StoryNoteReads } from "./storyNoteReads";
 import { TaskMoves } from "./taskMoves";
 import { TaskPlacement } from "./taskPlacement";
+import { firstmateGapQuestion, stackAsks } from "./validationQuestion";
 import type { TypedWake } from "./wakes";
 import { WorkPostures } from "./workPosture";
 import { deliverableOf } from "./workShape";
@@ -98,7 +101,9 @@ import { deliverableOf } from "./workShape";
  * The crew supervisor: task lifecycle, event fan-out, and card production.
  * Work starts only through intake.commission() - a deliberate Firstmate agent
  * decision via the spawn_crewmate tool - never directly from user input
- * (the loop inversion; docs/architecture.md section 2).
+ * (the loop inversion; docs/architecture.md section 2), save one: /feedback
+ * while the first mate cannot answer, which the app commissions itself
+ * (rev-16, src/core/orchestrator/feedbackFromApp.ts).
  *
  * Crewmate sessions are multi-turn: a completed turn leaves the task idle
  * and steerable rather than finished, so follow-ups continue the same
@@ -211,7 +216,7 @@ export class CrewSupervisor {
     this.now = now ? () => now() : () => Date.now();
     this.reviewReads = new ReviewReads({
       options,
-      reviewFacts: (builder) => this.reviews.reviewFacts(builder),
+      reviewFacts: (builder, since) => this.reviews.reviewFacts(builder, since),
       claimRepair: (builderId, reviewId, head) =>
         this.reviews.claimRepair(builderId, reviewId, head),
       taskDelivery: (taskId) => this.facts.taskDelivery(taskId),
@@ -331,9 +336,9 @@ export class CrewSupervisor {
       closeCard: (cardId, actor, reason) => this.closeCard(cardId, actor, reason),
       openReviewOf: (builderId) => this.reviewReads.openReviewOf(builderId),
       policiesChanged: (taskId, edits, before) => this.policiesChanged(taskId, edits, before),
-      refreshReview: (task, rows) => this.reviewReads.refreshReview(task, rows),
+      refreshReview: (task, rows, held) => this.reviewReads.refreshReview(task, rows, held),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
-      reviewToReread: (builder) => this.reviewReads.reviewToReread(builder),
+      reviewToReread: (builder, head) => this.reviewReads.reviewToReread(builder, head),
       routeCrewEvent: (taskId, wake, origin) => this.routeCrewEvent(taskId, wake, origin),
     };
     const sessions = new CrewSessions(core);
@@ -360,6 +365,7 @@ export class CrewSupervisor {
       runtimes: () => this.tasks.values(),
       raiseCard: (card) => this.cards.put(card),
       takeDown: (id, resolution) => this.cards.takeDown(id, resolution),
+      openCards: () => this.cards.values(),
       sweepTaskLane: (taskId, at) => this.watch.sweepTaskLane(taskId, at),
       sweepGates: (at) => this.watch.sweepGates(at),
       moveToBacklog: (taskId, source) => this.hostOps.moveToBacklog(taskId, source),
@@ -475,6 +481,7 @@ export class CrewSupervisor {
       },
       disposed: () => this.disposed,
       heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
+      waitsForUpdate: (taskId) => this.updates.waitsForUpdateThere(taskId),
     });
     this.moves = new TaskMoves(options, {
       now: this.now,
@@ -486,6 +493,7 @@ export class CrewSupervisor {
       deliverPendingToTask: (task) => this.turns.deliverPendingToTask(task),
       deliverLane: (taskId) => this.watch.deliverLane(taskId),
       machineOf: (taskId) => this.facts.machineOf(taskId),
+      waitsForUpdate: (taskId) => this.updates.waitsForUpdateThere(taskId),
       isPersonalTask: (taskId) => this.facts.isPersonalTask(taskId),
       queuedShape: (record) => this.starts.queuedShape(record),
       clientJobStart: (taskId) => this.starts.clientJobStart(taskId),
@@ -497,6 +505,8 @@ export class CrewSupervisor {
         this.cards.hostCards.clearAuthDecisionCard(crewSignInCardId(taskId)),
       disposed: () => this.disposed,
       broadcastCrewCounts: () => this.facts.broadcastCrewCounts(),
+      stopForSwitch: (taskId) => this.steer.interruptFromCrewmateTab(taskId, { switching: true }),
+      carryOn: (task) => this.turns.carryOn(task),
     });
     const runbooks = options.runbooks;
     this.settling = createSettleOwners({
@@ -524,14 +534,21 @@ export class CrewSupervisor {
       ...(options.leftovers ? { leftovers: options.leftovers } : {}),
       ...(options.step ? { step: options.step } : {}),
       ...(options.machines ? { placed: options.machines } : {}),
+      ...(options.copiesOf ? { copiesOf: options.copiesOf } : {}),
       endLiveTask: (taskId) => options.personal?.endLiveTask(taskId),
       ...(options.mergePullRequest ? { mergePullRequest: options.mergePullRequest } : {}),
       ...(options.removeQueuedApproval
         ? { removeQueuedApproval: options.removeQueuedApproval }
         : {}),
-      ...(runbooks ? { namingRule: () => runbooks.naming() } : {}),
       ...(options.validateLocalStory ? { validateLocalStory: options.validateLocalStory } : {}),
       ...(options.mergeReview ? { mergeReview: options.mergeReview } : {}),
+      keptStopped: (taskId, wake) => {
+        const still = this.options.tasks.get(taskId);
+        if (!still || TaskService.isClosed(still)) return;
+        void this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER).catch((caught: unknown) => {
+          console.warn("[crew] kept merge stop not delivered:", caught);
+        });
+      },
       mergeContinued: (taskId, review, outcome, named) => {
         if (outcome.ok) void this.watch.sweepGates(this.now());
         const still = this.options.tasks.get(taskId);
@@ -761,6 +778,7 @@ export class CrewSupervisor {
       broadcastCrewCounts: () => this.facts.broadcastCrewCounts(),
       sweepGates: (at) => this.watch.sweepGates(at),
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
+      retireCards: (taskId, reason, options) => this.cards.retireTaskCards(taskId, reason, options),
     });
     this.programs = new ProgramRunner({
       tasks: options.tasks,
@@ -786,6 +804,7 @@ export class CrewSupervisor {
       tasks: options.tasks,
       inbox: options.inbox,
       stackDisposition: options.stackDisposition,
+      ...(options.batchStanding ? { batchStanding: options.batchStanding } : {}),
       batchOf: (repoId) => options.repos.get(repoId)?.batch,
       servesTurn: (taskId, now) => this.facts.servesTurn(taskId, now),
       runtime: (taskId) => this.tasks.get(taskId),
@@ -796,6 +815,8 @@ export class CrewSupervisor {
       oldestBoundJob: (taskId, now) =>
         oldestBoundJob(this.starts.oldestJob(taskId), options.oldestLineJob?.(taskId, now)),
       openCards: () => this.cards.values(),
+      stackHold: (id) => this.cards.stackHold(id),
+      heldMerge: (record) => heldMergeFact(record, this.cards, this.facts),
       answerNoteForTask: (taskId) => this.cards.answerNoteForTask(taskId),
       threadsAwaitingAuthor: (taskId) => this.cards.threadsAwaitingAuthor(taskId),
       ownMergeCard: (cardId) => ownMergeThread(this.cards.get(cardId), options.cardStore),
@@ -948,7 +969,7 @@ export class CrewSupervisor {
     });
   }
 
-  addFirstmateCard(input: EmittedCardInput, written?: OwnCardWrite): string {
+  addFirstmateCard(input: EmittedCardInput, written?: OwnCardWrite, writer?: WritingModel): string {
     refuseStepWhen(input.requiredActions);
     if (input.requiredActions !== undefined) {
       const priorSource = input.id
@@ -959,8 +980,19 @@ export class CrewSupervisor {
         input.requiredActions,
       );
     }
-    const id = this.cards.addFirstmateCard(input, written);
+    const gapQuestion = firstmateGapQuestion(
+      this.options.tasks,
+      input,
+      this.now(),
+      stackAsks(this.cards),
+    );
+    const id = this.cards.addFirstmateCard(
+      gapQuestion ? { ...input, body: gapQuestion.body } : input,
+      written,
+      writer,
+    );
     const offer = this.cards.get(id);
+    gapQuestion?.record(id, offer);
     if (
       input.taskId &&
       input.actions.some((action) => {
@@ -1083,7 +1115,7 @@ export class CrewSupervisor {
       sweepGates: () => void this.watch.sweepGates(this.now()),
       events: {
         refusal: (event) => this.holdRules.eventRefusal(event),
-        watch: (taskId, event) => this.holdRules.watchStart(taskId, event),
+        watch: (taskId, event) => this.holdRules.watchPlanned(taskId, event),
       },
       now: () => this.now(),
     };
@@ -1325,7 +1357,7 @@ export class CrewSupervisor {
     return ended
       ? {
           ok: true,
-          text: `Withdrew the captain's kept merge approval on ${handle}. Its work stays; only their new merge click merges it.`,
+          text: `Withdrew ${approvalOwner(standingAuthorization(record.delivery)?.issuer)} kept merge approval on ${handle}. Its work stays; only the captain's new merge click merges it.`,
         }
       : { ok: false, text: `${handle} has no kept merge approval to withdraw.` };
   }
@@ -1374,6 +1406,7 @@ export class CrewSupervisor {
       // turn is told its directions again (`crewDirections.ts`).
       task.directions = undefined;
       task.heldAssignment = undefined;
+      task.heldReview = undefined;
       task.heldPending = undefined;
       if (task.turn.busy && !this.restarts.observing(taskId)) {
         this.restarts.observe(taskId);

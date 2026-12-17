@@ -1,13 +1,13 @@
 ---
 source:
   start:
-    "7c080db9059e33bf"
+    "fbd0ab74252b686a"
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "04f001d4e9133947"
+    "df4b45f9b8216a49"
   "#appearance":
-    "026a5639e1a08b73"
+    "501de18110f14488"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
@@ -26,8 +26,17 @@ As setas para cima e para baixo passam de uma para outra, e Escape ou **Voltar**
 
 Você também pode pedir ao seu imediato para mudar um ajuste por você, como “mude para o tema claro” ou “ative a música ambiente”.
 
-<img class="picture-dark" src="/pictures/settings-dark.webp" alt="Ajustes abertos em Geral: as seções à esquerda, de Geral a Dispositivos com Observar abaixo, e as linhas Abrir ao fazer login, Mostrar no Dock, avisos, Ditado, Seus painéis, Manter os arquivos de trabalho de uma tarefa fechada, Excluir dados das tarefas e Redefinir o Infinitary." width="1100" height="764" />
-<img class="picture-light" src="/pictures/settings-light.webp" alt="Ajustes abertos em Geral: as seções à esquerda, de Geral a Dispositivos com Observar abaixo, e as linhas Abrir ao fazer login, Mostrar no Dock, avisos, Ditado, Seus painéis, Manter os arquivos de trabalho de uma tarefa fechada, Excluir dados das tarefas e Redefinir o Infinitary." width="1100" height="764" />
+Quando um cartão pede que você mude um ajuste, o botão dele diz onde esse ajuste fica, como **Ajustes › Integrações › Comando do Infinitary**, quando você para o ponteiro sobre ele ou chega a ele com Tab.
+Ao pressioná-lo, a seção abre com o ajuste à vista e o controle pronto, e mudá-lo continua sendo escolha sua.
+
+Para encontrar um ajuste pelas palavras dele, digite em **Encontrar um ajuste**, no alto da lista de seções, ou pressione ⌘K (Ctrl+K no Linux e no Windows) e digite ali.
+Palavras como caixa de entrada, tema ou gastos encontram o ajuste mesmo quando o nome dele não as tem; escolha um com as setas e pressione Enter para abri-lo como faz o botão de um cartão.
+
+<img class="picture-dark" src="/pictures/command-search-settings-dark.webp" alt="A busca de comandos depois de digitar inbox: um grupo Ajustes mostra Comando do Infinitary, com a seção dele, Integrações, na linha de baixo. Acima aparece um comando da janela cujas palavras incluem inbox." width="600" height="300" />
+<img class="picture-light" src="/pictures/command-search-settings-light.webp" alt="A busca de comandos depois de digitar inbox: um grupo Ajustes mostra Comando do Infinitary, com a seção dele, Integrações, na linha de baixo. Acima aparece um comando da janela cujas palavras incluem inbox." width="600" height="300" />
+
+<img class="picture-dark" src="/pictures/settings-dark.webp" alt="Ajustes abertos em Geral: as seções à esquerda, de Geral a Dispositivos com Observar abaixo, e as linhas Abrir ao fazer login, Mostrar no Dock, avisos, Ditado, Seus painéis, Manter os arquivos de trabalho de uma tarefa fechada, Excluir dados das tarefas e Redefinir o Infinitary. O campo Encontrar um ajuste fica acima das seções, e a linha das ações da tripulação fica abaixo da linha de avisos." width="1280" height="866" />
+<img class="picture-light" src="/pictures/settings-light.webp" alt="Ajustes abertos em Geral: as seções à esquerda, de Geral a Dispositivos com Observar abaixo, e as linhas Abrir ao fazer login, Mostrar no Dock, avisos, Ditado, Seus painéis, Manter os arquivos de trabalho de uma tarefa fechada, Excluir dados das tarefas e Redefinir o Infinitary. O campo Encontrar um ajuste fica acima das seções, e a linha das ações da tripulação fica abaixo da linha de avisos." width="1280" height="866" />
 
 ## As seções {#the-sections}
 
@@ -56,6 +65,14 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 - **Avisar quando meu imediato precisar de mim** manda um aviso discreto para decisões e relatórios enquanto a janela está em segundo plano.
 - **Modo ausente** deixa este computador executar até três builds ou conjuntos de testes ao mesmo tempo enquanto você está fora, mesmo com os processadores ocupados, e desliga sozinho quando você volta.
   Ligado aqui, ele começa quando você bloqueia a tela ou deixa o computador sem tocar por cinco minutos; pelo telefone, peça ao seu imediato para ligá-lo.
+- **Hooks** executa seus próprios hooks do Claude Code antes e depois de cada chamada de um tripulante, da mesma forma em modelos Claude, Pi e Antigravity.
+  Ele começa desativado; ativado, lista cada hook das suas configurações de usuário do Claude Code, das configurações `.claude` dos seus projetos e os que você adiciona ali, com o comando exato e os arquivos que ele executa.
+  Nenhum é executado até você pressionar o **Ativar** dele, e um hook pode parar uma chamada ou marcar o resultado dela como falha.
+  Se o comando ou os arquivos de um hook mudarem depois, ele mostra **Alterado**, e a versão que você ativou continua sendo executada até você pressionar **Ativar de novo**.
+  Cada arquivo que um comando executa tem um botão **Ler** que mostra o texto dele, e a linha diz que os hooks são executados no computador que executa o tripulante, na cópia de trabalho dele.
+  Em um computador que a sua organização gerencia, os hooks dela aparecem primeiro em **Definidos pela sua organização**, com onde cada um foi definido; eles são executados antes dos seus em qualquer modelo, com Hooks ativado ou não, e você não pode alterá-los.
+  Em um tripulante do Claude, um hook que as configurações gerenciadas do próprio Claude Code também têm fica a cargo do Claude Code, que responde a ele pelas próprias regras e o executa junto com os seus.
+  Se a sua organização executa só os próprios hooks, Hooks mostra **Desativado** com onde isso foi definido, e os seus continuam desativados.
 - **Ditado** permite pressionar ou segurar uma tecla para falar em vez de digitar, e a fala vira texto no seu computador.
   Desligado, ele deixa a tecla e o microfone para outros apps.
   Veja [O imediato](/pt-br/the-first-mate/#talk-instead-of-typing).
@@ -87,6 +104,9 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
   Embaixo dela, o Infinitary diz se você está com a versão mais recente, com um botão como **Verificar atualizações**.
   Veja [Atualizar e remover o Infinitary](/pt-br/update-and-remove/).
 
+Em um computador que sua organização gerencia, Geral também mostra **Definido pela sua organização**: o que a política dela desativa e de onde vem cada ajuste.
+Nada ali pode ser alterado no app; veja [Gerenciar o Infinitary na sua organização](/pt-br/manage-in-your-organization/).
+
 Em um computador que controla seu imediato de outro lugar, Geral também lista **Logins em sites**: os sites em que você fez login no [navegador de uma tarefa](/pt-br/the-crews-browser/#signed-in-sites) ali.
 No computador em que seu imediato vive, eles ficam em **Sites com login** em **Segredos**.
 
@@ -95,12 +115,13 @@ Com **Seus painéis** desativado, a lista aparece abaixo do interruptor em **Aju
 
 ## Aparência {#appearance}
 
-- **Tamanho** deixa o texto e tudo em volta maiores, em 100, 110, 125 ou 150%.
+- **Tamanho** deixa o texto e tudo em volta maiores ou menores, em 80, 90, 100, 110, 125 ou 150%.
 - **Tamanho padrão dos cartões** escolhe como os cartões se abrem: **Normal**, **Largo**, **Completo** ou **Maximizado**.
   Você ainda pode redimensionar cada cartão.
 - **Manter os cartões maximizados** mantém todos os cartões maximizados depois que você maximiza um, até você restaurar um.
 - **Mostrar as visualizações lado a lado em janelas largas** vem ativado e mostra a lista de cartões, o cartão e a conversa como colunas em uma janela larga.
-- **Nomes dos modelos da tripulação** mostra os nomes dos modelos enquanto seus tripulantes usam só uma órbita.
+- **Rótulos da tripulação** escolhe o que o rótulo de cada tripulante mostra na animação da tripulação: **Modelo**, o padrão, **Chave da tarefa**, **Título curto**, poucas palavras que nomeiam a tarefa, ou **Desativado**.
+  Os rótulos aparecem enquanto uma órbita tem 12 tripulantes ou menos, e apontar para um tripulante ainda abre o resumo dele.
 - **Agrupar a animação da tripulação por projeto** reúne os tripulantes de cada projeto na animação da tripulação, seja qual for o computador que os executa.
   Vem desligado e aparece enquanto você tiver dois projetos ou mais.
   A busca de comandos e o seu imediato também podem alterá-lo.

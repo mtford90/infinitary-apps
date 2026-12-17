@@ -65,6 +65,7 @@ export function policyRequestOf(details: {
   return {
     url: details.url,
     topLevel: details.resourceType === "mainFrame",
+    frame: details.resourceType === "subFrame",
     ...topPageOf(details),
   };
 }
@@ -93,9 +94,13 @@ export function allows(allow: BrowserPolicy, request: Parameters<BrowserPolicy>[
 export function guardNavigations(contents: WebContents, allow: BrowserPolicy): void {
   const refuse = (event: { preventDefault: () => void }, url: string, topLevel: boolean): void => {
     if (WEB_NAVIGATION.test(url)) return;
-    if (!allows(allow, { url, topLevel })) event.preventDefault();
+    if (!allows(allow, { url, topLevel, frame: !topLevel })) event.preventDefault();
   };
   contents.on("will-navigate", (event) => refuse(event, event.url, true));
   contents.on("will-redirect", (event) => refuse(event, event.url, event.isMainFrame));
-  contents.on("will-frame-navigate", (event) => refuse(event, event.url, event.isMainFrame));
+  // The page's own move fires both events; it is asked once, as `will-navigate`,
+  // so the policy hears one page (docs/audit-stream.md).
+  contents.on("will-frame-navigate", (event) => {
+    if (!event.isMainFrame) refuse(event, event.url, false);
+  });
 }

@@ -5,6 +5,8 @@
   "planNeedPartMerged": "第 {part} 部分合并",
   "planNeedPartMergedFor": "第 {part} 部分合并（为了{why}）",
   "planNeedStepDone": "你完成“{title}”",
+  "planNeedTag": "某个标签包含该工作",
+  "planNeedTagMatching": "某个匹配 {expression} 的标签包含该工作",
   "planNeedTaskApproved": "{key}“{title}”获准合并",
   "planNeedTaskDone": "{key}“{title}”完成",
   "planNeedTaskMerged": "{key}“{title}”合并",

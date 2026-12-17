@@ -3,6 +3,7 @@ import { placeKey } from "@shared/cardNotes";
 import { isDrawingSource, withDrawingFaces } from "@shared/cardPictures";
 import { cardTakesReplies } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
+import { TOP_BAR_HEIGHT } from "@shared/macWindowButtons";
 import type { FramePicture } from "@shared/plugins/bridge";
 import type { DefaultCardSize } from "@shared/preferences";
 import {
@@ -29,11 +30,10 @@ import {
 import { useCardPresentation } from "../../cards/cardPresentation";
 import { useCardVisualStage } from "../../cards/cardVisual";
 import { ExpandedPart } from "../../cards/ExpandedPart";
-import { ExpandPartContext } from "../../cards/expandPart";
 import { usePastCard } from "../../cards/PastCard";
 import type { ExpandRequest } from "../../cards/PrototypeBody";
 import { setDemoSounding, stopAnyCardSound } from "../../cards/playingSound";
-import { StageEntry, scrollCardBody } from "../../cards/SurfaceReveal";
+import { scrollCardBody } from "../../cards/SurfaceReveal";
 import {
   markStage,
   type PreparedDrawing,
@@ -54,14 +54,13 @@ import {
   retireSlot,
   revealSlot,
   selectSlots,
-  slotRoles,
 } from "../../cards/stageSlots";
 import { cardWidth, THREAD_CARD_MAX, THREAD_STAGE_MARGIN } from "../../cards/threadGeometry";
 import { useSeenReport } from "../../cards/useSeenReport";
 import { CardStack } from "../../design";
-import { type CardFind, CardFindContext } from "../../design/cards/CardFind";
+import type { CardFind } from "../../design/cards/CardFind";
 import { type CardSize, CardSizeContext } from "../../design/cards/CardSize";
-import { CardPeeks, type CardViewSwitch } from "../../design/cards/CardStack";
+import type { CardViewSwitch } from "../../design/cards/CardStack";
 import { cardFace } from "../../design/cards/drawingFaces";
 import { LogReader, type ViewerLog } from "../../design/cards/LogReader";
 import type { ViewerDemo } from "../../design/cards/PictureViewer";
@@ -100,12 +99,11 @@ import {
 } from "../stack";
 import { cardsPutAside } from "../stackActions";
 import { useShellStore } from "../store";
-import { TOP_BAR_HEIGHT } from "../TopBar";
 import { useAtRest } from "./atRest";
 import { CardEdges, FocusEdge, FoldedRailTabs } from "./CardEdges";
 import { CardList } from "./CardList";
 import { COLUMN_ATTRIBUTE, lastColumn } from "./columnFocus";
-import { EntrySurface } from "./EntrySurface";
+import { drawStageSlots, type Frozen, heldCorner, type Lent, leavingBox } from "./drawStageSlots";
 import {
   drawnBody,
   type EntryView,
@@ -189,55 +187,6 @@ function useWindowShown(): boolean {
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
   return shown;
-}
-
-/** The shown entry as it was last drawn, kept on the stage while it leaves. */
-type Frozen = {
-  entry: StackEntry;
-  view: EntryView;
-  /** The rectangle it was displayed in at the moment it stopped being shown. */
-  rect: { width: number; height: number };
-  /** Its corner as it was shown, inert (`heldCorner`). */
-  corner?: Lent;
-};
-
-/** What the stage lends the shown entry's corner: its size and its finding. */
-type Lent = { size: CardSize | null; find: CardFind | null };
-
-const noop = () => {};
-const noAction = () => Promise.resolve();
-
-/**
- * The shown entry's corner, kept for its drawing while it leaves: the same
- * buttons, labels and state, pressing nothing, so the held drawing never
- * changes before the selected entry replaces it (issue #731). The find
- * field stays with the live card; its open state still hides the glass.
- */
-function heldCorner({ size, find }: Lent): Lent {
-  return {
-    size: size && {
-      ...size,
-      toggle: noop,
-      minimize: size.minimize && { ...size.minimize, run: noop },
-      minimizeAll: size.minimizeAll && { ...size.minimizeAll, run: noop },
-    },
-    find: find && { ...find, start: noop, field: null },
-  };
-}
-
-/**
- * Where a leaving drawing stays: exactly the box it was shown in, centred
- * where the layer was centred for it, whatever the layer does now.
- */
-function leavingBox(held: Frozen): CSSProperties {
-  return {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    width: held.rect.width,
-    height: held.rect.height,
-    transform: "translate(-50%, -50%)",
-  };
 }
 
 /**
@@ -388,10 +337,13 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   // Each newly shown entry starts from the saved size. Manual restore and
   // Go to the main message override it for this visit, never the next card,
   // unless Keep cards maximized carries the maximize or restore to every card.
-  const mainFocusRequest = useShellStore((s) => s.focusRequest);
+  // Only the main message's focus request ends a maximize: a request to focus
+  // a card (a Now panel row pointing at the card already in front, or at a
+  // put-aside card brought back) keeps it, and another column taking focus
+  // restores it through useColumnFocusRequest.
+  const focusRequest = useShellStore((s) => s.focusRequest);
   const cardFocusRequest = useShellStore((s) => s.cardFocusRequest);
   const cardFocusTarget = useShellStore((s) => s.cardFocusTarget);
-  const focusRequest = mainFocusRequest + cardFocusRequest;
   const openingSize = {
     cardId,
     defaultCardSize,
@@ -414,8 +366,8 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   }
   // The resting list is never maximized; the card keeps its size for when it opens.
   const maximized = !listing && isMaximized(sizeChoice.at, cardId, focusRequest);
-  // The views on screen side by side; a maximized card still takes the whole
-  // window, and Esc that restores it brings the columns back.
+  // The views on screen side by side; a maximized card still covers them,
+  // and Esc that restores it brings the columns back.
   const columnViews = columnsOnScreen({
     band,
     count: shown.length,
@@ -452,13 +404,14 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   // that folded them still reads true and the pair cannot oscillate. A
   // wide card folds them the same way, and they unfold when it leaves,
   // unless the main message still needs them folded (`foldRails`). A
-  // maximized card folds them too, and hides them and the main message
-  // with their state untouched until it is restored.
+  // maximized card folds them only where its room between them is short
+  // (`maximizedStage`), and puts the main message aside with its state
+  // untouched until it is restored.
   useLayoutEffect(() => {
     const root = document.documentElement;
     if (cardId) root.setAttribute("data-card-stack-open", "");
     else root.removeAttribute("data-card-stack-open");
-    foldRails("card", folded || maximized);
+    foldRails("card", folded);
     if (maximized) root.setAttribute("data-card-maximized", "");
     else root.removeAttribute("data-card-maximized");
     return () => {
@@ -467,6 +420,19 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
       root.removeAttribute("data-card-maximized");
     };
   }, [folded, cardId, maximized]);
+  // What focus left last, read by the maximized Tab round's guards
+  // (`FocusEdge`): `relatedTarget` names no element when focus leaves a
+  // frame, such as a side panel's or the card's own body, and the element
+  // a frame's focus leaves is its frame element, which `focusout` names.
+  const focusLeft = useRef<EventTarget | null>(null);
+  useEffect(() => {
+    if (!maximized) return;
+    const note = (event: FocusEvent) => {
+      focusLeft.current = event.target;
+    };
+    document.addEventListener("focusout", note, true);
+    return () => document.removeEventListener("focusout", note, true);
+  }, [maximized]);
   const [dragging, setDragging] = useState(false);
 
   // The successor a close would bring up - the stack's own rule, never the
@@ -688,7 +654,10 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     shownKey !== undefined &&
     drawn.current.get(shownKey) === drawKey(card, view);
   // Under the resting list the lit row's card is drawn but unseen: it stays new.
-  useSeenReport(isHeldEntry(card) ? undefined : card, shownReady && stage.revealed && !listing);
+  const seeShown = useSeenReport(
+    isHeldEntry(card) ? undefined : card,
+    shownReady && stage.revealed && !listing,
+  );
   // The same drawn reading tells "N new" this card was read (`newCardIndex`).
   const drawnAtRest = shownReady && stage.revealed && !listing ? card : undefined;
   useEffect(() => {
@@ -1058,8 +1027,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
         ? null
         : {
             entryId: cardId,
-            focusRequest:
-              useShellStore.getState().focusRequest + useShellStore.getState().cardFocusRequest,
+            focusRequest: useShellStore.getState().focusRequest,
           },
     });
     // Every card follows this one from now on, until the next maximize or restore.
@@ -1388,16 +1356,21 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
             transition: DEPTH_EASE,
           }
         : { position: "relative", scale: "1", opacity: 1, transition: DEPTH_EASE };
-  // While maximized, Tab and ⇧Tab go round the card and its pager (`FocusEdge`).
-  const focusRound = (to: "first" | "last") => {
+  // While maximized, Tab and ⇧Tab go round the card and its pager (`FocusEdge`):
+  // a guard reached from inside the layer passes focus to the card's far end,
+  // and one reached from a side panel beside it to its own near end.
+  const focusRound = (edge: "head" | "foot") => {
     const layer = shellRef.current?.closest<HTMLElement>("[data-card-layer]");
     const stack = layer?.querySelector<HTMLElement>(":scope > [data-card-envelope]");
+    const from = focusLeft.current;
+    const inside = from instanceof Node && (layer?.contains(from) ?? false);
+    const to = (edge === "head") === inside ? "last" : "first";
     const stop = stack ? (to === "first" ? firstTabbable(stack) : lastTabbable(stack)) : null;
     if (stop) focusWithRing(stop);
   };
   return (
     <>
-      {folded && view && cardId && (view.threadOpen || canRestoreLonePanels) && (
+      {folded && !maximized && view && cardId && (view.threadOpen || canRestoreLonePanels) && (
         <FoldedRailTabs
           left={layout.left > 0}
           right={layout.right > 0}
@@ -1490,7 +1463,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
           } as CSSProperties
         }
       >
-        {maximized && <FocusEdge onFocus={() => focusRound("last")} />}
+        {maximized && <FocusEdge onFocus={() => focusRound("head")} />}
         <CardStack
           index={index}
           count={shown.length}
@@ -1504,6 +1477,8 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
           onPrev={() => page(-1)}
           onNext={() => page(1)}
           onNew={showNew}
+          // The count the pager draws is the shown card's own only while no page is held.
+          onSeeShown={unreadEntry?.id === card?.id ? seeShown : undefined}
           turn={turned.current && turned.current.to === cardId ? turned.current.dir : undefined}
           prevKeys={prevKeys}
           nextKeys={nextKeys}
@@ -1540,7 +1515,6 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
             data-card-revealed={stage.revealed ? "" : undefined}
             inert={listing}
             aria-hidden={listing ? true : undefined}
-            onPointerDownCapture={presentation.pressGeometry}
             onFocusCapture={presentation.cancelGeometry}
             style={
               lines && !sideColumns
@@ -1552,113 +1526,33 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
                 : undefined
             }
           >
-            {slotRoles(stage).map(({ id, key, role }) => {
-              const held =
-                role === "outgoing"
-                  ? stage.outgoing?.view
-                  : role === "parked"
-                    ? stage.parked?.view
-                    : undefined;
-              const entry = role === "shown" ? card : role === "warm" ? warm : held?.entry;
-              const at = role === "shown" ? view : role === "warm" ? candidateView : held?.view;
-              if (!entry || !at) return null;
-              const isShown = role === "shown";
-              const style: CSSProperties = isShown
-                ? {
-                    position: "relative",
-                    // Its surface fills the room a maximized card has (`cardFloor`).
-                    ...(maximized ? { "--card-floor": "var(--card-max-height)" } : {}),
-                    // Selected but not ready: the drawing it replaces stays
-                    // in sight while this card draws underneath.
-                    ...(stage.revealed ? {} : { opacity: 0, pointerEvents: "none" }),
-                    // A prepared card coming forward appears by that move alone.
-                    ...(forward.current?.key === key
-                      ? {}
-                      : { transition: "opacity var(--dur-fast) var(--ease-out)" }),
-                  }
-                : role === "warm"
-                  ? {
-                      // Drawn at its own width where it will appear, unseen.
-                      position: "absolute",
-                      top: 0,
-                      left: "50%",
-                      width: at.width,
-                      transform: "translateX(-50%)",
-                      opacity: 0,
-                      pointerEvents: "none",
-                    }
-                  : role === "parked"
-                    ? {
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        width: at.width,
-                        visibility: "hidden",
-                        pointerEvents: "none",
-                      }
-                    : { ...(held ? leavingBox(held) : {}), pointerEvents: "none" };
-              return (
-                <StageEntry
-                  key={key}
-                  entryId={entry.id}
-                  role={role}
-                  ready={stage.revealed || (stage.outgoing !== null && !departed)}
-                  enabled={entrancesReady && stage.outgoing === null}
-                  initial={id === bootCardId}
-                  style={style}
-                >
-                  {/* The decoration is part of this drawing, not the pager's
-                      envelope. A pending body and a departing card carry their
-                      peeks through exactly the same opacity and lifetime. */}
-                  <CardPeeks
-                    count={shown.length}
-                    // A card opened from the list stands alone in front of
-                    // it, and the conversation is no entry of the stack.
-                    style={
-                      maximized || listView || entry.conversation ? { display: "none" } : undefined
-                    }
-                  />
-                  {/* Always provided, so a prepared entry promoted in place keeps its tree. */}
-                  <CardSizeContext.Provider
-                    value={
-                      isShown ? cardSize : role === "outgoing" ? (held?.corner?.size ?? null) : null
-                    }
-                  >
-                    <CardFindContext.Provider
-                      value={
-                        isShown
-                          ? cardFind
-                          : role === "outgoing"
-                            ? (held?.corner?.find ?? null)
-                            : null
-                      }
-                    >
-                      {/* Offered to every entry, so a prepared entry promoted in place
-                      offers full screen from birth; only a shown card opens it. */}
-                      <ExpandPartContext.Provider value={isShown ? openPart : noop}>
-                        <EntrySurface
-                          entry={entry}
-                          view={at}
-                          role={role}
-                          active={isShown}
-                          theme={theme}
-                          slot={key}
-                          drawKey={drawKey(entry, at)}
-                          onDrawn={markDrawn}
-                          onHeld={markHeld}
-                          onBorn={markBorn}
-                          onInteraction={isShown ? presentation.cancelGeometry : undefined}
-                          onClose={isShown ? closeRecord : noop}
-                          onAction={isShown ? onCardAction : noAction}
-                          onPicture={isShown ? openPictures : undefined}
-                          onThread={isShown ? showThread : undefined}
-                          working={working(entry)}
-                        />
-                      </ExpandPartContext.Provider>
-                    </CardFindContext.Provider>
-                  </CardSizeContext.Provider>
-                </StageEntry>
-              );
+            {drawStageSlots({
+              stage,
+              card,
+              warm,
+              view,
+              candidateView,
+              maximized,
+              forward,
+              departed,
+              entrancesReady,
+              bootCardId,
+              count: shown.length,
+              listView,
+              cardSize,
+              cardFind,
+              openPart,
+              theme,
+              drawKey,
+              markDrawn,
+              markHeld,
+              markBorn,
+              cancelGeometry: presentation.cancelGeometry,
+              closeRecord,
+              onCardAction,
+              openPictures,
+              showThread,
+              working,
             })}
             {card && !stage.revealed && stage.outgoing && !departed && (
               // While the drawing is held, a click meant for it lands here,
@@ -1690,7 +1584,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
             />
           )}
         </CardStack>
-        {maximized && <FocusEdge onFocus={() => focusRound("first")} />}
+        {maximized && <FocusEdge onFocus={() => focusRound("foot")} />}
       </div>
       {conversationPlace && (
         <div

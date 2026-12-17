@@ -21,6 +21,7 @@ import { PrivateSites } from "./browser/privateSites";
 import { WebSignIns } from "./browser/webSignIns";
 import { createKeyIdentity } from "./devices/identity";
 import { RemoteLoginRefusedError } from "./devices/remoteLogin";
+import { JOINING_FILE, JOINING_STEPS_FILE, JoinHeldError } from "./homeMove/joinHere";
 import { absentKeychain, type HostCapabilities, type HostTaskBrowser } from "./host";
 import { type Core, startCore } from "./index";
 import { KnowledgeService } from "./knowledge/knowledgeService";
@@ -397,10 +398,14 @@ describe("the dev-only local orchestrator (roadmap 1.7)", () => {
       ).rejects.toThrow("No computer that runs work has that id");
       // A crewmate's conversation on a computer that runs work: every work
       // request is read, here refused only for its malformed request. The Web
-      // search list's ask carries nothing beyond the task and its call, so it
-      // reads whole and is refused for the task that is not on that computer.
+      // search list's and Image generation's asks carry nothing beyond the
+      // task and its call, so they read whole and are refused for the task
+      // that is not on that computer.
       const device = { kind: "device" as const, deviceId: "mini" };
-      const nothingToRead = new Set<string>(["inf:work:web-search-choice"]);
+      const nothingToRead = new Set<string>([
+        "inf:work:web-search-choice",
+        "inf:work:image-choice",
+      ]);
       for (const channel of WORK_INVOKE_CHANNELS)
         await expect(
           booted.dispatch(channel, [{ task: "t1", callId: "c1" }], device),
@@ -1296,6 +1301,33 @@ describe("unsupported saved work stops before services start", () => {
     expect(existsSync(join(userData, "accounts"))).toBe(false);
     expect(existsSync(join(userData, "auth"))).toBe(false);
     expect(existsSync(join(userData, "firstmate"))).toBe(false);
+  });
+});
+
+// INF-13043 (INF-13035's approved plan, part 2): the record never opens over a join of this
+// computer's work service a step of which could not be taken back yet; the next start tries again.
+describe("a join of the work beside the first mate held part way", () => {
+  it("stops before the record opens, keeping the step for the next start", async () => {
+    const userData = scratchDir("fm-core-join-held-");
+    mkdirSync(join(userData, "work"), { mode: 0o700 });
+    // The copy that step puts back cannot be read, as after a lost permission.
+    const copy = join(userData, "moved-away", "joined-1", "kept-copy");
+    mkdirSync(join(copy, ".."), { recursive: true });
+    writeFileSync(copy, "before\n", { mode: 0o000 });
+    writeFileSync(
+      join(userData, JOINING_FILE),
+      JSON.stringify({ id: "joined-1", deviceId: "work-device", paused: false }),
+    );
+    const steps = `${JSON.stringify({ kind: "kept", path: join(userData, "kept-file"), copy })}\n`;
+    writeFileSync(join(userData, JOINING_STEPS_FILE), steps);
+
+    await expect(
+      startCore(fakeHost(userData).host, {
+        joinWork: { version: "1.0.0", service: null, log: () => {} },
+      }),
+    ).rejects.toBeInstanceOf(JoinHeldError);
+    expect(existsSync(join(userData, "firstmate.db"))).toBe(false);
+    expect(readFileSync(join(userData, JOINING_STEPS_FILE), "utf8")).toBe(steps);
   });
 });
 

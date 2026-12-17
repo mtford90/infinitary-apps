@@ -9,6 +9,7 @@ import type { SelfSourceReader } from "../selfSource/resolve";
 import type { SessionBinding, SessionFactories, TaskShell } from "../session/session";
 import type { BoundTool, CrewmateTool } from "../session/tools";
 import type { CommitName } from "../workspace/commitName";
+import type { BesideImagesHere } from "./besideImages";
 import type { BesideWebSearchOptions } from "./besideWebSearch";
 import type { OwnAccounts } from "./ownAccounts";
 import type { PersonalCopy } from "./personalCopy";
@@ -45,6 +46,12 @@ export type SessionHostOptions = {
    * `web_search`.
    */
   webSearch?: Pick<BesideWebSearchOptions, "accounts" | "claudeLoginHere" | "exaUrl">;
+  /**
+   * The pictures made here beside a crewmate, on this computer's own Codex
+   * accounts and allowance (`besideImages.ts`). Absent, a crewmate here is
+   * bound no `generate_image`.
+   */
+  images?: BesideImagesHere;
   /** This computer's own Pi shell jobs; Claude reports its own background work. */
   runningJobCount?: (task: string) => number;
   /** The task's longest-running Pi shell job, which the count names to the home. */
@@ -128,7 +135,12 @@ export type SessionHostOptions = {
         stops?: boolean;
       },
     ) => { browser?: CrewmateBrowser; shell: TaskShell };
-    grantAppTools?: (task: string, appTools: readonly BoundTool[]) => TaskShell;
+    /** `appHome` reads what a bare command shows of its task (`AppToolGrant.appHome`). */
+    grantAppTools?: (
+      task: string,
+      appTools: readonly BoundTool[],
+      appHome?: (command: string) => Promise<Record<string, unknown>>,
+    ) => TaskShell;
     close: (task: string) => void;
   };
   /**

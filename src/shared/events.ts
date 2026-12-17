@@ -105,9 +105,26 @@ const usageRequestSchema = z.union([
 ]);
 export type UsageRequest = z.infer<typeof usageRequestSchema>;
 
+/**
+ * How long the prompt cache a conversation's newest write keeps lives, as
+ * the provider's reply split what it wrote (Claude's `usage.cache_creation`):
+ * `1h` when the newest request that wrote wrote only the one-hour lifetime,
+ * `5m` when it wrote any five-minute share. The Claude client asks for the
+ * hour only on a subscription within its plan's usage (docs/claude-client.md,
+ * "The prompt cache's lifetime").
+ */
+export const CACHE_LIFETIMES = ["1h", "5m"] as const;
+export type CacheLifetime = (typeof CACHE_LIFETIMES)[number];
+
 export const usageSchema = usageCountsSchema.extend({
   /** Set by the Pi session for each of its requests; Claude's usage leaves it out. */
   request: usageRequestSchema.optional(),
+  /**
+   * The lifetime of the conversation's newest cache write as of this
+   * reading's newest main request (`CACHE_LIFETIMES`), where the session
+   * read the split; absent when nothing said it. Claude's usage sets it.
+   */
+  cacheLifetime: z.enum(CACHE_LIFETIMES).optional(),
   /**
    * Each model that served the turn, with its own share, when the session
    * names them (Claude does: a turn can call several). The counts above are
@@ -191,6 +208,13 @@ export const turnFailedSchema = z.object({
    * from a backend that reports prose only, and on an older side.
    */
   refused: z.object({ category: z.string().optional() }).optional(),
+  /**
+   * The server's own reason for a request it refused, as a custom
+   * connection's guarded transport kept it: one cleaned line, cut, never a
+   * secret (docs/custom-api.md, "P1: guarded transport"). It rides beside
+   * `error`, never in it. Absent from every other backend, and on an older side.
+   */
+  serverReason: z.string().optional(),
   /**
    * A Claude Code policy left the client in neither permission bypass nor
    * auto mode, so a crewmate's commands and edits would each wait for a yes

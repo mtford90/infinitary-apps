@@ -283,6 +283,10 @@
   padding: 14px 18px;
 }
 
+.fm-devices-ready-address-form {
+  padding: 14px 18px;
+}
+
 .fm-devices-reach > .fm-devices-aside-say {
   margin-top: 0;
 }
@@ -593,7 +597,8 @@ select.fm-runs-on {
   margin-top: 4px;
 }
 
-.fm-devices-move-gaps li[data-level="blocks"] {
+.fm-devices-move-gaps li[data-level="blocks"],
+.fm-devices-move-gaps li[data-tone="warn"] {
   color: var(--warn);
 }
 
