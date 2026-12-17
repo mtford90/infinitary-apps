@@ -27,7 +27,7 @@ source:
   "#the-automation-panel":
     "1b9072414d50d0fb"
   "#bots":
-    "a55b2881cfda7ca4"
+    "548b352524d15f77"
 title: 自動化
 description: スケジュールどおり、または何かが起きたときに実行されるプロンプトを一等航海士に渡し、設定でどれでも一時停止、変更、確認できます。
 ---

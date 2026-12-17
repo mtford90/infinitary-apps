@@ -27,7 +27,7 @@ source:
   "#the-automation-panel":
     "1b9072414d50d0fb"
   "#bots":
-    "a55b2881cfda7ca4"
+    "548b352524d15f77"
 title: 自动化
 description: 给你的大副一条按计划或在某事发生时运行的提示，并在设置中暂停、更改或回看其中任何一项。
 ---

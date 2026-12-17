@@ -27,7 +27,7 @@ source:
   "#the-automation-panel":
     "1b9072414d50d0fb"
   "#bots":
-    "a55b2881cfda7ca4"
+    "548b352524d15f77"
 title: 자동화
 description: 정해진 일정에, 또는 무언가 일어날 때 실행되는 메시지를 일등항해사에게 주고, 설정에서 일시 정지하거나 바꾸거나 다시 읽어 보세요.
 ---
