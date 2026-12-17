@@ -1010,3 +1010,9 @@ An older build's schema strips `repairSet`, and this build no longer writes the 
 Bots (`docs/bots.md`) are kept in `bots/bots.json`, versioned `v: 1`, and one append-only `bots/<id>/chat.jsonl` per bot, under the profile, written only by `BotStore`.
 A profile without them has no bots and needs no migration, and an older build never reads them, so it opens the same profile without bots.
 A `bots.json` this build cannot read is left as it is and refuses every change instead of being written over.
+The optional `hooks` array pairs a bot's rule ids with public address ids.
+Builds without webhook support do not deliver the event and may discard those references when saving a bot.
+Revoke addresses before a downgrade.
+`WebhookDoor` alone writes `webhooks/calls.db` under the profile on the home or under `webhooks/<device id>/` in the paired helper’s data folder.
+It holds the secret keys, receipt times and undelivered text on that computer only, outside the moved record, backups of the home record and the main database’s migration sequence.
+Revocation deletes the address and its calls.

@@ -27,7 +27,7 @@ source:
   "#the-automation-panel":
     "1b9072414d50d0fb"
   "#bots":
-    "a55b2881cfda7ca4"
+    "548b352524d15f77"
 title: Automação
 description: Dê ao seu imediato um pedido que roda em um horário marcado ou quando algo acontece, e pause, mude ou releia qualquer um deles em Ajustes.
 ---
@@ -190,3 +190,5 @@ Clique em um bot, ou pressione Enter nele, para abrir a página dele.
 **Memória** mostra os arquivos da pasta de memória dele, e **Gatilhos** lista as automações que o executam.
 Uma automação que nomeia um bot o executa na hora no computador dele, sem o seu imediato, e publica no chat dele o que encontrou.
 Um bot passa ao seu imediato o trabalho que ele mesmo não faz, então uma mudança em um projeto continua chegando a você como cartão.
+
+Em **Gatilhos**, adicione um endereço de webhook e ative-o. Copie-o para um serviço que envie solicitações HTTPS POST. Mantenha o endereço em segredo: quem o conhecer poderá iniciar o bot. Revogue-o para interromper as chamadas. Em Ajustes → Dispositivos, veja se o Tailscale Funnel permite chamadas neste computador.

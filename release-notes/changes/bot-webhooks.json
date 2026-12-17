@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "bot-webhooks",
+      "kind": "feature",
+      "title": "Let a service start a bot run with a webhook",
+      "body": "In a bot’s Triggers tab, add a webhook address and turn it on. Copy the address to the service that sends the calls. Anyone with that address can start a run, so keep it private. Settings → Devices shows whether Tailscale Funnel allows the bot’s computer to receive calls.",
+      "area": "crewmates",
+      "picture": {
+        "dark": "bot-webhooks-dark.webp",
+        "light": "bot-webhooks-light.webp",
+        "alt": "The Insights bot’s Triggers tab shows its daily sweep and the Lessons webhook with Copy address and Add webhook address."
+      },
+      "docsSite": [
+        "automation"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

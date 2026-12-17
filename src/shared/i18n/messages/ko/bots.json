@@ -3,6 +3,9 @@
   "botsChanged": "봇 {name}을(를) 변경했습니다.",
   "botsChatStarted": "당신의 말로 {name}의 채팅({task})을 시작했습니다.",
   "botsChatTitle": "{name}: 채팅",
+  "botsFunnelAllowed": "Funnel 허용됨",
+  "botsFunnelDenied": "Funnel 허용 안 됨",
+  "botsFunnelUnknown": "Funnel 상태 알 수 없음",
   "botsPanelChatEmpty": "아직 {name}에게 아무 말도 하지 않았습니다. 아래에 적어 채팅을 시작하세요.",
   "botsPanelChatLabel": "채팅",
   "botsPanelCount": {
@@ -53,6 +56,9 @@
   "botsPanelTabsLabel": "봇 페이지",
   "botsPanelTriggerLabel": "{title} · {when} · 설정에서 열기",
   "botsPanelTriggersLabel": "이 봇을 실행하는 자동화",
+  "botsPanelWebhookAdd": "웹훅 주소 추가",
+  "botsPanelWebhookCopy": "주소 복사",
+  "botsPanelWebhooks": "웹훅 주소",
   "botsPanelWorkingCount": {
     "plural": "count",
     "other": "{count}개 작업 중"
@@ -61,5 +67,17 @@
   "botsReadPage": "각 봇의 채팅과 메모리",
   "botsRemoved": "봇 {name}을(를) 제거했습니다.",
   "botsRunNotTaken": "봇 {name}이(가) “{rule}” 실행을 맡지 못해 일등항해사에게 넘겼습니다: {reason}",
-  "botsTold": "{name}에게 전했습니다."
+  "botsTold": "{name}에게 전했습니다.",
+  "botsWebhookAddress": "웹훅 주소",
+  "botsWebhookCopy": "주소 복사",
+  "botsWebhookEnable": "켜기",
+  "botsWebhookError": "{computer}에서 Tailscale Funnel을 허용하는지 확인할 수 없습니다. 설정의 기기에서 Tailscale을 확인하고 다시 시도하세요.",
+  "botsWebhookEvent": "웹훅 호출 도착",
+  "botsWebhookExplain": "Tailscale Funnel을 통해 {computer}에 공개 HTTPS 주소를 만듭니다. 이 주소를 아는 누구나 봇을 실행할 수 있으니 비공개로 유지하세요.",
+  "botsWebhookLabel": "주소 이름(선택 사항, 예: PostHog)",
+  "botsWebhookLocked": "먼저 봇의 트리거 탭에서 주소를 폐기하세요.",
+  "botsWebhookNamedRule": "{name}의 {label} 웹훅",
+  "botsWebhookRevoke": "주소 폐기",
+  "botsWebhookRevokeHint": "이 주소는 즉시 작동을 멈춥니다. 이 주소를 호출하는 서비스마다 새 주소가 필요합니다.",
+  "botsWebhookRule": "{name} 웹훅 호출"
 }

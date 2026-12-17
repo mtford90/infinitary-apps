@@ -46,6 +46,7 @@ const waitingSchema = z.object({
 
 const keptBotSchema = botSchema.extend({
   createdAt: z.number(),
+  hooks: z.array(z.object({ rule: z.string(), address: z.uuid() })).optional(),
   /** Its standing conversation, once the first words started it. */
   chat: briefedSchema.optional(),
   /**

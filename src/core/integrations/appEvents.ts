@@ -1,3 +1,4 @@
+import { WEBHOOK_EVENT, WEBHOOK_SOURCE } from "@shared/botWebhooks";
 import { TAG_LOOK_MINUTES } from "@shared/tagExpression";
 import type { IntegrationEventSpec } from "./binding";
 
@@ -48,12 +49,24 @@ export const TASK_TAGGED_EVENT: IntegrationEventSpec = {
   atOnce: true,
 };
 
+// i18n-exempt: the integration catalog for the agents; Settings uses localized event and filter labels.
+export const WEBHOOK_CALL: IntegrationEventSpec = {
+  name: WEBHOOK_EVENT,
+  label: "A webhook call arrives",
+  description:
+    "A call to a bot's private address. Only the captain can create its rule in the bot's Triggers tab. The address reference is not a URL or a key.",
+  every: 1,
+  atOnce: true,
+  filters: [{ name: "address", label: "Webhook address", required: true }],
+};
+
 export const APP_EVENTS: readonly AppEventSource[] = [
   {
     id: TASK_EVENTS_ID,
     name: "Tasks",
     events: [TASK_CLOSED_EVENT, TASK_TAGGED_EVENT],
   },
+  { id: WEBHOOK_SOURCE, name: "Infinitary", events: [WEBHOOK_CALL] },
 ];
 
 export function appEventSource(integration: string): AppEventSource | undefined {

@@ -636,6 +636,9 @@
     <string name="botsChanged">已變更機器人 %1$s。</string>
     <string name="botsChatStarted">已用你的話開始 %1$s 的聊天（%2$s）。</string>
     <string name="botsChatTitle">%1$s：聊天</string>
+    <string name="botsFunnelAllowed">允許 Funnel</string>
+    <string name="botsFunnelDenied">不允許 Funnel</string>
+    <string name="botsFunnelUnknown">Funnel 狀態不明</string>
     <string name="botsPanelChatEmpty">還沒有對 %1$s 說過什麼。在下方輸入即可開始聊天。</string>
     <string name="botsPanelChatLabel">聊天</string>
     <plurals name="botsPanelCount">
@@ -682,6 +685,9 @@
     <string name="botsPanelTabsLabel">機器人頁面</string>
     <string name="botsPanelTriggerLabel">%1$s · %2$s · 在設定中開啟</string>
     <string name="botsPanelTriggersLabel">執行這個機器人的自動化</string>
+    <string name="botsPanelWebhookAdd">新增 Webhook 位址</string>
+    <string name="botsPanelWebhookCopy">複製位址</string>
+    <string name="botsPanelWebhooks">Webhook 位址</string>
     <plurals name="botsPanelWorkingCount">
         <item quantity="other">%1$s 個工作中</item>
     </plurals>
@@ -690,6 +696,18 @@
     <string name="botsRemoved">已移除機器人 %1$s。</string>
     <string name="botsRunNotTaken">機器人 %1$s 無法接手「%3$s」的一次執行，因此交給了大副：%2$s</string>
     <string name="botsTold">已轉告 %1$s。</string>
+    <string name="botsWebhookAddress">Webhook 位址</string>
+    <string name="botsWebhookCopy">複製位址</string>
+    <string name="botsWebhookEnable">開啟</string>
+    <string name="botsWebhookError">無法確認 %1$s 是否允許 Tailscale Funnel。請在「設定」的「裝置」中檢查 Tailscale 後再試一次。</string>
+    <string name="botsWebhookEvent">收到 Webhook 呼叫</string>
+    <string name="botsWebhookExplain">透過 Tailscale Funnel 在 %1$s 上建立公開的 HTTPS 位址。知道此位址的人都能啟動此機器人，請妥善保密。</string>
+    <string name="botsWebhookLabel">位址標籤（選填，例如 PostHog）</string>
+    <string name="botsWebhookLocked">請先在機器人的「觸發條件」分頁撤銷位址。</string>
+    <string name="botsWebhookNamedRule">%2$s 的 %1$s Webhook</string>
+    <string name="botsWebhookRevoke">撤銷位址</string>
+    <string name="botsWebhookRevokeHint">此位址將立即失效。呼叫它的服務將需要新位址。</string>
+    <string name="botsWebhookRule">%1$s 的 Webhook 呼叫</string>
     <string name="cardAccountSwitchActiveMake">將 %1$s 設為目前帳號</string>
     <string name="cardAccountSwitchActiveResumeRoom">%1$s 目前有可用額度，等待中的工作將在那裡繼續。</string>
     <string name="cardAccountSwitchActiveRoom">%1$s 現在有額度。移過去的任務會在那裡開始新對話。</string>

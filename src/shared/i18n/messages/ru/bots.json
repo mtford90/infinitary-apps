@@ -3,6 +3,9 @@
   "botsChanged": "Бот {name} изменён.",
   "botsChatStarted": "Чат {name} ({task}) начат с твоих слов.",
   "botsChatTitle": "{name}: чат",
+  "botsFunnelAllowed": "Funnel разрешён",
+  "botsFunnelDenied": "Funnel запрещён",
+  "botsFunnelUnknown": "Статус Funnel неизвестен",
   "botsPanelChatEmpty": "{name} пока ничего не сказано. Напиши ниже, чтобы начать чат.",
   "botsPanelChatLabel": "Чат",
   "botsPanelCount": {
@@ -65,6 +68,9 @@
   "botsPanelTabsLabel": "Страницы бота",
   "botsPanelTriggerLabel": "{title} · {when} · Открыть в настройках",
   "botsPanelTriggersLabel": "Автоматизации, которые запускают этого бота",
+  "botsPanelWebhookAdd": "Добавить адрес вебхука",
+  "botsPanelWebhookCopy": "Скопировать адрес",
+  "botsPanelWebhooks": "Адреса вебхуков",
   "botsPanelWorkingCount": {
     "plural": "count",
     "one": "{count} работает",
@@ -76,5 +82,17 @@
   "botsReadPage": "чат и память каждого бота",
   "botsRemoved": "Бот {name} удалён.",
   "botsRunNotTaken": "Бот {name} не смог взять запуск «{rule}», поэтому он ушёл к старпому: {reason}",
-  "botsTold": "Передано {name}."
+  "botsTold": "Передано {name}.",
+  "botsWebhookAddress": "Адрес вебхука",
+  "botsWebhookCopy": "Скопировать адрес",
+  "botsWebhookEnable": "Включить",
+  "botsWebhookError": "Не удалось проверить, разрешён ли Tailscale Funnel на {computer}. Проверьте Tailscale в разделе «Устройства» настроек и повторите попытку.",
+  "botsWebhookEvent": "Поступил вызов вебхука",
+  "botsWebhookExplain": "Создаёт публичный HTTPS-адрес на {computer} через Tailscale Funnel. Любой, кто знает адрес, может запускать бота. Храните адрес в секрете.",
+  "botsWebhookLabel": "Метка адреса (необязательно, например PostHog)",
+  "botsWebhookLocked": "Сначала отзовите адрес на вкладке триггеров бота.",
+  "botsWebhookNamedRule": "Вебхук {label} для {name}",
+  "botsWebhookRevoke": "Отозвать адрес",
+  "botsWebhookRevokeHint": "Адрес сразу перестанет работать. Сервисам, которые его используют, понадобится новый адрес.",
+  "botsWebhookRule": "Вызовы вебхука для {name}"
 }

@@ -206,6 +206,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | user (another user account on this computer) | utilisateur | "as {user}" is "sous l’utilisateur {user}", as in "Sous un autre utilisateur". |
 | waiting on others (sub-line under Working) | en attente d'autres personnes | |
 | web search (Settings > Intelligence list) | recherche web | Exa Free keeps its own name. |
+| Webhook address | Adresse de webhook | |
 | where the project lives | là où le projet est hébergé | |
 | window wash | voile de la fenêtre | The theme color laid over the blurred background. |
 | working copy | copie de travail | |

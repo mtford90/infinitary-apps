@@ -1778,7 +1778,7 @@ ${content.join("\n")}
     const parts = value.split("/");
     if (parts.length !== 2)
       return false;
-    const [address, prefix] = parts;
+    const [address2, prefix] = parts;
     if (!prefix)
       return false;
     const prefixNum = Number(prefix);
@@ -1786,7 +1786,7 @@ ${content.join("\n")}
       return false;
     if (prefixNum < 0 || prefixNum > 128)
       return false;
-    return isValidIPv6(address);
+    return isValidIPv6(address2);
   }
   const $ZodCIDRv6 = /* @__PURE__ */ $constructor("$ZodCIDRv6", (inst, def) => {
     def.pattern ?? (def.pattern = cidrv6);
@@ -6364,6 +6364,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return new Date(at).toLocaleDateString(languageLocale(), options);
   }
   const SERVED_LOCALE = "en-US";
+  function servedNumber(value) {
+    return value.toLocaleString(SERVED_LOCALE);
+  }
   const pluralRules = /* @__PURE__ */ new Map();
   function pluralCategory(count, locale = languageFormatTag(currentLanguage())) {
     let rules = pluralRules.get(locale);
@@ -18695,7 +18698,7 @@ ${events}` : prompt;
   }
   const DECISION_CARDS = ["ask", "recommend", "choose"];
   const decisionCardsSchema = _enum(DECISION_CARDS);
-  strictObject({
+  const automaticChoiceRecordSchema = strictObject({
     setting: literal("choose"),
     source: _enum(["task", "project"]),
     repoId: string()
@@ -19538,6 +19541,1802 @@ ${events}` : prompt;
     if (v6 !== void 0) return IPV6.test(v6) && v6.includes(":") ? { host: v6, port } : null;
     return name !== void 0 && HOST_NAME.test(name) ? { host: name, port } : null;
   }
+  const AFTER_MERGE_TITLE_PREFIX = "Continue: ";
+  const AFTER_MERGE_TITLE_ROOM = 64 - AFTER_MERGE_TITLE_PREFIX.length;
+  const taskRef = string().trim().min(1).max(64);
+  const AFTER_MERGE_DOERS = ["crewmate", "firstmate"];
+  object({
+    /** Who does it: a crewmate (the default) or the first mate, for a change in the app itself. */
+    doer: _enum(AFTER_MERGE_DOERS).optional(),
+    /** An existing open task the merge starts, in place of a new one (title, goal, why). */
+    task: taskRef.optional(),
+    title: string().min(1).max(AFTER_MERGE_TITLE_ROOM).optional(),
+    goal: string().min(1).max(1e3).optional(),
+    why: string().min(1).max(4e3).optional(),
+    /** The project a new step is filed in, by key; the origin's when absent. */
+    project: taskRef.optional(),
+    /**
+     * The repository a new step works in, by name (INF-4220): needed when the
+     * step's project is not the origin's and holds several; in the origin's
+     * project, the origin's repository when absent.
+     */
+    repository: taskRef.optional(),
+    /** Tasks whose merge the step waits for, by key: each a `blocks` link into it. */
+    blockedBy: array(taskRef).optional(),
+    /**
+     * Tasks waiting on this change that still need the step's work, by key
+     * (INF-3846 piece 4): the merge moves each one's wait onto the step, so it
+     * keeps waiting for the rest instead of being told to carry on.
+     */
+    holds: array(taskRef).optional(),
+    /**
+     * What the step will use that needs the captain's yes - the resource, the
+     * check and its possible cost or change (INF-4574, the captain's yes to
+     * merge_click_allows_listed_step): drawn under the step on its merge card,
+     * and the captain's own merge click records it as already allowed on the
+     * task the step starts. A merge the app makes on its own records nothing.
+     */
+    uses: string().trim().min(1).max(1e3).optional()
+  });
+  const afterMergeShownSchema = object({
+    doer: _enum(AFTER_MERGE_DOERS).optional(),
+    title: string().min(1).max(500),
+    goal: string().max(4e3).optional(),
+    key: string().max(64).optional(),
+    waitsFor: array(string().max(64)).optional(),
+    uses: string().max(1e3).optional()
+  });
+  const afterMergeShownListSchema = array(afterMergeShownSchema);
+  const REFERENCED_FILE_MAX_BYTES = 1024 * 1024 * 1024;
+  const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+  function hasControlChars(value) {
+    for (let i = 0; i < value.length; i++) {
+      const code = value.charCodeAt(i);
+      if (code < 32 || code === 127) return true;
+    }
+    return false;
+  }
+  const attachmentRefSchema = strictObject({
+    id: string().min(1).max(64),
+    kind: _enum(["image"]),
+    name: string().max(120),
+    mimeType: _enum(IMAGE_TYPES),
+    bytes: number().int().nonnegative(),
+    sha256: string().length(64),
+    /** The copy's path relative to the attachments folder: `<message id>/<file>`. */
+    file: string().min(1).max(200)
+  });
+  const keptFileRefSchema = discriminatedUnion("kind", [
+    strictObject({
+      kind: literal("file"),
+      name: string().max(120),
+      path: string().min(1).max(4096),
+      bytes: number().int().nonnegative(),
+      sha256: string().length(64)
+    }),
+    strictObject({
+      kind: literal("reference"),
+      name: string().max(120),
+      path: string().min(1).max(4096).refine((value) => !hasControlChars(value)),
+      bytes: number().int().positive().max(REFERENCED_FILE_MAX_BYTES),
+      sha256: string().length(64),
+      /** Display name of the computer where the file stays (e.g. "home" or a paired computer's name). */
+      computer: string().min(1).max(128),
+      /** Machine id (`local` or paired device id) of the computer where the file stays. */
+      computerId: string().min(1).max(128).optional()
+    })
+  ]);
+  discriminatedUnion("kind", [
+    object({
+      kind: literal("regular"),
+      path: string().min(1).max(4096),
+      bytes: number().int().nonnegative().optional(),
+      sha256: string().length(64).optional()
+    }),
+    object({ kind: literal("no-path") }),
+    /** A folder, with its path: the main message box offers it as a project (docs/composer.md, "Files"). */
+    object({ kind: literal("folder"), path: string().min(1).max(4096).optional() }),
+    object({ kind: literal("shortcut") }),
+    object({ kind: literal("other") })
+  ]);
+  discriminatedUnion("kind", [
+    object({
+      kind: literal("image"),
+      name: string().max(120),
+      mimeType: _enum(IMAGE_TYPES),
+      data: _instanceof(Uint8Array)
+    }),
+    object({
+      kind: literal("text"),
+      name: string().max(120),
+      data: _instanceof(Uint8Array)
+    }),
+    /** A non-text file, or text over 5 MB / not strict UTF-8, up to 25 MB: carried as a chip. */
+    object({
+      kind: literal("file"),
+      name: string().max(120),
+      data: _instanceof(Uint8Array),
+      path: string().min(1).max(4096).optional()
+    }),
+    /** A non-picture file over 25 MB up to 1 GB: stays on its computer and is copied later by reference. */
+    object({
+      kind: literal("reference"),
+      name: string().max(120),
+      path: string().min(1).max(4096),
+      bytes: number().int().positive().max(REFERENCED_FILE_MAX_BYTES),
+      sha256: string().length(64)
+    }),
+    /** A non-picture file over 1 GB: too large for a crewmate to copy. */
+    object({ kind: literal("over-limit"), name: string().max(120) }),
+    /** Legacy unsupported path fallback. */
+    object({
+      kind: literal("unsupported"),
+      name: string().max(120),
+      path: string().min(1).max(4096)
+    }),
+    object({ kind: literal("too-big"), name: string().max(120) }),
+    object({ kind: literal("folder"), name: string().max(120) }),
+    object({ kind: literal("shortcut"), name: string().max(120) }),
+    object({ kind: literal("unreadable"), name: string().max(120) })
+  ]);
+  const sentPictureOwnerSchema = discriminatedUnion("kind", [
+    strictObject({ kind: literal("ask"), id: string().min(1).max(64) }),
+    strictObject({ kind: literal("card-message"), id: number().int().positive() }),
+    strictObject({ kind: literal("choice"), id: number().int().positive() }),
+    strictObject({ kind: literal("steer"), id: number().int().positive() })
+  ]);
+  const sentPictureSchema = object({
+    id: string(),
+    name: string(),
+    mimeType: _enum(IMAGE_TYPES),
+    bytes: number().int().nonnegative()
+  });
+  const sentPicturesSchema = object({
+    owner: sentPictureOwnerSchema,
+    pictures: array(sentPictureSchema).min(1)
+  });
+  discriminatedUnion("state", [
+    object({
+      state: literal("ready"),
+      mimeType: _enum(IMAGE_TYPES),
+      /** The picture's bytes, base64. */
+      data: string()
+    }),
+    object({ state: literal("gone") }),
+    object({ state: literal("changed") })
+  ]);
+  const sentFileSchema = object({
+    name: string().max(120),
+    bytes: number().int().nonnegative(),
+    /** Text pasted into the message box with no file name, which a view calls pasted text. */
+    pasted: literal(true).optional()
+  });
+  const sentFilesSchema = array(sentFileSchema).min(1);
+  const sentLineFields = {
+    files: sentFilesSchema.optional(),
+    words: string().optional()
+  };
+  const LIVE_ATTACHMENT_LABEL_MAX = 32;
+  const PROJECT_PAGE_PATH_MAX = 256;
+  const liveAttachmentSchema = discriminatedUnion("kind", [
+    strictObject({
+      kind: literal("browser"),
+      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
+      taskId: string().min(1).max(64),
+      session: string().min(1).max(64),
+      generation: number().int().positive(),
+      handoff: literal(true).optional(),
+      control: literal(true).optional()
+    }),
+    strictObject({
+      kind: literal("page"),
+      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
+      taskId: string().min(1).max(64),
+      path: string().min(1).max(PROJECT_PAGE_PATH_MAX)
+    })
+  ]);
+  const deviceMakeSchema = _enum(["link", "command", "user-command"]);
+  const FSEVENTSD_RESTART_OP = "restart-fseventsd";
+  const FSEVENTSD_AUTO_RESTART_OP = "restart-fseventsd-automatic";
+  const FSEVENTSD_AUTO_OFF_OP = "turn-off-fseventsd-automatic";
+  const HOST_OPS = [
+    FSEVENTSD_RESTART_OP,
+    FSEVENTSD_AUTO_RESTART_OP,
+    FSEVENTSD_AUTO_OFF_OP,
+    "restore-account",
+    "move-flagship",
+    "decline-move-back",
+    "decline-offer",
+    "retry-firstmate",
+    "try-again",
+    "keep-going-on-credits",
+    "use-saved-reset",
+    "use-saved-resets",
+    "add-plugin",
+    "decline-plugin",
+    "apply-project-change",
+    "decline-project-change",
+    "plan-queue",
+    "keep-delivery",
+    "add-project",
+    "decline-project",
+    "continue-task",
+    "backlog-task",
+    "move-task",
+    "switch-claude-account",
+    "spent-start-answer",
+    "stop-task",
+    "start-task",
+    "ask-again",
+    "confirm-required-action",
+    "defer-required-action",
+    "allow-cost",
+    "lift-cost-limit",
+    "stop-at-cost",
+    "secrets-decision",
+    "secrets-keep",
+    "turn-on-event-screen",
+    "secrets-bring",
+    "answer-run-card"
+  ];
+  const settleEffectSchema = object({
+    kind: literal("settle"),
+    mode: literal("discard"),
+    confirm: literal(true).optional(),
+    proceedWithOpen: literal(true).optional()
+  });
+  const mergeEffectSchema = object({
+    kind: literal("merge"),
+    review: string().min(1).max(64).optional(),
+    after: _enum(["close", "continue"]),
+    asksFirst: string().min(1).max(400).optional(),
+    proceedWithOpen: literal(true).optional()
+  });
+  const requestWriteEffectSchema = object({
+    kind: literal("request_write"),
+    ask: string().min(1).max(64),
+    /**
+     * Only the host's integration approval card declares the duration or
+     * refusal; `task` allows it for the rest of the asking task, sent only to
+     * a view that lists `integration-task-allow` (INF-2993).
+     */
+    integration: _enum(["always", "task", "once", "deny"]).optional(),
+    /**
+     * The place's own choice this button sends with `once`: one of the
+     * values a place's question offers (Google's confirmation,
+     * docs/integrations.md, "Google"). Only the host's card for that question
+     * declares it.
+     */
+    pick: string().min(1).max(256).optional(),
+    /**
+     * The project direction's words the click also asks the first mate to
+     * keep, heard from this card: only the host's Yes, and make it standing
+     * beside a crewmate's kept write carries it (docs/forge.md, "A yes that
+     * still stands").
+     */
+    standing: string().min(1).optional()
+  });
+  const signInOnSchema = object({
+    deviceId: string().min(1).max(64),
+    providerId: string().min(1).max(256)
+  });
+  const forgeSignInOnSchema = object({
+    deviceId: string().min(1).max(64),
+    host: string().min(1).max(253)
+  });
+  const settingsPlaceShape = {
+    section: string().min(1).max(64).optional(),
+    item: string().min(1).max(128).regex(/^[^\r\n]*$/).optional(),
+    phone: literal(true).optional(),
+    fromHome: literal(true).optional()
+  };
+  const openEffectSchema = object({
+    kind: literal("open"),
+    target: _enum(["settings", "subscriptions", "projects", "devices", "browser", "wrapped"]),
+    folder: literal(true).optional(),
+    // A Choose folder button on projects (docs/fleet.md)
+    savedSignIn: literal(true).optional(),
+    signIn: string().min(1).max(253).optional(),
+    make: deviceMakeSchema.optional(),
+    remove: string().min(1).max(64).optional(),
+    // The address, as the line's own value schema read it (`remoteLoginAddressSchema`);
+    // `inf:devices:add` reads it again before anything is reached.
+    add: string().min(1).max(255).optional(),
+    // + A computer's address form, for a computer the captain names there
+    // (docs/devices.md, "Asking the first mate").
+    addressForm: literal(true).optional(),
+    // + A computer's form with only this switch on, for a computer the captain
+    // asked to only take work or only control (docs/devices.md, "Choosing what it
+    // can do"). Its own field, so a view without the change opens Devices and makes nothing.
+    addFormCan: deviceAbilitySchema.optional(),
+    update: string().min(1).max(64).optional(),
+    // A computer's switch the first mate offered to turn (docs/devices.md, "What
+    // a computer can do"): Devices opens that row, and turning off asks there
+    // first. A view without the `device-abilities` change opens Devices only.
+    ability: strictObject({
+      deviceId: string().min(1).max(64),
+      ability: deviceAbilitySchema,
+      on: boolean()
+    }).optional(),
+    // Update now on the card the host raises when a computer's update by itself
+    // was let go at its save's limit (docs/devices.md, "Saving work before an update").
+    updateNow: string().min(1).max(64).optional(),
+    // Settings -> Devices turns built-in Tailscale on or off on arrival; older views ignore it.
+    tailscale: boolean().optional(),
+    privateSite: string().min(1).max(253).optional(),
+    signInOn: signInOnSchema.optional(),
+    forgeSignInOn: forgeSignInOnSchema.optional(),
+    // A provider whose new account's sign-in Settings -> Intelligence starts
+    // under its Add account chips on arrival (the contract change `add-account-on-arrival`).
+    addAccount: string().min(1).max(256).optional(),
+    /**
+     * With `item` `reader:<account id>`: the command the account's allowance
+     * reader sheet opens filled in with, for the person to review; only their
+     * Save sets it (docs/quota.md, "Offering a reader").
+     */
+    // The sheet's own limit (`ALLOWANCE_READER_COMMAND_MAX`); this file loads in plain Node.
+    readerCommand: string().min(1).max(4096).optional(),
+    ...settingsPlaceShape
+  });
+  const TASK_LIFECYCLE_OPS = [
+    "answer-done",
+    "dismiss-question",
+    "start-task",
+    "start-again",
+    "stop-task",
+    "continue-task",
+    "drop-task",
+    "queue-task",
+    "unqueue-task",
+    "show-card"
+  ];
+  _enum(TASK_LIFECYCLE_OPS);
+  object({
+    parts: array(string().min(1).max(64)).max(64),
+    waiting: array(string().min(1).max(64)).max(64),
+    underway: array(string().min(1).max(64)).max(64)
+  });
+  strictObject({ panel: string().min(1).max(40) });
+  const hostEffectSchema = object({
+    kind: literal("host"),
+    op: _enum(HOST_OPS),
+    arg: string().optional()
+  });
+  const cardEffectSchema = discriminatedUnion("kind", [
+    settleEffectSchema,
+    mergeEffectSchema,
+    requestWriteEffectSchema,
+    openEffectSchema,
+    hostEffectSchema
+  ]);
+  discriminatedUnion("kind", [
+    settleEffectSchema,
+    mergeEffectSchema,
+    requestWriteEffectSchema,
+    openEffectSchema
+  ]);
+  const VIEWABLE_KINDS = ["pdf", "video", "picture", "sound"];
+  const CARD_FILE_KINDS = [...VIEWABLE_KINDS, "other"];
+  const CARD_FILE_ID = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})$/;
+  const cardFileSchema = strictObject({
+    id: string().regex(CARD_FILE_ID),
+    /** The file's own name, as the captain's Downloads gets it. */
+    name: string().min(1).max(255),
+    bytes: number().int().positive(),
+    sha256: string().regex(/^[0-9a-f]{64}$/),
+    path: string().min(1).max(4096),
+    computer: string().min(1).max(128).optional(),
+    /**
+     * Only on a merge card's file from its saved story (docs/forge.md, "Files
+     * on a merge card"): what the row says the file is beside the version the
+     * card offers. A view whose hello lacks `merge-card-files` gets the file
+     * without it (`legacyCardSnapshot`).
+     */
+    origin: _enum(["change", "made", "earlier"]).optional(),
+    /**
+     * What the file's own bytes said when the host kept it (`viewableType`):
+     * a PDF, a video, a picture or a sound, which the row offers View for, or
+     * `other`. A view whose hello lacks `card-file-kind` gets the file
+     * without it (`withoutFileKinds`); a file kept before has none.
+     */
+    kind: _enum(CARD_FILE_KINDS).optional()
+  });
+  object({
+    name: string(),
+    /** The whole file's size and sha256, which the saving window checks. */
+    bytes: number().int().positive(),
+    sha256: string().regex(/^[0-9a-f]{64}$/),
+    offset: number().int().nonnegative(),
+    /** The piece, base64; at most `CARD_FILE_PIECE_BYTES`. */
+    data: string()
+  });
+  object({
+    /** The name it has in Downloads, which differs from its own when that name held another file. */
+    savedAs: string(),
+    /** The full path on the computer that saved it, for showing it in the file browser. */
+    path: string()
+  });
+  union([
+    strictObject({ picture: string().min(1).max(128) }),
+    strictObject({ demo: string().min(1).max(128) }),
+    strictObject({ png: string().min(1) })
+  ]);
+  const cardFilesSavedSchema = object({
+    savedAs: string(),
+    path: string(),
+    saved: number().int().nonnegative(),
+    failed: array(object({ id: string(), why: string() }))
+  });
+  object({
+    files: array(object({ id: string(), savedAs: string(), folder: string().optional() })),
+    batch: cardFilesSavedSchema.omit({ path: true }).nullable()
+  });
+  strictObject({
+    cardId: string().min(1).max(256),
+    fileId: string().min(1).max(128)
+  });
+  _enum(["opened", "revealed", "missing", "failed"]);
+  const PACE_DEADBAND = 1;
+  const EARLY_ELAPSED_PERCENT = 10;
+  const SPEND_PRIORITY_CLAMP = 100;
+  function windowSignals(window, nowMs) {
+    const remaining = window.percentRemaining;
+    if (window.resetsAtMs === void 0) {
+      if (remaining !== void 0 && remaining >= 100) return { kind: "untriggered" };
+      return { kind: "unmeasurable" };
+    }
+    if (remaining === void 0) return { kind: "unmeasurable" };
+    const cycleSeconds = window.startsAtMs !== void 0 && window.resetsAtMs > window.startsAtMs ? (window.resetsAtMs - window.startsAtMs) / 1e3 : window.windowSeconds;
+    if (!cycleSeconds || cycleSeconds <= 0) return { kind: "unmeasurable" };
+    const remainingSeconds = (window.resetsAtMs - nowMs) / 1e3;
+    if (remainingSeconds <= 0) return { kind: "unmeasurable" };
+    const timeRemainingPercent = Math.min(100, 100 * remainingSeconds / cycleSeconds);
+    const elapsedPercent = 100 - timeRemainingPercent;
+    const used = 100 - remaining;
+    let burnMultiple;
+    if (elapsedPercent > 0) {
+      burnMultiple = Math.max(0, used) / elapsedPercent;
+    } else if (used <= 0) {
+      burnMultiple = 0;
+    } else {
+      return { kind: "unmeasurable" };
+    }
+    const reservePercentPoints = remaining - timeRemainingPercent;
+    const status = Math.abs(reservePercentPoints) <= PACE_DEADBAND ? "on_pace" : reservePercentPoints < 0 ? "ahead" : "behind";
+    const elapsedSeconds = cycleSeconds * elapsedPercent / 100;
+    const projectedExhaustedAtMs = burnMultiple > 0 && elapsedSeconds > 0 && used > 0 ? nowMs + remaining / (used / elapsedSeconds) * 1e3 : void 0;
+    return {
+      kind: "measured",
+      status,
+      reservePercentPoints,
+      burnMultiple,
+      timeRemainingPercent,
+      elapsedPercent,
+      cycleSeconds,
+      ...projectedExhaustedAtMs !== void 0 ? { projectedExhaustedAtMs } : {},
+      confidence: elapsedPercent < EARLY_ELAPSED_PERCENT ? "early" : "established"
+    };
+  }
+  function scopeSignals(input) {
+    const boundedBy = input.windows.map((window) => window.id);
+    const perWindow = input.windows.map((window) => ({
+      window,
+      signals: windowSignals(window, input.nowMs)
+    }));
+    let effectivePercentRemaining;
+    let limitingWindowId;
+    let headroomUnknown = false;
+    for (const { window } of perWindow) {
+      if (typeof window.percentRemaining !== "number") {
+        headroomUnknown = true;
+        continue;
+      }
+      if (effectivePercentRemaining === void 0 || window.percentRemaining < effectivePercentRemaining) {
+        effectivePercentRemaining = window.percentRemaining;
+        limitingWindowId = window.id;
+      }
+    }
+    if (headroomUnknown) {
+      effectivePercentRemaining = void 0;
+      limitingWindowId = void 0;
+    }
+    const statuses = /* @__PURE__ */ new Set();
+    for (const { signals } of perWindow) {
+      if (signals.kind === "measured") statuses.add(signals.status);
+      else if (signals.kind === "unmeasurable") statuses.add("unknown");
+    }
+    const known = [...statuses].filter((status) => status !== "unknown");
+    const pace = known.length > 1 ? "mixed" : known[0] ?? "unknown";
+    const unmeasurableWindowIds = perWindow.filter((entry) => entry.signals.kind === "unmeasurable").map((entry) => entry.window.id);
+    const exhausted = perWindow.find(
+      (entry) => typeof entry.window.percentRemaining === "number" && entry.window.percentRemaining <= 0
+    );
+    let runway;
+    if (exhausted) {
+      runway = { status: "exhausted_now", limitingWindowId: exhausted.window.id };
+    } else if (unmeasurableWindowIds.length > 0 || perWindow.length === 0) {
+      runway = { status: "unknown" };
+    } else {
+      let earliest;
+      let anyEarly = false;
+      for (const { window, signals } of perWindow) {
+        if (signals.kind !== "measured") continue;
+        if (signals.confidence === "early") anyEarly = true;
+        if (signals.projectedExhaustedAtMs !== void 0 && window.resetsAtMs !== void 0 && signals.projectedExhaustedAtMs < window.resetsAtMs && (!earliest || signals.projectedExhaustedAtMs < earliest.atMs)) {
+          earliest = {
+            atMs: signals.projectedExhaustedAtMs,
+            windowId: window.id,
+            confidence: signals.confidence
+          };
+        }
+      }
+      runway = earliest ? {
+        status: "projected_exhaustion",
+        projectedExhaustedAtMs: earliest.atMs,
+        limitingWindowId: earliest.windowId,
+        confidence: earliest.confidence
+      } : { status: "through_reset", confidence: anyEarly ? "early" : "established" };
+    }
+    let spendPriority;
+    if (unmeasurableWindowIds.length === 0) {
+      let weighted = 0;
+      let totalCycle = 0;
+      for (const { signals } of perWindow) {
+        if (signals.kind !== "measured") continue;
+        const s = signals.reservePercentPoints + signals.timeRemainingPercent - signals.burnMultiple * signals.timeRemainingPercent;
+        const gap = s / signals.timeRemainingPercent;
+        weighted += gap * signals.cycleSeconds;
+        totalCycle += signals.cycleSeconds;
+      }
+      if (totalCycle > 0) {
+        spendPriority = Math.max(
+          -SPEND_PRIORITY_CLAMP,
+          Math.min(SPEND_PRIORITY_CLAMP, weighted / totalCycle)
+        );
+      }
+    }
+    return {
+      scope: input.scope,
+      boundedBy,
+      ...effectivePercentRemaining !== void 0 ? { effectivePercentRemaining } : {},
+      ...limitingWindowId !== void 0 ? { limitingWindowId } : {},
+      pace,
+      runway,
+      ...spendPriority !== void 0 ? { spendPriority } : {},
+      ...unmeasurableWindowIds.length > 0 ? { unmeasurableWindowIds } : {}
+    };
+  }
+  function boundsNothing(windowId) {
+    return windowId.includes("overage") || windowId.includes("extra_usage");
+  }
+  function classifyProviderWindows(quotaId, windows) {
+    const bounding = [];
+    const scoped = /* @__PURE__ */ new Map();
+    const excluded = [];
+    const addScoped = (scope, window) => {
+      const rows = scoped.get(scope) ?? [];
+      rows.push(window);
+      scoped.set(scope, rows);
+    };
+    for (const window of windows) {
+      const id = window.id;
+      if (boundsNothing(id)) {
+        excluded.push(window);
+        continue;
+      }
+      const modelMatch = id.match(/^model:(.+?)(?::\d+[a-z]+)?$/);
+      if (modelMatch?.[1]) {
+        addScoped(`model:${modelMatch[1]}`, window);
+        continue;
+      }
+      const claudeModel = id.match(/^seven_day_(.+)$/);
+      if (claudeModel?.[1]) {
+        addScoped(`model:${claudeModel[1]}`, window);
+        continue;
+      }
+      if (id.startsWith("code_review")) {
+        addScoped("code_review", window);
+        continue;
+      }
+      if ((quotaId === "grok" || quotaId === "copilot") && id.startsWith("product:")) {
+        addScoped(id, window);
+        continue;
+      }
+      bounding.push(window);
+    }
+    return { combined: true, bounding, scoped, excluded };
+  }
+  function providerScopes(row, nowMs) {
+    if (row.status !== "ok" || row.stale) return { combined: false, scopes: [] };
+    const { combined, bounding, scoped } = classifyProviderWindows(row.provider, row.windows);
+    const allModels = bounding.length > 0 ? scopeSignals({ scope: "all_models", windows: bounding, nowMs }) : void 0;
+    const scopes = [...scoped.entries()].map(
+      ([scope, extra]) => scopeSignals({
+        scope,
+        // A named scope is bounded by the account-wide windows plus its own.
+        windows: [...bounding, ...extra],
+        nowMs
+      })
+    );
+    return { combined, ...allModels ? { allModels } : {}, scopes };
+  }
+  function formatDurationShort(ms) {
+    const totalMinutes = Math.max(0, Math.round(ms / 6e4));
+    const days = Math.floor(totalMinutes / (60 * 24));
+    const hours = Math.floor(totalMinutes % (60 * 24) / 60);
+    const minutes = totalMinutes % 60;
+    if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+    if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+    return `${minutes}m`;
+  }
+  const cardCornerSchema = object({
+    icon: literal("minus"),
+    label: string(),
+    restWords: string(),
+    /** The core's operation lets a view predict the same change without classifying the card again. */
+    operation: _enum(["aside", "read", "hide"]).optional()
+  });
+  const noteDoneSchema = object({
+    label: string(),
+    restWords: string(),
+    closesTask: boolean()
+  });
+  const ELEMENT_BUDGET = {
+    text: 200,
+    html: 4096,
+    selector: 700,
+    path: 900,
+    react: 500,
+    source: 500,
+    label: 160,
+    style: 200
+  };
+  const TRUNCATED = " (truncated)";
+  const ELEMENT_STYLES = [
+    "display",
+    "position",
+    "width",
+    "height",
+    "margin",
+    "padding",
+    "color",
+    "background-color",
+    "border",
+    "border-radius",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "line-height",
+    "text-align",
+    "z-index"
+  ];
+  const cut = (max) => string().max(max + TRUNCATED.length);
+  const pageBoxSchema = object({
+    x: number().int().nonnegative(),
+    y: number().int().nonnegative(),
+    width: number().int().nonnegative(),
+    height: number().int().nonnegative()
+  });
+  const pageElementSchema = object({
+    /** The element's tag, lowercase. */
+    tag: string().max(50),
+    /** A CSS selector that finds it on the page, the shortest the page makes unique. */
+    selector: cut(ELEMENT_BUDGET.selector),
+    /** Its place among its ancestors, by each one's id, label, role or class. */
+    path: cut(ELEMENT_BUDGET.path),
+    /** Its HTML with safe attributes only, and nothing typed into a field or an editable part. */
+    html: cut(ELEMENT_BUDGET.html),
+    /** The words it shows, outside any field or editable part. */
+    text: cut(ELEMENT_BUDGET.text),
+    /** Its role and name as the page's outline reads them. */
+    role: string().max(64),
+    name: string().max(240),
+    box: pageBoxSchema,
+    styles: partialRecord(_enum(ELEMENT_STYLES), cut(ELEMENT_BUDGET.style)),
+    /** The React components around it, outermost first, where the page is a React development build. */
+    react: cut(ELEMENT_BUDGET.react).optional(),
+    /** The source file and line that drew it, where the page's build says. */
+    source: cut(ELEMENT_BUDGET.source).optional()
+  });
+  const pageElementRefSchema = object({
+    node: number().int().positive(),
+    frame: string().min(1).max(64)
+  });
+  const PAGE_ELEMENT_STEPS = ["parent", "child", "previous", "next"];
+  const heldDocument = { document: string().min(1).max(64) };
+  union([
+    object({
+      ...heldDocument,
+      at: object({
+        x: number().finite().nonnegative().max(1e4),
+        y: number().finite().nonnegative().max(1e4)
+      })
+    }),
+    object({ ...heldDocument, from: pageElementRefSchema, step: _enum(PAGE_ELEMENT_STEPS) }),
+    object({ ...heldDocument, pick: pageElementRefSchema })
+  ]);
+  union([
+    object({
+      ok: literal(true),
+      width: number().int().positive(),
+      height: number().int().positive(),
+      ref: pageElementRefSchema,
+      box: pageBoxSchema,
+      label: cut(ELEMENT_BUDGET.label),
+      element: pageElementSchema.optional()
+    }),
+    object({ ok: literal(false) })
+  ]);
+  const NOTE_LINE_POINTS_MAX = 256;
+  const NOTE_PLACE_LINES_MAX = 8;
+  const pixel = number().int().nonnegative();
+  const placeBoxSchema = object({ x: pixel, y: pixel, width: pixel, height: pixel });
+  const placePointSchema = object({
+    x: pixel,
+    y: pixel,
+    /** The line's width here, in the picture's pixels, where the pointer reported its pressure. */
+    w: number().int().positive().optional()
+  });
+  const notePlaceSchema = object({
+    width: number().int().positive(),
+    height: number().int().positive(),
+    picture: number().int().positive().optional(),
+    box: placeBoxSchema.optional(),
+    lines: array(array(placePointSchema).min(1).max(NOTE_LINE_POINTS_MAX)).min(1).max(NOTE_PLACE_LINES_MAX).optional()
+  }).refine((place) => place.box !== void 0 || place.lines !== void 0);
+  const notePageSchema = object({
+    url: string().max(2048),
+    title: string().max(240),
+    under: object({ role: string().max(64), name: string().max(240) }).optional(),
+    /**
+     * The element the captain picked with Point at's Part of the page (docs/task-browser.md,
+     * "Picking an element"; `browser-element-pick.md`), as the core checked it.
+     */
+    element: pageElementSchema.optional(),
+    /**
+     * A picked part's note's own id, made at random when it is first picked: the note's draft
+     * in another window carries it without `element` or `under`, which stay in the window that
+     * read them until the captain sends, and it is how that window finds them again.
+     */
+    pick: string().min(1).max(64).optional()
+  });
+  const cardNoteSchema = object({
+    start: number().int().nonnegative(),
+    key: string().max(65536),
+    endKey: string().max(65536).optional(),
+    kind: string().min(1).max(32),
+    excerpt: string().max(240),
+    span: object({
+      start: number().int().nonnegative(),
+      end: number().int().nonnegative(),
+      endPart: number().int().nonnegative().optional()
+    }).refine((span) => span.endPart !== void 0 || span.end > span.start).optional(),
+    // Same physical field size as the card reply (CARD_REPLY_MAX_CHARS).
+    comment: string().max(4e3),
+    line: number().int().positive(),
+    /** Where in the part's picture the note points (`card-note-places.md`). */
+    place: notePlaceSchema.optional(),
+    /** The running page the note marks, in place of a part of a card. */
+    page: notePageSchema.optional()
+  });
+  const cardNotesSchema = array(cardNoteSchema);
+  const cardReadsSchema = array(string().min(1).max(64)).max(64);
+  const cardViewsSchema = array(string().min(1).max(64)).max(64);
+  const cardLiveReadsShape = {
+    reads: cardReadsSchema.optional(),
+    sql: cardViewsSchema.optional()
+  };
+  const CARD_WIDTHS = ["regular", "wide", "full"];
+  const cardWidthSchema = _enum(CARD_WIDTHS);
+  const choiceCarriedRecordSchema = strictObject({
+    notes: cardNotesSchema.optional(),
+    files: string().max(64 * 1024).optional(),
+    pictures: array(attachmentRefSchema).optional(),
+    /** Kept copies of non-text or >5 MB files sent with this choice (`src/core/attachments.ts`). */
+    keptFiles: array(keptFileRefSchema).optional(),
+    /** The text and kept files in `files` by name and size alone, drawn as rows; absent from a choice saved before. */
+    sentFiles: sentLineFields.files
+  });
+  const cardEndedSchema = object({
+    by: _enum(["crewmate", "firstmate"]),
+    /** The author's reason, written for the captain; absent when it gave none. */
+    reason: string().optional(),
+    at: number(),
+    /** The thread's app line, whole, so every view draws the same words. */
+    line: string()
+  });
+  const pastCarriedSchema = strictObject({
+    notes: cardNotesSchema.optional(),
+    pictures: array(string().max(120)).optional(),
+    /** The same pictures, each read with `inf:pictures:sent`, when the captain made the choice. */
+    sent: sentPicturesSchema.optional(),
+    /** The text files it sent, by name and size, never their previews (docs/composer.md, "Files you sent"). */
+    files: sentFilesSchema.optional()
+  });
+  const putOffUntilSchema = discriminatedUnion("kind", [
+    object({ kind: literal("close"), task: string().min(1).max(64) }),
+    object({ kind: literal("date"), at: number().int().nonnegative() }),
+    object({
+      kind: literal("event"),
+      integration: string().min(1).max(48),
+      event: string().min(1).max(48),
+      filter: record(string(), string()).optional()
+    }),
+    object({ kind: literal("word") })
+  ]);
+  object({
+    action: string().min(1),
+    until: putOffUntilSchema,
+    at: number().int().nonnegative(),
+    rule: string().min(1).optional(),
+    /**
+     * The task it belongs to, kept when the captain clicked: the card's own
+     * task, else the decision or host-card row the click left open. Absent
+     * for a card with neither.
+     */
+    task: string().min(1).optional(),
+    /**
+     * When a move of the task's own reached it after the click, as a lane row
+     * other than a put-off card's own choice or reply, a standing notice or a
+     * row carrying on an earlier turn, such as a job's end
+     * (`PutOffs.noteRowsOut`, outside report #346). A put-off with it no
+     * longer holds the task.
+     */
+    moved: number().int().nonnegative().optional()
+  });
+  const whyOnlyYou = string().trim().min(1).max(100).regex(/^[^\r\n\u2028\u2029]+$/);
+  const requiredActionWhenSchema = object({
+    question: string().min(1).max(64),
+    values: array(string().min(1).max(200)).min(1).max(20)
+  });
+  const requiredActionCompletionSchema = discriminatedUnion(
+    "kind",
+    [
+      object({ kind: literal("manual"), label: string().min(1).max(64) }),
+      object({
+        kind: literal("device-version"),
+        deviceId: string().min(1).max(64),
+        minVersion: string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
+      })
+    ]
+  );
+  const requiredActionSchema = object({
+    id: string().min(1).max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    sharedId: string().min(1).max(64).optional(),
+    target: string().min(1).max(200),
+    title: string().min(1).max(200),
+    consequence: string().min(1).max(500),
+    whyOnlyYou: whyOnlyYou.optional(),
+    instructions: array(string().min(1).max(2e3)).min(1).max(20),
+    criterion: string().min(1).max(1e3),
+    prerequisites: array(string().min(1).max(64)).max(50),
+    completion: requiredActionCompletionSchema,
+    when: requiredActionWhenSchema.optional(),
+    /**
+     * The host of the website the step is done on, such as play.google.com: its card then offers
+     * to hand the step to a task's browser (docs/required-actions.md, "A step on a website").
+     */
+    site: string().max(253).regex(/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/).optional()
+  });
+  const requiredActionsSchema = array(requiredActionSchema).max(20);
+  const newRequiredActionSchema = requiredActionSchema.extend({ whyOnlyYou });
+  array(newRequiredActionSchema.omit({ when: true })).max(20);
+  const declarationPrerequisites = requiredActionSchema.shape.prerequisites.default([]);
+  array(newRequiredActionSchema.extend({ prerequisites: declarationPrerequisites })).max(20);
+  array(requiredActionSchema.extend({ prerequisites: declarationPrerequisites })).max(20);
+  const requiredActionTextSchema = requiredActionSchema.pick({ title: true, consequence: true, instructions: true, criterion: true }).partial();
+  const requiredActionCorrectionSchema = object({
+    operationId: string().min(1).max(128),
+    actor: _enum(["crewmate", "firstmate"]),
+    /** The contributing crewmate's task; absent for the first mate. */
+    taskId: string().optional(),
+    /** The host's words for who made it, as every view shows them. */
+    label: string().min(1).max(160),
+    at: number(),
+    reason: string().min(1).max(500),
+    generation: number().int().positive(),
+    previous: requiredActionTextSchema
+  });
+  object({
+    action: string().min(1).max(128),
+    source: string().min(1).max(64),
+    actionId: string().min(1).max(64),
+    expectedGeneration: number().int().positive(),
+    patch: requiredActionTextSchema,
+    reason: string().min(1).max(500),
+    operationId: string().min(1).max(128),
+    sameAction: boolean()
+  });
+  object({
+    requirements: array(
+      object({
+        source: string(),
+        offer: string(),
+        head: string().optional(),
+        action: requiredActionSchema,
+        /** Corrections of this requirement's words, oldest first. */
+        corrections: array(requiredActionCorrectionSchema).optional()
+      })
+    ),
+    generation: number().int().positive(),
+    state: _enum(["blocked", "ready", "deferred", "confirmed", "checked", "cancelled"]),
+    cardId: string(),
+    presentedGeneration: number().int().nonnegative(),
+    activatedAt: number(),
+    completedAt: number().optional(),
+    cancelledReason: string().optional()
+  });
+  object({
+    cardId: string(),
+    state: _enum(["blocked", "ready", "deferred", "confirmed", "checked", "cancelled"]),
+    result: string()
+  });
+  const THROUGH_THE_COMMAND = "command";
+  const throughSchema = literal(THROUGH_THE_COMMAND);
+  const cardAuthorSchema = _enum(["crewmate", "firstmate", "host"]);
+  const cardActionSchema = object({
+    id: string(),
+    label: string(),
+    variant: _enum(["primary", "secondary", "ghost", "danger"]).optional(),
+    /**
+     * The step the emitter would take (interaction P1, WI-10): a decision
+     * marks exactly one, and the host renders it primary. This is how a
+     * decision carries an answer's proposed next step - no separate kind.
+     */
+    default: boolean().optional(),
+    /**
+     * Published compatibility only: contract 4.65 retired non-closing actions,
+     * and migration 73 removes them from open cards. Changes come by reply.
+     */
+    keepsOpen: boolean().optional(),
+    /** What the host does on the click; absent = the click returns to the author. */
+    effect: cardEffectSchema.optional(),
+    /** A destructive choice: rendered in the danger variant. */
+    danger: boolean().optional(),
+    /**
+     * The care the captain's click sets on the card's task before the choice
+     * returns to its author like any reply (INF-562, docs/delivery-rigor.md
+     * "Raising care from a merge card"). Only the host adds it, to the merge
+     * card it words; no agent declares it, and a body's script cannot press it.
+     */
+    care: rigorSchema.optional(),
+    /**
+     * The soft hold the captain's click passes at the card's version before
+     * its merge runs (INF-1137 friction 6, docs/delivery-rigor.md "Its
+     * words"): Merge anyway on failed checks. Only the host adds it, beside
+     * the merge it words; no agent declares it, and a body's script cannot
+     * press it.
+     */
+    passes: literal("checks").optional(),
+    /** The choice says no to every other one (INF-3108); a decision with none gets `withAppDecline`'s. */
+    declines: literal(true).optional(),
+    /** A put-off ("Not until…", INF-3846 piece 3): the host keeps the card and raises it again (`./putOff`). */
+    until: putOffUntilSchema.optional()
+  });
+  const cardDemoSchema = strictObject({
+    /** The copy's minted id, `<taskId>-<32 hex>`; its file is `<id>.<kind>`. */
+    id: string(),
+    /**
+     * An MP4, or the single-play GIF a crewmate made when no MP4 could be:
+     * `CARD_MEDIA_KINDS` (`./cardPictures`), written out because that module's
+     * imports reach this one; `cardPictures.test.ts` holds the two equal.
+     */
+    kind: _enum(["mp4", "gif"]),
+    width: number().int().positive(),
+    height: number().int().positive(),
+    durationMs: number().int().positive(),
+    bytes: number().int().positive(),
+    sha256: string().regex(/^[0-9a-f]{64}$/)
+  });
+  const cardPictureSchema = strictObject({
+    /** Verified content identity, absent on older pictures. */
+    sha256: string().regex(/^[0-9a-f]{64}$/).optional(),
+    id: string(),
+    alt: string(),
+    width: number().int().positive(),
+    height: number().int().positive(),
+    /** 0-based, in body order; each lone picture is a group of its own. */
+    group: number().int().nonnegative(),
+    /**
+     * The demo recording this picture is the poster of, when it sits in a
+     * `figure[data-inf-demo]`: the poster's own id is the recording's poster id.
+     */
+    demo: cardDemoSchema.optional()
+  });
+  const RISK_LEVELS = ["low", "medium", "high"];
+  const RISK_WHY_MAX = 100;
+  const riskRatingSchema = strictObject({
+    level: _enum(RISK_LEVELS),
+    why: string().min(1).max(RISK_WHY_MAX)
+  });
+  const riskDeclarationSchema = strictObject({
+    blast: riskRatingSchema,
+    behavior: riskRatingSchema,
+    undo: riskRatingSchema,
+    evidence: riskRatingSchema,
+    sensitivity: riskRatingSchema,
+    novelty: riskRatingSchema,
+    deps: riskRatingSchema
+  });
+  const riskAssessmentSchema = object({
+    declared: riskDeclarationSchema
+  });
+  const cardAwaitingSchema = _enum(["answer", "close-out"]);
+  const CARD_CHANGE_MARKS_MAX = 512;
+  const cardChangesSchema = strictObject({
+    /** When the version on the stage was written. */
+    at: number(),
+    /** Its parts the captain has not seen. */
+    added: number().int().nonnegative(),
+    /** Parts of the version last seen that it no longer has: counted, never drawn. */
+    removed: number().int().nonnegative(),
+    /** More than half its parts are new: the line says Rewritten and nothing is marked. */
+    rewritten: boolean(),
+    /**
+     * Where each new part's opening tag starts in `body`, for its change bar.
+     * Empty when rewritten, and on a playable preview, whose own code draws it.
+     */
+    marks: array(number().int().nonnegative()).max(CARD_CHANGE_MARKS_MAX)
+  });
+  _enum(["chrome", "frame"]);
+  const CARD_MAX_ANSWERS = 256;
+  const CARD_MAX_ANSWER_VALUES = 256;
+  const CARD_ANSWER_NAME_MAX = 200;
+  const CARD_ANSWER_TEXT_MAX = 16384;
+  const CARD_ANSWERS_MAX_BYTES = 64 * 1024;
+  `The card's answers must be JSON no larger than ${servedNumber(CARD_ANSWERS_MAX_BYTES)} bytes.`;
+  const CARD_REPLY_MAX_CHARS = 4e3;
+  const ANYTHING_ELSE_MAX_CHARS = CARD_REPLY_MAX_CHARS;
+  const cardAnswerSchema = strictObject({
+    name: string().min(1).max(CARD_ANSWER_NAME_MAX),
+    values: array(string().max(CARD_ANSWER_TEXT_MAX)).max(CARD_MAX_ANSWER_VALUES),
+    labels: array(string().max(CARD_ANSWER_TEXT_MAX)).max(CARD_MAX_ANSWER_VALUES).optional(),
+    changed: boolean(),
+    json: literal(true).optional(),
+    // The Something else field holds itself to CARD_WRITTEN_MAX; the words
+    // the card's field sends with a choice are the longest written there is.
+    written: string().min(1).max(ANYTHING_ELSE_MAX_CHARS).optional(),
+    // A question the captain may skip and left untouched (INF-4425,
+    // `card-answer-skipped.md`): `values` and `labels` hold the Default the
+    // skip sent, as the card proposed it, never a pick of the captain's.
+    skipped: literal(true).optional()
+  });
+  const cardAnswersSchema = array(cardAnswerSchema).max(CARD_MAX_ANSWERS);
+  const CARD_QUESTION_LABEL_MAX = 500;
+  const CARD_QUESTION_KINDS = ["single", "multiple", "text", "opaque"];
+  const CARD_QUESTION_GAPS = [
+    // No wording is bound to the question itself (an option's label labels the option).
+    "no-prompt",
+    // The controls sit in different labelled containers, so no one wording is theirs.
+    "conflicting-prompt",
+    // The wording or an option label ran past CARD_QUESTION_LABEL_MAX.
+    "label-truncated",
+    // Two options share a value, so a picked value names neither for sure.
+    "duplicate-values",
+    // One name spans different kinds of control.
+    "mixed-controls",
+    // A hidden field or a staged snapshot: a setting, not a visible choice.
+    "opaque"
+  ];
+  const cardQuestionOptionSchema = strictObject({
+    /** The control's authored value: the option's id. */
+    value: string().max(CARD_ANSWER_TEXT_MAX),
+    /** The words bound to the option, when any are. */
+    label: string().max(CARD_QUESTION_LABEL_MAX).nullable(),
+    authoredDefault: boolean(),
+    disabled: boolean(),
+    /** Laid out with no box: in the body, but not on screen. */
+    hidden: boolean()
+  });
+  const cardQuestionSchema = strictObject({
+    name: string().min(1).max(CARD_ANSWER_NAME_MAX),
+    kind: _enum(CARD_QUESTION_KINDS),
+    /** The control type the author used, kept for a reader that wants it. */
+    control: _enum([
+      "radio",
+      "checkbox",
+      "select",
+      "select-multiple",
+      "text",
+      "textarea",
+      "hidden",
+      "staged",
+      "mixed"
+    ]),
+    prompt: string().max(CARD_QUESTION_LABEL_MAX).nullable(),
+    promptBasis: _enum(["legend", "labelledby", "aria-label", "label"]).nullable(),
+    /** In display order; empty for words and opaque values. */
+    options: array(cardQuestionOptionSchema).max(CARD_MAX_ANSWER_VALUES),
+    /**
+     * Where the proposal came from: the author's own checked/selected/filled
+     * state, a single select's first option the browser picks by itself
+     * (`implicit-first`, not the author's recommendation), or none.
+     */
+    defaultBasis: _enum(["authored", "implicit-first", "none"]),
+    required: boolean(),
+    gaps: array(_enum(CARD_QUESTION_GAPS)).max(CARD_QUESTION_GAPS.length),
+    /** A visible question with its wording and every option read whole. */
+    complete: boolean(),
+    /**
+     * The question also offered a Something else row (`data-inf-write-in`,
+     * FI3-1002), which `options` leaves out: the captain could write an
+     * answer of their own. Absent when it offered none.
+     */
+    writeIn: literal(true).optional()
+  });
+  const cardQuestionsSchema = array(cardQuestionSchema).max(CARD_MAX_ANSWERS);
+  const cardQuestionsGapSchema = _enum(["no-fresh-reading", "too-large", "invalid"]);
+  const cardPressInputSchema = strictObject({
+    kind: _enum(["pointer", "key", "command-search"]),
+    pointer: _enum(["mouse", "pen", "touch"]).optional(),
+    key: _enum(["Enter", "Space"]).optional(),
+    command: string().max(64).optional(),
+    keys: array(string().max(32)).max(8).optional()
+  });
+  strictObject({
+    id: string().min(8).max(64),
+    lifecycleId: string().max(64).optional(),
+    offerId: string().max(64).optional(),
+    reading: _enum(["fresh", "fallback", "none"]).optional(),
+    /** The card showed another offer by the time the reading came back. */
+    remounted: literal(true).optional(),
+    questions: cardQuestionsSchema.optional(),
+    questionsGap: cardQuestionsGapSchema.optional(),
+    /** What pressed the button, on an action or a note's own button (`card-press-input.md`). */
+    input: cardPressInputSchema.optional()
+  });
+  const CARD_ASKED_KINDS = [
+    "asked",
+    "said",
+    "chose",
+    "replied",
+    "automation",
+    "from"
+  ];
+  const cardAskedSchema = strictObject({
+    at: number(),
+    text: string(),
+    kind: _enum(CARD_ASKED_KINDS).optional(),
+    choice: string().optional(),
+    card: string().optional(),
+    cardId: string().optional(),
+    key: string().optional(),
+    through: number().int().positive().optional()
+  });
+  strictObject({
+    id: string(),
+    taskId: string().optional(),
+    /** Host-validated independent review of this card’s task (INF-63). */
+    reviewTaskId: string().optional(),
+    author: cardAuthorSchema,
+    /** Higher shows first in the stack. */
+    priority: number(),
+    title: string(),
+    meta: string(),
+    /**
+     * The model its author ran on, as a label (a crewmate's card). The chrome
+     * paints it as a chip beside the meta line, never inside it. Absent on a
+     * card with no model to name and on every card written before it.
+     */
+    model: string().optional(),
+    /**
+     * Where its task runs, for a crewmate's card from a task on a computer
+     * that runs work, as the words after a verb ("on Mac mini", "as Builder";
+     * `signInPlace`). The chrome paints it right after the meta line, which
+     * gives way to it (docs/helper.md, "A card from there"). Absent on a card
+     * from a task that runs here and on every card written before it.
+     */
+    place: string().optional(),
+    /** Semantic HTML rendered only inside a sandboxed iframe. */
+    body: string(),
+    /** Core-owned presentation and explicit answer receipt (INF-1879). */
+    corner: cardCornerSchema.optional(),
+    answerDone: object({ taskId: string(), label: string(), restWords: string() }).optional(),
+    /** Every live note's one button, Done or Got it (INF-2794). */
+    noteDone: noteDoneSchema.optional(),
+    requiredActions: requiredActionsSchema.optional(),
+    /** The crew's after-merge steps its saved story declared (INF-2796), drawn beside the merge. */
+    afterMerge: afterMergeShownListSchema.optional(),
+    actions: array(cardActionSchema),
+    status: _enum(["streaming", "ready"]),
+    createdAt: number(),
+    /**
+     * The pictures the host verified in the body (card pictures, phase 2;
+     * `cards.pictures`): id, alt, size and group, never the bytes. Absent on a
+     * card that names none.
+     */
+    pictures: array(cardPictureSchema).optional(),
+    /** Files for the captain (`cards.files_json`, docs/card-authoring.md): references, never bytes. */
+    files: array(cardFileSchema).optional(),
+    /**
+     * The width the host decided at emit (`cards.width`): the body's facts,
+     * widened by the author's hint. Absent means default-wide; regular means short plain copy.
+     */
+    width: cardWidthSchema.optional(),
+    /**
+     * The one live thing the card points at, which the chrome draws between
+     * the body and the buttons (`cards.attachment_json`): a crewmate's
+     * labeled door to its task's browser. Absent on every other card.
+     */
+    attachment: liveAttachmentSchema.optional(),
+    /** The live reads its crewmate declared (`cards.live_reads_json`; cardReads.ts). */
+    ...cardLiveReadsShape,
+    /**
+     * A merge card's risk assessment (`cards.risk_json`; docs/card-authoring.md
+     * "The risk chart"): the levels and lines its crewmate declared, which the chrome draws as a
+     * radar at the card's top right. Absent on every other card.
+     */
+    risk: riskAssessmentSchema.optional(),
+    /**
+     * False on a card that takes no reply (docs/card-threads.md "Who answers
+     * a card"): the chrome draws no reply row and the core refuses one
+     * (`cardTakesReplies`). The host sets it on the welcome, the first mate's
+     * own note (`cards.replies`); no host card carries it, and one saved with
+     * it by an earlier version loses it on restore (`withHostAnswerer`).
+     */
+    replies: literal(false).optional(),
+    /**
+     * Who answers a reply under a card whose author cannot (`cards.answered_by`,
+     * read through `cardAnswerer`): "crewmate" on the app's own card for a
+     * crewmate's ask (a secret to keep or use, secrets to move in, an
+     * integration call, an unsafe data reader's held calls), so the crewmate
+     * that asked answers in the thread while its ask stays open; "firstmate"
+     * on every other host card, named by its builder or filled in as the
+     * card goes up and as it is restored (`withHostAnswerer`), so the first
+     * mate answers in the thread, never the task's crewmate. Absent on a
+     * crewmate's or the first mate's own card, which its author answers.
+     */
+    answeredBy: _enum(["firstmate", "crewmate"]).optional(),
+    /** Declared by the author: replies stay shown; each arrival comes forward. Choices still close. */
+    holdsPlace: literal(true).optional(),
+    /**
+     * The planner declared this card still asks a question and is not the
+     * ready plan. Absent means it did not. The host does not infer it.
+     */
+    asking: literal(true).optional(),
+    /**
+     * The planner declared this offer design-only. Absent means it did not.
+     * The host does not infer it from the card's sentences.
+     */
+    designOnly: literal(true).optional(),
+    /**
+     * Its crewmate declared that the captain's choice on it is not its answer
+     * but something it goes on from, such as a consent before it uses
+     * something sensitive (INF-1226): on a task that only answers, the choice
+     * reaches the crewmate and the task stays open. Absent means it did not;
+     * the host does not infer it. Kept in `cards.continues`.
+     */
+    continues: literal(true).optional(),
+    /**
+     * Its author declared that the card answers the captain's message it is
+     * about (INF-1610): the outcome of the work they asked for, or the first
+     * mate's own note answering it. Absent means it did not; the host never
+     * infers it from the card's words. Kept in `cards.answering`.
+     */
+    answering: literal(true).optional(),
+    /**
+     * Off the stage until its author closes out (docs/card-threads.md "When
+     * a card reaches the stage"; the captain's Q1, Q4 and Q5 A of
+     * 2026-09-27): `answer` while the captain's reply is the newest line on
+     * the thread, `close-out` while its author has written on it - a new
+     * card, a revision, a thread answer - and has not yet closed out (a
+     * crewmate's next report or its idle, the Firstmate's turn end). Absent
+     * on a card the stage shows. `CardService` is its one writer.
+     */
+    awaiting: cardAwaitingSchema.optional(),
+    /** Captain-only saved stack visibility, independent of author holds and task gates. */
+    minimized: literal(true).optional(),
+    /**
+     * A reply kept shown at send time (docs/card-threads.md), or a legacy reply:
+     * it sorts after new arrivals while awaiting its author, in reply order. The author's
+     * close-out clears it, returning the card to its original place. Host stamp,
+     * never an author's; `CardService` is its one writer.
+     */
+    sentBackAt: number().int().nonnegative().optional(),
+    /**
+     * The card's current occurrence on the stack and the exact version it
+     * carries (the human-supervision capture, docs/card-evidence.md): host
+     * stamps, never an author's. A reopen starts a new lifecycle and a change
+     * to anything the card shows mints a new offer; a status or stage change
+     * does not. The shell echoes the offer it mounted with a click, so the
+     * record names the version the captain chose from. Absent on a card no
+     * capture has stamped.
+     */
+    lifecycleId: string().max(64).optional(),
+    offerId: string().max(64).optional(),
+    /**
+     * What changed since the captain last saw the card: the host's revised
+     * line and change bars. Host-computed on the stage's snapshot, never
+     * stored on the row and never an author's.
+     */
+    changes: cardChangesSchema.optional(),
+    /**
+     * The captain's message the card is about, as they sent it, which the
+     * chrome draws as the "You asked" line (INF-1610): read from the saved
+     * message through the card's task, never from the card's words. Host-
+     * computed on the stage's snapshot, never stored on the row and never an
+     * author's. Absent on a card about no message of theirs.
+     */
+    asked: cardAskedSchema.optional(),
+    /**
+     * The app's Quick answer mark (INF-4344, the captain's direction C of
+     * INF-4341): a crewmate's card from a task sorted as a quick answer
+     * (`isQuickAnswer`), which the chrome draws as a quiet chip after the kind
+     * chip. Host-computed on the stage's snapshot from the task's recorded
+     * kind, never stored on the row and never an author's.
+     */
+    quick: literal(true).optional(),
+    /**
+     * A crewmate's card from an unsafe data reader (docs/agents-reach.md, "An
+     * unsafe data reader"), which the chrome draws as one line saying it read
+     * words anyone can write, so a link on it may be a stranger's.
+     * Host-computed on the stage's snapshot from the task's recorded shape,
+     * never stored on the row and never an author's.
+     */
+    unsafeData: literal(true).optional(),
+    /**
+     * The projects a first mate card is about (#311), which its head draws as
+     * project parts before "first mate": the project of the task its buttons
+     * act on, then those of the tasks its newest emit named as related, in
+     * that order, one each, with the task that brought each project in.
+     * Host-computed on the stage's snapshot (`firstmateCardProjects`), never
+     * stored on the row and never an author's; absent on every other card and
+     * on one about no task.
+     */
+    projects: array(strictObject({ projectId: string(), key: string(), taskId: string() })).optional(),
+    /** Snapshot-only: the captain has seen an offer in this lifecycle, from card observations. */
+    seen: boolean().optional(),
+    /** Snapshot-only: the exact released update, distinct from its historical offer. */
+    currentUpdateId: string().max(64).optional(),
+    /** An accepted sighting of that exact update, shared by every updated view. */
+    currentUpdateSeen: boolean().optional(),
+    /**
+     * Its author ended it while the captain had seen it (INF-3071): the record
+     * has closed it, and the stack keeps drawing it with no actions, one Close
+     * and this app line until the captain closes it. Host stamp, never an
+     * author's; absent on every live card.
+     */
+    ended: cardEndedSchema.optional()
+  });
+  const cardMessageWhoSchema = _enum(["captain", "crewmate", "firstmate", "host"]);
+  const REVISION_TARGETS_MAX = 512;
+  const revisionTargetSchema = strictObject({
+    id: number().int().nonnegative().max(REVISION_TARGETS_MAX + 1),
+    label: string().max(160),
+    region: _enum(["body", "title", "buttons", "whole", "preview"]),
+    start: number().int().nonnegative().optional()
+  });
+  const cardRevisionSchema = strictObject({
+    lifecycleId: string().min(1).max(64),
+    offerId: string().min(1).max(64),
+    previousOfferId: string().min(1).max(64),
+    released: boolean(),
+    targets: array(revisionTargetSchema).max(REVISION_TARGETS_MAX + 2),
+    removed: number().int().nonnegative()
+  });
+  const revisionShownSchema = strictObject({
+    offerId: string().min(1).max(64),
+    targets: array(revisionTargetSchema).max(REVISION_TARGETS_MAX + 2)
+  });
+  const cardContributorSchema = strictObject({
+    actor: _enum(["crewmate", "firstmate"]),
+    taskId: string().min(1).max(64).optional(),
+    label: string().min(1).max(160)
+  });
+  const CARD_MUTATION_EFFECTS = [
+    "created",
+    "revised",
+    "reply-only",
+    "unchanged",
+    "refused"
+  ];
+  object({
+    effect: _enum(CARD_MUTATION_EFFECTS),
+    cardId: string(),
+    title: string().optional(),
+    /** The card's lifecycle and current revision (its offer) after the write. */
+    lifecycleId: string().optional(),
+    revision: string().optional(),
+    /** A required action's generation after the write. */
+    generation: number().int().optional(),
+    contributor: cardContributorSchema,
+    /** The thread line it wrote, and the captain message that line ended. */
+    replyId: number().int().optional(),
+    answered: number().int().optional(),
+    /** A captain message someone had already answered: the line is a comment. */
+    alreadyAnswered: object({ messageId: number().int(), by: string(), text: string() }).optional(),
+    /** A closed card's dated note. */
+    clarification: literal(true).optional(),
+    unchanged: array(string()).optional(),
+    display: _enum(["available", "held"]),
+    responseId: string().optional(),
+    refusal: string().optional(),
+    /** The same operation identity answered its earlier result. */
+    repeated: literal(true).optional()
+  });
+  const cardMessageSchema = strictObject({
+    notes: cardNotesSchema.optional(),
+    revision: cardRevisionSchema.optional(),
+    revisionShown: revisionShownSchema.optional(),
+    /** Who wrote a line on a card that is not theirs (major 15). */
+    contributor: cardContributorSchema.optional(),
+    /** The captain's message this line answers and ends, by its row id. */
+    answersMessage: number().int().positive().optional(),
+    /** A dated note added after the card closed; it reopens and changes nothing. */
+    clarification: literal(true).optional(),
+    /** Row id, ascending with `at`; the renderer's key. */
+    id: number(),
+    cardId: string(),
+    who: cardMessageWhoSchema,
+    /** Prose only - no actions, no script, no figure (captain's Q4 B). */
+    text: string(),
+    at: number(),
+    /**
+     * On a captain's reply: the settings and answers the card sent with his
+     * words, kept beside them rather than in `text`, so the thread shows what
+     * he typed and his settings apart (FI3-617). The author still reads both
+     * together (`replyWithSettings`).
+     */
+    answers: cardAnswersSchema.optional(),
+    /** On a captain's line: sent from his own command, `infinitary-axi`, not the window. */
+    through: throughSchema.optional(),
+    /** On a captain's line: the pictures it sent, each read with `inf:pictures:sent`. */
+    sent: sentPicturesSchema.optional(),
+    ...sentLineFields
+  });
+  strictObject({
+    cardId: string(),
+    messages: array(cardMessageSchema)
+  });
+  const PAST_ENDINGS = [
+    "chose",
+    "dismissed",
+    "author-withdrawal",
+    "host-withdrawal",
+    "task-retired",
+    "duplicate",
+    "unknown"
+  ];
+  strictObject({
+    id: string(),
+    reviewTaskId: string().optional(),
+    taskId: string().optional(),
+    /**
+     * The key of `taskId`'s task, for the PAST strip (`past-card-task-key`):
+     * a window joined to another computer's first mate would otherwise read
+     * the task's whole detail just for it (INF-7602).
+     */
+    taskKey: string().optional(),
+    author: cardAuthorSchema,
+    title: string(),
+    meta: string(),
+    model: string().optional(),
+    body: string(),
+    actions: array(cardActionSchema.omit({ effect: true })),
+    width: cardWidthSchema.optional(),
+    requiredActions: requiredActionsSchema.optional(),
+    /** The crew's after-merge steps its saved story declared (INF-2796), drawn beside the merge. */
+    afterMerge: afterMergeShownListSchema.optional(),
+    /** The risk assessment of the version shown, which a past card draws as its live one did. */
+    risk: riskAssessmentSchema.optional(),
+    /** The card's latest version's files for the captain (`past-card-files`), matching `inf:cards:file`. */
+    files: array(cardFileSchema).min(1).optional(),
+    ending: strictObject({
+      how: _enum(PAST_ENDINGS),
+      at: number(),
+      /** The action the captain (or a script) chose; set when `how` is `chose`. */
+      actionId: string().optional(),
+      label: string().optional(),
+      by: _enum(["captain", "firstmate", "crewmate", "host", "frame"]).optional()
+    }),
+    answers: cardAnswersSchema,
+    /** What went with the closing choice besides its words; absent when it sent nothing else. */
+    carried: pastCarriedSchema.optional(),
+    messages: array(cardMessageSchema)
+  });
+  strictObject({
+    mimeType: _enum(["image/png", "image/jpeg", "image/gif", "image/webp"]),
+    data: string().min(1).max(75e5),
+    /** The file's display name, when the picture came from a file; text, never markup. */
+    name: string().max(120).optional()
+  });
+  object({
+    kind: literal("open"),
+    target: _enum(["settings", "subscriptions", "projects", "devices", "browser", "wrapped"]),
+    /**
+     * `browser`: the task's browser view to open, as the card's attachment
+     * named it, with the card it came from (docs/task-browser.md, "Asking
+     * for help").
+     */
+    browser: object({
+      taskId: string(),
+      session: string(),
+      generation: number().int().positive(),
+      cardId: string(),
+      /**
+       * The card stays up unanswered, docked beside the page, so what the
+       * press carried from its field goes back there (`choice-attachments`).
+       */
+      docked: literal(true).optional()
+    }).optional(),
+    restoreAccountId: string().optional(),
+    /**
+     * Settings -> Intelligence uses one saved Codex reset of this account on
+     * arrival, by its key (`accountKey`), with Codex signing in on its row
+     * first (docs/codex-client.md; the contract change `use-saved-reset`).
+     */
+    useSavedReset: string().optional(),
+    /**
+     * Settings -> Intelligence turns this account's Use saved resets on their
+     * own on on arrival, by its key (`accountKey`), with Codex signing in on
+     * its row first (docs/quota.md; the contract change `auto-saved-resets`).
+     */
+    useSavedResets: string().optional(),
+    /** The host whose sign-in Settings -> Projects starts on arrival. */
+    signIn: string().optional(),
+    /** Settings -> Devices makes a link, or a command, on arrival. */
+    make: deviceMakeSchema.optional(),
+    /** Settings -> Devices removes this device on arrival. */
+    remove: string().optional(),
+    /** Settings -> Devices adds the Mac at this address over Remote Login on arrival. */
+    add: string().optional(),
+    /** Settings -> Devices opens + A computer's address form on arrival. */
+    addressForm: literal(true).optional(),
+    /** Settings -> Devices opens + A computer with only this switch on, on arrival. */
+    addFormCan: deviceAbilitySchema.optional(),
+    /** Settings -> Devices updates Firstmate on this computer, added by its address, on arrival. */
+    update: string().optional(),
+    /** Settings -> Devices opens this computer's row to turn one of its switches on arrival. */
+    ability: strictObject({ deviceId: string(), ability: deviceAbilitySchema, on: boolean() }).optional(),
+    updateNow: string().optional(),
+    // Update now; an older view only opens Devices.
+    /** Settings -> Devices turns built-in Tailscale on or off on arrival; an older view only opens Devices. */
+    tailscale: boolean().optional(),
+    /** Settings -> General adds this private site for task browsers on arrival; the add checks it again. */
+    privateSite: string().optional(),
+    /** Settings -> Intelligence starts this sign-in on that computer on arrival. */
+    signInOn: signInOnSchema.optional(),
+    /** Settings -> Projects starts that computer's own sign-in where projects live on arrival. */
+    forgeSignInOn: forgeSignInOnSchema.optional(),
+    /**
+     * Settings -> Intelligence starts this provider's new account sign-in here on arrival, under Add account (`add-account-on-arrival`); an older view opens the tab.
+     */
+    addAccount: string().min(1).max(256).optional(),
+    readerCommand: string().optional(),
+    // Fills the reader sheet `item` names, saving nothing.
+    ...settingsPlaceShape
+  });
+  const cardDisplaySchema = strictObject({
+    fidelity: _enum(["matched", "mismatched", "legacy-missing", "unavailable"]),
+    reportedOfferId: string().max(64).optional(),
+    reportedLifecycleId: string().max(64).optional()
+  });
+  const cardDecisionContextSchema = strictObject({
+    at: number(),
+    taskId: string(),
+    key: string(),
+    kind: string(),
+    status: string(),
+    activity: string().nullable(),
+    parentId: string().nullable(),
+    gate: strictObject({ kind: string(), ref: string().optional() }).nullable(),
+    delivery: strictObject({
+      mode: string(),
+      changeLabel: string().optional(),
+      headSha: string().optional(),
+      checks: string().optional(),
+      checksAt: number().optional(),
+      review: string().optional(),
+      reviewSha: string().optional(),
+      reviewedAt: number().optional(),
+      settlePending: boolean()
+    }).nullable(),
+    /** The tasks this one waits on, with their status then. */
+    blockers: array(strictObject({ id: string(), status: string() })),
+    /** The captain's asks this task carries. */
+    asks: array(string())
+  });
+  const CARD_OBSERVATION_NOTE_MAX = 500;
+  strictObject({
+    reviewTaskId: string().optional(),
+    basis: _enum(["emitted", "put", "legacy-initial-snapshot"]),
+    /** SHA-256 of the shown content, for a reader matching offers across cards. */
+    fingerprint: string(),
+    author: cardAuthorSchema,
+    title: string(),
+    meta: string(),
+    model: string().optional(),
+    place: string().optional(),
+    body: string(),
+    requiredActions: requiredActionsSchema.optional(),
+    /** The crew's after-merge steps its saved story declared (INF-2796), drawn beside the merge. */
+    afterMerge: afterMergeShownListSchema.optional(),
+    actions: array(cardActionSchema),
+    pictures: array(cardPictureSchema).optional(),
+    files: array(cardFileSchema).optional(),
+    width: cardWidthSchema.optional(),
+    attachment: liveAttachmentSchema.optional(),
+    ...cardLiveReadsShape,
+    risk: riskAssessmentSchema.optional(),
+    asking: literal(true).optional(),
+    designOnly: literal(true).optional(),
+    continues: literal(true).optional(),
+    answering: literal(true).optional(),
+    holdsPlace: literal(true).optional()
+  });
+  strictObject({
+    state: _enum(["available", "waiting"]),
+    waitingOn: cardAwaitingSchema.optional(),
+    cause: _enum(["emit", "revise", "put", "close-out", "reply", "answered", "restore"]),
+    closeOut: _enum(["report", "idle", "turn-end", "restart"]).optional(),
+    replaces: string().optional(),
+    lifecycle: _enum(["started", "reopened", "legacy-initial-snapshot"]).optional(),
+    predecessor: string().optional()
+  });
+  const cardActionPayloadSchema = strictObject({
+    actionId: string(),
+    /** Last thread message already present at this interaction, not a later reply. */
+    precedingMessageId: number().int().nonnegative().optional(),
+    recognized: boolean(),
+    label: string().nullable(),
+    closes: boolean(),
+    keepsOpen: boolean(),
+    effect: cardEffectSchema.nullable(),
+    /** A body script's own value, as JSON text (at most 4,096 bytes). */
+    frameValue: string().optional(),
+    answers: cardAnswersSchema.optional(),
+    display: cardDisplaySchema,
+    reading: _enum(["fresh", "fallback", "none"]).optional(),
+    remounted: literal(true).optional(),
+    questions: cardQuestionsSchema.optional(),
+    questionsGap: _enum(["absent", "no-fresh-reading", "too-large", "invalid"]).optional(),
+    context: cardDecisionContextSchema.optional(),
+    contextGap: _enum(["no-task", "task-missing"]).optional(),
+    /** Who minted the interaction id: the shell at the gesture, or the host for a click that sent none. */
+    interactionSource: _enum(["shell", "host"]),
+    /** What pressed the button, as the shell said; absent when it did not say or could not tell. */
+    input: cardPressInputSchema.optional(),
+    /** What else the card's field sent with the choice (`choice-attachments.md`): its notes, files and pictures. */
+    carried: choiceCarriedRecordSchema.optional(),
+    /** The app's automatic choice: the Decision cards value, whose it was and the repository (docs/fleet.md). */
+    automatic: automaticChoiceRecordSchema.optional()
+  });
+  strictObject({
+    messageId: number().int(),
+    who: cardMessageWhoSchema,
+    /** Typed control provenance for written answers; words themselves stay with their owner. */
+    questions: cardQuestionsSchema.optional(),
+    questionsGap: cardActionPayloadSchema.shape.questionsGap,
+    /** An interim author line does not release a new answer. */
+    interim: literal(true).optional(),
+    answers: cardAnswersSchema.optional(),
+    display: cardDisplaySchema.optional()
+  });
+  strictObject({
+    reason: _enum([
+      "dismissed",
+      "author-withdrawal",
+      "host-withdrawal",
+      "task-retired",
+      "duplicate"
+    ]),
+    note: string().max(CARD_OBSERVATION_NOTE_MAX).optional(),
+    duplicateOf: string().optional(),
+    display: cardDisplaySchema.optional()
+  });
+  strictObject({
+    interactionId: string(),
+    outcome: _enum(["completed", "refused", "failed", "queued"]),
+    note: string().max(CARD_OBSERVATION_NOTE_MAX).optional()
+  });
+  strictObject({
+    /** Absent on legacy offer sightings; those never acknowledge a released update. */
+    updateId: string().max(64).optional()
+  });
+  const botIdSchema = string().trim().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "a bot's id is lowercase letters, digits and hyphens");
+  const botMemorySchema = string().trim().min(1).max(200).refine(
+    (path) => path.split("/").every((part) => /^[A-Za-z0-9_][A-Za-z0-9._ -]{0,79}$/.test(part)),
+    // i18n-exempt: a refusal served to the first mate's tool
+    "a memory folder is a folder in the personal workspace, such as insights"
+  );
+  const botComputerSchema = string().trim().min(1).max(64);
+  const botSchema = strictObject({
+    id: botIdSchema,
+    name: string().trim().min(1).max(60),
+    purpose: string().trim().min(1).max(400),
+    /** The runbook whose rules it follows, by its id. */
+    runbook: string().trim().min(1).max(80),
+    memory: botMemorySchema,
+    computer: botComputerSchema,
+    /** A model id its conversations run on; absent, the app's routing picks. */
+    model: string().trim().min(1).max(120).optional()
+  });
+  const botChatFromSchema = _enum(["captain", "firstmate", "bot", "rule"]);
+  const botChatEntrySchema = object({
+    at: number(),
+    from: botChatFromSchema,
+    text: string(),
+    /** The task whose report or run this line is, by its key. */
+    task: string().optional(),
+    /** The rule whose run this line is about, by its name. */
+    rule: string().optional()
+  });
+  const botStatusSchema = _enum(["idle", "working", "waiting"]);
+  const botNeedSchema = object({
+    cardId: string(),
+    taskId: string(),
+    title: string()
+  });
+  const botViewSchema = botSchema.extend({
+    computerName: string(),
+    status: botStatusSchema,
+    needsYou: array(botNeedSchema),
+    /** Its rules, by id and name: the Automation rules whose runs go to it. */
+    rules: array(object({ id: string(), name: string() }))
+  });
+  object({ bots: array(botViewSchema) });
+  const botMemoryFileSchema = object({ path: string(), bytes: number() });
+  object({
+    bot: botViewSchema,
+    /** The newest lines of its chat, oldest first. */
+    chat: array(botChatEntrySchema),
+    memory: object({
+      /** missing: the folder is not in the personal workspace yet. */
+      state: _enum(["ready", "missing"]),
+      files: array(botMemoryFileSchema),
+      /** The file the page asked for, as text, cut past `BOT_MEMORY_SHOWN_BYTES`. */
+      file: object({ path: string(), text: string(), cut: boolean() }).optional()
+    })
+  });
+  object({
+    id: botIdSchema,
+    file: string().max(400).optional()
+  });
+  strictObject({
+    id: botIdSchema,
+    name: string().trim().min(1).max(60).optional(),
+    purpose: string().trim().min(1).max(400).optional(),
+    runbook: string().trim().min(1).max(80).optional(),
+    memory: botMemorySchema.optional(),
+    computer: botComputerSchema.optional(),
+    model: string().trim().min(1).max(120).nullable().optional(),
+    /** The Automation rules whose runs go to this bot, by id; it replaces the list. */
+    rules: array(string().trim().min(1).max(64)).max(40).optional()
+  });
+  strictObject({
+    bot: botIdSchema,
+    text: string().trim().min(1).max(CARD_REPLY_MAX_CHARS),
+    from: _enum(["captain", "firstmate"]).optional()
+  });
+  object({ text: string() });
+  const WEBHOOK_BYTES = 4096;
+  discriminatedUnion("kind", [
+    strictObject({
+      kind: literal("add"),
+      bot: botIdSchema,
+      computer: string(),
+      label: string().trim().max(60)
+    }),
+    strictObject({ kind: literal("copy"), bot: botIdSchema, rule: string() }),
+    strictObject({ kind: literal("revoke"), bot: botIdSchema, rule: string() })
+  ]);
+  strictObject({ rule: string(), url: string().optional() });
+  const address = uuid();
+  const webhookOrder = discriminatedUnion("kind", [
+    strictObject({ kind: literal("open"), address }),
+    strictObject({ kind: literal("copy"), address }),
+    strictObject({ kind: literal("revoke"), address }),
+    strictObject({
+      kind: literal("next"),
+      address,
+      cursor: number().int().nonnegative().nullable()
+    })
+  ]);
+  strictObject({
+    url: string().optional(),
+    cursor: number().int().optional(),
+    call: strictObject({ at: number().int(), body: string().max(WEBHOOK_BYTES) }).optional()
+  });
   const tailscaleStateSchema = _enum(["off", "starting", "needs-login", "running", "error"]);
   strictObject({
     nodeName: string().max(255).optional(),
@@ -19559,6 +21358,7 @@ ${events}` : prompt;
     keyExpiry: string().max(64).optional(),
     magicDnsEnabled: boolean().optional(),
     httpsEnabled: boolean().optional(),
+    funnelAllowed: boolean().optional(),
     certDomains: array(string().max(255)).max(8).optional(),
     error: string().max(500).optional()
   });
@@ -19577,6 +21377,9 @@ ${events}` : prompt;
     privateNetwork: literal(true).optional()
   });
   ({
+    "inf:tailscale:webhook": {
+      request: tuple([webhookOrder])
+    },
     "inf:tailscale:status": {
       request: tuple([])
     },
@@ -22361,135 +24164,6 @@ ${events}` : prompt;
     const off = usable.length - on;
     return off > 0 ? `${on} on · ${off} off` : `${on} on`;
   }
-  const REFERENCED_FILE_MAX_BYTES = 1024 * 1024 * 1024;
-  const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-  function hasControlChars(value) {
-    for (let i = 0; i < value.length; i++) {
-      const code = value.charCodeAt(i);
-      if (code < 32 || code === 127) return true;
-    }
-    return false;
-  }
-  strictObject({
-    id: string().min(1).max(64),
-    kind: _enum(["image"]),
-    name: string().max(120),
-    mimeType: _enum(IMAGE_TYPES),
-    bytes: number().int().nonnegative(),
-    sha256: string().length(64),
-    /** The copy's path relative to the attachments folder: `<message id>/<file>`. */
-    file: string().min(1).max(200)
-  });
-  discriminatedUnion("kind", [
-    strictObject({
-      kind: literal("file"),
-      name: string().max(120),
-      path: string().min(1).max(4096),
-      bytes: number().int().nonnegative(),
-      sha256: string().length(64)
-    }),
-    strictObject({
-      kind: literal("reference"),
-      name: string().max(120),
-      path: string().min(1).max(4096).refine((value) => !hasControlChars(value)),
-      bytes: number().int().positive().max(REFERENCED_FILE_MAX_BYTES),
-      sha256: string().length(64),
-      /** Display name of the computer where the file stays (e.g. "home" or a paired computer's name). */
-      computer: string().min(1).max(128),
-      /** Machine id (`local` or paired device id) of the computer where the file stays. */
-      computerId: string().min(1).max(128).optional()
-    })
-  ]);
-  discriminatedUnion("kind", [
-    object({
-      kind: literal("regular"),
-      path: string().min(1).max(4096),
-      bytes: number().int().nonnegative().optional(),
-      sha256: string().length(64).optional()
-    }),
-    object({ kind: literal("no-path") }),
-    /** A folder, with its path: the main message box offers it as a project (docs/composer.md, "Files"). */
-    object({ kind: literal("folder"), path: string().min(1).max(4096).optional() }),
-    object({ kind: literal("shortcut") }),
-    object({ kind: literal("other") })
-  ]);
-  discriminatedUnion("kind", [
-    object({
-      kind: literal("image"),
-      name: string().max(120),
-      mimeType: _enum(IMAGE_TYPES),
-      data: _instanceof(Uint8Array)
-    }),
-    object({
-      kind: literal("text"),
-      name: string().max(120),
-      data: _instanceof(Uint8Array)
-    }),
-    /** A non-text file, or text over 5 MB / not strict UTF-8, up to 25 MB: carried as a chip. */
-    object({
-      kind: literal("file"),
-      name: string().max(120),
-      data: _instanceof(Uint8Array),
-      path: string().min(1).max(4096).optional()
-    }),
-    /** A non-picture file over 25 MB up to 1 GB: stays on its computer and is copied later by reference. */
-    object({
-      kind: literal("reference"),
-      name: string().max(120),
-      path: string().min(1).max(4096),
-      bytes: number().int().positive().max(REFERENCED_FILE_MAX_BYTES),
-      sha256: string().length(64)
-    }),
-    /** A non-picture file over 1 GB: too large for a crewmate to copy. */
-    object({ kind: literal("over-limit"), name: string().max(120) }),
-    /** Legacy unsupported path fallback. */
-    object({
-      kind: literal("unsupported"),
-      name: string().max(120),
-      path: string().min(1).max(4096)
-    }),
-    object({ kind: literal("too-big"), name: string().max(120) }),
-    object({ kind: literal("folder"), name: string().max(120) }),
-    object({ kind: literal("shortcut"), name: string().max(120) }),
-    object({ kind: literal("unreadable"), name: string().max(120) })
-  ]);
-  const sentPictureOwnerSchema = discriminatedUnion("kind", [
-    strictObject({ kind: literal("ask"), id: string().min(1).max(64) }),
-    strictObject({ kind: literal("card-message"), id: number().int().positive() }),
-    strictObject({ kind: literal("choice"), id: number().int().positive() }),
-    strictObject({ kind: literal("steer"), id: number().int().positive() })
-  ]);
-  const sentPictureSchema = object({
-    id: string(),
-    name: string(),
-    mimeType: _enum(IMAGE_TYPES),
-    bytes: number().int().nonnegative()
-  });
-  object({
-    owner: sentPictureOwnerSchema,
-    pictures: array(sentPictureSchema).min(1)
-  });
-  discriminatedUnion("state", [
-    object({
-      state: literal("ready"),
-      mimeType: _enum(IMAGE_TYPES),
-      /** The picture's bytes, base64. */
-      data: string()
-    }),
-    object({ state: literal("gone") }),
-    object({ state: literal("changed") })
-  ]);
-  const sentFileSchema = object({
-    name: string().max(120),
-    bytes: number().int().nonnegative(),
-    /** Text pasted into the message box with no file name, which a view calls pasted text. */
-    pasted: literal(true).optional()
-  });
-  const sentFilesSchema = array(sentFileSchema).min(1);
-  const sentLineFields = {
-    files: sentFilesSchema.optional(),
-    words: string().optional()
-  };
   const REPLY_EMOTES = ["nod", "salute", "tick", "tuck", "aww"];
   const FIRSTMATE_EMOTES = [
     "greet",
@@ -22506,8 +24180,6 @@ ${events}` : prompt;
     const length = [...text].length;
     return length > EMOTE_WORDS_MAX ? { kind: "too-long", length } : { kind: "words", text };
   }
-  const THROUGH_THE_COMMAND = "command";
-  const throughSchema = literal(THROUGH_THE_COMMAND);
   const lastTurnEligibilitySchema = _enum(["completed", "queued"]);
   const lastTurnReplySchema = object({
     text: string(),
@@ -23751,199 +25423,6 @@ ${events}` : prompt;
       text: known ? `${Math.round(percentRemaining)}%` : "–",
       ...typeof clockPercent === "number" ? { clock: Math.max(0, Math.min(100, clockPercent)) } : {}
     };
-  }
-  const PACE_DEADBAND = 1;
-  const EARLY_ELAPSED_PERCENT = 10;
-  const SPEND_PRIORITY_CLAMP = 100;
-  function windowSignals(window, nowMs) {
-    const remaining = window.percentRemaining;
-    if (window.resetsAtMs === void 0) {
-      if (remaining !== void 0 && remaining >= 100) return { kind: "untriggered" };
-      return { kind: "unmeasurable" };
-    }
-    if (remaining === void 0) return { kind: "unmeasurable" };
-    const cycleSeconds = window.startsAtMs !== void 0 && window.resetsAtMs > window.startsAtMs ? (window.resetsAtMs - window.startsAtMs) / 1e3 : window.windowSeconds;
-    if (!cycleSeconds || cycleSeconds <= 0) return { kind: "unmeasurable" };
-    const remainingSeconds = (window.resetsAtMs - nowMs) / 1e3;
-    if (remainingSeconds <= 0) return { kind: "unmeasurable" };
-    const timeRemainingPercent = Math.min(100, 100 * remainingSeconds / cycleSeconds);
-    const elapsedPercent = 100 - timeRemainingPercent;
-    const used = 100 - remaining;
-    let burnMultiple;
-    if (elapsedPercent > 0) {
-      burnMultiple = Math.max(0, used) / elapsedPercent;
-    } else if (used <= 0) {
-      burnMultiple = 0;
-    } else {
-      return { kind: "unmeasurable" };
-    }
-    const reservePercentPoints = remaining - timeRemainingPercent;
-    const status = Math.abs(reservePercentPoints) <= PACE_DEADBAND ? "on_pace" : reservePercentPoints < 0 ? "ahead" : "behind";
-    const elapsedSeconds = cycleSeconds * elapsedPercent / 100;
-    const projectedExhaustedAtMs = burnMultiple > 0 && elapsedSeconds > 0 && used > 0 ? nowMs + remaining / (used / elapsedSeconds) * 1e3 : void 0;
-    return {
-      kind: "measured",
-      status,
-      reservePercentPoints,
-      burnMultiple,
-      timeRemainingPercent,
-      elapsedPercent,
-      cycleSeconds,
-      ...projectedExhaustedAtMs !== void 0 ? { projectedExhaustedAtMs } : {},
-      confidence: elapsedPercent < EARLY_ELAPSED_PERCENT ? "early" : "established"
-    };
-  }
-  function scopeSignals(input) {
-    const boundedBy = input.windows.map((window) => window.id);
-    const perWindow = input.windows.map((window) => ({
-      window,
-      signals: windowSignals(window, input.nowMs)
-    }));
-    let effectivePercentRemaining;
-    let limitingWindowId;
-    let headroomUnknown = false;
-    for (const { window } of perWindow) {
-      if (typeof window.percentRemaining !== "number") {
-        headroomUnknown = true;
-        continue;
-      }
-      if (effectivePercentRemaining === void 0 || window.percentRemaining < effectivePercentRemaining) {
-        effectivePercentRemaining = window.percentRemaining;
-        limitingWindowId = window.id;
-      }
-    }
-    if (headroomUnknown) {
-      effectivePercentRemaining = void 0;
-      limitingWindowId = void 0;
-    }
-    const statuses = /* @__PURE__ */ new Set();
-    for (const { signals } of perWindow) {
-      if (signals.kind === "measured") statuses.add(signals.status);
-      else if (signals.kind === "unmeasurable") statuses.add("unknown");
-    }
-    const known = [...statuses].filter((status) => status !== "unknown");
-    const pace = known.length > 1 ? "mixed" : known[0] ?? "unknown";
-    const unmeasurableWindowIds = perWindow.filter((entry) => entry.signals.kind === "unmeasurable").map((entry) => entry.window.id);
-    const exhausted = perWindow.find(
-      (entry) => typeof entry.window.percentRemaining === "number" && entry.window.percentRemaining <= 0
-    );
-    let runway;
-    if (exhausted) {
-      runway = { status: "exhausted_now", limitingWindowId: exhausted.window.id };
-    } else if (unmeasurableWindowIds.length > 0 || perWindow.length === 0) {
-      runway = { status: "unknown" };
-    } else {
-      let earliest;
-      let anyEarly = false;
-      for (const { window, signals } of perWindow) {
-        if (signals.kind !== "measured") continue;
-        if (signals.confidence === "early") anyEarly = true;
-        if (signals.projectedExhaustedAtMs !== void 0 && window.resetsAtMs !== void 0 && signals.projectedExhaustedAtMs < window.resetsAtMs && (!earliest || signals.projectedExhaustedAtMs < earliest.atMs)) {
-          earliest = {
-            atMs: signals.projectedExhaustedAtMs,
-            windowId: window.id,
-            confidence: signals.confidence
-          };
-        }
-      }
-      runway = earliest ? {
-        status: "projected_exhaustion",
-        projectedExhaustedAtMs: earliest.atMs,
-        limitingWindowId: earliest.windowId,
-        confidence: earliest.confidence
-      } : { status: "through_reset", confidence: anyEarly ? "early" : "established" };
-    }
-    let spendPriority;
-    if (unmeasurableWindowIds.length === 0) {
-      let weighted = 0;
-      let totalCycle = 0;
-      for (const { signals } of perWindow) {
-        if (signals.kind !== "measured") continue;
-        const s = signals.reservePercentPoints + signals.timeRemainingPercent - signals.burnMultiple * signals.timeRemainingPercent;
-        const gap = s / signals.timeRemainingPercent;
-        weighted += gap * signals.cycleSeconds;
-        totalCycle += signals.cycleSeconds;
-      }
-      if (totalCycle > 0) {
-        spendPriority = Math.max(
-          -SPEND_PRIORITY_CLAMP,
-          Math.min(SPEND_PRIORITY_CLAMP, weighted / totalCycle)
-        );
-      }
-    }
-    return {
-      scope: input.scope,
-      boundedBy,
-      ...effectivePercentRemaining !== void 0 ? { effectivePercentRemaining } : {},
-      ...limitingWindowId !== void 0 ? { limitingWindowId } : {},
-      pace,
-      runway,
-      ...spendPriority !== void 0 ? { spendPriority } : {},
-      ...unmeasurableWindowIds.length > 0 ? { unmeasurableWindowIds } : {}
-    };
-  }
-  function boundsNothing(windowId) {
-    return windowId.includes("overage") || windowId.includes("extra_usage");
-  }
-  function classifyProviderWindows(quotaId, windows) {
-    const bounding = [];
-    const scoped = /* @__PURE__ */ new Map();
-    const excluded = [];
-    const addScoped = (scope, window) => {
-      const rows = scoped.get(scope) ?? [];
-      rows.push(window);
-      scoped.set(scope, rows);
-    };
-    for (const window of windows) {
-      const id = window.id;
-      if (boundsNothing(id)) {
-        excluded.push(window);
-        continue;
-      }
-      const modelMatch = id.match(/^model:(.+?)(?::\d+[a-z]+)?$/);
-      if (modelMatch?.[1]) {
-        addScoped(`model:${modelMatch[1]}`, window);
-        continue;
-      }
-      const claudeModel = id.match(/^seven_day_(.+)$/);
-      if (claudeModel?.[1]) {
-        addScoped(`model:${claudeModel[1]}`, window);
-        continue;
-      }
-      if (id.startsWith("code_review")) {
-        addScoped("code_review", window);
-        continue;
-      }
-      if ((quotaId === "grok" || quotaId === "copilot") && id.startsWith("product:")) {
-        addScoped(id, window);
-        continue;
-      }
-      bounding.push(window);
-    }
-    return { combined: true, bounding, scoped, excluded };
-  }
-  function providerScopes(row, nowMs) {
-    if (row.status !== "ok" || row.stale) return { combined: false, scopes: [] };
-    const { combined, bounding, scoped } = classifyProviderWindows(row.provider, row.windows);
-    const allModels = bounding.length > 0 ? scopeSignals({ scope: "all_models", windows: bounding, nowMs }) : void 0;
-    const scopes = [...scoped.entries()].map(
-      ([scope, extra]) => scopeSignals({
-        scope,
-        // A named scope is bounded by the account-wide windows plus its own.
-        windows: [...bounding, ...extra],
-        nowMs
-      })
-    );
-    return { combined, ...allModels ? { allModels } : {}, scopes };
-  }
-  function formatDurationShort(ms) {
-    const totalMinutes = Math.max(0, Math.round(ms / 6e4));
-    const days = Math.floor(totalMinutes / (60 * 24));
-    const hours = Math.floor(totalMinutes % (60 * 24) / 60);
-    const minutes = totalMinutes % 60;
-    if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
-    if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-    return `${minutes}m`;
   }
   const SUBSCRIPTIONS_WORDS = {
     /** First-run copy when the machine has no Claude login yet (CD-1=B). */

@@ -27,7 +27,7 @@ source:
   "#the-automation-panel":
     "1b9072414d50d0fb"
   "#bots":
-    "a55b2881cfda7ca4"
+    "548b352524d15f77"
 title: Automatización
 description: Dale a tu primer oficial una indicación que se ejecuta según un horario o cuando pasa algo, y pausa, cambia o vuelve a leer cualquiera de ellas en Configuración.
 ---
@@ -190,3 +190,5 @@ Haz clic en un bot, o pulsa Intro sobre él, para abrir su página.
 **Memoria** muestra los archivos de su carpeta de memoria, y **Disparadores** lista las automatizaciones que lo ejecutan.
 Una automatización que nombra un bot lo ejecuta enseguida en su ordenador, sin tu primer oficial, y publica lo que encontró en su chat.
 Un bot pasa a tu primer oficial el trabajo que no hace él mismo, así que un cambio en un proyecto te sigue llegando como tarjeta.
+
+En **Disparadores**, añade una dirección de webhook y actívala. Cópiala en un servicio que envíe solicitudes HTTPS POST. Mantenla en secreto: quien la conozca podrá iniciar el bot. Revócala para detener las llamadas. Ajustes → Dispositivos indica si Tailscale Funnel permite llamadas en este equipo.

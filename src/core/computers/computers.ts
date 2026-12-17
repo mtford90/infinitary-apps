@@ -1,5 +1,6 @@
 import type { AccountView } from "@shared/accounts";
 import type { AllowanceReaderCheck } from "@shared/allowanceReader";
+import type { WebhookPort } from "@shared/botWebhooks";
 import type {
   CustomApiAddress,
   CustomApiConnectInput,
@@ -206,6 +207,7 @@ export type Computer = {
   reach: () => Reach;
   /** Whether its contract lists a change; the home's own always does. */
   supports: (change: ContractChangeName) => boolean;
+  readonly webhook?: WebhookPort;
   readonly signIns: ComputerSignInsSide;
   /**
    * Its administrator's policy (docs/managed-policy.md): the home's own as it

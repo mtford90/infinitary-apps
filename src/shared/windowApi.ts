@@ -10,6 +10,7 @@ import type {
   AutomationSpec,
 } from "./automation";
 import type { BatchAnswer } from "./batches";
+import type { WebhookAnswer, WebhookRequest } from "./botWebhooks";
 import type {
   BrowserImportAnswer,
   BrowserImportPreviewAnswer,
@@ -460,6 +461,7 @@ export type FirstmateApi = {
     /** The jobs kept running past their task's close (docs/leftover-programs.md, "Kept running"). */
     kept: () => Promise<KeptJobsView>;
     /** Runs one kept job's check on its computer and answers it with how it went. */
+    webhook: (request: WebhookRequest) => Promise<WebhookAnswer>;
     checkKept: (id: string) => Promise<KeptJobView>;
     /** Runs one kept job's remove on its computer; a remove that did not finish keeps it listed. */
     removeKept: (id: string) => Promise<KeptRemoveResult>;

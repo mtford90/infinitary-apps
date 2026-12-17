@@ -9,6 +9,7 @@ import { contractChange, listsChange } from "../connection/contractChanges";
 import { readStandIns, type StandIns } from "../standIns";
 import { type ClientTailscaleDialer, createViewTailscaleDialer } from "./clientDialer";
 
+const WEBHOOKS = contractChange("bot-webhooks");
 const COMPUTER_PRIVATE_NETWORK = contractChange(COMPUTER_PRIVATE_NETWORK_CHANGE);
 
 /**
@@ -65,6 +66,10 @@ export function tailscaleReport(
   homeChanges: readonly string[] | null,
   privateNetwork: () => boolean,
 ): [TailscaleStatus] | [TailscaleStatus, ComputerNetwork] {
+  if (!listsChange(homeChanges, WEBHOOKS)) {
+    const { funnelAllowed: _, ...legacy } = status;
+    status = legacy;
+  }
   return listsChange(homeChanges, COMPUTER_PRIVATE_NETWORK)
     ? [status, { privateNetwork: privateNetwork() }]
     : [status];

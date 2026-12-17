@@ -27,7 +27,7 @@ source:
   "#the-automation-panel":
     "1b9072414d50d0fb"
   "#bots":
-    "a55b2881cfda7ca4"
+    "548b352524d15f77"
 title: Automatisierung
 description: Gib deinem ersten Offizier eine Nachricht, die nach Zeitplan oder bei einem Ereignis läuft, und pausiere, ändere oder lies jede davon in den Einstellungen nach.
 ---
@@ -190,3 +190,5 @@ Klick auf einen Bot oder drück Enter darauf, um seine Seite zu öffnen.
 **Gedächtnis** zeigt die Dateien in seinem Gedächtnisordner, und **Auslöser** listet die Automatisierungen auf, die ihn starten.
 Eine Automatisierung, die einen Bot nennt, startet ihn sofort auf seinem Computer, ohne deinen ersten Offizier, und schreibt, was er gefunden hat, in seinen Chat.
 Ein Bot gibt Arbeit, die er nicht selbst erledigt, an deinen ersten Offizier ab, sodass eine Änderung an einem Projekt dich weiterhin als Karte erreicht.
+
+Füge unter **Auslöser** eine Webhook-Adresse hinzu und aktiviere sie. Kopiere sie in einen Dienst, der HTTPS-POST-Anfragen sendet. Halte sie geheim: Wer sie kennt, kann den Bot starten. Widerrufe die Adresse, um Aufrufe zu stoppen. Unter Einstellungen → Geräte siehst du, ob Tailscale Funnel Aufrufe auf diesem Computer erlaubt.

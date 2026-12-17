@@ -29,6 +29,7 @@ import { messageOf } from "./automationParts";
 import { AUTOMATION_SHEET_WORDS, blankForm, formOf } from "./automationWords";
 import { KEPT_ITEM_PREFIX, KeptRunning } from "./KeptRunning";
 import { LABEL_GAP, ROW_GAP, SettingError } from "./settingRows";
+import { WEBHOOK_ITEM, WebhookSettings } from "./WebhookSettings";
 
 /** The parts of a saved automation's page past its header, one at a time. */
 type Part = "setup" | "history" | "notes";
@@ -101,7 +102,7 @@ export function AutomationTab() {
     // A kept job's row is Kept running's to open.
     if (arrival === null || rules === null || arrival.startsWith(KEPT_ITEM_PREFIX)) return;
     useShellStore.getState().clearSettingsItem();
-    if (!rules.some((rule) => rule.id === arrival)) return;
+    if (!arrival.startsWith(WEBHOOK_ITEM) && !rules.some((rule) => rule.id === arrival)) return;
     setSearch("");
     setError(null);
     setPart("setup");
@@ -110,7 +111,9 @@ export function AutomationTab() {
   }, [arrival, rules]);
   useEffect(() => {
     if (focusSheet === 0) return;
-    const first = sheetRef.current?.querySelector<HTMLElement>("input, select, textarea");
+    const first = sheetRef.current?.querySelector<HTMLElement>(
+      "input, select, textarea, [data-webhook-copy]",
+    );
     if (first) focusWithRing(first);
   }, [focusSheet]);
 
@@ -212,6 +215,13 @@ export function AutomationTab() {
           </Button>
         </div>
         <div ref={sheetRef} style={{ minWidth: 0 }}>
+          {selected?.startsWith(WEBHOOK_ITEM) && (
+            <WebhookSettings
+              key={selected}
+              item={selected.slice(WEBHOOK_ITEM.length)}
+              select={select}
+            />
+          )}
           {selected === "new" && (
             <Sheet
               key="new"
@@ -235,7 +245,7 @@ export function AutomationTab() {
             />
           )}
           {/* Nothing picked, or the picked rule is gone: a one-time rule leaves once it ran. */}
-          {selected !== "new" && !current && (
+          {selected !== "new" && !current && !selected?.startsWith(WEBHOOK_ITEM) && (
             <div style={{ fontSize: "var(--text-sm)", color: "var(--fg-3)" }}>
               {m.settingsAutomationPickOne()}
             </div>

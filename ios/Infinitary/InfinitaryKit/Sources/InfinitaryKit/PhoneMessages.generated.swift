@@ -591,6 +591,9 @@ public enum PhoneMessages {
     public static func `botsChanged`(`name`: String) -> String { PhoneWords.format("botsChanged", [`name`]) }
     public static func `botsChatStarted`(`name`: String, `task`: String) -> String { PhoneWords.format("botsChatStarted", [`name`, `task`]) }
     public static func `botsChatTitle`(`name`: String) -> String { PhoneWords.format("botsChatTitle", [`name`]) }
+    public static func `botsFunnelAllowed`() -> String { PhoneWords.format("botsFunnelAllowed", []) }
+    public static func `botsFunnelDenied`() -> String { PhoneWords.format("botsFunnelDenied", []) }
+    public static func `botsFunnelUnknown`() -> String { PhoneWords.format("botsFunnelUnknown", []) }
     public static func `botsPanelChatEmpty`(`name`: String) -> String { PhoneWords.format("botsPanelChatEmpty", [`name`]) }
     public static func `botsPanelChatLabel`() -> String { PhoneWords.format("botsPanelChatLabel", []) }
     public static func `botsPanelCount`(`count`: Int) -> String { PhoneWords.format("botsPanelCount", [`count`]) }
@@ -629,12 +632,27 @@ public enum PhoneMessages {
     public static func `botsPanelTabsLabel`() -> String { PhoneWords.format("botsPanelTabsLabel", []) }
     public static func `botsPanelTriggerLabel`(`title`: String, `when`: String) -> String { PhoneWords.format("botsPanelTriggerLabel", [`title`, `when`]) }
     public static func `botsPanelTriggersLabel`() -> String { PhoneWords.format("botsPanelTriggersLabel", []) }
+    public static func `botsPanelWebhookAdd`() -> String { PhoneWords.format("botsPanelWebhookAdd", []) }
+    public static func `botsPanelWebhookCopy`() -> String { PhoneWords.format("botsPanelWebhookCopy", []) }
+    public static func `botsPanelWebhooks`() -> String { PhoneWords.format("botsPanelWebhooks", []) }
     public static func `botsPanelWorkingCount`(`count`: Int) -> String { PhoneWords.format("botsPanelWorkingCount", [`count`]) }
     public static func `botsReadList`() -> String { PhoneWords.format("botsReadList", []) }
     public static func `botsReadPage`() -> String { PhoneWords.format("botsReadPage", []) }
     public static func `botsRemoved`(`name`: String) -> String { PhoneWords.format("botsRemoved", [`name`]) }
     public static func `botsRunNotTaken`(`name`: String, `reason`: String, `rule`: String) -> String { PhoneWords.format("botsRunNotTaken", [`name`, `reason`, `rule`]) }
     public static func `botsTold`(`name`: String) -> String { PhoneWords.format("botsTold", [`name`]) }
+    public static func `botsWebhookAddress`() -> String { PhoneWords.format("botsWebhookAddress", []) }
+    public static func `botsWebhookCopy`() -> String { PhoneWords.format("botsWebhookCopy", []) }
+    public static func `botsWebhookEnable`() -> String { PhoneWords.format("botsWebhookEnable", []) }
+    public static func `botsWebhookError`(`computer`: String) -> String { PhoneWords.format("botsWebhookError", [`computer`]) }
+    public static func `botsWebhookEvent`() -> String { PhoneWords.format("botsWebhookEvent", []) }
+    public static func `botsWebhookExplain`(`computer`: String) -> String { PhoneWords.format("botsWebhookExplain", [`computer`]) }
+    public static func `botsWebhookLabel`() -> String { PhoneWords.format("botsWebhookLabel", []) }
+    public static func `botsWebhookLocked`() -> String { PhoneWords.format("botsWebhookLocked", []) }
+    public static func `botsWebhookNamedRule`(`label`: String, `name`: String) -> String { PhoneWords.format("botsWebhookNamedRule", [`label`, `name`]) }
+    public static func `botsWebhookRevoke`() -> String { PhoneWords.format("botsWebhookRevoke", []) }
+    public static func `botsWebhookRevokeHint`() -> String { PhoneWords.format("botsWebhookRevokeHint", []) }
+    public static func `botsWebhookRule`(`name`: String) -> String { PhoneWords.format("botsWebhookRule", [`name`]) }
     public static func `cardAccountSwitchActiveMake`(`to`: String) -> String { PhoneWords.format("cardAccountSwitchActiveMake", [`to`]) }
     public static func `cardAccountSwitchActiveResumeRoom`(`to`: String) -> String { PhoneWords.format("cardAccountSwitchActiveResumeRoom", [`to`]) }
     public static func `cardAccountSwitchActiveRoom`(`to`: String) -> String { PhoneWords.format("cardAccountSwitchActiveRoom", [`to`]) }
@@ -7676,6 +7694,9 @@ extension PhoneWords {
         "botsChanged": ["name"],
         "botsChatStarted": ["name", "task"],
         "botsChatTitle": ["name"],
+        "botsFunnelAllowed": [],
+        "botsFunnelDenied": [],
+        "botsFunnelUnknown": [],
         "botsPanelChatEmpty": ["name"],
         "botsPanelChatLabel": [],
         "botsPanelCount": ["count"],
@@ -7714,12 +7735,27 @@ extension PhoneWords {
         "botsPanelTabsLabel": [],
         "botsPanelTriggerLabel": ["title", "when"],
         "botsPanelTriggersLabel": [],
+        "botsPanelWebhookAdd": [],
+        "botsPanelWebhookCopy": [],
+        "botsPanelWebhooks": [],
         "botsPanelWorkingCount": ["count"],
         "botsReadList": [],
         "botsReadPage": [],
         "botsRemoved": ["name"],
         "botsRunNotTaken": ["name", "reason", "rule"],
         "botsTold": ["name"],
+        "botsWebhookAddress": [],
+        "botsWebhookCopy": [],
+        "botsWebhookEnable": [],
+        "botsWebhookError": ["computer"],
+        "botsWebhookEvent": [],
+        "botsWebhookExplain": ["computer"],
+        "botsWebhookLabel": [],
+        "botsWebhookLocked": [],
+        "botsWebhookNamedRule": ["label", "name"],
+        "botsWebhookRevoke": [],
+        "botsWebhookRevokeHint": [],
+        "botsWebhookRule": ["name"],
         "cardAccountSwitchActiveMake": ["to"],
         "cardAccountSwitchActiveResumeRoom": ["to"],
         "cardAccountSwitchActiveRoom": ["to"],

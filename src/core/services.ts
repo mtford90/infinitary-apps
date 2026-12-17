@@ -14,6 +14,7 @@ import { providerViewsOf } from "./accounts/providerViews";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
 import { startHomeBots } from "./bots/homeBots";
+import { WebhookDoor } from "./bots/webhookDoor";
 import { BrowserGifts } from "./browser/browserGifts";
 import { BrowserLaunches } from "./browser/browserLaunches";
 import { startHomeBrowsers } from "./browser/homeBrowsers";
@@ -1206,7 +1207,10 @@ export async function createServices(
     defaultBranchHead: (repoDir, fetch) => workspace.projectFilesHead(repoDir, fetch),
     offerAnswers,
   });
+  const webhookDoor = new WebhookDoor(join(paths.userData, "webhooks"), tailscale);
+  if (!options.paused) runAtBoot(() => webhookDoor.start());
   const bots = startHomeBots({
+    port: () => computerPort,
     userData: paths.userData,
     now: ticker.now,
     broadcastEvent,
@@ -1349,6 +1353,7 @@ export async function createServices(
   const providerViews = () => providerViewsOf(vault, auth, [claudeBackend, antigravity.backend]);
   const computerPort = computerPortOf(
     {
+      webhook: (order) => webhookDoor.order(order),
       providers: providerViews,
       forges: forgeSignIns,
       vault,
@@ -1369,6 +1374,7 @@ export async function createServices(
       signIns: deviceSignIns,
       reachOf,
       versions: workDevices,
+      orders: workDevices,
       copies: placed.copies,
       policies: saidPolicies,
     },
@@ -1642,6 +1648,7 @@ export async function createServices(
       clearInterval(catalogInterval);
       // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
       notifier.stop();
+      webhookDoor.stop();
       bots.dispose();
       return usageRoutes.stop(() => usage.usageReporter.stop().then(() => org.telemetry.stop()));
     },
