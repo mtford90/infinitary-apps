@@ -39,10 +39,10 @@ export async function runEnv(userDataDir: string, extra: Record<string, string> 
 }
 
 /** `<app> run <args>` as its starter runs it: what it says, and its end. */
-export function run(env: Record<string, string>, args: string[] = []) {
+export function run(env: Record<string, string>, args: string[] = [], entry = builtAppDir()) {
   const child = spawn(
     electronPath as unknown as string,
-    [...STAND_IN_KEY_SWITCHES, builtAppDir(), "run", ...args],
+    [...STAND_IN_KEY_SWITCHES, entry, "run", ...args],
     {
       env,
       cwd: scratchDir("infinitary-run-command-cwd-"),

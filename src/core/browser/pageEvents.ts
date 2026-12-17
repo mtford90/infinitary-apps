@@ -1,5 +1,11 @@
 import { TASK_BROWSER_PAGES_MAX } from "@shared/taskBrowser";
-import type { HostBrowserPage, HostFileChooser, HostPageEvents, HostPopup } from "../host";
+import type {
+  HostBrowserOpen,
+  HostBrowserPage,
+  HostFileChooser,
+  HostPageEvents,
+  HostPopup,
+} from "../host";
 import { hideKeys } from "../keyFormats";
 import {
   addressOf,
@@ -16,6 +22,7 @@ import {
 import { browserCommand } from "./commandWords";
 import { decideRequest } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
+import { noteCancelledDownload, saveDownload, saveOwnDownload } from "./evidenceFiles";
 import { clip } from "./pageNotices";
 import { isPageNoise } from "./reading";
 
@@ -58,6 +65,32 @@ export class PageEvents {
     await entry.page
       .setFiles(chooser.target, chooser.multiple ? paths : paths.slice(0, 1))
       .catch(() => undefined);
+  }
+
+  downloadEvents(
+    taskId: string,
+    browser: Browser,
+  ): Pick<HostBrowserOpen, "onDownload" | "onDownloadCancelled"> {
+    const { options } = this.core;
+    const { notices } = browser;
+    const live = () => this.core.browsers.get(taskId) === browser;
+    return {
+      onDownloadCancelled: (offer) => {
+        if (!live()) return;
+        noteCancelledDownload(offer, notices);
+        options.onChange?.(taskId);
+      },
+      // A browser the captain opened saves nothing into a task's folder: only where they choose.
+      onDownload: (offer) =>
+        browser.launched
+          ? saveOwnDownload(offer, options.host.chooseSave, () => browser.ending === true)
+          : saveDownload(options.evidenceDir(taskId), offer, notices, {
+              saved: (line) => options.note?.(taskId, line),
+              ended: () => {
+                if (live()) options.onChange?.(taskId);
+              },
+            }),
+    };
   }
 
   /** One page's doings, kept for the crewmate's next answer unless the captain holds the page. */
@@ -120,7 +153,7 @@ export class PageEvents {
             ? `print: this browser never prints; photograph the page with ${browserCommand("screenshot")} instead`
             : "color picker: this browser never shows one",
         ),
-      onPopup: (url) => this.popup(taskId, browser, url),
+      onPopup: (url, nativeRefused) => this.popup(taskId, browser, url, nativeRefused),
       onPageError: (text) => {
         // A refused request or connection logs its own error; the summary already says it.
         // A signed-out site's own navigation payload 404 is noise, not the page's.
@@ -160,7 +193,12 @@ export class PageEvents {
    * page while there is room and it goes somewhere a page may, and the
    * crewmate's commands move to it; otherwise it is refused and said so.
    */
-  private popup(taskId: string, browser: Browser, url: string): HostPopup | undefined {
+  private popup(
+    taskId: string,
+    browser: Browser,
+    url: string,
+    nativeRefused = false,
+  ): HostPopup | undefined {
     if (this.core.browsers.get(taskId) !== browser) return undefined;
     if (browser.pages.length >= TASK_BROWSER_PAGES_MAX) {
       browser.notices.keep("popups", url ? shown(browser, url) : "a blank page");
@@ -177,6 +215,13 @@ export class PageEvents {
         browser.notices.keep("popups", shown(browser, url));
         return undefined;
       }
+    }
+    if (nativeRefused) {
+      // i18n-exempt: served only to the crewmate's model
+      const target = url && url !== "about:blank" ? shown(browser, url) : "a blank page";
+      // i18n-exempt: served only to the crewmate's model
+      browser.notices.keep("pageNotes", `The browser refused to open ${target} in another page.`);
+      return undefined;
     }
     const entry: PageEntry = {
       diagnostics: new PageDiagnostics(),

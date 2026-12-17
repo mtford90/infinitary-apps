@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "live-pages-background-adapter",
+      "reason": "Prepares the background program to drive pages in the window program. Task browsers still open as before, so nothing a person sees changes."
+    }
+  ]
+}

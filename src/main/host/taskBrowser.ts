@@ -2,18 +2,13 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { GUARD_SIGN_IN_HOST } from "@core/browser/connectionGuard";
 import { inEveryKept, signOutOfKept } from "@core/browser/keptSignOut";
 import {
-  FORM_RESEND,
   type HostBrowserCookies,
   type HostBrowserOpen,
   type HostBrowserPage,
-  type HostBrowserProxy,
-  type HostBrowserRefusal,
   type HostBrowserViewport,
   type HostCookie,
-  type HostLoadOutcome,
   type HostPageEvents,
   type HostPopup,
   type HostTaskBrowser,
@@ -27,31 +22,28 @@ import {
   BrowserWindow,
   type BrowserWindowConstructorOptions,
   session as electronSession,
-  net,
   type Session,
   type WebContents,
 } from "electron";
 import { deferCoreDisposal } from "../lifecycle";
 import { type ChromeEngine, ChromeUnavailable, createChromeEngine } from "./chrome/chromeEngine";
 import { findInstalledBrowser } from "./chrome/findChrome";
+import { noteDocumentRequest } from "./documentRequest";
 import { installedEngineOrder, openInEngine } from "./engineChoice";
 import { systemClipboard } from "./pageClipboard";
+import { cookieJar } from "./pageCookies";
+import { pageNavigation } from "./pageNavigation";
+import { grantsAllow, installPagePermissions } from "./pagePermissions";
 import { allows, guardNavigations, PAGE_PREFERENCES, policyRequestOf } from "./pagePolicy";
+import { AskGrants, type ProtocolPage, pageStorage } from "./pageProtocol";
+import { protocolDriver } from "./protocolDriver";
+import { installTaskBrowserGuard, refuseTaskPageAuthentication } from "./taskBrowserNetwork";
 import {
-  AskGrants,
-  cookieUrl,
-  endAsks,
-  layOut,
-  type ProtocolPage,
-  pageSend,
-  pageStorage,
-  prepareProtocolPage,
-  protocolCommands,
-  protocolMessage,
-  protocolState,
-  restream,
-} from "./pageProtocol";
-import { googleSignInHeaders } from "./taskBrowserRequestIdentity";
+  installSignInIdentity,
+  ordinaryUserAgent,
+  taskBrowserUserAgents,
+} from "./taskBrowserRequestIdentity";
+import { openWindowHostedPage } from "./windowHostedPage";
 
 /**
  * The task browser's pages (docs/task-browser.md; docs/architecture.md
@@ -89,144 +81,8 @@ export function isTaskBrowserWindow(win: BrowserWindow): boolean {
   return taskWindows.has(win);
 }
 
-/** Each open browser's guard sign-in, by the guard's port: its session's proxy challenge. */
-const guardSignIns = new Map<number, { username: string; password: string }>();
-/** Where each task page's refusals go, for the app-wide sign-in event. */
-const pageRefusals = new WeakMap<WebContents, (refusal: HostBrowserRefusal) => void>();
-/** The last document request and whether the page answers a sent form. */
-const documentRequests = new WeakMap<WebContents, { method: string; formAnswer: boolean }>();
-
-/**
- * Track from the session's request hook, before the document can commit.
- * A popup without an opener can commit before did-create-window gives it
- * to drivePage; installing these listeners there misses its first POST.
- */
-function noteDocumentRequest(contents: WebContents, method: string): void {
-  const previous = documentRequests.get(contents);
-  if (previous) {
-    previous.method = method;
-    return;
-  }
-  const state = { method, formAnswer: false };
-  documentRequests.set(contents, state);
-  contents.on("did-navigate", () => {
-    // A redirect that changes POST to GET is an ordinary page again.
-    state.formAnswer = state.method === "POST";
-  });
-  contents.on("did-fail-load", (_event, code, _description, _url, isMainFrame) => {
-    // A load replaced by another (-3) leaves the page where it was.
-    if (isMainFrame && code !== -3) state.formAnswer = state.method === "POST";
-  });
-}
-let signInsAnswered = false;
-
-/** An identity without this app's name and version: an ordinary Chrome's. */
-function ordinaryUserAgent(userAgent: string): string {
-  return userAgent
-    .split(" ")
-    .filter((part) => !/^(Electron|firstmate|infinitary)/i.test(part))
-    .join(" ");
-}
-
-let nativeUserAgent: string | undefined;
-
-function installSignInIdentity(ses: Session, electronAgent: string): void {
-  // A per-session hook sees the first request of popups and redirects without replaying navigation.
-  ses.webRequest.onBeforeSendHeaders((details, callback) => {
-    const requestHeaders = googleSignInHeaders(details, electronAgent);
-    callback(requestHeaders ? { requestHeaders } : {});
-  });
-}
-
-/**
- * Answer a task browser's session when its guard asks it to sign in, and
- * refuse a site's own sign-in box on a task page. Any other sign-in is not
- * a task browser's and is left as it was.
- */
-function answerSignIns(): void {
-  if (signInsAnswered) return;
-  signInsAnswered = true;
-  app.on("login", (event, contents, details, authInfo, callback) => {
-    if (authInfo.isProxy) {
-      const signIn = authInfo.host === "127.0.0.1" ? guardSignIns.get(authInfo.port) : undefined;
-      if (!signIn) return;
-      event.preventDefault();
-      callback(signIn.username, signIn.password);
-      return;
-    }
-    const refuse = contents ? pageRefusals.get(contents) : undefined;
-    if (!refuse) return;
-    event.preventDefault();
-    callback();
-    refuse({ kind: "sign-in-box", url: details.url });
-  });
-}
-
-/** How long the session's sign-in to its guard may take before the page loads anyway. */
-const SIGN_IN_MS = 5_000;
-
-/**
- * Sign a browser's session in to its guard before its page loads. The
- * browser never answers a sign-in challenge for a page's cross-origin
- * picture, which may be its first connection off this Mac; signed in once,
- * the session sends the guard's sign-in with every connection after.
- */
-function signInToGuard(ses: Session, proxy: HostBrowserProxy): Promise<void> {
-  return new Promise((resolve) => {
-    const request = net.request({ url: `https://${GUARD_SIGN_IN_HOST}/`, session: ses });
-    const timer = setTimeout(() => request.abort(), SIGN_IN_MS);
-    const done = (): void => {
-      clearTimeout(timer);
-      resolve();
-    };
-    request.on("login", (_authInfo, callback) => callback(proxy.username, proxy.password));
-    // The guard answers with no tunnel, so this ends in an error, as it should.
-    request.on("response", (response) => {
-      response.on("data", () => undefined);
-      response.on("end", done);
-      response.on("error", done);
-    });
-    request.on("error", done);
-    request.on("abort", done);
-    request.end();
-  });
-}
-
 /** Without the `persist:` prefix a partition's site data lives in memory only. */
 const PARTITION_PREFIX = "fm-task-browser-";
-/** How long a load the page started on its own is waited for. */
-const SETTLE_MS = 10_000;
-
-function codeOf(error: unknown): string {
-  const code = (error as { code?: unknown } | undefined)?.code;
-  if (typeof code === "string" && code) return code;
-  return error instanceof Error ? error.message : String(error);
-}
-
-function nextLoad(contents: WebContents, bound: number): Promise<HostLoadOutcome> {
-  return new Promise((resolve) => {
-    let failed: string | undefined;
-    const onFail = (
-      _event: unknown,
-      _code: number,
-      description: string,
-      _url: string,
-      isMainFrame: boolean,
-    ): void => {
-      if (isMainFrame) failed = description;
-    };
-    const finish = (): void => {
-      clearTimeout(timer);
-      contents.off("did-fail-load", onFail);
-      contents.off("did-stop-loading", finish);
-      resolve(failed ? { ok: false, code: failed } : { ok: true });
-    };
-    const timer = setTimeout(finish, bound);
-    contents.on("did-fail-load", onFail);
-    contents.on("did-stop-loading", finish);
-  });
-}
-
 /**
  * A task page's window: hidden, at the page's own size, never the app's.
  * Only the core resizes it, to the room the captain's maximized view gives
@@ -299,10 +155,7 @@ async function keptProfileSession(
   }
   const rules = `${proxy.host}:${proxy.port}`;
   if (keptSession.proxy !== rules) {
-    answerSignIns();
-    guardSignIns.set(proxy.port, { username: proxy.username, password: proxy.password });
-    await keptSession.ses.setProxy({ mode: "fixed_servers", proxyRules: rules });
-    await signInToGuard(keptSession.ses, proxy);
+    await installTaskBrowserGuard(keptSession.ses, proxy);
     keptSession.proxy = rules;
   }
   return keptSession.ses;
@@ -312,26 +165,6 @@ async function keptProfileSession(
 const pageGrants = new WeakMap<WebContents, AskGrants>();
 /** Each session's browsers' grants: a permission check may name no page. */
 const sessionGrants = new WeakMap<Session, Set<AskGrants>>();
-
-/** Whether grants let a site use a permission: a camera and microphone together need both. */
-function grantsAllow(
-  grants: AskGrants,
-  permission: string,
-  origin: string,
-  media: readonly string[],
-): boolean {
-  if (permission === "notifications" || permission === "clipboard-read") {
-    return grants.has(permission, origin);
-  }
-  // A site's plain-text write, granted while the captain holds the browser (`AskGrants.allowWrites`).
-  if (permission === "clipboard-sanitized-write") return grants.has("clipboard-write", origin);
-  if (permission !== "media" || media.length === 0) return false;
-  return media.every(
-    (type) =>
-      (type === "video" && grants.has("camera", origin)) ||
-      (type === "audio" && grants.has("microphone", origin)),
-  );
-}
 
 /** Whether the page's browser, or with no page any browser of the session, was let use it. */
 function granted(
@@ -346,41 +179,10 @@ function granted(
   return each.some((grants) => grantsAllow(grants, permission, origin, media));
 }
 
-function originOf(url: string): string {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return "";
-  }
-}
-
-/**
- * Every permission and device permission refused, as a task page's always
- * are, but what the captain let a site use for now (`pageGrants`).
- */
 function refuseEveryPermission(ses: Session): void {
-  ses.setPermissionRequestHandler((contents, permission, callback, details) =>
-    callback(
-      granted(
-        ses,
-        contents,
-        permission,
-        originOf(details.requestingUrl),
-        "mediaTypes" in details ? (details.mediaTypes ?? []) : [],
-      ),
-    ),
+  installPagePermissions(ses, (contents, name, origin, media) =>
+    granted(ses, contents, name, origin, media),
   );
-  // The check names the origin as a URL ("http://site/"), not an origin.
-  ses.setPermissionCheckHandler((contents, permission, origin, details) =>
-    granted(
-      ses,
-      contents,
-      permission,
-      originOf(origin),
-      details.mediaType ? [details.mediaType] : [],
-    ),
-  );
-  ses.setDevicePermissionHandler(() => false);
 }
 
 async function forgetAllInKeptProfile(): Promise<void> {
@@ -505,11 +307,7 @@ async function openTaskPage(
   // Every connection off this Mac's loopback goes through the browser's own
   // guard, which connects only to a public address it checked; loopback,
   // which the browser never resolves through a name server, goes direct.
-  answerSignIns();
-  const { port } = input.proxy;
-  guardSignIns.set(port, { username: input.proxy.username, password: input.proxy.password });
-  await ses.setProxy({ mode: "fixed_servers", proxyRules: `${input.proxy.host}:${port}` });
-  await signInToGuard(ses, input.proxy);
+  const forgetGuard = await installTaskBrowserGuard(ses, input.proxy);
   ses.setSpellCheckerEnabled(false);
 
   const win = new BrowserWindow({
@@ -520,7 +318,7 @@ async function openTaskPage(
   const end = (): void => {
     if (ended) return;
     ended = true;
-    guardSignIns.delete(port);
+    forgetGuard();
     for (const item of [...downloads]) item.cancel();
     ses.webRequest.onBeforeRequest(null);
     ses.webRequest.onBeforeSendHeaders(null);
@@ -554,7 +352,6 @@ async function drivePage(
 ): Promise<HostBrowserPage> {
   taskWindows.add(win);
   const contents = win.webContents;
-  pageRefusals.set(contents, open.onRefused);
   // A page another page opened is let use what its browser was.
   pageGrants.set(contents, grants);
   const inSession = sessionGrants.get(contents.session) ?? new Set<AskGrants>();
@@ -569,17 +366,7 @@ async function drivePage(
   // WebRTC reaches its peers only through the proxy, so never around the guard.
   contents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
   guardNavigations(contents, open.allow);
-  contents.on("certificate-error", (event, url, error, _certificate, callback) => {
-    event.preventDefault();
-    callback(false);
-    open.onRefused({ kind: "certificate", url, code: error });
-  });
-  contents.on("select-client-certificate", (event, url, _list, callback) => {
-    event.preventDefault();
-    // No certificate: Electron's typing asks for one, its behavior takes none.
-    (callback as (certificate?: Electron.Certificate) => void)();
-    open.onRefused({ kind: "client-certificate", url: url.toString() });
-  });
+  refuseTaskPageAuthentication(contents, open.onRefused);
   // A page another page opens joins the browser when the core lets it: a
   // hidden window of the same session, so its opener and sign-in carry.
   const popups: HostPopup[] = [];
@@ -628,22 +415,15 @@ async function drivePage(
     url: () => (contents.isDestroyed() ? "" : contents.getURL()),
     clipboard: systemClipboard,
   };
-  const send = pageSend(shared);
-  // The size it lays out at now: its own, until the core resizes it.
-  const state = protocolState(shared, viewport);
-  protocol.on("message", (_event, method, params: Record<string, unknown>, sessionId?: string) => {
-    if (method === "Target.attachedToTarget" || method === "Target.detachedFromTarget") {
-      void state.frames.onEvent(method, params, sessionId || undefined).catch(() => undefined);
-      return;
-    }
-    protocolMessage(shared, state, method, params, sessionId || undefined);
-  });
-  await prepareProtocolPage(shared, state);
+  const driver = protocolDriver(shared, viewport);
+  protocol.on("message", (_event, method, params: Record<string, unknown>, sessionId?: string) =>
+    driver.message(method, params, sessionId || undefined),
+  );
+  await driver.prepare();
 
-  let lastStatus: number | undefined;
+  const { end: endNavigation, ...navigation } = pageNavigation(contents);
   let lastNav = "";
-  contents.on("did-navigate", (_event, url, status) => {
-    lastStatus = status > 0 ? status : undefined;
+  contents.on("did-navigate", (_event, url) => {
     // A full load is a new document even at the same address, so refs from
     // before a reload are gone.
     lastNav = url;
@@ -669,83 +449,33 @@ async function drivePage(
   win.on("closed", () => {
     if (!closed && !end) events.onClosed();
     closed = true;
-    endAsks(state);
+    endNavigation();
+    driver.end();
     leaveSession();
   });
 
   return {
     cookies: cookieJar(contents.session),
-    storage: pageStorage(send, true, (origin) =>
+    storage: pageStorage(driver.send, true, (origin) =>
       contents.session.clearStorageData({ origin, storages: ["localstorage"] }),
     ),
-    session: pageStorage(send, false, async () => undefined),
+    session: pageStorage(driver.send, false, async () => undefined),
     url: () => (contents.isDestroyed() ? "" : contents.getURL()),
     title: () => (contents.isDestroyed() ? "" : contents.getTitle()),
-    load: async (url) => {
-      lastStatus = undefined;
-      try {
-        await contents.loadURL(url);
-        return lastStatus === undefined ? { ok: true } : { ok: true, status: lastStatus };
-      } catch (error) {
-        return { ok: false, code: codeOf(error) };
-      }
-    },
-    history: async (direction) => {
-      const history = contents.navigationHistory;
-      const can = direction === "back" ? history.canGoBack() : history.canGoForward();
-      if (!can) return { ok: false, code: "no-history" };
-      const done = nextLoad(contents, SETTLE_MS);
-      if (direction === "back") history.goBack();
-      else history.goForward();
-      return done;
-    },
-    reload: async () => {
-      if (documentRequests.get(contents)?.formAnswer) return { ok: false, code: FORM_RESEND };
-      const done = nextLoad(contents, SETTLE_MS);
-      contents.reload();
-      return done;
-    },
-    settle: async () => {
-      // A page that closed itself during the wait, as a bank's check does
-      // once it is answered, has nothing left to settle.
-      if (contents.isDestroyed() || !contents.isLoading()) return;
-      await nextLoad(contents, SETTLE_MS);
-    },
-    ...protocolCommands(shared, state),
-    watch: (onFrame, rest) => {
-      state.watcher = onFrame;
-      state.rest = rest;
-      void restream(send, state);
-      return () => {
-        if (state.watcher !== onFrame) return;
-        state.watcher = undefined;
-        state.rest = undefined;
-        state.restFrame.changed();
-        if (!closed && !state.capturing && protocol.isAttached()) {
-          void send("Page.stopScreencast").catch(() => undefined);
-        }
-      };
-    },
-    resize: async (next) => {
-      if (closed || contents.isDestroyed()) return;
-      if (next.width === state.size.width && next.height === state.size.height) return;
-      state.restFrame.changed();
-      state.size = { width: next.width, height: next.height };
-      // The hidden window and the page's own viewport take the size together,
-      // and a watched page streams its pictures at it.
-      if (!win.isDestroyed()) win.setContentSize(state.size.width, state.size.height);
-      await layOut(send, state);
-      if (!closed) await restream(send, state);
-    },
+    ...navigation,
+    ...driver.commands,
+    watch: driver.watch,
+    resize: (next) =>
+      driver.resize(next, () => {
+        if (!win.isDestroyed()) win.setContentSize(next.width, next.height);
+      }),
     revokeAsks: () => grants.revoke(),
     allowCopies: () => grants.holdWrites(),
     close: () => {
       if (closed) return;
       closed = true;
-      state.watcher = undefined;
-      state.rest = undefined;
-      state.restFrame.changed();
-      endAsks(state);
+      endNavigation();
+      driver.end();
       leaveSession();
       try {
         if (!contents.isDestroyed() && protocol.isAttached()) protocol.detach();
@@ -754,61 +484,6 @@ async function drivePage(
       }
       if (!win.isDestroyed()) win.destroy();
       end?.();
-    },
-  };
-}
-
-/**
- * A task browser's cookies (docs/task-browser.md, "Signed-in sites"): its
- * in-memory session's own, read whole, written and removed as the core
- * asks. A cookie for one name is written without a domain, so it stays that
- * name's alone. A cookie the browser will not take is skipped; a write that
- * takes none fails.
- */
-function cookieJar(ses: Session): HostBrowserCookies {
-  return {
-    all: async () =>
-      (await ses.cookies.get({})).map((cookie) => ({
-        name: cookie.name,
-        value: cookie.value,
-        domain: cookie.domain ?? "",
-        hostOnly: cookie.hostOnly ?? false,
-        path: cookie.path ?? "/",
-        secure: cookie.secure ?? false,
-        httpOnly: cookie.httpOnly ?? false,
-        ...(cookie.session || cookie.expirationDate === undefined
-          ? {}
-          : { expirationDate: cookie.expirationDate }),
-        sameSite: cookie.sameSite,
-      })),
-    set: async (cookies) => {
-      let taken = 0;
-      for (const cookie of cookies) {
-        try {
-          await ses.cookies.set({
-            url: cookieUrl(cookie),
-            name: cookie.name,
-            value: cookie.value,
-            ...(cookie.hostOnly ? {} : { domain: cookie.domain }),
-            path: cookie.path,
-            secure: cookie.secure,
-            httpOnly: cookie.httpOnly,
-            ...(cookie.expirationDate === undefined
-              ? {}
-              : { expirationDate: cookie.expirationDate }),
-            sameSite: cookie.sameSite,
-          });
-          taken += 1;
-        } catch {
-          // The browser refused this one; the site may still take the rest.
-        }
-      }
-      if (cookies.length > 0 && taken === 0) throw new Error("the browser took none of them");
-    },
-    remove: async (cookies) => {
-      for (const cookie of cookies) {
-        await ses.cookies.remove(cookieUrl(cookie), cookie.name).catch(() => undefined);
-      }
     },
   };
 }
@@ -831,9 +506,9 @@ export function createTaskBrowserHost(
   // page with no opener only after that document commits. So the ordinary
   // identity is Electron's fallback, set before any page opens. The app's
   // own windows show only its own files, which do not read it.
-  nativeUserAgent ??= app.userAgentFallback;
-  const electronAgent = nativeUserAgent;
-  app.userAgentFallback = ordinaryUserAgent(electronAgent);
+  const agents = taskBrowserUserAgents(app.userAgentFallback);
+  const electronAgent = agents.electron;
+  app.userAgentFallback = agents.ordinary;
   const installed = installedEngineOrder(process.env).map((kind) => ({
     kind,
     empty: chromeEngine(kind),
@@ -841,6 +516,7 @@ export function createTaskBrowserHost(
     kept: chromeEngine(kind, { kept: true }),
   }));
   return {
+    ...(installed.length === 0 ? { openWindowTrial: openWindowHostedPage } : {}),
     open: (input) => {
       return openInEngine(input, {
         installed: installed.map(({ kind, empty, kept }) => ({

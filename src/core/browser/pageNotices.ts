@@ -275,6 +275,7 @@ export class PageNotices {
    * told whoever held the page, since the file is now in its folder.
    */
   readonly downloads: string[] = [];
+  readonly cancelledDownloads: string[] = [];
   /** Downloads still running, by the path they are saved at: the name the site gave. */
   readonly downloading = new Map<string, string>();
   /** A download started since the last load began: an address that was a file, not a page. */
@@ -302,12 +303,13 @@ export class PageNotices {
   }
 
   /** A download's line, for whoever drives next: past the kept count it is counted, not kept. */
-  keepDownload(text: string): void {
-    if (this.downloads.length >= NOTICES_KEPT) {
+  keepDownload(text: string, cancelled = false): void {
+    const results = cancelled ? this.cancelledDownloads : this.downloads;
+    if (results.length >= NOTICES_KEPT) {
       this.dropped += 1;
       return;
     }
-    this.downloads.push(text);
+    results.push(text);
   }
 
   block(host: string, kind: Blocked["kind"]): void {
@@ -369,6 +371,8 @@ export class PageNotices {
       "The browser downloaded files into the task's evidence folder, where you can read them and hand them on by path in your report:",
       this.downloads,
     );
+    // i18n-exempt: served only to the crewmate's model
+    listed("The browser cancelled downloads without keeping files:", this.cancelledDownloads);
     if (this.downloading.size > 0) {
       lines.push(
         `Still downloading: ${[...this.downloading.values()].map(quoted).join(", ")}. Read the page again shortly to see where it was saved.`,

@@ -834,6 +834,14 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/main/host/chrome/chromeEngine.ts": {
     MIN_CHROME_MAJOR: outside("an older Chrome opens the task browser in the built-in engine, logged as too-old"),
   },
+  "src/main/host/pageRelayClient.ts": {
+    MAX_WAITING: physical(
+      "matches the relay's 256 outstanding commands; the caller sees a refusal and no command was sent",
+    ),
+    MAX_FRAME_BYTES: physical(
+      "bounds data assembled by the receiving WebSocket, including captures; a larger frame ends the page lease rather than retrying the command",
+    ),
+  },
   "src/main/host/pageProtocol.ts": {
     FULL_PAGE_MAX_HEIGHT: physical("cut at 8,000 px without saying so; scroll and photograph the rest"),
   },

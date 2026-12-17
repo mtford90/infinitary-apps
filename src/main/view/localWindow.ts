@@ -10,6 +10,11 @@ import {
 } from "@core/devices/homeLink";
 import type { DeviceGrant } from "@shared/devices";
 import type { CoreInvokeChannel, InvokeResponse, PushChannel } from "@shared/ipc";
+import {
+  LIVE_PAGE_PROGRAM,
+  type LivePageProgramOrder,
+  livePageProgramOrder,
+} from "@shared/livePageProgram";
 import { BROWSER_DISPLAY_CHANGE } from "@shared/taskBrowser";
 import { answerKeyReminders, answerWindowAsk, type WindowKeyReminders } from "@shared/windowAnswer";
 import { WINDOW_ASK_LIVE, WINDOW_ASK_WORDS, WINDOW_ONLY_CHANNELS } from "@shared/windowAsks";
@@ -52,6 +57,7 @@ export type LocalWindowOptions = {
    * it dialed through at once changes no contact, and is still a new one.
    */
   onWelcome?: () => void;
+  onLivePageOrder?: (order: LivePageProgramOrder) => void;
   /** This computer's key reminder, which the first mate may ask this window to switch. */
   keyReminders?: () => WindowKeyReminders | null;
   /** Opens the link; tests stand in their own. */
@@ -117,6 +123,11 @@ export class LocalWindow {
       onPush: (channel, payload, replayed) =>
         options.broadcast(channel as PushChannel, payload, replayed),
       onLive: (channel, payload) => {
+        if (channel === LIVE_PAGE_PROGRAM) {
+          const order = livePageProgramOrder.safeParse(payload);
+          if (order.success) options.onLivePageOrder?.(order.data);
+          return;
+        }
         if (channel === "inf:browser:frame") this.browsers.show(payload);
         // The key reminder the first mate asked to switch: the rest of this
         // computer's look the first mate changes itself.

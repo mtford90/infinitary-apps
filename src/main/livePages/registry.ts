@@ -1,3 +1,5 @@
+import type { HostBrowserRefusal } from "@core/host";
+import type { LivePageEffect, LivePageEffectValue, LivePageNotice } from "@shared/livePageProgram";
 import {
   BrowserWindow,
   type Rectangle,
@@ -5,8 +7,13 @@ import {
   type WebContents,
   WebContentsView,
 } from "electron";
+import { cookieJar } from "../host/pageCookies";
+import { pageNavigation } from "../host/pageNavigation";
 import { guardNavigations, PAGE_PREFERENCES } from "../host/pagePolicy";
+import { refuseTaskPageAuthentication } from "../host/taskBrowserNetwork";
+import { ordinaryUserAgent } from "../host/taskBrowserRequestIdentity";
 import { isLivePageOwner, markLivePageOwner } from "./owners";
+import { followPageNotices } from "./pageNotices";
 import { type PageRelay, type RelayRefusal, relayKey, startPageRelay } from "./pageRelay";
 import { type LivePagePolicy, type LivePageSession, openLivePageSession } from "./session";
 
@@ -26,6 +33,25 @@ export type LivePageSpec = {
   page: string;
   viewport: LivePageViewport;
   allow: LivePagePolicy;
+  /** The background policy is installed before a native guest can make its first request. */
+  background?: NonNullable<Parameters<typeof openLivePageSession>[2]> & {
+    onRefused: (page: string, refusal: HostBrowserRefusal) => void;
+    onPopupRefused?: (page: string, url: string) => void;
+    notice?: (page: string, notice: LivePageNotice) => void;
+    /** A provisional slot consumed synchronously by Chromium; its requests wait for admission. */
+    reservePopup: (
+      opener: string,
+      url: string,
+      viewport: LivePageViewport,
+    ) =>
+      | {
+          page: string;
+          viewport: LivePageViewport;
+          adopted: (offer: Promise<{ endpoint: string }>) => void;
+          failed: (error: unknown) => void;
+        }
+      | undefined;
+  };
 };
 
 /** Why a live page ended, once. */
@@ -71,6 +97,7 @@ type Page = {
   contents: WebContents;
   owner: BrowserWindow;
   relay: PageRelay | null;
+  navigation: ReturnType<typeof pageNavigation>;
   /**
    * The relay once its start settles, null if it failed: set as the start
    * begins, so an end while it starts closes the relay it brings before the
@@ -83,8 +110,10 @@ type Page = {
   fenced: boolean;
   shield: WebContentsView | null;
   ending: Promise<void> | null;
+  writes: Set<Promise<void>>;
   /** Undoes every listener the page set on its own contents. */
   unfollow: () => void;
+  ended?: (why: LivePageEnd) => void;
 };
 
 /** A transparent page above a fenced page: the person's pointer lands on it, never the page. */
@@ -139,11 +168,22 @@ export class LivePages {
       await this.release(spec.browser);
       throw error;
     }
+    try {
+      await browser.session.ready;
+      if (page.ending) throw new Error(`live page ${page.id} ended while it opened`);
+      await page.contents.loadURL("about:blank");
+      return await this.offer(page, browser);
+    } catch (error) {
+      await this.end(page, "closed");
+      throw error;
+    }
+  }
+
+  private async offer(page: Page, browser: Browser): Promise<{ endpoint: string }> {
     let relay: PageRelay;
     try {
       const { contents } = page;
-      await contents.loadURL("about:blank");
-      if (page.ending) throw new Error(`live page ${spec.page} ended while it opened`);
+      if (page.ending) throw new Error(`live page ${page.id} ended while it opened`);
       contents.debugger.attach("1.3");
       let started!: (relay: PageRelay | null) => void;
       page.relayStarted = new Promise((resolve) => {
@@ -165,7 +205,7 @@ export class LivePages {
           },
         },
         key: browser.key,
-        page: spec.page,
+        page: page.id,
         onClientGone: () => void this.end(page, "client-gone"),
         onRefused: (refusal) => this.deps.refused?.(page.id, refusal),
         ...(this.deps.connectWithinMs ? { connectWithinMs: this.deps.connectWithinMs } : {}),
@@ -175,7 +215,7 @@ export class LivePages {
       if (page.ending) {
         // The end closes the relay it waited for.
         await page.ending;
-        throw new Error(`live page ${spec.page} ended while it opened`);
+        throw new Error(`live page ${page.id} ended while it opened`);
       }
       page.relay = relay;
     } catch (error) {
@@ -187,7 +227,7 @@ export class LivePages {
   }
 
   /** The page's owner, view and listeners, registered with its browser; rolled back if any of them fails. */
-  private make(spec: LivePageSpec, browser: Browser): Page {
+  private make(spec: LivePageSpec, browser: Browser, guest?: WebContents): Page {
     const { width, height } = spec.viewport;
     const preferences = { partition: browser.session.partition, ...PAGE_PREFERENCES };
     const owner = new BrowserWindow({
@@ -205,7 +245,7 @@ export class LivePages {
     markLivePageOwner(owner);
     let view: WebContentsView | null = null;
     try {
-      view = new WebContentsView({ webPreferences: preferences });
+      view = new WebContentsView(guest ? { webContents: guest } : { webPreferences: preferences });
       view.setBounds({ x: 0, y: 0, width, height });
       owner.contentView.addChildView(view);
       const page: Page = {
@@ -216,18 +256,84 @@ export class LivePages {
         contents: view.webContents,
         owner,
         relay: null,
+        navigation: pageNavigation(view.webContents),
         relayStarted: null,
         shownIn: null,
         fenced: true,
         shield: null,
         ending: null,
+        writes: new Set(),
         unfollow: () => undefined,
+        ...(spec.background?.notice
+          ? {
+              ended: (why: LivePageEnd) =>
+                spec.background?.notice?.(
+                  spec.page,
+                  why === "closed" ? { kind: "closed" } : { kind: "gone", reason: why },
+                ),
+            }
+          : {}),
       };
-      // Before its first load: a page another page opens would be a window
-      // of the program's own, outside this registry, so none opens.
-      page.contents.setWindowOpenHandler(() => ({ action: "deny" }));
+      page.contents.setWindowOpenHandler(({ url }) => {
+        if (page.ending || this.disposing) return { action: "deny" };
+        // Local documents never reach the request gate that waits for protocol preparation.
+        if (!/^https?:/i.test(url)) {
+          spec.background?.onPopupRefused?.(page.id, url);
+          return { action: "deny" };
+        }
+        const popup = spec.background?.reservePopup(page.id, url, page.viewport);
+        if (!popup || this.pages.has(popup.page)) return { action: "deny" };
+        return {
+          action: "allow",
+          overrideBrowserWindowOptions: { webPreferences: preferences },
+          createWindow: (options) => {
+            // Electron supplies Chromium's guest as an internal BrowserWindow option.
+            // Making a new WebContents or loading the URL here loses the opener and POST body.
+            const native = (options as typeof options & { webContents?: WebContents }).webContents;
+            try {
+              if (!native) throw new Error("Chromium did not provide the original popup contents");
+              if (page.ending || this.disposing || this.pages.has(popup.page))
+                throw new Error("The popup reservation ended before adoption");
+              const child = this.make(
+                { ...spec, page: popup.page, viewport: popup.viewport },
+                browser,
+                native,
+              );
+              const offered = this.settles(this.offer(child, browser));
+              void offered.catch(() => undefined);
+              try {
+                popup.adopted(offered);
+              } catch {
+                void this.end(child, "closed");
+              }
+              return child.contents;
+            } catch (error) {
+              if (native && !native.isDestroyed()) native.close();
+              popup.failed(error);
+              throw error;
+            }
+          },
+        };
+      });
       guardNavigations(page.contents, browser.session.allow);
-      page.unfollow = this.follow(page);
+      const background = spec.background;
+      if (background) {
+        page.contents.setUserAgent(ordinaryUserAgent(background.electronAgent));
+        page.contents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
+      }
+      const unfollow = this.follow(page);
+      const stopRefusals = background
+        ? refuseTaskPageAuthentication(page.contents, (why) => background.onRefused(page.id, why))
+        : undefined;
+      const stopNotices = background?.notice
+        ? followPageNotices(page.contents, (notice) => background.notice?.(page.id, notice))
+        : undefined;
+      page.unfollow = () => {
+        stopNotices?.();
+        unfollow();
+        page.navigation.end();
+        stopRefusals?.();
+      };
       this.pages.set(page.id, page);
       browser.pages.add(page.id);
       return page;
@@ -284,6 +390,88 @@ export class LivePages {
     return this.pages.get(id)?.shownIn ?? null;
   }
 
+  pageOf(contents: WebContents): string | undefined {
+    for (const page of this.pages.values()) {
+      if (!page.ending && page.contents === contents) return page.id;
+    }
+  }
+
+  async effect(
+    id: string,
+    effect: Exclude<LivePageEffect, { kind: "prepared" }>,
+  ): Promise<LivePageEffectValue> {
+    const page = this.pages.get(id);
+    if (!page || page.ending || page.contents.isDestroyed())
+      return { ok: false, code: "page-ended" };
+    switch (effect.kind) {
+      case "load":
+        if (!/^https?:/i.test(effect.url) && effect.url !== "about:blank")
+          return { ok: false, code: "refused-scheme" };
+        return page.navigation.load(effect.url);
+      case "history":
+        return page.navigation.history(effect.direction);
+      case "reload":
+        return page.navigation.reload();
+      case "settle":
+        await page.navigation.settle();
+        return { ok: true };
+      case "resize":
+        page.viewport = effect.viewport;
+        if (!page.shownIn && !page.owner.isDestroyed()) {
+          page.owner.setContentSize(effect.viewport.width, effect.viewport.height);
+          page.view.setBounds({ x: 0, y: 0, ...effect.viewport });
+        }
+        return { ok: true };
+      case "clear-storage": {
+        const origin = URL.parse(effect.origin);
+        if (!origin || origin.origin !== effect.origin || !/^https?:$/.test(origin.protocol))
+          return { ok: false, code: "refused-origin" };
+        await this.write(page, (session) =>
+          session.clearStorageData({
+            origin: effect.origin,
+            storages: ["localstorage"],
+          }),
+        );
+        return { ok: true };
+      }
+      case "cookies-all":
+        return { ok: true, cookies: await cookieJar(page.contents.session).all() };
+      case "cookies-set":
+        await this.write(page, (session, current) =>
+          cookieJar(session, current).set(effect.cookies),
+        );
+        return { ok: true };
+      case "cookies-remove":
+        await this.write(page, (session, current) =>
+          cookieJar(session, current).remove(effect.cookies),
+        );
+        return { ok: true };
+      case "permission":
+        return this.browsers
+          .get(page.browser)
+          ?.session.permission(effect.origin, effect.permission, effect.granted)
+          ? { ok: true }
+          : { ok: false, code: "permission-not-applied" };
+      case "revoke-permissions":
+        this.browsers.get(page.browser)?.session.revokePermissions();
+        return { ok: true };
+    }
+  }
+
+  private async write(
+    page: Page,
+    run: (session: Session, current: () => boolean) => Promise<void>,
+  ): Promise<void> {
+    const current = () => !page.ending && !page.contents.isDestroyed();
+    const writing = run(page.contents.session, current);
+    page.writes.add(writing);
+    try {
+      await writing;
+    } finally {
+      page.writes.delete(writing);
+    }
+  }
+
   close(id: string): Promise<void> {
     const page = this.pages.get(id);
     return page ? this.end(page, "closed") : Promise.resolve();
@@ -320,7 +508,7 @@ export class LivePages {
     const known = this.browsers.get(spec.browser);
     if (known) return known;
     const browser = {
-      session: openLivePageSession(this.deps.fromPartition, spec.allow),
+      session: openLivePageSession(this.deps.fromPartition, spec.allow, spec.background),
       pages: new Set<string>(),
       key: relayKey(),
     };
@@ -461,6 +649,7 @@ export class LivePages {
           }
         };
         // i18n-exempt: each step's name in a diagnostics line, read by no person in the app
+        await step("notices", () => page.ended?.(why));
         await step("relay", async () => (page.relay ?? (await page.relayStarted))?.close());
         await step("listeners", () => page.unfollow());
         await step("debugger", () => {
@@ -478,6 +667,8 @@ export class LivePages {
         await step("owner", () => {
           if (!page.owner.isDestroyed()) page.owner.destroy();
         });
+        // An issued mutation can still settle after its page closes. Never clear ahead of it.
+        await Promise.allSettled(page.writes);
         this.browsers.get(page.browser)?.pages.delete(page.id);
         await step("session", () => this.release(page.browser));
         if (problems.length > 0)

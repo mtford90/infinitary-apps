@@ -323,8 +323,13 @@ export class AskGrants {
   }
 
   async grant(kind: HostAskKind, origin: string): Promise<void> {
+    const revokes = this.revokes;
     for (const permission of ASK_PERMISSIONS[kind]) {
       await this.apply(permission, origin, true);
+      if (revokes !== this.revokes) {
+        await this.apply(permission, origin, false).catch(() => undefined);
+        return;
+      }
       this.held.add(`${origin} ${permission}`);
     }
   }
@@ -525,6 +530,7 @@ async function prepareDocument(
   page: ProtocolPage,
   state: ProtocolState,
   sessionId?: string,
+  deferFocus = false,
 ): Promise<void> {
   const { sendTo } = page;
   if (sessionId) {
@@ -544,14 +550,17 @@ async function prepareDocument(
     { source: IN_PAGE_LISTS, runImmediately: true },
     sessionId,
   );
-  // A page nobody looks at is never in front, so it would think it is in
-  // the background: no clipboard, and a site that waits to be looked at.
-  await sendTo("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
+  if (!deferFocus) await emulateFocus(sendTo, sessionId);
   await sendTo(
     "Target.setAutoAttach",
     { autoAttach: true, waitForDebuggerOnStart: true, flatten: true },
     sessionId,
   );
+}
+
+function emulateFocus(send: SessionSend, sessionId?: string): Promise<unknown> {
+  // A hidden page otherwise behaves as though it is in the background, including for clipboard input.
+  return send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
 }
 
 /**
@@ -757,9 +766,11 @@ function pageAsked(
   const ended = new Promise<void>((resolve) => {
     end = resolve;
   });
-  state.asking.set(key, { context, ...(sessionId ? { sessionId } : {}), end });
+  const asking = { context, ...(sessionId ? { sessionId } : {}), end };
+  state.asking.set(key, asking);
+  const current = (): boolean => page.alive() && state.asking.get(key) === asking;
   const answer = (allow: boolean): void => {
-    if (!state.asking.has(key) || !page.alive()) return;
+    if (!current()) return;
     void page
       .sendTo(
         "Runtime.evaluate",
@@ -782,6 +793,7 @@ function pageAsked(
   void page.events
     .onAsk({ kind, url: origin, ended })
     .then(async (allow) => {
+      if (!current()) return;
       if (allow) await page.grants.grant(kind, origin);
       answer(allow);
     })
@@ -805,20 +817,38 @@ export function endAsks(state: ProtocolState): void {
  * Ready a page's protocol: the domains its events come from, what every
  * document of it gets (`prepareDocument`), and its size.
  */
-export async function prepareProtocolPage(page: ProtocolPage, state: ProtocolState): Promise<void> {
+export async function prepareProtocolPage(
+  page: ProtocolPage,
+  state: ProtocolState,
+  admitPendingNavigation?: () => Promise<void>,
+): Promise<void> {
   const send = pageSend(page);
+  // Dialog events and bindings for new execution contexts are part of the document guard.
   await send("Page.enable");
   await send("Runtime.enable");
-  await send("Log.enable");
-  await send("Network.enable");
-  await send("DOM.enable");
+  if (!admitPendingNavigation) {
+    await send("Log.enable");
+    await send("Network.enable");
+    await send("DOM.enable");
+  }
   // A page's request for a file comes here rather than to a picker of the
   // Mac's, which would attach to the page's window and put it on the
   // desktop with no way to close it (docs/task-browser.md, "A page that asks
   // for a file"); printing and the color picker never open at all. Each
   // frame from another site is prepared the same way as it starts.
-  await prepareDocument(page, state);
-  await layOut(send, state);
+  await prepareDocument(page, state, undefined, !!admitPendingNavigation);
+  if (admitPendingNavigation) {
+    // Chromium can hold observational and emulation acknowledgements behind the first
+    // navigation. Only document protections must finish before the policy decides it.
+    await Promise.all([
+      send("Log.enable"),
+      send("Network.enable"),
+      send("DOM.enable"),
+      emulateFocus(page.sendTo),
+      layOut(send, state),
+      admitPendingNavigation(),
+    ]);
+  } else await layOut(send, state);
 }
 
 /** The page is laid out at its own size whatever shows it, at one pixel per point. */
