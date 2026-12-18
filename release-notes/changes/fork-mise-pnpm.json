@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "fork-mise-pnpm",
+      "reason": "The fork selects the project's pnpm for local development with mise, including on Intel Macs. This changes no app behavior."
+    }
+  ]
+}
