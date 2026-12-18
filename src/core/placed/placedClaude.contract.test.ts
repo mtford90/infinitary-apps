@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import * as fs from "node:fs";
 import { chmodSync, cpSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 import { Type } from "typebox";
@@ -27,6 +28,7 @@ import {
   type WorkOrderResponse,
   workOrders,
 } from "../../shared/work";
+import { type OutboxTransportFactory, outboxWriterCore } from "../helper/outboxWriter";
 import { createCrewmateTranscriptResolver } from "../observe/transcriptSource";
 import { crewmateSessionSpec } from "../orchestrator/crewSession";
 import { crewmateSessionsDir } from "../paths";
@@ -644,6 +646,27 @@ it("keeps copying after a placed Claude call ends until its late result reaches 
   }
 });
 
+// These cases observe record reads, not the outbox's durability. On the test's
+// thread the real writer also uses the file mock's write-without-flush behavior.
+const outboxWithoutFlush: OutboxTransportFactory = (news) => {
+  const writer = outboxWriterCore(fs, news);
+  let pending: NodeJS.Immediate | undefined;
+  const drain = () => {
+    pending = undefined;
+    writer.drain();
+  };
+  return {
+    send: (order) => {
+      writer.receive(order);
+      pending ??= setImmediate(drain);
+    },
+    close: async () => {
+      if (pending) clearImmediate(pending);
+      drain();
+    },
+  };
+};
+
 // INF-3705: Claude crewmates running long turns on another computer froze
 // the home's main thread: after every copy of the record, the check for a
 // call still missing its result listed the record's folder and read the size
@@ -679,7 +702,11 @@ it("reads a placed Claude record's own files once per check however many calls i
     // The last call's result reaches the transcript late, so the check holds the loop.
     beforeResultRecord: () => (calls === CALLS ? held : Promise.resolve()),
   });
-  const world = await placedContractWorld(inner, { now: () => now, schedule });
+  const world = await placedContractWorld(inner, {
+    now: () => now,
+    schedule,
+    outboxWriter: outboxWithoutFlush,
+  });
   const { tasks, paths, devices } = world.placement;
   // The working copy's own skills, which the session stages beside its record there.
   cpSync(
@@ -805,7 +832,11 @@ async function homeReadsOverOneStep(calls: number) {
     beforeTool: () =>
       started++ < calls ? Promise.resolve() : new Promise((go) => waiting.push(go)),
   });
-  const world = await placedContractWorld(inner, { now: () => now, schedule });
+  const world = await placedContractWorld(inner, {
+    now: () => now,
+    schedule,
+    outboxWriter: outboxWithoutFlush,
+  });
   const { tasks, paths, devices } = world.placement;
   // The working copy's own skills, which the session stages beside its record there.
   cpSync(
