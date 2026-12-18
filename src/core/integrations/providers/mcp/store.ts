@@ -172,14 +172,6 @@ const accountsSchema = z
   })
   .strict();
 
-/**
- * The longest scope this file keeps. An older build rejects the whole file
- * when a scope is longer, so this build never writes one past it, and a
- * longer scope already in the file is left out on read rather than failing
- * the record.
- */
-const SCOPE_MAX = 2048;
-
 const signInSchema = z
   .object({
     /** The server's id in `mcp.json`. */
@@ -200,7 +192,8 @@ const signInSchema = z
     clientKey: z.string().min(1).max(64).optional(),
     /** The Secrets reference of the lasting key; none when the sign-in gave none. */
     key: z.string().min(1).max(64).optional(),
-    scope: z.string().max(SCOPE_MAX).optional(),
+    // Unbounded: a server such as PostHog grants one scope per project, past any fixed cap.
+    scope: z.string().optional(),
     signedInAt: z.number(),
   })
   .strict();
@@ -219,22 +212,6 @@ export type McpSavedSignIn = z.infer<typeof signInSchema> & {
 };
 
 const UNREADABLE = "[integrations] the MCP sign-ins file could not be read; using none";
-
-function withoutOverlongScope(value: unknown): unknown {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-  const record = value as Record<string, unknown>;
-  if (typeof record.scope !== "string" || record.scope.length <= SCOPE_MAX) return value;
-  const { scope: _over, ...rest } = record;
-  return rest;
-}
-
-function storedSignIn(
-  signIn: Omit<McpSavedSignIn, "ownApp" | "account">,
-): Omit<McpSavedSignIn, "ownApp" | "account"> {
-  if (signIn.scope === undefined || signIn.scope.length <= SCOPE_MAX) return signIn;
-  const { scope: _over, ...rest } = signIn;
-  return rest;
-}
 
 function skippedId(value: unknown): string {
   if (!value || typeof value !== "object" || Array.isArray(value)) return "";
@@ -256,8 +233,7 @@ export class McpSignInStore {
   /**
    * Every sign-in this build can use, none when there is no file yet, or
    * undefined, with a warning, when the file is not a list of sign-ins.
-   * One record that does not fit costs only that server; a scope longer
-   * than `SCOPE_MAX` is left out and the record is kept.
+   * One record that does not fit costs only that server.
    */
   read(): McpSavedSignIn[] | undefined {
     this.unread = [];
@@ -285,7 +261,7 @@ export class McpSignInStore {
     }
     const kept: McpSavedSignIn[] = [];
     for (const item of file.signIns) {
-      const result = signInSchema.safeParse(withoutOverlongScope(item));
+      const result = signInSchema.safeParse(item);
       if (result.success) {
         kept.push(result.data);
         continue;
@@ -347,7 +323,7 @@ export class McpSignInStore {
     );
     this.writeWhole(SIGN_INS_FILE, {
       signIns: [
-        ...signIns.map(({ ownApp: _mark, account: _account, ...signIn }) => storedSignIn(signIn)),
+        ...signIns.map(({ ownApp: _mark, account: _account, ...signIn }) => signIn),
         ...this.unread,
       ],
     });

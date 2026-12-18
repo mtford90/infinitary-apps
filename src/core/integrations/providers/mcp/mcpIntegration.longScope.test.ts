@@ -28,7 +28,7 @@ afterEach(async () => {
 /**
  * #748, as INF-12076 reproduced it: a granted scope of 2,048 characters still
  * works after a restart, 2,049 does not take the other servers' sign-ins with
- * it, and the three knock-ons (remove, sign another server in, remove and add
+ * it and is kept whole (this fork keeps a scope of any length), and the three knock-ons (remove, sign another server in, remove and add
  * again) no longer drop the records that were readable.
  */
 
@@ -117,7 +117,9 @@ describe("a long granted MCP scope", () => {
       await world.restart();
       await world.list("Notes");
       await world.list("Wide");
-      expect(world.saved().signIns.find((entry) => entry.id === wide)?.scope).toBeUndefined();
+      expect(world.saved().signIns.find((entry) => entry.id === wide)?.scope).toBe(
+        "s".repeat(2049),
+      );
       expect(warn.mock.calls.flat().join("\n")).not.toContain(
         "the MCP sign-ins file could not be read",
       );

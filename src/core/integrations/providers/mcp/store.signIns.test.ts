@@ -7,12 +7,13 @@ import { type McpSavedSignIn, McpSignInStore } from "./store";
 /**
  * #748, as INF-12076 reproduced it: a scope longer than 2,048 characters must
  * not make the sign-ins file unreadable, and one record that does not fit
- * costs only its server. The lengths and the damaged shapes are the cases
- * of those rules, not a sample.
+ * costs only its server. This fork keeps a scope of any length, since a
+ * server such as PostHog grants one scope per project and renews with it.
+ * The lengths and the damaged shapes are the cases of those rules, not a
+ * sample.
  */
 
-const CAP = 2048;
-const LENGTHS = [...Array.from({ length: CAP + 2 }, (_, length) => length), 5807, 100_000];
+const LENGTHS = [...Array.from({ length: 2050 }, (_, length) => length), 5807, 100_000];
 
 function record(id: string, scope?: string): McpSavedSignIn {
   return {
@@ -38,7 +39,7 @@ function fileOf(root: string): { signIns: { id?: string; scope?: string }[] } {
 }
 
 describe("mcp-sign-ins.json", () => {
-  it("keeps every other sign-in for every scope length from 0 through 2049, and for 5807 and 100000", () => {
+  it("keeps every sign-in and its whole scope for every length from 0 through 2049, and for 5807 and 100000", () => {
     const root = scratchDir("mcp-sign-in-scope-");
     for (const length of LENGTHS) {
       const scope = "s".repeat(length);
@@ -55,8 +56,7 @@ describe("mcp-sign-ins.json", () => {
         "notes:read",
       );
       const wide = read?.find((entry) => entry.id === "mcp-wide");
-      if (length <= CAP) expect(wide?.scope, `planted ${length}`).toBe(scope);
-      else expect(wide?.scope, `planted ${length}`).toBeUndefined();
+      expect(wide?.scope, `planted ${length}`).toBe(scope);
 
       const store = new McpSignInStore(root);
       store.write([record("mcp-wide", scope), record("mcp-notes", "notes:read")]);
@@ -65,8 +65,7 @@ describe("mcp-sign-ins.json", () => {
         saved.signIns.map((entry) => entry.id),
         `written length ${length}`,
       ).toEqual(["mcp-wide", "mcp-notes"]);
-      if (length <= CAP) expect(saved.signIns[0]?.scope, `written ${length}`).toBe(scope);
-      else expect(saved.signIns[0]?.scope, `written ${length}`).toBeUndefined();
+      expect(saved.signIns[0]?.scope, `written ${length}`).toBe(scope);
       expect(
         new McpSignInStore(root).read()?.map((entry) => entry.id),
         `reread ${length}`,
