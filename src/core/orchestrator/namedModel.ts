@@ -91,6 +91,7 @@ export function modelDirectionFor(
   if (!model?.trim() || !direction) {
     if (includeReviews)
       throw new TaskGraphRefusal(
+        // i18n-exempt: a tool refusal only the first mate reads
         "include_reviews needs override_model_id and its standing direction id.",
       );
     return undefined;
@@ -100,6 +101,7 @@ export function modelDirectionFor(
     .find((each) => `d:${each.id}` === direction && each.authority === "instruction");
   if (!row)
     throw new TaskGraphRefusal(
+      // i18n-exempt: a tool refusal only the first mate reads
       "For a model from a standing direction, cite the full d: id of a current captain instruction for this work.",
     );
   return { id: row.id, revision: row.revision, model: model.trim(), includeReviews };
