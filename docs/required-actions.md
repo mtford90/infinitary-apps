@@ -44,7 +44,7 @@ It moves to Waiting on you when its prerequisites finish successfully and its ca
 
 ## The step's own card
 
-A step goes up on a card of its own, the first mate's, built from the step's own fields (`requiredActionCard`): its consequence, why only the captain can do it, its target, instructions, terminal command and criterion.
+Unless a crewmate takes the step in a shared session, it goes up on a card of its own, the first mate's, built from the step's own fields (`requiredActionCard`): its consequence, why only the captain can do it, its target, instructions, terminal command and criterion.
 Nothing else of the card that declared it reaches the step's card, and neither does an earlier card, which may be closed by then (outside issues #494 and #1076).
 So emit_card's served `required_actions` wording, which prepare_change's step line follows, tells the author that the instructions carry every value, command and file name verbatim, a terminal command in `terminal`, and never point at this or another card.
 No check reads the words: whether they stand on their own is the author's judgment, and a correction goes through "Correcting the words" below.
@@ -96,7 +96,7 @@ The event wait is a plan part's (`docs/task-graph.md`, "A part that waits for an
 The step's gate waits with no time and the event's words while its card is held, and the event's rule lifts it back to the step's own captain gate (`gateAfterEventWait`), as `hold` null does; the sweep then shows the card once its links clear too.
 A merge card's step takes no `waits_for`, since only `start_plan` watches one, and its refusal names `hold` for a filed step.
 
-A cleared wait only raises the step's card: a step never starts a crewmate.
+A cleared wait raises the step's card, except for a directed shared terminal session below.
 While it waits the step stays under Waiting on you in Tasks.
 
 ## A step on a website
@@ -113,7 +113,22 @@ An older side drops `site` when it reads the step, so its card offers none eithe
 ## A step that runs in your terminal
 
 Some steps need an administrator, such as rebuilding a Mac's system with `sudo darwin-rebuild switch`, and only the captain can type that password.
-The served fleet-work text tells the crew to seek a way without administrator rights first, to follow the project's own rules on where and how such a step runs, to never open a terminal or raise an administrator prompt from a crew shell, and to declare the exact command as the step's `terminal` (`src/core/prompts/fleetWork.ts`).
+The fleet-work text and the `required_actions` description tell the crew to seek a way without administrator rights first, follow the project's own rules, never open a local terminal or raise an administrator prompt from a crew shell, and declare the exact command in `terminal` (`src/core/prompts/fleetWork.ts`).
+
+### A shared session
+
+On a merge or plan, when a standing direction names the shared terminal app for a command needing the captain, the author declares `completion: { kind: "terminal", session: true }` instead of the local opener.
+Only the author judges the direction and the need; the host reads neither from prose.
+A shared action keeps the same session choice across requirements.
+Commands the crew can run alone stay in crew shells, never in required actions.
+
+When the step can first show, `CardRequiredActions` asks `TaskDeliveries.handOffTerminalSession` to file a when-ready operation on the first computer in `terminal.on` and supersede the step in one transaction.
+The replacement carries live waits without confirming the step; a second presentation finds a closed step.
+The operation gets the exact declaration, not permission: it checks the current direction, consent, computer, folder, clean pinned version and outstanding need before acting.
+The crewmate prepares the session, runs only authorised work and offers its join link on a decision card for the captain's part alone.
+For Rex the link identifies the session and the server instance on a saved Tailscale host, not a web page at the server address (`docs/ui-plugins.md`, "A frame's links").
+The crewmate resumes in that session and checks exit status zero and the criterion before reporting success; pressing the link never completes the step.
+Without the session flag the local flow below stays in force.
 
 ### The declaration
 
@@ -229,4 +244,4 @@ The observer consumes only a fresh authenticated connection hello through `WorkD
 Every requirement must match that device and version, the connection must take work, and prerequisites must already be satisfied.
 Unreachable, incompatible or stale facts leave the action unconfirmed.
 Observed results read “Checked by your first mate”.
-There is no arbitrary remote check or command runner: a terminal step runs only after the captain's Return in their own terminal.
+The local opener runs the command only after the captain's Return in their own terminal.

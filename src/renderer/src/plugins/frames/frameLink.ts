@@ -1,4 +1,4 @@
-import { isSafeCardHref } from "@shared/linkify";
+import { isRexSessionHref, isSafeCardHref } from "@shared/linkify";
 
 /**
  * The quiet log lines a frame's link leaves on the window's console
@@ -59,7 +59,8 @@ function isRefusedOpenResult(result: unknown): boolean {
  * also notifies `onRefused` so the card can surface the address with Copy.
  */
 export function openFrameLink(href: string, steps: FrameLinkSteps): void {
-  if (!isSafeCardHref(href, steps.trusted?.())) {
+  // Only the verified press path supplies trusted; focus alone is not a press.
+  if (!isSafeCardHref(href, steps.trusted?.()) && !(steps.trusted && isRexSessionHref(href))) {
     // i18n-exempt: not shown (a console line)
     noteFrameLink(href, "not opened, it is not an address a card may open");
     if (steps.onRefused && steps.admitted()) {

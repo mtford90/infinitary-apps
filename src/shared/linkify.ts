@@ -74,6 +74,16 @@ export function trimTrailingUrlPunctuation(raw: string): { url: string; trailing
   return { url, trailing };
 }
 
+// A session on a saved host needs only these IDs. Match the wire form before
+// URL normalization, so a different authority, pairing or extra arguments
+// cannot reach the app registered for the scheme.
+const uuid = "[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}";
+const rexSession = new RegExp(`^rex://session[?]session_id=session%3A${uuid}&instance_id=${uuid}$`);
+
+export function isRexSessionHref(value: string): boolean {
+  return rexSession.test(value);
+}
+
 /**
  * Card-link allowlist shared by the markdown renderer and main's openers:
  * any https, plus http loopback and genuine dot-delimited `.localhost`

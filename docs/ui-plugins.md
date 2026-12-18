@@ -272,6 +272,10 @@ The window's lines are on its developer console, and on the Terminal for an app 
 `frameLink.test.ts` and `frameController.test.ts` pin each line and refusal callback, `tests/browser/card-refused-link.test.tsx` proves the card notice and Copy/Dismiss in the window, and `tests/e2e/card-facts-link.spec.ts` presses a fact strip's pull request link while the host refreshes the strip.
 On the phone, a body's link still checks `isSafeCardHref` before leaving the frame (`docs/ios.md`, "Cards on the phone"); surfacing a refused-link notice there waits for a follow-up.
 
+A card body can also link directly to a Rex session on an already saved host: `rex://session?session_id=session%3A<uuid>&instance_id=<uuid>`.
+Only that exact form opens, on a verified press on the link itself, through the card opener or the phone's native link handler.
+Pairing, other schemes, extra parameters and unpressed requests stay refused; neither automatic linking of plain text nor the general external opener admits Rex.
+
 ### Trusted addresses
 
 A card link opens any https address and plain http to this computer.

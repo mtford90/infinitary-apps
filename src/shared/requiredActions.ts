@@ -27,8 +27,8 @@ export const requiredActionWhenSchema: z.ZodType<RequiredActionWhen> = z.object(
 export type RequiredActionCompletion =
   | { kind: "manual"; label: string }
   | { kind: "device-version"; deviceId: string; minVersion: string }
-  /** Exit 0 of the step's `terminal` command, run on the captain's Return, completes it. */
-  | { kind: "terminal" };
+  /** A shared session hands the command to a crewmate instead of the local opener. */
+  | { kind: "terminal"; session?: true };
 const requiredActionCompletionSchema: z.ZodType<RequiredActionCompletion> = z.discriminatedUnion(
   "kind",
   [
@@ -38,7 +38,7 @@ const requiredActionCompletionSchema: z.ZodType<RequiredActionCompletion> = z.di
       deviceId: z.string().min(1).max(64),
       minVersion: z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/),
     }),
-    z.object({ kind: z.literal("terminal") }),
+    z.object({ kind: z.literal("terminal"), session: z.literal(true).optional() }),
   ],
 );
 
@@ -95,8 +95,7 @@ export const requiredActionSchema: z.ZodObject<RequiredActionShape, z.core.$stri
    */
   waits_for: (planEventSchema as z.ZodType<PlanEvent>).optional(),
   /**
-   * The exact command the step runs in the captain's own terminal, on their
-   * press and Return (docs/required-actions.md, "A step that runs in your terminal").
+   * The exact command for a shared session or the captain's own terminal (docs/required-actions.md, "A step that runs in your terminal").
    */
   terminal: requiredActionTerminalSchema.optional(),
   /**

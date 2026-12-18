@@ -482,8 +482,12 @@ import SwiftUI
             if part == .body { facts = payload["facts"].text }
             replyHandler(true, nil)
         case "link":
-            // The page checked the address against the Mac's own rule; this checks the scheme once more before it leaves.
-            guard let url = URL(string: payload["href"].text ?? ""), ["https", "http"].contains(url.scheme?.lowercased() ?? "") else {
+            // Recheck the whole deep link, never the Rex scheme alone, before leaving the web view.
+            let href = payload["href"].text ?? ""
+            let uuid = "[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}"
+            let session = "^rex://session[?]session_id=session%3A\(uuid)&instance_id=\(uuid)\\z"
+            guard let url = URL(string: href), ["https", "http"].contains(url.scheme?.lowercased() ?? "") ||
+                    href.range(of: session, options: .regularExpression) != nil else {
                 replyHandler(nil, PhoneMessages.phoneCardWebLinkRefused()); return
             }
             onLink?(url); replyHandler(true, nil)

@@ -1,11 +1,10 @@
 import { z } from "zod";
 
 /**
- * A step only the captain can do that runs in their own terminal
+ * A step needing the captain, in a shared session or their own terminal
  * (docs/required-actions.md, "A step that runs in your terminal"): the exact
- * command, the computers where Run in Terminal may open it, and the folder
- * and version it must run in. The host never runs it: the person reads it in
- * their terminal and presses Return.
+ * command, the computers where it may run, and the folder
+ * and version it must run in. The host never runs it on declaration.
  */
 /** The id of the first mate's own computer, as `computer_versions` and `move_task` name it. */
 export const TERMINAL_HOME_ID = "this-mac";

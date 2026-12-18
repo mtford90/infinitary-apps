@@ -389,9 +389,11 @@ class CardBody(
                 answer(null)
             }
             "link" -> {
-                // The page checked the address against the Mac's own rule; this checks the scheme once more before it leaves.
+                // Recheck the whole deep link, never the Rex scheme alone, before leaving the web view.
                 val uri = payload["href"].text?.let(Uri::parse)
-                if (uri == null || uri.scheme?.lowercase() !in setOf("https", "http")) return answer(null, PhoneMessages.`phoneCardWebLinkRefused`())
+                val uuid = "[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}"
+                val session = Regex("rex://session[?]session_id=session%3A$uuid&instance_id=$uuid")
+                if (uri == null || (uri.scheme?.lowercase() !in setOf("https", "http") && !session.matches(uri.toString()))) return answer(null, PhoneMessages.`phoneCardWebLinkRefused`())
                 events.link(uri); answer(null)
             }
             "draft" -> {

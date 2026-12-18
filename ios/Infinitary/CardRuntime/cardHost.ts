@@ -3,7 +3,7 @@ import { cardDataName, cardDataNames, demoSources, isReadableLogSource, logSourc
 import { ACTION_VALUE_MAX_BYTES, frameMessageSchema, frameRequestSchema, type FrameAnswers } from "../../../src/shared/plugins/bridge";
 import { FRAME_SANDBOX, frameCsp } from "../../../src/shared/plugins/containment";
 import { buildFrameDocument, type FrameTheme } from "../../../src/shared/plugins/frameDocument";
-import { isSafeCardHref } from "../../../src/shared/linkify";
+import { isRexSessionHref, isSafeCardHref } from "../../../src/shared/linkify";
 import { taskKeysIn } from "../../../src/shared/taskKeys";
 import { cardBodyHtml, cardBodyMarkup, cardStylesheet, expandedStamp } from "../../../src/renderer/src/cards/prototypeSrcdoc";
 import { type CardNote, cardNoteSchema, cardNotesSchema } from "../../../src/shared/cardNotes";
@@ -85,6 +85,7 @@ const OFFER = "phone";
 const native = (message: unknown) => window.webkit.messageHandlers.cardHost.postMessage(message);
 let frame: HTMLIFrameElement | undefined;
 let documentID: string | undefined;
+let pressKey: string | undefined;
 let input: Input;
 /**
  * Where a part's cover left it (`expanded`), handed back before the body first drew. Android draws the card's body
@@ -150,6 +151,7 @@ window.addEventListener("message", (event: MessageEvent) => {
   if (message.type === "ready") {
     if (documentID || !message.document) return;
     documentID = message.document;
+    pressKey = message.press;
     reuseReads = message.reuseReads === true;
     // INF-1338: the body can answer a ping from here on, so the native watchdog starts counting its own answers.
     void native({ type: "ready" }).catch(() => {});
@@ -254,9 +256,12 @@ window.addEventListener("message", (event: MessageEvent) => {
       if (pressed() && isReadableLogSource(message.src) && logSources(input.body).has(message.src))
         void native({ type: "log", src: message.src, name: message.name, bytes: message.bytes }).catch(() => {});
       break;
-    // INF-1524: a link opens in the phone's own browser, a draft goes to the message box and a key opens its record.
+    // A body script can reuse an unrelated tap's activation, but only the
+    // bridge can attest to a press on this exact session link.
     case "link":
-      if (pressed() && isSafeCardHref(message.href)) void native({ type: "link", href: message.href }).catch(() => {});
+      if (pressed() && (isSafeCardHref(message.href) ||
+        (pressKey && message.press === pressKey && isRexSessionHref(message.href))))
+        void native({ type: "link", href: message.href }).catch(() => {});
       break;
     case "draft":
       if (pressed()) void native({ type: "draft", text: message.text }).catch(() => {});

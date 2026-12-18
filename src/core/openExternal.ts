@@ -1,4 +1,4 @@
-import { isSafeCardHref } from "@shared/linkify";
+import { isRexSessionHref, isSafeCardHref } from "@shared/linkify";
 
 /**
  * Allowlist for renderer-initiated shell.openExternal (card links, auth).
@@ -9,7 +9,7 @@ export function isAllowedOpenExternalUrl(value: string): boolean {
   return isSafeCardHref(value);
 }
 
-/** A desktop card or thread link: also the http origins this computer's person trusts. */
+/** Card links also allow trusted http origins and exact Rex session joins. */
 export function isAllowedCardLinkUrl(value: string, trusted: readonly string[]): boolean {
-  return isSafeCardHref(value, trusted);
+  return isSafeCardHref(value, trusted) || isRexSessionHref(value);
 }

@@ -328,6 +328,10 @@ Votre terminal affiche à nouveau la commande et ne l’exécute que lorsque vou
 Son issue revient dans le fil de la carte avec la fin de sa sortie, et une étape terminée par la réussite de sa commande se termine d’elle-même.
 Dans une fenêtre sur un autre ordinateur, ou sur votre téléphone, la carte indique où appuyer sur **Exécuter dans Terminal**.
 
+Si vous avez demandé à l’équipage d’utiliser Rex pour les étapes qui nécessitent votre intervention, un équipier vous envoie un lien vers la session au lieu du bouton **Exécuter dans Terminal**.
+Ouvrez le lien sur un appareil où vous avez enregistré cet ordinateur dans Rex via Tailscale.
+Une fois votre partie terminée, l’équipier poursuit son travail dans la même session.
+
 ## Cartes passées {#past-cards}
 
 Une carte à laquelle vous avez répondu est gardée.

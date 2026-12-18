@@ -328,6 +328,10 @@ Dein Terminal zeigt den Befehl noch einmal und führt ihn erst aus, wenn du Retu
 Wie er endete, kommt mit dem Ende seiner Ausgabe in den Verlauf der Karte zurück, und ein Schritt, der mit dem Erfolg seines Befehls erledigt ist, wird von selbst erledigt.
 In einem Fenster auf einem anderen Computer oder auf deinem Telefon sagt die Karte, wo du **Im Terminal ausführen** drückst.
 
+Wenn du die Crew gebeten hast, für Schritte, die dich brauchen, Rex zu verwenden, schickt dir ein Crewmitglied einen Sitzungslink statt **Im Terminal ausführen**.
+Öffne den Link auf einem Gerät, auf dem du diesen Computer in Rex über Tailscale gespeichert hast.
+Sobald du deinen Teil erledigt hast, macht das Crewmitglied in derselben Sitzung weiter.
+
 ## Frühere Karten {#past-cards}
 
 Eine Karte, die du beantwortet hast, bleibt erhalten.

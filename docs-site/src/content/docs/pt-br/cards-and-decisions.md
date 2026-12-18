@@ -328,6 +328,10 @@ Seu terminal mostra o comando de novo e só o executa quando você pressiona Ret
 Como terminou volta para a conversa do cartão com o final da saída, e uma etapa concluída pelo sucesso do comando se conclui sozinha.
 Em uma janela em outro computador, ou no seu celular, o cartão diz onde tocar em **Executar no Terminal**.
 
+Se você pediu à tripulação para usar o Rex nas etapas que precisam de você, um tripulante envia um link para a sessão em vez de **Executar no Terminal**.
+Abra o link em um dispositivo no qual você salvou esse computador no Rex pelo Tailscale.
+Quando você terminar sua parte, o tripulante continuará na mesma sessão.
+
 ## Cartões anteriores {#past-cards}
 
 Um cartão que você respondeu fica guardado.
