@@ -923,16 +923,18 @@ export function createInstalledUpdateChecker(
   options: InstalledUpdateCheckerOptions,
 ): UpdateChecker {
   const { app } = options;
-  if (app.forkBuild?.forkPublisher || options.forkDriver)
+  if (app.forkBuild?.forkPublisher || options.forkDriver) {
+    const workersFor = options.forkWorkersFor ?? options.work?.forkWorkersFor;
     return createForkUpdateChecker(
       app.version,
       options.forkDriver,
       createUpdateSaving(options.work),
       {
         intervalMs: DEFAULT_INTERVAL_MS,
-        ...(options.forkWorkersFor ? { workersFor: options.forkWorkersFor } : {}),
+        ...(workersFor ? { workersFor } : {}),
       },
     );
+  }
   const env = options.env ?? process.env;
   // Dev/e2e only, like the quota endpoints: a packaged app never reads
   // these, so its update source and installed version cannot be redirected.

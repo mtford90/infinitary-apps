@@ -90,7 +90,7 @@ import {
   startAtLoginFor,
 } from "./host/electronHost";
 import { createElectronKeychainFile } from "./host/electronKeychain";
-import { installedForkUpdateDriver } from "./host/forkStaging";
+import { installedForkHome } from "./host/forkStaging";
 import {
   approverCustodyForMoves,
   nativeApproverForView,
@@ -907,31 +907,29 @@ export async function startApp(
           ...(approver ? { approver } : {}),
         });
       const publisher =
-        app.isPackaged && hostPlatform() === "darwin" && !windowless && !move
+        app.isPackaged && hostPlatform() === "darwin" && !move && !capabilities.forkUpdates
           ? packagedForkPublisher(readPackageJsonAt(app.getAppPath()))
           : undefined;
       const stopForkStaging = new AbortController();
       let forkReleaseBegan = false;
       let forkQuitScheduled = false;
-      const installedFork =
-        publisher && !capabilities.forkUpdates
-          ? installedForkUpdateDriver({
-              publisher,
-              dataDir,
-              executable: process.execPath,
-              switchProfile: userDataChoice.kind === "switch",
-              currentVersion: app.getVersion(),
-              signal: stopForkStaging.signal,
-              restoreOwner: async () => {
-                if (!forkReleaseBegan) return;
-                if (besideRun && (!starter || !(await starter.start())))
-                  throw new Error("fork-trial-prior-command-could-not-restart");
-                relaunchWith(process.argv.slice(1), process.execPath);
-                forkQuitScheduled = true;
-                setImmediate(() => app.quit());
-              },
-            })
-          : undefined;
+      const { driver: installedFork, workerSource } = installedForkHome({
+        publisher,
+        windowless,
+        dataDir,
+        executable: process.execPath,
+        switchProfile: userDataChoice.kind === "switch",
+        currentVersion: app.getVersion(),
+        signal: stopForkStaging.signal,
+        restoreOwner: async () => {
+          if (!forkReleaseBegan) return;
+          if (besideRun && (!starter || !(await starter.start())))
+            throw new Error("fork-trial-prior-command-could-not-restart");
+          relaunchWith(process.argv.slice(1), process.execPath);
+          forkQuitScheduled = true;
+          setImmediate(() => app.quit());
+        },
+      });
       if (installedFork) app.once("will-quit", () => stopForkStaging.abort());
       const forkUpdates = capabilities.forkUpdates ?? installedFork;
       const browserImportKey =
@@ -939,7 +937,7 @@ export async function startApp(
         nativeBrowserImportKey({ platform: hostPlatform(), choice: userDataChoice });
       const host = createElectronHost({
         resetForController: resets.forController,
-        ...(installedFork ? { forkWorkerSource: installedFork.workerSource } : {}),
+        ...(workerSource ? { forkWorkerSource: workerSource } : {}),
         ...(forkUpdates && {
           forkUpdates: {
             prepare: () => forkUpdates.prepare(),

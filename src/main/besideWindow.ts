@@ -68,6 +68,7 @@ const JOIN_BY_ADDRESS_BESIDE = contractChange("join-by-address-beside");
 const JOIN_BY_ADDRESS_REACH = contractChange("join-by-address-reach");
 /** The one list of own styles and themes the first mate keeps (`shared-own-list.md`). */
 const SHARED_OWN_LIST = contractChange("shared-own-list");
+const FORK_RESTART_SCOPE = contractChange("fork-restart-scope");
 
 /** How often the window reads whether the command still runs while it is out of reach. */
 const BESIDE_RUN_READ_MS = 1_000;
@@ -685,6 +686,11 @@ export class BesideWindow {
         return removeFromOwnList(this.look.ownList(), removal) as InvokeResponse<C>;
       }
       default:
+    }
+    if (channel === "inf:update:hold" && parseInvokeRequest("inf:update:hold", rawArgs)[1]?.fork) {
+      if (this.held) await this.held;
+      if (!listsChange(this.window.homeChanges(), FORK_RESTART_SCOPE))
+        throw new Error("fork-roster-unavailable");
     }
     if (OWN_APP.has(channel) && this.options.beside.installsUpdates) {
       // A status names the view that started an update under way (`ownUpdate`).
