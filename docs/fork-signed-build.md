@@ -28,8 +28,10 @@ The build is never published to the public release feed; the zip is handed off p
   Never use the login keychain or another project's signing material.
 - A notarization credential kept in that keychain as the `notarytool` profile `infinitary-fork-notary` (override with `INFINITARY_FORK_NOTARY_PROFILE`).
   Store it through Secrets and a pseudo-terminal so the password never reaches a command line.
-- The pinned pnpm on `PATH`.
-  On an Intel Mac whose ambient pnpm fails its identity check, put a `pnpm` shim that runs `corepack pnpm` first.
+- Node 24 and the pnpm version from `package.json` on `PATH`.
+  With mise, run `mise install` in the checkout and use an activated shell or `mise exec -- pnpm check:changed`.
+  The fork's `.tool-versions` selects the npm package because mise's default pnpm backend lacks an Intel Mac build for this version.
+  Without mise, a Corepack shim first on `PATH` also selects the pinned version for nested commands.
 
 The script puts the fork keychain on the user's keychain search list for the packaging step only and restores the saved list afterwards.
 

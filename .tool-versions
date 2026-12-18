@@ -1,0 +1,3 @@
+# Keep in sync with package.json's packageManager. mise's default pnpm
+# backend has no Intel Mac build for this version, so use npm like CI.
+npm:pnpm 11.1.2
