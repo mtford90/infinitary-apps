@@ -252,6 +252,14 @@ export function TailscaleWayRow({
     }
   }
   const metaParts: string[] = [];
+  if (running)
+    metaParts.push(
+      tailscale.funnelAllowed === undefined
+        ? m.botsFunnelUnknown()
+        : tailscale.funnelAllowed
+          ? m.botsFunnelAllowed()
+          : m.botsFunnelDenied(),
+    );
   if (running && tailscale.account) {
     metaParts.push(m.settingsDevicesTailscaleAccount({ account: tailscale.account }));
   }

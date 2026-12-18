@@ -296,6 +296,13 @@ A file saved before `protocol` existed reads as OTLP/HTTP, and only a connection
 A build without it ignores the field and posts OTLP/HTTP to the gRPC collector's origin, which turns it away, so its Settings → Usage warns that the crew's usage is not reaching that host; its next save drops the field, so going back to a newer build reads the connection as OTLP/HTTP until the person chooses OTLP/gRPC again.
 The format revision therefore stays at 1.
 
+## Trusted card-link addresses
+
+`<userData>/trusted-origins.json` is a list of the http origins this computer's card links may open (`docs/ui-plugins.md`, "Trusted addresses").
+An older build never reads it, so it refuses those links as before; going back to a newer build opens them again.
+A file that cannot be read, or an entry that is not a whole origin, trusts nothing.
+The format revision stays at 1.
+
 ## Web search services you add
 
 The Web search list keeps the plan rows' and Exa Free's switches under the settings key `web-search`, and each service added with the person's key under `web-search-services`: its name, its switch when off, whether its key was refused, and its key's Secrets reference, never the key (`docs/web-search.md`, "Services you add").
@@ -944,8 +951,8 @@ This build reads a damaged or missing mark file as marking no server, so such a 
 A server signed in with an app of the person's own is named in `integrations/mcp-sign-in-apps.json`, 0600 beside `mcp-sign-ins.json`, which is there only while some sign-in used such an app; `mcp-sign-ins.json` keeps the shape it had, and the app's secret is a hidden Secrets entry like the key a registered app gets.
 An older build never reads that file, so it reads every sign-in whole and renews and removes it as before; only its Sign in again registers a new app there, which such a server refuses, so it says the server needs an app of the person's own.
 This build reads a damaged or missing mark file as marking no sign-in, so Sign in again for such a server says the same, until the person connects it again with its app.
-A scope longer than 2,048 characters is left out of `mcp-sign-ins.json` when this build saves a sign-in, and a file an earlier build saved with a longer scope is read by leaving that scope out, so the other sign-ins stay.
-An older build still rejects a scope past that length as the whole file, which this build no longer writes.
+A granted scope of any length is saved whole in `mcp-sign-ins.json`, since a server such as PostHog grants one scope per project.
+A build that caps a scope at 2,048 characters reads such a sign-in with its scope left out, or, if older still, rejects the whole file, so its MCP sign-ins are missing there until this build runs again.
 A record with a field this build does not know is left in the file and not used; a file of only such records is not read as empty and is not replaced.
 A file that is not a list of sign-ins is left untouched, and a sign-in made while it cannot be read is kept only for that run.
 
@@ -1206,3 +1213,15 @@ A folder repair's `in_place` facts and the merged task's `data.folderRefresh` no
 Both live in JSON the records already hold, so no migration adds it, and a repair filed before it has none and its brief says nothing of the fetch.
 An older build's shape schema strips `fetch` on read and reads the repair as before; a later refusal it records writes the facts without it.
 The format revision stays at 1.
+
+## Bots
+
+Bots (`docs/bots.md`) are kept in `bots/bots.json`, versioned `v: 1`, and one append-only `bots/<id>/chat.jsonl` per bot, under the profile, written only by `BotStore`.
+A profile without them has no bots and needs no migration, and an older build never reads them, so it opens the same profile without bots.
+A `bots.json` this build cannot read is left as it is and refuses every change instead of being written over.
+The optional `hooks` array pairs a bot's rule ids with public address ids.
+Builds without webhook support do not deliver the event and may discard those references when saving a bot.
+Revoke addresses before a downgrade.
+`WebhookDoor` alone writes `webhooks/calls.db` under the profile on the home or under `webhooks/<device id>/` in the paired helper’s data folder.
+It holds the secret keys, receipt times and undelivered text on that computer only, outside the moved record, backups of the home record and the main database’s migration sequence.
+Revocation deletes the address and its calls.

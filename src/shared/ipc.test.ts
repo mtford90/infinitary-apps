@@ -567,6 +567,7 @@ describe("ipc contract", () => {
       "inf:bots:list",
       "inf:bots:message",
       "inf:bots:page",
+      "inf:bots:webhook",
       "inf:browser:ask",
       "inf:browser:element",
       "inf:browser:input",

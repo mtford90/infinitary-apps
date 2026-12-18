@@ -304,6 +304,13 @@ func TestBridgeListenThroughDialProxy(t *testing.T) {
 	peer, _ := start("infinitary-old-home", peerToken)
 	target := net.JoinHostPort(destStatus.TailscaleIPs[0], "47623")
 
+	// Bot webhook activation must not fall back to a private listener when the tailnet denies Funnel.
+	public, _, denied := proxyRequest(t, dest, dialRequest{Token: destToken, Funnel: true, ForwardAddr: forwardLn.Addr().String()})
+	_ = public.Close()
+	if destStatus.FunnelAllowed || denied.OK || denied.Error != "Funnel unavailable" {
+		t.Fatal("expected the private test network to refuse Funnel explicitly")
+	}
+
 	// A forward address off loopback listens nowhere.
 	offLoopback, _, refused := proxyRequest(t, dest, dialRequest{Token: destToken, Listen: 47623, ForwardAddr: "10.0.0.5:9"})
 	_ = offLoopback.Close()

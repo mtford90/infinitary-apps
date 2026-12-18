@@ -1,3 +1,4 @@
+import type { WebhookPort } from "@shared/botWebhooks";
 import type { OwnAccounts } from "../accounts/ownAccounts";
 import { providerViewsOf } from "../accounts/providerViews";
 import type { ClaudeAuthBackend } from "../claude/claudeAuth";
@@ -24,6 +25,7 @@ import { computerPortOf, homeCopiesOf } from "./computers";
  * policies through one shape.
  */
 export function startHomeComputerPort({
+  webhook,
   own,
   auth,
   claudeBackend,
@@ -43,6 +45,7 @@ export function startHomeComputerPort({
   placedCopies,
   saidPolicies,
 }: {
+  webhook: WebhookPort;
   own: Pick<OwnAccounts, "vault" | "served" | "antigravity" | "allowance">;
   auth: PiAuthService;
   claudeBackend: ClaudeAuthBackend;
@@ -67,6 +70,7 @@ export function startHomeComputerPort({
   const providerViews = () => providerViewsOf(vault, auth, [claudeBackend, antigravity.backend]);
   const computerPort = computerPortOf(
     {
+      webhook,
       providers: providerViews,
       forges: forgeSignIns,
       vault,
@@ -88,6 +92,7 @@ export function startHomeComputerPort({
       signIns: homeDevices.signIns,
       reachOf: homeDevices.reachOf,
       versions: homeDevices.work,
+      orders: homeDevices.work,
       copies: placedCopies,
       policies: saidPolicies,
     },

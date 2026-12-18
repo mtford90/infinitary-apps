@@ -3,6 +3,9 @@
   "botsChanged": "Bot {name} cambiado.",
   "botsChatStarted": "Chat de {name} ({task}) iniciado con tus palabras.",
   "botsChatTitle": "{name}: chat",
+  "botsFunnelAllowed": "Funnel permitido",
+  "botsFunnelDenied": "Funnel no permitido",
+  "botsFunnelUnknown": "Estado de Funnel desconocido",
   "botsPanelChatEmpty": "Todavía no le has dicho nada a {name}. Escribe abajo para empezar su chat.",
   "botsPanelChatLabel": "Chat",
   "botsPanelCount": {
@@ -61,6 +64,9 @@
   "botsPanelTabsLabel": "Páginas del bot",
   "botsPanelTriggerLabel": "{title} · {when} · Abrir en Ajustes",
   "botsPanelTriggersLabel": "Automatizaciones que ejecutan este bot",
+  "botsPanelWebhookAdd": "Añadir dirección de webhook",
+  "botsPanelWebhookCopy": "Copiar dirección",
+  "botsPanelWebhooks": "Direcciones de webhook",
   "botsPanelWorkingCount": {
     "plural": "count",
     "one": "{count} trabajando",
@@ -71,5 +77,17 @@
   "botsReadPage": "el chat y la memoria de cada bot",
   "botsRemoved": "Bot {name} eliminado.",
   "botsRunNotTaken": "El bot {name} no pudo aceptar una ejecución de «{rule}», así que fue al primer oficial: {reason}",
-  "botsTold": "Se lo dije a {name}."
+  "botsTold": "Se lo dije a {name}.",
+  "botsWebhookAddress": "Dirección de webhook",
+  "botsWebhookCopy": "Copiar dirección",
+  "botsWebhookEnable": "Activar",
+  "botsWebhookError": "No se pudo comprobar si {computer} admite Tailscale Funnel. Revisa Tailscale en Ajustes, Dispositivos y vuelve a intentarlo.",
+  "botsWebhookEvent": "Llega una llamada de webhook",
+  "botsWebhookExplain": "Crea una dirección HTTPS pública en {computer} mediante Tailscale Funnel. Cualquiera que la tenga puede iniciar ejecuciones de este bot. Guárdala en privado.",
+  "botsWebhookLabel": "Etiqueta de la dirección (opcional, por ejemplo PostHog)",
+  "botsWebhookLocked": "Revoca primero la dirección en la pestaña de activadores del bot.",
+  "botsWebhookNamedRule": "Webhook de {label} para {name}",
+  "botsWebhookRevoke": "Revocar dirección",
+  "botsWebhookRevokeHint": "Esta dirección dejará de funcionar de inmediato. Los servicios que la usen necesitarán otra.",
+  "botsWebhookRule": "Llamadas de webhook para {name}"
 }

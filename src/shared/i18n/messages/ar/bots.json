@@ -3,6 +3,9 @@
   "botsChanged": "تغيّر الروبوت {name}.",
   "botsChatStarted": "بدأت محادثة {name} ({task}) بكلماتك.",
   "botsChatTitle": "{name}: المحادثة",
+  "botsFunnelAllowed": "Funnel مسموح",
+  "botsFunnelDenied": "Funnel غير مسموح",
+  "botsFunnelUnknown": "حالة Funnel غير معروفة",
   "botsPanelChatEmpty": "لم يُقل شيء لـ {name} بعد. اكتب في الأسفل لبدء المحادثة.",
   "botsPanelChatLabel": "المحادثة",
   "botsPanelCount": {
@@ -73,6 +76,9 @@
   "botsPanelTabsLabel": "صفحات الروبوت",
   "botsPanelTriggerLabel": "{title} · {when} · فتح في الإعدادات",
   "botsPanelTriggersLabel": "الأتمتة التي تشغّل هذا الروبوت",
+  "botsPanelWebhookAdd": "إضافة عنوان Webhook",
+  "botsPanelWebhookCopy": "نسخ العنوان",
+  "botsPanelWebhooks": "عناوين Webhook",
   "botsPanelWorkingCount": {
     "plural": "count",
     "zero": "يعمل: {count}",
@@ -86,5 +92,17 @@
   "botsReadPage": "محادثة كل روبوت وذاكرته",
   "botsRemoved": "أُزيل الروبوت {name}.",
   "botsRunNotTaken": "تعذّر على الروبوت {name} تولّي تشغيل «{rule}»، فذهب إلى نائب القبطان: {reason}",
-  "botsTold": "أُبلغ {name}."
+  "botsTold": "أُبلغ {name}.",
+  "botsWebhookAddress": "عنوان Webhook",
+  "botsWebhookCopy": "نسخ العنوان",
+  "botsWebhookEnable": "تشغيل",
+  "botsWebhookError": "تعذر التحقق من السماح باستخدام Tailscale Funnel على {computer}. تحقّق من Tailscale في الإعدادات، الأجهزة ثم أعد المحاولة.",
+  "botsWebhookEvent": "وصول استدعاء Webhook",
+  "botsWebhookExplain": "ينشئ عنوان HTTPS عامًا على {computer} عبر Tailscale Funnel. يمكن لأي شخص لديه العنوان تشغيل هذا البوت، لذا احتفظ به سرًا.",
+  "botsWebhookLabel": "تسمية العنوان (اختيارية، مثل PostHog)",
+  "botsWebhookLocked": "ألغِ العنوان أولًا في علامة تبويب مشغّلات البوت.",
+  "botsWebhookNamedRule": "Webhook ‏{label} لـ {name}",
+  "botsWebhookRevoke": "إلغاء العنوان",
+  "botsWebhookRevokeHint": "سيتوقف هذا العنوان عن العمل فورًا. ستحتاج أي خدمة تستخدمه إلى عنوان جديد.",
+  "botsWebhookRule": "استدعاءات Webhook لـ {name}"
 }

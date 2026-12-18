@@ -37,6 +37,8 @@ export type StandInTailscaleConfig = {
    * stand-in binds for it. A port not named is refused.
    */
   listenMap?: Record<string, string>;
+  /** The public-only listener is replaced by loopback, with its assigned port written here. */
+  funnelFile?: string;
 };
 
 /**
@@ -71,6 +73,7 @@ export function writeTailscaleStandIn(dir: string, config: StandInTailscaleConfi
     dialMap: config.dialMap ?? {},
     pidFile: config.pidFile ?? "",
     listenMap: config.listenMap ?? {},
+    funnelFile: config.funnelFile ?? "",
   });
 
   const source = `import { existsSync, writeFileSync } from "node:fs";
@@ -109,6 +112,7 @@ function statusEvent() {
       keyExpiry: cfg.keyExpiry,
       magicDnsEnabled: cfg.magicDnsEnabled,
       httpsEnabled: cfg.httpsEnabled,
+      ...(cfg.funnelFile ? {funnelAllowed:true}:{}),
       certDomains: cfg.httpsEnabled ? cfg.certDomains : [],
     } : {}),
   };
@@ -117,7 +121,7 @@ function statusEvent() {
 // A listen held open by its proxy connection, as the helper's own: each
 // connection heard is forwarded to the asker's loopback channel with its token.
 function listenFor(control, req) {
-  const at = cfg.listenMap[String(req.listen)];
+  const at = req.funnel ? (cfg.funnelFile && "127.0.0.1:0") : cfg.listenMap[String(req.listen)];
   if (!at) {
     control.end(JSON.stringify({ ok: false, error: "listen not mapped" }) + "\\n");
     return;
@@ -138,6 +142,7 @@ function listenFor(control, req) {
   });
   const lastColon = at.lastIndexOf(":");
   server.listen(Number(at.slice(lastColon + 1)), at.slice(0, lastColon), () => {
+    if(req.funnel) writeFileSync(cfg.funnelFile, String(server.address().port));
     control.write(JSON.stringify({ ok: true, tailscaleIPs: cfg.tailscaleIPs, dnsName: cfg.dnsName }) + "\\n");
   });
   const stop = () => { try { server.close(); } catch {} };
@@ -163,7 +168,7 @@ function startServers(cmd) {
       let req;
       try { req = JSON.parse(line); } catch { localSock.destroy(); return; }
       if (req.token !== token) { localSock.destroy(); return; }
-      if (req.listen) { listenFor(localSock, req); return; }
+      if (req.listen || req.funnel) { listenFor(localSock, req); return; }
       const mapped = cfg.dialMap[req.target] || req.target;
       const lastColon = mapped.lastIndexOf(":");
       const host = mapped.slice(0, lastColon);

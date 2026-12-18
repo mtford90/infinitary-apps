@@ -603,6 +603,106 @@
       <string>Niezaliczona kontrola została zaliczona przy ponownym uruchomieniu. Pakiet scali się samodzielnie, gdy zakończy się pozostałe %1$ld kontroli. Nie musisz nic robić.</string>
     </dict>
   </dict>
+  <key>botsPanelCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld bot</string>
+      <key>few</key>
+      <string>%1$ld boty</string>
+      <key>many</key>
+      <string>%1$ld botów</string>
+      <key>other</key>
+      <string>%1$ld bota</string>
+    </dict>
+  </dict>
+  <key>botsPanelNeedsCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld czeka na ciebie</string>
+      <key>few</key>
+      <string>%1$ld czekają na ciebie</string>
+      <key>many</key>
+      <string>%1$ld czeka na ciebie</string>
+      <key>other</key>
+      <string>%1$ld czeka na ciebie</string>
+    </dict>
+  </dict>
+  <key>botsPanelRowLabel</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld karta czeka na ciebie</string>
+      <key>few</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld karty czekają na ciebie</string>
+      <key>many</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld kart czeka na ciebie</string>
+      <key>other</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld karty czeka na ciebie</string>
+    </dict>
+  </dict>
+  <key>botsPanelRowTrailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$@ · %2$ld dla ciebie</string>
+      <key>few</key>
+      <string>%1$@ · %2$ld dla ciebie</string>
+      <key>many</key>
+      <string>%1$@ · %2$ld dla ciebie</string>
+      <key>other</key>
+      <string>%1$@ · %2$ld dla ciebie</string>
+    </dict>
+  </dict>
+  <key>botsPanelWorkingCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld pracuje</string>
+      <key>few</key>
+      <string>%1$ld pracują</string>
+      <key>many</key>
+      <string>%1$ld pracuje</string>
+      <key>other</key>
+      <string>%1$ld pracuje</string>
+    </dict>
+  </dict>
   <key>cardAfterMergeWait</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3981,6 +4081,106 @@
       <string>Za każdym razem, gdy nadejdą nowe zdarzenia. Infinitary sprawdza co %1$ld minut.</string>
       <key>other</key>
       <string>Za każdym razem, gdy nadejdą nowe zdarzenia. Infinitary sprawdza co %1$ld minuty.</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportAdded</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Dodano: %1$ld</string>
+      <key>few</key>
+      <string>Dodano: %1$ld</string>
+      <key>many</key>
+      <string>Dodano: %1$ld</string>
+      <key>other</key>
+      <string>Dodano: %1$ld</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportAlready</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Już tutaj: %1$ld</string>
+      <key>few</key>
+      <string>Już tutaj: %1$ld</string>
+      <key>many</key>
+      <string>Już tutaj: %1$ld</string>
+      <key>other</key>
+      <string>Już tutaj: %1$ld</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportBatch</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ · %3$@ · %1$ld wpis</string>
+      <key>few</key>
+      <string>%2$@ · %3$@ · %1$ld wpisy</string>
+      <key>many</key>
+      <string>%2$@ · %3$@ · %1$ld wpisów</string>
+      <key>other</key>
+      <string>%2$@ · %3$@ · %1$ld wpisu</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportNew</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Nowe: %1$ld</string>
+      <key>few</key>
+      <string>Nowe: %1$ld</string>
+      <key>many</key>
+      <string>Nowe: %1$ld</string>
+      <key>other</key>
+      <string>Nowe: %1$ld</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportSkipped</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Pominięto: %1$ld</string>
+      <key>few</key>
+      <string>Pominięto: %1$ld</string>
+      <key>many</key>
+      <string>Pominięto: %1$ld</string>
+      <key>other</key>
+      <string>Pominięto: %1$ld</string>
     </dict>
   </dict>
   <key>settingsDecisionsAnswerTagsFit</key>

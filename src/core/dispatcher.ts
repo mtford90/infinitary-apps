@@ -1375,6 +1375,10 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     ...automationHandlers(services, say),
     // Bots (docs/bots.md): the one service answers each; its words are the trail.
+    "inf:bots:webhook": (request) => {
+      if (!services.bots.webhooks) throw new Error("Webhooks unavailable.");
+      return services.bots.webhooks.change(request);
+    },
     "inf:bots:list": () => services.bots.list(),
     "inf:bots:page": (args) => services.bots.page(args),
     "inf:bots:edit": (edit) => services.bots.edit(edit),
@@ -1533,10 +1537,14 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     channel: CoreInvokeChannel,
     rawArgs: unknown,
     viewer: BrowserViewer,
+    actor: CoreActor | undefined,
   ): Promise<unknown> => {
     if (channel === "inf:browser:watch") {
-      const [taskId] = parseInvokeRequest("inf:browser:watch", rawArgs);
-      return browserViews.watch(viewer, taskId);
+      const [taskId, display] = parseInvokeRequest("inf:browser:watch", rawArgs);
+      // A browser the captain opened shows in this computer's own window alone.
+      const view = actor?.kind === "captain" ? actor.view : undefined;
+      if (view && services.browsers?.isLaunched(taskId)) return { watching: false };
+      return browserViews.watch(viewer, taskId, display);
     }
     if (channel === "inf:browser:unwatch") {
       const [taskId] = parseInvokeRequest("inf:browser:unwatch", rawArgs);
@@ -1558,8 +1566,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     }
     if (channel === "inf:update:hold") {
       // An Update now from an older window, its second argument, waits as Update does.
-      const [step] = parseInvokeRequest("inf:update:hold", rawArgs);
-      return updateHold(viewer, step);
+      const [step, options] = parseInvokeRequest("inf:update:hold", rawArgs);
+      return updateHold(viewer, step, options?.cut);
     }
     if (channel === "inf:call:start") {
       const [input] = parseInvokeRequest("inf:call:start", rawArgs);
@@ -1600,7 +1608,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
   ): Promise<InvokeResponse<C>> => {
     if (isWorkInvokeChannel(channel)) return answerWork(channel, rawArgs, actor);
     if (viewer && VIEWER_CHANNELS.has(channel) && (actor ?? { kind: "captain" }).kind === "captain")
-      return answerViewer(channel, rawArgs, viewer) as Promise<InvokeResponse<C>>;
+      return answerViewer(channel, rawArgs, viewer, actor) as Promise<InvokeResponse<C>>;
     // A paired phone's own word, handed only by that phone (`./phoneAsks.ts`).
     if (isPhoneAsk(channel))
       return answerPhoneAsk(services, channel, rawArgs, actor) as Promise<InvokeResponse<C>>;

@@ -1,14 +1,14 @@
 import { join } from "node:path";
 import type { FmEvent } from "@shared/events";
-import type { EffectivePolicy } from "@shared/managedPolicy";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import type { Scheduler } from "../orchestrator/scheduler";
 import type { PersonalExtensions } from "../personal/personalExtensions";
-import type { Runbooks } from "../runbooks/runbooks";
+import type { CrewServing, Runbooks } from "../runbooks/runbooks";
 import type { TaskService } from "../tasks/taskService";
 import { BotStore } from "./botStore";
 import { Bots } from "./bots";
+import { type WebhookComputers, Webhooks } from "./webhooks";
 
 /**
  * Home wiring for Bots (docs/bots.md): the one store in the app's folder,
@@ -19,6 +19,7 @@ import { Bots } from "./bots";
  * or a retired chat writes saved records.
  */
 export function startHomeBots({
+  port,
   userData,
   now,
   broadcastEvent,
@@ -29,8 +30,9 @@ export function startHomeBots({
   scheduler,
   personal,
   runbooks,
-  policyOf,
+  runbookServing,
 }: {
+  port?: () => WebhookComputers;
   userData: string;
   now: () => number;
   broadcastEvent: (event: FmEvent) => void;
@@ -41,14 +43,20 @@ export function startHomeBots({
     CrewSupervisor,
     "intake" | "steer" | "settling" | "cards" | "bindBots" | "watch" | "waits"
   >;
-  scheduler: Pick<Scheduler, "rules" | "bindBots">;
+  scheduler: Pick<Scheduler, "rules" | "bindBots" | "create" | "cancel" | "update" | "placed">;
   personal: Pick<PersonalExtensions, "workspaceDir" | "saveFiles">;
   runbooks: Pick<Runbooks, "crewSkillsOf">;
-  /** A computer's policy, by device id, or the home's for null (`policyOnComputer`). */
-  policyOf: (deviceId: string | null) => Pick<EffectivePolicy, "disablePersonalResources">;
+  runbookServing: (deviceId: string | null) => CrewServing;
 }): Bots {
+  function device(computer: string): string | null {
+    return computer === RUNS_ON_THIS_MAC ? null : computer;
+  }
+  const store = new BotStore(join(userData, "bots"));
   const bots = new Bots({
-    store: new BotStore(join(userData, "bots")),
+    store,
+    ...(port
+      ? { webhooks: new Webhooks(store, scheduler, (computer) => port().at(device(computer))) }
+      : {}),
     now,
     broadcastEvent,
     computers: () => [{ id: RUNS_ON_THIS_MAC, name: homeName() }, ...computers.list()],
@@ -91,14 +99,8 @@ export function startHomeBots({
               text: "finished - its bot's settings changed, so its next words start a new chat",
             },
       ),
-    // As the crew's session stages them (`CrewSessions`): a task with no
-    // project, with the person's own runbooks unless the computer's policy
-    // turns them off there.
     runbookSkills: (runbook, computer) =>
-      runbooks.crewSkillsOf(runbook, {
-        personal: !policyOf(computer === RUNS_ON_THIS_MAC ? null : computer)
-          .disablePersonalResources,
-      }),
+      runbooks.crewSkillsOf(runbook, runbookServing(device(computer))),
     witnesses: (taskId) => supervisor.waits.witnesses(taskId, now()),
     openCards: (taskId) => supervisor.cards.openCardsFor(taskId),
     rules: () => scheduler.rules(),

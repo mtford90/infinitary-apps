@@ -136,6 +136,7 @@ type HelperEvent = {
   keyExpiry?: string;
   magicDnsEnabled?: boolean;
   httpsEnabled?: boolean;
+  funnelAllowed?: boolean;
   certDomains?: string[];
   domain?: string;
   certPem?: string;
@@ -300,6 +301,7 @@ export async function dialTailscaleProxy(
 export type TailscaleListen = {
   /** This device's `host:port` targets at the port it listens on, as `TailscaleService.targets` reads them. */
   readonly addresses: string[];
+  readonly funnelDomain?: string;
   readonly close: () => void;
   /** Settles once the listen ends, by `close` or on its own: the helper restarting, another process taking the device, or Tailscale turning off. */
   readonly ended: Promise<void>;
@@ -317,7 +319,7 @@ export type TailscaleListen = {
 export async function listenTailscaleProxy(
   dialAddr: string,
   token: string,
-  port: number,
+  port: number | "funnel",
   accept: (socket: Socket, caller: TailscaleCaller) => void,
   timeoutMs = 10_000,
 ): Promise<TailscaleListen> {
@@ -356,7 +358,9 @@ export async function listenTailscaleProxy(
         reject(err);
       });
     });
-    control.write(`${JSON.stringify({ token, listen: port, forwardAddr })}\n`);
+    control.write(
+      `${JSON.stringify({ token, ...(port === "funnel" ? { funnel: true } : { listen: port }), forwardAddr })}\n`,
+    );
     const resp = JSON.parse(await readHeaderLine(control, timeoutMs)) as {
       ok?: boolean;
       error?: string;
@@ -378,6 +382,11 @@ export async function listenTailscaleProxy(
       ? resp.tailscaleIPs.filter((ip): ip is string => typeof ip === "string")
       : [];
     const dnsName = typeof resp.dnsName === "string" ? resp.dnsName : undefined;
+    if (port === "funnel") {
+      if (!dnsName || !/^[a-z0-9.-]+\.ts\.net$/i.test(dnsName))
+        throw new Error("Missing Funnel domain.");
+      return { addresses: [], funnelDomain: dnsName, close, ended };
+    }
     return { addresses: tailscaleTargetsOf(ips, dnsName, port), close, ended };
   } catch (err) {
     close();
@@ -601,7 +610,7 @@ export class TailscaleService {
 
   /** Listens on `port` of this computer's built-in Tailscale device until the answer's `close` (`listenTailscaleProxy`). */
   async listen(
-    port: number,
+    port: number | "funnel",
     accept: (socket: Socket, caller: TailscaleCaller) => void,
     timeoutMs = 10_000,
   ): Promise<TailscaleListen> {
@@ -926,6 +935,7 @@ export class TailscaleService {
         ips: Array.isArray(ev.tailscaleIPs) ? ev.tailscaleIPs.slice(0, 8) : [],
         ...(ev.keyExpiry ? { keyExpiry: ev.keyExpiry } : {}),
         ...(typeof ev.magicDnsEnabled === "boolean" ? { magicDnsEnabled: ev.magicDnsEnabled } : {}),
+        ...(typeof ev.funnelAllowed === "boolean" ? { funnelAllowed: ev.funnelAllowed } : {}),
         ...(typeof ev.httpsEnabled === "boolean" ? { httpsEnabled: ev.httpsEnabled } : {}),
         ...(Array.isArray(ev.certDomains) && ev.certDomains.length > 0
           ? { certDomains: ev.certDomains.slice(0, 8) }

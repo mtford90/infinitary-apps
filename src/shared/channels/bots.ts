@@ -8,6 +8,7 @@ import {
   botResultSchema,
   botsListSchema,
 } from "../bots";
+import { webhookAnswer, webhookRequest } from "../botWebhooks";
 import type { ChannelDeclaration } from "./common";
 
 /**
@@ -16,6 +17,13 @@ import type { ChannelDeclaration } from "./common";
  * bots, and each reaches views.
  */
 export const botChannels = {
+  "inf:bots:webhook": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([webhookRequest]),
+    response: webhookAnswer,
+  },
   "inf:bots:list": {
     effect: "read",
     surface: "core",

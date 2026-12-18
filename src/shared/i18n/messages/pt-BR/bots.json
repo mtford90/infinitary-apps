@@ -3,6 +3,9 @@
   "botsChanged": "Bot {name} alterado.",
   "botsChatStarted": "Chat de {name} ({task}) iniciado com suas palavras.",
   "botsChatTitle": "{name}: chat",
+  "botsFunnelAllowed": "Funnel permitido",
+  "botsFunnelDenied": "Funnel não permitido",
+  "botsFunnelUnknown": "Estado do Funnel desconhecido",
   "botsPanelChatEmpty": "Nada foi dito a {name} ainda. Escreva abaixo para começar o chat.",
   "botsPanelChatLabel": "Chat",
   "botsPanelCount": {
@@ -61,6 +64,9 @@
   "botsPanelTabsLabel": "Páginas do bot",
   "botsPanelTriggerLabel": "{title} · {when} · Abrir nos Ajustes",
   "botsPanelTriggersLabel": "Automações que executam este bot",
+  "botsPanelWebhookAdd": "Adicionar endereço de webhook",
+  "botsPanelWebhookCopy": "Copiar endereço",
+  "botsPanelWebhooks": "Endereços de webhook",
   "botsPanelWorkingCount": {
     "plural": "count",
     "one": "{count} trabalhando",
@@ -71,5 +77,17 @@
   "botsReadPage": "o chat e a memória de cada bot",
   "botsRemoved": "Bot {name} removido.",
   "botsRunNotTaken": "O bot {name} não pôde assumir uma execução de “{rule}”, então ela foi para o imediato: {reason}",
-  "botsTold": "Repassado a {name}."
+  "botsTold": "Repassado a {name}.",
+  "botsWebhookAddress": "Endereço de webhook",
+  "botsWebhookCopy": "Copiar endereço",
+  "botsWebhookEnable": "Ativar",
+  "botsWebhookError": "Não foi possível verificar se o Tailscale Funnel é permitido em {computer}. Veja o Tailscale em Configurações, Dispositivos e tente novamente.",
+  "botsWebhookEvent": "Chega uma chamada de webhook",
+  "botsWebhookExplain": "Cria um endereço HTTPS público em {computer} pelo Tailscale Funnel. Qualquer pessoa com esse endereço pode iniciar execuções do bot. Mantenha-o em segredo.",
+  "botsWebhookLabel": "Nome do endereço (opcional, como PostHog)",
+  "botsWebhookLocked": "Primeiro revogue o endereço na aba de gatilhos do bot.",
+  "botsWebhookNamedRule": "Webhook de {label} para {name}",
+  "botsWebhookRevoke": "Revogar endereço",
+  "botsWebhookRevokeHint": "Este endereço deixa de funcionar imediatamente. Os serviços que o usam precisarão de outro.",
+  "botsWebhookRule": "Chamadas de webhook para {name}"
 }

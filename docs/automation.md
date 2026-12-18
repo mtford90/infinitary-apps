@@ -69,7 +69,8 @@ Raising the card early on the captain's word, or the close of the card's own tas
 
 A bot names the rules whose runs go to it (`docs/bots.md`, "Runs from a rule").
 When such a rule runs, the Scheduler hands the run to the bot (`bindBots`, `SchedulerBots.take`) instead of waking the first mate, after a card rule's raise and before the inbox: the bot files the run as its own task on its computer, and the run is handled at once, naming that task.
-A run whose bot cannot take it, such as one whose bot was removed, goes to the first mate as any run does.
+An ordinary run whose bot cannot take it, such as one whose bot was removed, goes to the first mate as any run does.
+The Infinitary event `webhook_call` is different: only the bot’s own Triggers sheet can create that rule, and if its bot cannot take the call the cursor stays put (`docs/bots.md`, "Webhook addresses").
 
 ## A rule that ends a hold
 

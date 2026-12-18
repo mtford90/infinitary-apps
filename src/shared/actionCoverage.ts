@@ -43,6 +43,10 @@ const CARD_CLICKS: ActionException = ["consent", "Captain card clicks"];
 /** Operations which are not app settings, with the reason they stay outside the table. */
 // i18n-exempt: coverage reasons, read by the coverage check and its tests, never shown
 export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionException>> = {
+  "inf:bots:webhook": [
+    "credential",
+    "The captain creates, copies or revokes a secret webhook address in Settings",
+  ],
   "inf:secrets:standing-suggestion": [
     "ruling",
     "The person's judgment that a particular credential is suitable for standing-approval suggestions; an agent cannot make that judgment",

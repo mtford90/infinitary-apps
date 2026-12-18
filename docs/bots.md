@@ -91,9 +91,36 @@ The bot's page (`cards/bot.tsx`) has three tabs, moved between with ← →:
 
 - **Chat**: the chat's lines, oldest first, with the cards that wait for the captain under **Needs you**, each opening its task, and a message box whose Enter sends through `bot-message` (Shift+Enter is a new line).
 - **Memory**: the memory folder's files and the one chosen, read-only, cut after `BOT_MEMORY_SHOWN_BYTES`.
-- **Triggers**: the rules whose runs go to the bot, each opening its sheet in Settings → Automation, and Open Automation.
+- **Triggers**: the rules whose runs go to the bot, each opening its sheet in Settings → Automation, its webhook addresses with Copy address, Add webhook address, and Open Automation.
 
 The tab and the file shown are the card's kept place.
+
+## Webhook addresses
+
+Under **Triggers**, Add webhook address opens the trusted Automation sheet for this bot.
+Turn on creates a dedicated rule, then Copy address and Revoke address are available there.
+The panel can point to this sheet but cannot activate a receiver or read the secret.
+Each address is independent.
+Revoke it before moving or removing its bot, or reassigning or deleting its rule.
+
+`Webhooks` keeps the rule id and a random address id with the bot before asking its computer to open the address.
+`ComputerPort.at` reaches the same `WebhookDoor` here or through the paired helper's credential order.
+The computer generates the 32-byte key and serves HTTPS POST at `/hooks/<id>/<key>` over Tailscale Funnel on port 8443.
+Settings → Devices shows the helper's permission, not whether an address is live.
+No other port, private service or pairing listener is exposed.
+The last revocation closes the listener.
+
+The receiver returns an empty 404 for an unknown address or incorrect key, 429 after 200 accepted calls in the preceding hour, and 202 only after saving the call.
+It keeps the initial 4,096 bytes of the body as UTF-8, dropping an incomplete final character.
+`Webhooks.look` fences the text as outside data before it reaches Automation.
+One call starts one run, never a first mate turn.
+
+The home checks each enabled rule every minute.
+The receiver keeps calls while disconnected for at most 24 hours and returns them oldest first, one per look.
+A nonempty answer prompts another look at once.
+The next committed cursor acknowledges a call: its text is erased and only the timestamp and ids count towards the hourly limit.
+A first look on activation or resume starts at the current end.
+A paused rule is not a revocation: its address still accepts calls, but a resume skips them.
 
 ## Saved data
 

@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync } from "node:fs";
 import { homedir, type NetworkInterfaceInfo } from "node:os";
 import { dirname, join } from "node:path";
-import { CONNECTION_PORT } from "@shared/connection";
+import { CONNECTION_PORT, FETCH_FORK_PATH } from "@shared/connection";
 import { COMPUTER } from "@shared/deviceNames";
 import { type DeviceGrant, PAIRING_LINK_ALSO_MAX } from "@shared/devices";
 import { isFileOrderChannel } from "@shared/files";
@@ -48,6 +48,8 @@ import { worktreesDirOf } from "@shared/work";
 import { browserOrders, isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
   downloadOrders,
+  FORK_WORKER_ACCEPT_ORDER,
+  FORK_WORKER_TRY_ORDER,
   packageCopyCheck,
   WORK_DOWNLOAD_ORDER,
   WORK_PACKAGE_COPY_CHECK,
@@ -57,11 +59,12 @@ import {
   WORK_SOURCE_ORDER,
   WORK_UPDATE_ORDER,
 } from "@shared/workUpdate";
+import { WebhookDoor } from "../bots/webhookDoor";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { offeredAddresses } from "../connection/addresses";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import { computerName } from "../devices/computerName";
-import { dialHome } from "../devices/dial";
+import { dialHome, fetchFromHome } from "../devices/dial";
 import { ownFirewallLook } from "../devices/firewall";
 import { HomeLink, type HomeLinkState } from "../devices/homeLink";
 import { JoinedHome } from "../devices/joinedHome";
@@ -245,6 +248,15 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     stopped: () => stopped,
     endAfterAnswer: (how) => endAfterAnswer(how),
     policy: () => policyOwner,
+    fetchFork: (into, offer, signal) => {
+      const route = pairedRoute(dialing);
+      return fetchFromHome(
+        route.grant,
+        into,
+        { ...route.options, signal },
+        { path: FETCH_FORK_PATH, body: offer },
+      );
+    },
   });
   const { checkingRollback, packageKind, canKeepCopy } = updates;
   const packaged = options.packaged ?? false;
@@ -535,6 +547,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   let takeOver: TakeOverHere | undefined;
   // A move's reach check listens with the key this computer joined with, whose pin the home keeps.
   const moveFirewall = options.homeFirewall ?? ownFirewallLook();
+  const webhookDoor = new WebhookDoor(
+    join(dataDir, "webhooks", joined.grant.deviceId),
+    options.tailscale,
+  );
+  webhookDoor.start();
   const moveTailscale = options.tailscale;
   const moveReach = new ReachListener({
     own: () => ({ key: joined.grant.key, cert: joined.grant.cert }),
@@ -699,6 +716,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const end = (how: HelperEnded, managed = false): Promise<void> => {
     if (ending) return ending;
     stopped = true;
+    webhookDoor.stop();
     // A stop asked for: what it cuts is a stop's cut, even past the let-go limit.
     runNote.end();
     // The home hears this computer leave before anything here lets go: it
@@ -816,6 +834,18 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // On the home's own Mac the home is always at loopback (`homeDialOptions`):
   // no other route or announcement is a way to it, and none is kept.
   const routesFor = (dialing: DeviceGrant) => !homePlace(dialing, options.interfaces).thisMac;
+  const pairedRoute = (grant: DeviceGrant) => {
+    const remote = routesFor(grant);
+    return {
+      grant: remote ? withWindowKept(grant, joinedHome.read()?.grant) : { ...grant, also: [] },
+      options: {
+        ...homeDialOptions(dataDir, grant, options.now),
+        signal: remoteSignal,
+        ...(findHome && remote ? { find: findHome } : {}),
+        ...(options.dialTailscale && remote ? { dialTailscale: options.dialTailscale } : {}),
+      },
+    };
+  };
   const link: HomeLink = new HomeLink({
     grant,
     // A Mac that also controls its home says this connection is its work.
@@ -829,6 +859,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     // A copy an update brought that did not reach the home, which this one
     // went back from, said until the home has heard it.
     failedUpdate: () => readWentBack(dataDir),
+    forkTrialPending: updates.forkTrialPending,
     systemPackage: updates.systemPackage,
     packageKind,
     canKeepCopy: updates.helloCanKeepCopy,
@@ -841,21 +872,14 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     // announcement on the local network.
     dial:
       options.dial ??
-      ((grant, reached, signal) =>
-        dialHome(
-          routesFor(grant)
-            ? withWindowKept(grant, joinedHome.read()?.grant)
-            : { ...grant, also: [] },
-          {
-            ...homeDialOptions(dataDir, grant, options.now),
-            reached,
-            signal: signal ? AbortSignal.any([remoteSignal, signal]) : remoteSignal,
-            ...(findHome && routesFor(grant) ? { find: findHome } : {}),
-            ...(options.dialTailscale && routesFor(grant)
-              ? { dialTailscale: options.dialTailscale }
-              : {}),
-          },
-        )),
+      ((grant, reached, signal) => {
+        const route = pairedRoute(grant);
+        return dialHome(route.grant, {
+          ...route.options,
+          reached,
+          signal: signal ? AbortSignal.any([remoteSignal, signal]) : remoteSignal,
+        });
+      }),
     // Where a move, or the home between welcomes, says it listens now, kept
     // for this computer's next run.
     onRoutes: (routes) => {
@@ -933,6 +957,25 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           to: link.state().homeAppVersion ?? UNKNOWN_VERSION,
         },
       });
+      if (channel === FORK_WORKER_TRY_ORDER) return maintain(() => updates.forkTry(args));
+      if (channel === FORK_WORKER_ACCEPT_ORDER) return updates.forkAccept(args);
+      if (
+        (updates.isUpdating() || updates.forkTrialPending()) &&
+        options.build?.forkPublisher &&
+        (channel === "inf:session:open" ||
+          channel === "inf:session:prompt" ||
+          channel === WORK_RESTART_ORDER)
+      )
+        throw new Error(m.devicesForkBuildMismatch());
+      if (
+        options.build?.forkPublisher &&
+        onHomeMac !== true &&
+        (channel === WORK_UPDATE_ORDER ||
+          channel === WORK_DOWNLOAD_ORDER ||
+          channel === WORK_SOURCE_ORDER ||
+          channel === WORK_PACKAGE_ORDER)
+      )
+        throw new Error(m.refuseNoUpdateIsAvailable());
       // Its home is still there: a saved update's wait for it starts over.
       void conversations?.then((held) => held.host.homeAsked()).catch(() => undefined);
       if (channel === WORK_PACKAGE_COPY_CHECK) {
@@ -999,6 +1042,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (isTailscaleOrderChannel(channel)) {
         if (!options.tailscale)
           throw new Error("Built-in Tailscale is not available on this computer.");
+        if (channel === "inf:tailscale:webhook") {
+          const [order] = tailscaleOrders[channel].request.parse(args);
+          return webhookDoor.order(order);
+        }
         if (channel === "inf:tailscale:status") {
           tailscaleOrders[channel].request.parse(args);
           return options.tailscale.status();

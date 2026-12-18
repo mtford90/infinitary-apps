@@ -1,4 +1,5 @@
 import { standingCutOff } from "@shared/accounts";
+import { type WebhookOrder, webhookReply } from "@shared/botWebhooks";
 import type { ComputerReach } from "@shared/devices";
 import type { ComputerSignIns } from "@shared/signIns";
 import { listsChange } from "../connection/contractChanges";
@@ -15,6 +16,7 @@ export type DeviceComputerOptions = {
   reachOf: (deviceId: string) => ComputerReach;
   /** Its version as its hello said it, with the contract changes it listed; none before hello. */
   versions: Pick<WorkDevices, "version">;
+  orders?: Pick<WorkDevices, "ask">;
   /** Its working copies, each step an order there. */
   copies: Pick<PlacedCopies, "copiesOn">;
   /** What each computer last said of its administrator's policy. */
@@ -62,6 +64,16 @@ export function deviceComputer(options: DeviceComputerOptions, deviceId: string)
   return {
     id: deviceId,
     place: signIns.placeOf(deviceId) ?? null,
+    ...(options.orders
+      ? {
+          webhook: async (order: WebhookOrder) =>
+            webhookReply.parse(
+              await options.orders?.ask(deviceId, "inf:tailscale:webhook", [order], {
+                secret: true,
+              }),
+            ),
+        }
+      : {}),
     reach: () => options.reachOf(deviceId),
     supports: (change) => listsChange(options.versions.version(deviceId)?.changes, change),
     signIns: {

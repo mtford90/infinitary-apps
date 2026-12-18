@@ -251,6 +251,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | vote (on a shared card's options) | voto, votar | Voting is "la votación". |
 | waiting on others (sub-line under Working) | esperando a otros | |
 | web search (Settings > Intelligence list) | búsqueda web | Exa Free keeps its own name. |
+| Webhook address | Dirección de webhook | |
 | where the project lives | donde se aloja el proyecto | |
 | window wash | velo de la ventana | The theme color laid over the blurred background. |
 | workflow run (GitHub Actions) | ejecución de un flujo de trabajo | "Falla una ejecución de un flujo de trabajo"; the workflow itself is "flujo de trabajo" (masculine). |

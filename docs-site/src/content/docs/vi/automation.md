@@ -27,7 +27,7 @@ source:
   "#the-automation-panel":
     "1b9072414d50d0fb"
   "#bots":
-    "a55b2881cfda7ca4"
+    "548b352524d15f77"
 title: Tự động hóa
 description: Giao cho thuyền phó một yêu cầu chạy theo lịch hoặc khi có sự kiện xảy ra, và tạm dừng, thay đổi hoặc xem lại bất kỳ yêu cầu nào trong Cài đặt.
 ---
@@ -185,3 +185,5 @@ Bấm vào một bot, hoặc nhấn Enter trên nó, để mở trang của nó.
 **Bộ nhớ** hiện các tệp trong thư mục bộ nhớ của nó, còn **Kích hoạt** liệt kê các tự động hóa chạy nó.
 Một tự động hóa nêu tên bot sẽ chạy nó ngay trên máy tính của nó, không qua thuyền phó, và đăng những gì nó tìm được vào cuộc trò chuyện.
 Bot giao cho thuyền phó những việc nó không tự làm, nên thay đổi cho một dự án vẫn đến với bạn dưới dạng thẻ.
+
+Trong **Kích hoạt**, thêm địa chỉ webhook và bật lên. Sao chép địa chỉ vào dịch vụ gửi yêu cầu HTTPS POST. Hãy giữ kín địa chỉ vì bất kỳ ai biết địa chỉ đều có thể chạy bot. Thu hồi địa chỉ để dừng các cuộc gọi. Cài đặt → Thiết bị cho biết Tailscale Funnel có cho phép gọi trên máy tính này không.

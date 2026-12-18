@@ -3,6 +3,9 @@
   "botsChanged": "Zmieniono bota {name}.",
   "botsChatStarted": "Rozpoczęto czat bota {name} ({task}) twoimi słowami.",
   "botsChatTitle": "{name}: czat",
+  "botsFunnelAllowed": "Funnel dozwolony",
+  "botsFunnelDenied": "Funnel niedozwolony",
+  "botsFunnelUnknown": "Stan Funnel nieznany",
   "botsPanelChatEmpty": "Do bota {name} nic jeszcze nie napisano. Napisz poniżej, aby rozpocząć czat.",
   "botsPanelChatLabel": "Czat",
   "botsPanelCount": {
@@ -65,6 +68,9 @@
   "botsPanelTabsLabel": "Strony bota",
   "botsPanelTriggerLabel": "{title} · {when} · Otwórz w Ustawieniach",
   "botsPanelTriggersLabel": "Automatyzacje, które uruchamiają tego bota",
+  "botsPanelWebhookAdd": "Dodaj adres webhooka",
+  "botsPanelWebhookCopy": "Kopiuj adres",
+  "botsPanelWebhooks": "Adresy webhooków",
   "botsPanelWorkingCount": {
     "plural": "count",
     "one": "{count} pracuje",
@@ -76,5 +82,17 @@
   "botsReadPage": "czat i pamięć każdego bota",
   "botsRemoved": "Usunięto bota {name}.",
   "botsRunNotTaken": "Bot {name} nie mógł przyjąć uruchomienia „{rule}”, więc trafiło ono do pierwszego oficera: {reason}",
-  "botsTold": "Przekazano botowi {name}."
+  "botsTold": "Przekazano botowi {name}.",
+  "botsWebhookAddress": "Adres webhooka",
+  "botsWebhookCopy": "Kopiuj adres",
+  "botsWebhookEnable": "Włącz",
+  "botsWebhookError": "Nie udało się sprawdzić, czy Tailscale Funnel jest dozwolony dla komputera {computer}. Sprawdź Tailscale w Ustawieniach, w sekcji Urządzenia, i spróbuj ponownie.",
+  "botsWebhookEvent": "Przychodzi wywołanie webhooka",
+  "botsWebhookExplain": "Tworzy publiczny adres HTTPS na komputerze {computer} przez Tailscale Funnel. Każdy, kto zna ten adres, może uruchamiać tego bota, więc zachowaj go w tajemnicy.",
+  "botsWebhookLabel": "Etykieta adresu (opcjonalna, na przykład PostHog)",
+  "botsWebhookLocked": "Najpierw unieważnij adres na zakładce Wyzwalacze bota.",
+  "botsWebhookNamedRule": "Webhook {label} dla bota {name}",
+  "botsWebhookRevoke": "Unieważnij adres",
+  "botsWebhookRevokeHint": "Ten adres od razu przestaje działać. Każda usługa, która go wywołuje, będzie potrzebować nowego adresu.",
+  "botsWebhookRule": "Wywołania webhooka dla bota {name}"
 }

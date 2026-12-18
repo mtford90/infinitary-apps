@@ -11,6 +11,10 @@ import { startHomeAccountUpkeep } from "./accounts/homeAccountUpkeep";
 import { createOwnAccounts } from "./accounts/ownAccounts";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
+import { startHomeBots } from "./bots/homeBots";
+import { WebhookDoor } from "./bots/webhookDoor";
+import { BrowserGifts } from "./browser/browserGifts";
+import { BrowserLaunches } from "./browser/browserLaunches";
 import { startHomeBrowsers } from "./browser/homeBrowsers";
 import { openTaskChannel } from "./browser/homeTaskBrowsers";
 import { openHomeCalls } from "./call/homeCalls";
@@ -98,6 +102,7 @@ import { RecordReader } from "./recordReads/recordReader";
 import { startHomeRouting } from "./routing/homeRouting";
 import { PlacedWorkScores } from "./routing/placedWork";
 import { startHomeRunbooks } from "./runbooks/homeRunbooks";
+import { crewServing } from "./runbooks/runbooks";
 import { beginRunNote } from "./runNote";
 import { openHomeWebSearch } from "./search/openHomeWebSearch";
 import type { SecretBroker } from "./secrets/brokers";
@@ -157,9 +162,16 @@ export async function createServices(
     computerLanguage?: string;
     paused?: boolean;
     accepted?: () => void;
+    holdBootWork?: (release: () => void) => void;
     policy?: ManagedPolicyOwner;
   } = {},
 ): Promise<CoreServices> {
+  let bootHeld = Boolean(options.holdBootWork);
+  const bootWork: Array<() => void> = [];
+  const runAtBoot = (run: () => void) => {
+    if (bootHeld) bootWork.push(run);
+    else run();
+  };
   const startTimings = new StartTimings();
   const paths = appPathsFor(host.app.userDataDir);
   // Refuse before account warming, shell probes, counters or any service writes.
@@ -573,12 +585,17 @@ export async function createServices(
     scheduleWorkPresentation: () => scheduleWorkPresentation("devices"),
     step,
     // The build this Mac runs, which each computer is matched to (docs/devices.md, "Matching the home's build").
-    ...(starter ? { homeBuild: starterBuild(starter) } : {}),
+    ...(host.app.forkBuild
+      ? { homeBuild: host.app.forkBuild }
+      : starter
+        ? { homeBuild: starterBuild(starter) }
+        : {}),
   });
   startTimings.mark("devices");
   const {
     work: workDevices,
     loadLine,
+    awayMode,
     computerResources,
     computerLoads,
     pairing: devices,
@@ -668,6 +685,8 @@ export async function createServices(
     board: () => taskProtocol.board(),
     homeName,
   });
+  // Away mode follows whether someone is at this Mac, as its own windows read it.
+  someoneHere.onOwn((here) => awayMode.heard(here));
   const sourceLocation = {
     isPackaged: host.app.packaged,
     resourcesPath: host.app.resourcesDir,
@@ -802,9 +821,33 @@ export async function createServices(
     saidPolicies,
     placed,
     emit,
+    launchedEnded: (taskId) => tasks.capture.closeLaunchedBrowser(taskId),
     audit: org.telemetry,
   });
   browsersThere = browserData?.there;
+  // A browser the captain opens (docs/task-browser.md, "A browser you open"):
+  // none runs yet, so a task still holding one is left from a quit or a crash.
+  const browserLaunches = new BrowserLaunches({
+    browsers: () => readBrowsers(),
+    capture: tasks.capture,
+    broadcast: broadcastEvent,
+  });
+  browserLaunches.closeLeftOvers();
+  // The captain's Give to crewmate on a browser they opened (docs/task-browser.md,
+  // "Giving a page to a crewmate"): it starts or wakes a crewmate once the crew runs.
+  let giftCrew: CrewSupervisor | undefined;
+  const browserGifts = new BrowserGifts({
+    browsers: () => readBrowsers(),
+    tasks,
+    startNow: () => {
+      const crew = giftCrew;
+      return crew && ((key) => crew.starts.startQueuedNow(key, { audience: "captain" }));
+    },
+    given: () => {
+      const crew = giftCrew;
+      return crew && ((taskId, given) => crew.steer.browserGiven(taskId, given));
+    },
+  });
   const taskCommands = await openTaskChannel({
     host,
     paths,
@@ -1013,6 +1056,7 @@ export async function createServices(
   };
   closingResolutionOf = (taskId) => supervisor.cards.newestResolutionForTask(taskId);
   taskFacts.cardStack = supervisor;
+  giftCrew = supervisor;
   const { secrets, secretBrings } = startHomeSecrets({
     host,
     paths,
@@ -1110,11 +1154,11 @@ export async function createServices(
     repos,
     ticker,
   });
-  // The boot sweep (R1): overdue parked decisions return, and time gates
-  // that passed while the app was closed dispatch once, now.
-  void supervisor.watch.sweepGates(ticker.now());
-  // A hold that waited for this Mac's app update ends once it is installed (INF-5578).
-  supervisor.holdRules.appRan(null, host.app.version);
+  runAtBoot(() => {
+    // Overdue parked decisions return and lapsed time gates dispatch once (R1).
+    void supervisor.watch.sweepGates(ticker.now());
+    supervisor.holdRules.appRan(null, host.app.version);
+  });
   // Fleet hygiene (interaction P0, WI-7): closed rows still holding a
   // worktree, and worktree directories no record explains, retire it with
   // their unlanded work saved first; leftover task branches are reported
@@ -1193,6 +1237,23 @@ export async function createServices(
   automationScheduler = scheduler;
   // Restored cards drew their project-files lines before the rules had names.
   supervisor.cards.refreshSettleFacts();
+  const webhookDoor = new WebhookDoor(join(paths.userData, "webhooks"), tailscale);
+  if (!options.paused) runAtBoot(() => webhookDoor.start());
+  const bots = startHomeBots({
+    port: () => computerPort,
+    userData: paths.userData,
+    now: ticker.now,
+    broadcastEvent,
+    computers: devices,
+    homeName,
+    tasks,
+    supervisor,
+    scheduler,
+    personal,
+    runbooks,
+    runbookServing: (id) => crewServing(devicePolicy(id), computerPort.at(id).policy()),
+  });
+  if (!options.paused) runAtBoot(() => bots.start());
   const decisionUses = { db, tasks, models: decisions, settings, ticker };
   const corrections = startCorrections({
     ...decisionUses,
@@ -1206,6 +1267,7 @@ export async function createServices(
   // The first mate's allowance line names every computer's accounts; the port is built after it.
   const firstmate = startHomeFirstmate({
     step,
+    canDrainInbox: () => !bootHeld,
     corrections,
     decisions,
     workDevices,
@@ -1245,6 +1307,7 @@ export async function createServices(
     knowledge,
     scheduler,
     keptJobs: placed.keptJobs,
+    bots,
     selfSourceDir,
     source,
     sourceLocation,
@@ -1321,10 +1384,11 @@ export async function createServices(
     taskWrites: () => taskWriteCount,
   });
   holdSeat = (accountId) => firstmate.holdSeatFor(accountId);
-  if (!options.paused) {
-    scheduler.start(ticker);
-    projectFiles.start(ticker);
-  }
+  if (!options.paused)
+    runAtBoot(() => {
+      scheduler.start(ticker);
+      projectFiles.start(ticker);
+    });
   const savedOutsideData = startHomeSavedOutsideData({
     paths,
     outsideReads,
@@ -1342,6 +1406,7 @@ export async function createServices(
   });
   // Before boot recovery: its cut-off sweep reads accounts through it.
   const { providerViews, computerPort } = startHomeComputerPort({
+    webhook: (order) => webhookDoor.order(order),
     own,
     auth,
     claudeBackend,
@@ -1361,7 +1426,7 @@ export async function createServices(
     placedCopies: placed.copies,
     saidPolicies,
   });
-  if (!options.paused) ticker.start();
+  if (!options.paused) runAtBoot(() => ticker.start());
   // R2 wakes: the agent through its inbox (origin the `agent` stamp), a crewmate's next turn.
   tellJobEnd = (end) =>
     end.ownerId === "firstmate"
@@ -1374,13 +1439,15 @@ export async function createServices(
   // Boot recovery (bootRecovery.ts): safe mode once, each job end the last run left, then the
   // cut-off, inbox and idle sweeps, and supervision-lane wakes go to the first mate.
   if (!options.paused)
-    recoverAtBoot({
-      enteredSafeMode,
-      jobs: jobEnds,
-      supervisor,
-      inbox,
-      now: ticker.now,
-      broadcastEvent,
+    runAtBoot(() => {
+      recoverAtBoot({
+        enteredSafeMode,
+        jobs: jobEnds,
+        supervisor,
+        inbox,
+        now: ticker.now,
+        broadcastEvent,
+      });
     });
   const { claudeCards, syncClaudeCards, syncSignInAgain } = startHomeAccountCards({
     deviceSignIns,
@@ -1419,10 +1486,12 @@ export async function createServices(
     firstmate,
     reconcileFirstRun: () => reconcileFirstRun(),
     step,
+    runAtBoot,
+    bootHeld: () => bootHeld,
   });
   workComputers = () => deviceSignIns.deviceIds().map((deviceId) => computerPort.at(deviceId));
   imageSignIns = (machineId) => computerPort.atMachine(machineId).signIns.now();
-  firstmate.startDeliveryAtBoot();
+  runAtBoot(() => firstmate.startDeliveryAtBoot());
   const credits = startHomeCredits({
     homeQuota,
     vault,
@@ -1472,7 +1541,7 @@ export async function createServices(
   onCardPlaced = (card) => firstLaunch.cardPlaced(card);
   onCaptainTurnAccepted = () => firstLaunch.captainTurnAccepted();
   eventSeam.attachFirstLaunch((taskId) => firstLaunch.crewmateStarted(taskId));
-  firstLaunch.begin();
+  runAtBoot(() => firstLaunch.begin());
   const stopAccountIntervals = sweeps.startIntervals();
   const observe = startHomeObserve({
     host,
@@ -1485,15 +1554,21 @@ export async function createServices(
     supervisor,
     eventSeam,
   });
-  if (!options.paused) {
-    quota.start();
-    // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
-    notifier.start();
-  }
+  if (!options.paused)
+    runAtBoot(() => {
+      quota.start();
+      // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
+      notifier.start();
+    });
   const updateChecker = startHomeUpdateChecker({
     host,
     supervisor,
     policy,
+    forkWorkersFor: (candidate) => computers.forkRestartWorkers(candidate),
+  });
+  options.holdBootWork?.(() => {
+    bootHeld = false;
+    for (const run of bootWork.splice(0)) run();
   });
   startTimings.mark("firstmate-wiring");
   startTimings.finish();
@@ -1544,10 +1619,13 @@ export async function createServices(
       stopAccountIntervals();
       // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
       notifier.stop();
+      webhookDoor.stop();
+      bots.dispose();
       return usageRoutes.stop(() => usage.usageReporter.stop().then(() => org.telemetry.stop()));
     },
     stopWorkPresentation: () => workPresentation.dispose(),
     supervisor,
+    bots,
     tasks,
     taskProtocol,
     firstmate,
@@ -1575,6 +1653,8 @@ export async function createServices(
     },
     ...(browserData ? { browserData } : {}),
     browserDisabled,
+    browserLaunches,
+    browserGifts,
     ...(taskCommands ? { taskCommands } : {}),
     launchWatch,
     runNote,
@@ -1615,6 +1695,7 @@ export async function createServices(
     computerResources,
     computerResourceFeed,
     loadLine,
+    awayMode,
     computerLoads,
     automaticPlacement,
     computerDirections,

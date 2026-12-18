@@ -3,6 +3,9 @@
   "botsChanged": "已更改机器人 {name}。",
   "botsChatStarted": "已用你的话开始 {name} 的聊天（{task}）。",
   "botsChatTitle": "{name}：聊天",
+  "botsFunnelAllowed": "允许 Funnel",
+  "botsFunnelDenied": "不允许 Funnel",
+  "botsFunnelUnknown": "Funnel 状态未知",
   "botsPanelChatEmpty": "还没有对 {name} 说过什么。在下方输入即可开始聊天。",
   "botsPanelChatLabel": "聊天",
   "botsPanelCount": {
@@ -53,6 +56,9 @@
   "botsPanelTabsLabel": "机器人页面",
   "botsPanelTriggerLabel": "{title} · {when} · 在设置中打开",
   "botsPanelTriggersLabel": "运行这个机器人的自动化",
+  "botsPanelWebhookAdd": "添加 Webhook 地址",
+  "botsPanelWebhookCopy": "复制地址",
+  "botsPanelWebhooks": "Webhook 地址",
   "botsPanelWorkingCount": {
     "plural": "count",
     "other": "{count} 个工作中"
@@ -61,5 +67,17 @@
   "botsReadPage": "每个机器人的聊天和记忆",
   "botsRemoved": "已移除机器人 {name}。",
   "botsRunNotTaken": "机器人 {name} 无法接手“{rule}”的一次运行，因此交给了大副：{reason}",
-  "botsTold": "已转告 {name}。"
+  "botsTold": "已转告 {name}。",
+  "botsWebhookAddress": "Webhook 地址",
+  "botsWebhookCopy": "复制地址",
+  "botsWebhookEnable": "开启",
+  "botsWebhookError": "无法确认 {computer} 是否允许 Tailscale Funnel。请在“设置”的“设备”中检查 Tailscale 后重试。",
+  "botsWebhookEvent": "收到 Webhook 调用",
+  "botsWebhookExplain": "通过 Tailscale Funnel 在 {computer} 上创建公开的 HTTPS 地址。任何拥有此地址的人都能启动此机器人，请妥善保密。",
+  "botsWebhookLabel": "地址标签（可选，例如 PostHog）",
+  "botsWebhookLocked": "请先在机器人的“触发器”标签页撤销地址。",
+  "botsWebhookNamedRule": "{name} 的 {label} Webhook",
+  "botsWebhookRevoke": "撤销地址",
+  "botsWebhookRevokeHint": "此地址将立即失效。调用它的服务需要新地址。",
+  "botsWebhookRule": "{name} 的 Webhook 调用"
 }

@@ -79,7 +79,7 @@ export type ClientTailscaleDialer = {
    * reaches it (`listenTailscaleProxy`).
    */
   readonly listen: (
-    port: number,
+    port: number | "funnel",
     accept: (socket: Socket, caller: TailscaleCaller) => void,
   ) => Promise<TailscaleListen>;
   readonly close: (immediately?: boolean) => Promise<void>;

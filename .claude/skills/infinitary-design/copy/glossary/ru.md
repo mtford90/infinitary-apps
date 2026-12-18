@@ -288,6 +288,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | waiting on others (sub-line under Working) | ждёт других | |
 | Waiting on you (board lane) | Ждёт вас | |
 | web search (Settings > Intelligence list) | веб-поиск | Exa Free keeps its own name. |
+| Webhook address | Адрес вебхука | |
 | Website sign-ins | Входы на сайты | |
 | where the project lives | где размещён проект | "там, где размещён проект". |
 | workflow run (GitHub Actions) | выполнение рабочего процесса | "Выполнение рабочего процесса завершилось сбоем"; the workflow itself is "рабочий процесс" (masculine). |

@@ -1,9 +1,11 @@
+import { WEBHOOK_EVENT, WEBHOOK_SOURCE } from "@shared/botWebhooks";
 import { tagExpressionRefusal } from "@shared/tagExpression";
 import {
   appEventSource,
   TASK_CLOSED_EVENT as TASK_CLOSED_SPEC,
   TASK_EVENTS_ID,
   TASK_TAGGED_EVENT as TASK_TAGGED_SPEC,
+  WEBHOOK_CALL,
 } from "../integrations/appEvents";
 import type { IntegrationEventSpec } from "../integrations/binding";
 import type { IntegrationsService } from "../integrations/service";
@@ -85,6 +87,18 @@ const TASK_EVENT_SPECS = [TASK_CLOSED_SPEC, TASK_TAGGED_SPEC];
 export function taskEvents(tasks: TaskReader, tagged?: Pick<TagWaits, "holding">): SchedulerEvents {
   return {
     find: (integration, event) => {
+      const source = appEventSource(integration);
+      if (source?.id === WEBHOOK_SOURCE && event === WEBHOOK_EVENT)
+        return {
+          integration: source.id,
+          connection: source.id,
+          name: source.name,
+          event,
+          label: WEBHOOK_CALL.label,
+          every: WEBHOOK_CALL.every,
+          atOnce: true,
+          filters: WEBHOOK_CALL.filters ?? [],
+        };
       const spec = TASK_EVENT_SPECS.find((known) => known.name === event);
       if (spec === TASK_TAGGED_SPEC && !tagged) return undefined;
       return isTaskEvents(integration) && spec ? taskEvent(tasks, spec) : undefined;

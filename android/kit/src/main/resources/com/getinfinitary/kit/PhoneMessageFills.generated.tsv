@@ -629,6 +629,9 @@ botsAdded	name
 botsChanged	name	
 botsChatStarted	name,task	
 botsChatTitle	name	
+botsFunnelAllowed		
+botsFunnelDenied		
+botsFunnelUnknown		
 botsPanelChatEmpty	name	
 botsPanelChatLabel		
 botsPanelCount	count	count
@@ -667,12 +670,27 @@ botsPanelTabTriggers
 botsPanelTabsLabel		
 botsPanelTriggerLabel	title,when	
 botsPanelTriggersLabel		
+botsPanelWebhookAdd		
+botsPanelWebhookCopy		
+botsPanelWebhooks		
 botsPanelWorkingCount	count	count
 botsReadList		
 botsReadPage		
 botsRemoved	name	
 botsRunNotTaken	name,reason,rule	
 botsTold	name	
+botsWebhookAddress		
+botsWebhookCopy		
+botsWebhookEnable		
+botsWebhookError	computer	
+botsWebhookEvent		
+botsWebhookExplain	computer	
+botsWebhookLabel		
+botsWebhookLocked		
+botsWebhookNamedRule	label,name	
+botsWebhookRevoke		
+botsWebhookRevokeHint		
+botsWebhookRule	name	
 cardAccountSwitchActiveMake	to	
 cardAccountSwitchActiveResumeRoom	to	
 cardAccountSwitchActiveRoom	to	
@@ -760,15 +778,32 @@ cardBrowserDialogFirst
 cardBrowserDialogGone		
 cardBrowserDialogOk		
 cardBrowserDialogSays	site	
+cardBrowserDoorControl		
 cardBrowserEngineDebuggingOff	browser	
 cardBrowserEngineExtensionMissing	browser,extension	
 cardBrowserEngineNotInstalled		
 cardBrowserEngineTooOld	browser	
 cardBrowserEngineWouldNotStart	browser	
+cardBrowserFirstmateAbout		
+cardBrowserFirstmateField		
+cardBrowserFirstmateNotSent		
+cardBrowserFirstmateSends		
+cardBrowserFirstmateWorking		
 cardBrowserFit		
 cardBrowserForward		
 cardBrowserFullOpen	count,number	count
 cardBrowserFullPress	count,number	count
+cardBrowserGive		
+cardBrowserGiveAddress		
+cardBrowserGiveAddressLabel		
+cardBrowserGiveConfirm		
+cardBrowserGiveFailed		
+cardBrowserGiveKept		
+cardBrowserGiveKeptTask		
+cardBrowserGiveNew		
+cardBrowserGiveRecipient		
+cardBrowserGiveTo		
+cardBrowserGiveWords		
 cardBrowserGoogleRefused		
 cardBrowserGoogleRefusedHeld		
 cardBrowserHandFailed	place	
@@ -822,11 +857,16 @@ cardBrowserRecord
 cardBrowserReload		
 cardBrowserReport		
 cardBrowserReturnWordsTooLong		
+cardBrowserReviewTogether		
+cardBrowserReviewTogetherOn		
 cardBrowserStop		
 cardBrowserSuggestionBookmark		
 cardBrowserSuggestionHistory		
 cardBrowserSuggestions		
 cardBrowserSurface		
+cardBrowserTo		
+cardBrowserToCard		
+cardBrowserToFirstmate		
 cardBrowserToldApp	site	
 cardBrowserUnansweredAsked	site	
 cardBrowserUnansweredStarting	site	
@@ -1277,6 +1317,14 @@ commandBrowserOpen
 commandBrowserOpenWords		
 commandBrowserPage		
 commandBrowserPageWords		
+commandBrowserReviewTogether		
+commandBrowserReviewTogetherWords		
+commandBrowserToCard		
+commandBrowserToCardWords		
+commandBrowserToCrewmate		
+commandBrowserToCrewmateWords		
+commandBrowserToFirstmate		
+commandBrowserToFirstmateWords		
 commandCallMute		
 commandCallMuteWords		
 commandCallToggle		
@@ -1731,6 +1779,8 @@ devicesFirstMatesShownNow
 devicesFirstMatesSwitch		
 devicesFirstMatesSwitchNamed	name	
 devicesFirstMatesThisComputer		
+devicesForkBuildMismatch		
+devicesForkCatchUpRestart	version	
 devicesHandOverRunsOn		
 devicesHandOverTask		
 devicesHomeAccountAsk		
@@ -2357,9 +2407,11 @@ integrationsConnectOfferNotNow
 integrationsConnectOfferOpen	name	
 integrationsConnectOfferTitle	name	
 integrationsForgeSignedIn	name	
+integrationsGoogleAccountConnected	account	
 integrationsGoogleAgentOn		
 integrationsGoogleAgentRefused		
 integrationsGoogleAgentRefusedDetail		
+integrationsGoogleAnotherAccount		
 integrationsGoogleBlocked		
 integrationsGoogleBlockedDetail		
 integrationsGoogleChecking		
@@ -2382,6 +2434,7 @@ integrationsGoogleServicesOn	count,services	count
 integrationsGoogleSetUp		
 integrationsGoogleSetUpAgain		
 integrationsGoogleSetUpFirst		
+integrationsGoogleSetupAnother		
 integrationsGoogleSetupChoose		
 integrationsGoogleSetupChosen	name	
 integrationsGoogleSetupDrop		
@@ -2453,6 +2506,7 @@ integrationsMcpRenewResult	name
 integrationsMcpRevokeOperation	name	
 integrationsMcpRevokeReason	name	
 integrationsMcpRevokeResult		
+integrationsMcpRunsDropEnv		
 integrationsMcpRunsHint		
 integrationsMcpRunsTooLong	max	
 integrationsMcpSignInOperation	name	
@@ -4518,6 +4572,7 @@ refuseShowAStartedTaskThatCanMove
 refuseShowAStartedTaskThatCanSwitchModel		
 refuseShowAStartedTasksRecordFirst		
 refuseShowATaggableTasksRecordFirst		
+refuseShowATasksBrowserPageFirst		
 refuseTabIsOnComputer	computer,tab	
 refuseThatTabIsAlreadyShown		
 refuseThereIsNoOtherTabToGo		
@@ -5133,6 +5188,18 @@ settingsBudgetSpentWeek	amount,spent
 settingsBudgetTitle	account	
 settingsBudgetWeek		
 settingsBudgetWindow		
+settingsCardLinksAdd		
+settingsCardLinksCancel		
+settingsCardLinksEmpty		
+settingsCardLinksFailed		
+settingsCardLinksField		
+settingsCardLinksHint		
+settingsCardLinksLead		
+settingsCardLinksOpen		
+settingsCardLinksOpenLabel		
+settingsCardLinksRefused		
+settingsCardLinksRemove		
+settingsCardLinksTitle		
 settingsClaudePolicyAskFirstMode		
 settingsClaudePolicyAutoMode		
 settingsClaudePolicyCrew		
@@ -8022,6 +8089,7 @@ updateDownloadNoWrite	folder
 updateDownloadRefused	status	
 updateDownloadStopped		
 updateDownloadUnreachable		
+updateForkRestartWorkers	workers	
 updateInstallerNoStart		
 updateLinuxInstallerNeeds	needs	
 updateMacNotStaged		

@@ -255,6 +255,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | vote (on a shared card's options) | voto, votar | Voting is "a votação". |
 | waiting on others (sub-line under Working) | aguardando outras pessoas | |
 | web search (Settings > Intelligence list) | pesquisa na web | Exa Free keeps its own name. |
+| Webhook address | Endereço de webhook | |
 | where the project lives | onde o projeto fica | "o host do projeto" where the English says the project's host. |
 | window wash | véu da janela | The theme color laid over the blurred background. |
 | workflow run (GitHub Actions) | execução de workflow | "Uma execução de workflow falha"; the workflow itself stays "workflow" (masculine). |

@@ -263,6 +263,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | vote (on a shared card's options) | 投票、票 | A count takes 票 with no space: 「{count}票」. |
 | waiting on others (sub-line under Working) | 他の人待ち | |
 | web search (Settings > Intelligence list) | ウェブ検索 | Exa Free keeps its own name. |
+| Webhook address | Webhook アドレス | |
 | Where changes go | 変更の届け先 | Row title in Settings → Projects; pairs with 届け方 for Delivery. |
 | where the project lives | プロジェクトの保管先 | Plain phrase for the remote; never リモート or オリジン. |
 | window | ウインドウ | Apple's Japanese spelling. |

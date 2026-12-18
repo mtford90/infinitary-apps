@@ -11,6 +11,7 @@ import type {
   AutomationSpec,
 } from "./automation";
 import type { BatchAnswer } from "./batches";
+import type { WebhookAnswer, WebhookRequest } from "./botWebhooks";
 import type {
   BrowserImportAnswer,
   BrowserImportPreviewAnswer,
@@ -240,6 +241,7 @@ import type {
   TaskDetail,
 } from "./tasks";
 import type {
+  LocalUpdateInstallOptions,
   PresenceSettings,
   UpdateChannel,
   UpdateInstallOptions,
@@ -478,6 +480,7 @@ export type FirstmateApi = {
     /** The jobs kept running past their task's close (docs/leftover-programs.md, "Kept running"). */
     kept: () => Promise<KeptJobsView>;
     /** Runs one kept job's check on its computer and answers it with how it went. */
+    webhook: (request: WebhookRequest) => Promise<WebhookAnswer>;
     checkKept: (id: string) => Promise<KeptJobView>;
     /** Runs one kept job's remove on its computer; a remove that did not finish keeps it listed. */
     removeKept: (id: string) => Promise<KeptRemoveResult>;
@@ -1238,7 +1241,7 @@ export type FirstmateApi = {
     check: () => Promise<UpdateStatus>;
     setChannel: (channel: UpdateChannel) => Promise<UpdateStatus>;
     openReleasePage: () => Promise<{ ok: true }>;
-    install: (options?: UpdateInstallOptions) => Promise<UpdateInstallResult>;
+    install: (options?: LocalUpdateInstallOptions) => Promise<UpdateInstallResult>;
     /** Update later: lets an update go while it saves the crew's work. */
     later: () => Promise<UpdateStatus>;
     /** Turn off updates with no password (`inf:update:password-free-off`). */

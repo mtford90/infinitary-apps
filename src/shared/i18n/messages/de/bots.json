@@ -3,6 +3,9 @@
   "botsChanged": "Bot {name} geändert.",
   "botsChatStarted": "Chat von {name} ({task}) mit deinen Worten begonnen.",
   "botsChatTitle": "{name}: Chat",
+  "botsFunnelAllowed": "Funnel erlaubt",
+  "botsFunnelDenied": "Funnel nicht erlaubt",
+  "botsFunnelUnknown": "Funnel-Status unbekannt",
   "botsPanelChatEmpty": "Noch nichts an {name} geschrieben. Schreib unten, um den Chat zu beginnen.",
   "botsPanelChatLabel": "Chat",
   "botsPanelCount": {
@@ -57,6 +60,9 @@
   "botsPanelTabsLabel": "Bot-Seiten",
   "botsPanelTriggerLabel": "{title} · {when} · In den Einstellungen öffnen",
   "botsPanelTriggersLabel": "Automatisierungen, die diesen Bot starten",
+  "botsPanelWebhookAdd": "Webhook-Adresse hinzufügen",
+  "botsPanelWebhookCopy": "Adresse kopieren",
+  "botsPanelWebhooks": "Webhook-Adressen",
   "botsPanelWorkingCount": {
     "plural": "count",
     "one": "{count} arbeitet",
@@ -66,5 +72,17 @@
   "botsReadPage": "Chat und Gedächtnis jedes Bots",
   "botsRemoved": "Bot {name} entfernt.",
   "botsRunNotTaken": "Der Bot {name} konnte einen Lauf von „{rule}“ nicht übernehmen, deshalb ging er an den ersten Offizier: {reason}",
-  "botsTold": "An {name} weitergegeben."
+  "botsTold": "An {name} weitergegeben.",
+  "botsWebhookAddress": "Webhook-Adresse",
+  "botsWebhookCopy": "Adresse kopieren",
+  "botsWebhookEnable": "Einschalten",
+  "botsWebhookError": "Ob Tailscale Funnel für {computer} erlaubt ist, ließ sich nicht prüfen. Prüfe Tailscale unter Einstellungen, Geräte, und versuche es erneut.",
+  "botsWebhookEvent": "Ein Webhook-Aufruf geht ein",
+  "botsWebhookExplain": "Erstellt über Tailscale Funnel eine öffentliche HTTPS-Adresse auf {computer}. Wer die Adresse kennt, kann diesen Bot starten. Halte sie geheim.",
+  "botsWebhookLabel": "Bezeichnung (optional, z. B. PostHog)",
+  "botsWebhookLocked": "Widerrufe zuerst die Adresse unter „Auslöser“ des Bots.",
+  "botsWebhookNamedRule": "Webhook {label} für {name}",
+  "botsWebhookRevoke": "Adresse widerrufen",
+  "botsWebhookRevokeHint": "Diese Adresse funktioniert sofort nicht mehr. Dienste, die sie aufrufen, brauchen eine neue Adresse.",
+  "botsWebhookRule": "Webhook-Aufrufe für {name}"
 }

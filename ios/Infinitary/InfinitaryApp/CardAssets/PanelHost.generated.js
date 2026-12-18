@@ -1775,7 +1775,7 @@ ${content.join("\n")}
     const parts = value.split("/");
     if (parts.length !== 2)
       return false;
-    const [address, prefix] = parts;
+    const [address2, prefix] = parts;
     if (!prefix)
       return false;
     const prefixNum = Number(prefix);
@@ -1783,7 +1783,7 @@ ${content.join("\n")}
       return false;
     if (prefixNum < 0 || prefixNum > 128)
       return false;
-    return isValidIPv6(address);
+    return isValidIPv6(address2);
   }
   const $ZodCIDRv6 = /* @__PURE__ */ $constructor("$ZodCIDRv6", (inst, def) => {
     def.pattern ?? (def.pattern = cidrv6);
@@ -6531,6 +6531,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       "Crew actions is the captain's choice of how much the crew does without a yes"
     ],
     notifications: true,
+    "away-mode": true,
     runbook: true,
     "runbook-copy": true,
     "personal-resources": true,
@@ -6561,6 +6562,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "automation-pause-all": true,
     "automation-notes": ["crew-only", "An automation's notes are written by its run's crewmate"],
     "automation-delete": ["destructive", "Deletes an automation and its run history"],
+    "bot-message": true,
+    "bot-edit": ["ruling", "A bot is added or changed by the first mate when the captain asks"],
+    "bot-delete": ["destructive", "Removes a bot and its chat"],
     "automation-apply": ["consent", "Applies a project file's change the captain looked at"],
     "project-file-apply": [
       "consent",
@@ -6576,6 +6580,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secrets-page": ["credential", "Secrets stay in Settings → Secrets"],
     "show-task": ["crew-only", "A panel opens a task's record through its own pointing"],
     "show-settings": ["crew-only", "A panel opens Settings through its own pointing"],
+    "open-browser": [
+      "window",
+      "A private browser opens in this computer's own window, on the captain's Open browser or the first mate's ask"
+    ],
     "update-channel": true,
     "update-check": true,
     "models-check": true,
@@ -10134,73 +10142,73 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `All shown are added`;
   }
   function accountsCustomApiAnswerKind(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const kind = input2.kind;
     switch (currentLanguage()) {
       case "ar":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "de":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "es":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "fr":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "ja":
-        return `${address}（${kind}）`;
+        return `${address2}（${kind}）`;
       case "ko":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "pl":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "pt-BR":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "ru":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "vi":
-        return `${address} (${kind})`;
+        return `${address2} (${kind})`;
       case "zh-Hans":
-        return `${address}（${kind}）`;
+        return `${address2}（${kind}）`;
       case "zh-Hant":
-        return `${address}（${kind}）`;
+        return `${address2}（${kind}）`;
       case "en-XA":
-        return `[${address} (${kind}) ~]`;
+        return `[${address2} (${kind}) ~]`;
       case "ar-XB":
-        return `${address}‮ (‬${kind}‮)‬`;
+        return `${address2}‮ (‬${kind}‮)‬`;
     }
-    return `${address} (${kind})`;
+    return `${address2} (${kind})`;
   }
   function accountsCustomApiAnswerReserved(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `${address} (محجوز)`;
+        return `${address2} (محجوز)`;
       case "de":
-        return `${address} (reserviert)`;
+        return `${address2} (reserviert)`;
       case "es":
-        return `${address} (reservada)`;
+        return `${address2} (reservada)`;
       case "fr":
-        return `${address} (réservée)`;
+        return `${address2} (réservée)`;
       case "ja":
-        return `${address}（予約済み）`;
+        return `${address2}（予約済み）`;
       case "ko":
-        return `${address} (예약됨)`;
+        return `${address2} (예약됨)`;
       case "pl":
-        return `${address} (zarezerwowany)`;
+        return `${address2} (zarezerwowany)`;
       case "pt-BR":
-        return `${address} (reservado)`;
+        return `${address2} (reservado)`;
       case "ru":
-        return `${address} (зарезервирован)`;
+        return `${address2} (зарезервирован)`;
       case "vi":
-        return `${address} (địa chỉ dành riêng)`;
+        return `${address2} (địa chỉ dành riêng)`;
       case "zh-Hans":
-        return `${address}（保留地址）`;
+        return `${address2}（保留地址）`;
       case "zh-Hant":
-        return `${address}（保留位址）`;
+        return `${address2}（保留位址）`;
       case "en-XA":
-        return `[${address} (ŕéšéŕṽéð) ~~~~]`;
+        return `[${address2} (ŕéšéŕṽéð) ~~~~]`;
       case "ar-XB":
-        return `${address}‮ (reserved)‬`;
+        return `${address2}‮ (reserved)‬`;
     }
-    return `${address} (reserved)`;
+    return `${address2} (reserved)`;
   }
   function accountsCustomApiApproveCertificates() {
     switch (currentLanguage()) {
@@ -19439,38 +19447,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Could not reach ${host}. Check that it is running and that you are on its network.`;
   }
   function accountsCustomApiUseFix(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `استخدام ${address}`;
+        return `استخدام ${address2}`;
       case "de":
-        return `${address} verwenden`;
+        return `${address2} verwenden`;
       case "es":
-        return `Usar ${address}`;
+        return `Usar ${address2}`;
       case "fr":
-        return `Utiliser ${address}`;
+        return `Utiliser ${address2}`;
       case "ja":
-        return `${address} を使う`;
+        return `${address2} を使う`;
       case "ko":
-        return `${address} 사용`;
+        return `${address2} 사용`;
       case "pl":
-        return `Użyj adresu ${address}`;
+        return `Użyj adresu ${address2}`;
       case "pt-BR":
-        return `Usar ${address}`;
+        return `Usar ${address2}`;
       case "ru":
-        return `Использовать ${address}`;
+        return `Использовать ${address2}`;
       case "vi":
-        return `Dùng ${address}`;
+        return `Dùng ${address2}`;
       case "zh-Hans":
-        return `使用 ${address}`;
+        return `使用 ${address2}`;
       case "zh-Hant":
-        return `使用 ${address}`;
+        return `使用 ${address2}`;
       case "en-XA":
-        return `[Ûšé ${address} ~~]`;
+        return `[Ûšé ${address2} ~~]`;
       case "ar-XB":
-        return `‮Use ‬${address}`;
+        return `‮Use ‬${address2}`;
     }
-    return `Use ${address}`;
+    return `Use ${address2}`;
   }
   function accountsCustomApiUseForFirstMate(input2) {
     const model = input2.model;
@@ -23411,6 +23419,813 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `launchd did not stop Infinitary's run, so it still starts at boot as ${user}: ${reason}`;
   }
+  function botsAdded(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُضيف الروبوت ${name}.`;
+      case "de":
+        return `Bot ${name} hinzugefügt.`;
+      case "es":
+        return `Bot ${name} añadido.`;
+      case "fr":
+        return `Bot ${name} ajouté.`;
+      case "ja":
+        return `ボット${name}を追加しました。`;
+      case "ko":
+        return `봇 ${name}을(를) 추가했습니다.`;
+      case "pl":
+        return `Dodano bota ${name}.`;
+      case "pt-BR":
+        return `Bot ${name} adicionado.`;
+      case "ru":
+        return `Бот ${name} добавлен.`;
+      case "vi":
+        return `Đã thêm bot ${name}.`;
+      case "zh-Hans":
+        return `已添加机器人 ${name}。`;
+      case "zh-Hant":
+        return `已新增機器人 ${name}。`;
+      case "en-XA":
+        return `[Åððéð ţĥé ƀöţ ${name}. ~~~~~]`;
+      case "ar-XB":
+        return `‮Added the bot ‬${name}‮.‬`;
+    }
+    return `Added the bot ${name}.`;
+  }
+  function botsChanged(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر الروبوت ${name}.`;
+      case "de":
+        return `Bot ${name} geändert.`;
+      case "es":
+        return `Bot ${name} cambiado.`;
+      case "fr":
+        return `Bot ${name} modifié.`;
+      case "ja":
+        return `ボット${name}を変更しました。`;
+      case "ko":
+        return `봇 ${name}을(를) 변경했습니다.`;
+      case "pl":
+        return `Zmieniono bota ${name}.`;
+      case "pt-BR":
+        return `Bot ${name} alterado.`;
+      case "ru":
+        return `Бот ${name} изменён.`;
+      case "vi":
+        return `Đã đổi bot ${name}.`;
+      case "zh-Hans":
+        return `已更改机器人 ${name}。`;
+      case "zh-Hant":
+        return `已變更機器人 ${name}。`;
+      case "en-XA":
+        return `[Çĥáñĝéð ţĥé ƀöţ ${name}. ~~~~~~]`;
+      case "ar-XB":
+        return `‮Changed the bot ‬${name}‮.‬`;
+    }
+    return `Changed the bot ${name}.`;
+  }
+  function botsChatStarted(input2) {
+    const name = input2.name;
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بدأت محادثة ${name} (${task}) بكلماتك.`;
+      case "de":
+        return `Chat von ${name} (${task}) mit deinen Worten begonnen.`;
+      case "es":
+        return `Chat de ${name} (${task}) iniciado con tus palabras.`;
+      case "fr":
+        return `Discussion de ${name} (${task}) commencée avec tes mots.`;
+      case "ja":
+        return `あなたの言葉で${name}のチャット（${task}）を始めました。`;
+      case "ko":
+        return `당신의 말로 ${name}의 채팅(${task})을 시작했습니다.`;
+      case "pl":
+        return `Rozpoczęto czat bota ${name} (${task}) twoimi słowami.`;
+      case "pt-BR":
+        return `Chat de ${name} (${task}) iniciado com suas palavras.`;
+      case "ru":
+        return `Чат ${name} (${task}) начат с твоих слов.`;
+      case "vi":
+        return `Đã bắt đầu cuộc trò chuyện của ${name} (${task}) bằng lời của bạn.`;
+      case "zh-Hans":
+        return `已用你的话开始 ${name} 的聊天（${task}）。`;
+      case "zh-Hant":
+        return `已用你的話開始 ${name} 的聊天（${task}）。`;
+      case "en-XA":
+        return `[Šţáŕţéð ${name}'š çĥáţ (${task}) ŵîţĥ ýöûŕ ŵöŕðš. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Started ‬${name}‮'s chat (‬${task}‮) with your words.‬`;
+    }
+    return `Started ${name}'s chat (${task}) with your words.`;
+  }
+  function botsChatTitle(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${name}: المحادثة`;
+      case "de":
+        return `${name}: Chat`;
+      case "es":
+        return `${name}: chat`;
+      case "fr":
+        return `${name} : discussion`;
+      case "ja":
+        return `${name}：チャット`;
+      case "ko":
+        return `${name}: 채팅`;
+      case "pl":
+        return `${name}: czat`;
+      case "pt-BR":
+        return `${name}: chat`;
+      case "ru":
+        return `${name}: чат`;
+      case "vi":
+        return `${name}: trò chuyện`;
+      case "zh-Hans":
+        return `${name}：聊天`;
+      case "zh-Hant":
+        return `${name}：聊天`;
+      case "en-XA":
+        return `[${name}: çĥáţ ~~]`;
+      case "ar-XB":
+        return `${name}‮: chat‬`;
+    }
+    return `${name}: chat`;
+  }
+  function botsFunnelAllowed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Funnel مسموح`;
+      case "de":
+        return `Funnel erlaubt`;
+      case "es":
+        return `Funnel permitido`;
+      case "fr":
+        return `Funnel autorisé`;
+      case "ja":
+        return `Funnel を許可`;
+      case "ko":
+        return `Funnel 허용됨`;
+      case "pl":
+        return `Funnel dozwolony`;
+      case "pt-BR":
+        return `Funnel permitido`;
+      case "ru":
+        return `Funnel разрешён`;
+      case "vi":
+        return `Cho phép Funnel`;
+      case "zh-Hans":
+        return `允许 Funnel`;
+      case "zh-Hant":
+        return `允許 Funnel`;
+      case "en-XA":
+        return `[Ƒûññéļ áļļöŵéð ~~~~~]`;
+      case "ar-XB":
+        return `‮Funnel allowed‬`;
+    }
+    return `Funnel allowed`;
+  }
+  function botsFunnelDenied() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Funnel غير مسموح`;
+      case "de":
+        return `Funnel nicht erlaubt`;
+      case "es":
+        return `Funnel no permitido`;
+      case "fr":
+        return `Funnel non autorisé`;
+      case "ja":
+        return `Funnel を許可しない`;
+      case "ko":
+        return `Funnel 허용 안 됨`;
+      case "pl":
+        return `Funnel niedozwolony`;
+      case "pt-BR":
+        return `Funnel não permitido`;
+      case "ru":
+        return `Funnel запрещён`;
+      case "vi":
+        return `Không cho phép Funnel`;
+      case "zh-Hans":
+        return `不允许 Funnel`;
+      case "zh-Hant":
+        return `不允許 Funnel`;
+      case "en-XA":
+        return `[Ƒûññéļ ñöţ áļļöŵéð ~~~~~~]`;
+      case "ar-XB":
+        return `‮Funnel not allowed‬`;
+    }
+    return `Funnel not allowed`;
+  }
+  function botsFunnelUnknown() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حالة Funnel غير معروفة`;
+      case "de":
+        return `Funnel-Status unbekannt`;
+      case "es":
+        return `Estado de Funnel desconocido`;
+      case "fr":
+        return `État de Funnel inconnu`;
+      case "ja":
+        return `Funnel の状態は不明`;
+      case "ko":
+        return `Funnel 상태 알 수 없음`;
+      case "pl":
+        return `Stan Funnel nieznany`;
+      case "pt-BR":
+        return `Estado do Funnel desconhecido`;
+      case "ru":
+        return `Статус Funnel неизвестен`;
+      case "vi":
+        return `Chưa rõ trạng thái Funnel`;
+      case "zh-Hans":
+        return `Funnel 状态未知`;
+      case "zh-Hant":
+        return `Funnel 狀態不明`;
+      case "en-XA":
+        return `[Ƒûññéļ šţáţûš ûñķñöŵñ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Funnel status unknown‬`;
+    }
+    return `Funnel status unknown`;
+  }
+  function botsReadList() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `روبوتاتك وما ينتظره كل منها`;
+      case "de":
+        return `deine Bots und worauf jeder wartet`;
+      case "es":
+        return `tus bots y lo que espera cada uno`;
+      case "fr":
+        return `tes bots et ce que chacun attend`;
+      case "ja":
+        return `あなたのボットとそれぞれが待っているもの`;
+      case "ko":
+        return `당신의 봇과 각 봇이 기다리는 것`;
+      case "pl":
+        return `twoje boty i to, na co każdy czeka`;
+      case "pt-BR":
+        return `seus bots e o que cada um espera`;
+      case "ru":
+        return `твои боты и чего ждёт каждый`;
+      case "vi":
+        return `các bot của bạn và điều mỗi bot đang chờ`;
+      case "zh-Hans":
+        return `你的机器人及各自在等什么`;
+      case "zh-Hant":
+        return `你的機器人及各自在等什麼`;
+      case "en-XA":
+        return `[ýöûŕ ƀöţš áñð ŵĥáţ éáçĥ ŵáîţš öñ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮your bots and what each waits on‬`;
+    }
+    return `your bots and what each waits on`;
+  }
+  function botsReadPage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `محادثة كل روبوت وذاكرته`;
+      case "de":
+        return `Chat und Gedächtnis jedes Bots`;
+      case "es":
+        return `el chat y la memoria de cada bot`;
+      case "fr":
+        return `la discussion et la mémoire de chaque bot`;
+      case "ja":
+        return `各ボットのチャットとメモリー`;
+      case "ko":
+        return `각 봇의 채팅과 메모리`;
+      case "pl":
+        return `czat i pamięć każdego bota`;
+      case "pt-BR":
+        return `o chat e a memória de cada bot`;
+      case "ru":
+        return `чат и память каждого бота`;
+      case "vi":
+        return `cuộc trò chuyện và bộ nhớ của mỗi bot`;
+      case "zh-Hans":
+        return `每个机器人的聊天和记忆`;
+      case "zh-Hant":
+        return `每個機器人的聊天和記憶`;
+      case "en-XA":
+        return `[éáçĥ ƀöţ'š çĥáţ áñð ɱéɱöŕý ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮each bot's chat and memory‬`;
+    }
+    return `each bot's chat and memory`;
+  }
+  function botsRemoved(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُزيل الروبوت ${name}.`;
+      case "de":
+        return `Bot ${name} entfernt.`;
+      case "es":
+        return `Bot ${name} eliminado.`;
+      case "fr":
+        return `Bot ${name} supprimé.`;
+      case "ja":
+        return `ボット${name}を削除しました。`;
+      case "ko":
+        return `봇 ${name}을(를) 제거했습니다.`;
+      case "pl":
+        return `Usunięto bota ${name}.`;
+      case "pt-BR":
+        return `Bot ${name} removido.`;
+      case "ru":
+        return `Бот ${name} удалён.`;
+      case "vi":
+        return `Đã gỡ bot ${name}.`;
+      case "zh-Hans":
+        return `已移除机器人 ${name}。`;
+      case "zh-Hant":
+        return `已移除機器人 ${name}。`;
+      case "en-XA":
+        return `[Ŕéɱöṽéð ţĥé ƀöţ ${name}. ~~~~~~]`;
+      case "ar-XB":
+        return `‮Removed the bot ‬${name}‮.‬`;
+    }
+    return `Removed the bot ${name}.`;
+  }
+  function botsRunNotTaken(input2) {
+    const name = input2.name;
+    const reason = input2.reason;
+    const rule = input2.rule;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على الروبوت ${name} تولّي تشغيل «${rule}»، فذهب إلى نائب القبطان: ${reason}`;
+      case "de":
+        return `Der Bot ${name} konnte einen Lauf von „${rule}“ nicht übernehmen, deshalb ging er an den ersten Offizier: ${reason}`;
+      case "es":
+        return `El bot ${name} no pudo aceptar una ejecución de «${rule}», así que fue al primer oficial: ${reason}`;
+      case "fr":
+        return `Le bot ${name} n'a pas pu prendre une exécution de « ${rule} », elle est donc allée au second : ${reason}`;
+      case "ja":
+        return `ボット${name}が「${rule}」の実行を引き受けられなかったため、一等航海士に回しました：${reason}`;
+      case "ko":
+        return `봇 ${name}이(가) “${rule}” 실행을 맡지 못해 일등항해사에게 넘겼습니다: ${reason}`;
+      case "pl":
+        return `Bot ${name} nie mógł przyjąć uruchomienia „${rule}”, więc trafiło ono do pierwszego oficera: ${reason}`;
+      case "pt-BR":
+        return `O bot ${name} não pôde assumir uma execução de “${rule}”, então ela foi para o imediato: ${reason}`;
+      case "ru":
+        return `Бот ${name} не смог взять запуск «${rule}», поэтому он ушёл к старпому: ${reason}`;
+      case "vi":
+        return `Bot ${name} không nhận được một lần chạy của “${rule}”, nên nó được chuyển cho thuyền phó: ${reason}`;
+      case "zh-Hans":
+        return `机器人 ${name} 无法接手“${rule}”的一次运行，因此交给了大副：${reason}`;
+      case "zh-Hant":
+        return `機器人 ${name} 無法接手「${rule}」的一次執行，因此交給了大副：${reason}`;
+      case "en-XA":
+        return `[Ţĥé ƀöţ ${name} çöûļð ñöţ ţáķé á ŕûñ öƒ “${rule}”, šö îţ ŵéñţ ţö ţĥé ƒîŕšţ ɱáţé: ${reason} ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The bot ‬${name}‮ could not take a run of “‬${rule}‮”, so it went to the first mate: ‬${reason}`;
+    }
+    return `The bot ${name} could not take a run of “${rule}”, so it went to the first mate: ${reason}`;
+  }
+  function botsTold(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُبلغ ${name}.`;
+      case "de":
+        return `An ${name} weitergegeben.`;
+      case "es":
+        return `Se lo dije a ${name}.`;
+      case "fr":
+        return `Transmis à ${name}.`;
+      case "ja":
+        return `${name}に伝えました。`;
+      case "ko":
+        return `${name}에게 전했습니다.`;
+      case "pl":
+        return `Przekazano botowi ${name}.`;
+      case "pt-BR":
+        return `Repassado a ${name}.`;
+      case "ru":
+        return `Передано ${name}.`;
+      case "vi":
+        return `Đã chuyển cho ${name}.`;
+      case "zh-Hans":
+        return `已转告 ${name}。`;
+      case "zh-Hant":
+        return `已轉告 ${name}。`;
+      case "en-XA":
+        return `[Ţöļð ${name}. ~~]`;
+      case "ar-XB":
+        return `‮Told ‬${name}‮.‬`;
+    }
+    return `Told ${name}.`;
+  }
+  function botsWebhookAddress() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عنوان Webhook`;
+      case "de":
+        return `Webhook-Adresse`;
+      case "es":
+        return `Dirección de webhook`;
+      case "fr":
+        return `Adresse de webhook`;
+      case "ja":
+        return `Webhook アドレス`;
+      case "ko":
+        return `웹훅 주소`;
+      case "pl":
+        return `Adres webhooka`;
+      case "pt-BR":
+        return `Endereço de webhook`;
+      case "ru":
+        return `Адрес вебхука`;
+      case "vi":
+        return `Địa chỉ webhook`;
+      case "zh-Hans":
+        return `Webhook 地址`;
+      case "zh-Hant":
+        return `Webhook 位址`;
+      case "en-XA":
+        return `[Ŵéƀĥööķ áððŕéšš ~~~~~]`;
+      case "ar-XB":
+        return `‮Webhook address‬`;
+    }
+    return `Webhook address`;
+  }
+  function botsWebhookCopy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نسخ العنوان`;
+      case "de":
+        return `Adresse kopieren`;
+      case "es":
+        return `Copiar dirección`;
+      case "fr":
+        return `Copier l’adresse`;
+      case "ja":
+        return `アドレスをコピー`;
+      case "ko":
+        return `주소 복사`;
+      case "pl":
+        return `Kopiuj adres`;
+      case "pt-BR":
+        return `Copiar endereço`;
+      case "ru":
+        return `Скопировать адрес`;
+      case "vi":
+        return `Sao chép địa chỉ`;
+      case "zh-Hans":
+        return `复制地址`;
+      case "zh-Hant":
+        return `複製位址`;
+      case "en-XA":
+        return `[Çöþý áððŕéšš ~~~~]`;
+      case "ar-XB":
+        return `‮Copy address‬`;
+    }
+    return `Copy address`;
+  }
+  function botsWebhookEnable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تشغيل`;
+      case "de":
+        return `Einschalten`;
+      case "es":
+        return `Activar`;
+      case "fr":
+        return `Activer`;
+      case "ja":
+        return `オンにする`;
+      case "ko":
+        return `켜기`;
+      case "pl":
+        return `Włącz`;
+      case "pt-BR":
+        return `Ativar`;
+      case "ru":
+        return `Включить`;
+      case "vi":
+        return `Bật`;
+      case "zh-Hans":
+        return `开启`;
+      case "zh-Hant":
+        return `開啟`;
+      case "en-XA":
+        return `[Ţûŕñ öñ ~~~]`;
+      case "ar-XB":
+        return `‮Turn on‬`;
+    }
+    return `Turn on`;
+  }
+  function botsWebhookError(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذر التحقق من السماح باستخدام Tailscale Funnel على ${computer}. تحقّق من Tailscale في الإعدادات، الأجهزة ثم أعد المحاولة.`;
+      case "de":
+        return `Ob Tailscale Funnel für ${computer} erlaubt ist, ließ sich nicht prüfen. Prüfe Tailscale unter Einstellungen, Geräte, und versuche es erneut.`;
+      case "es":
+        return `No se pudo comprobar si ${computer} admite Tailscale Funnel. Revisa Tailscale en Ajustes, Dispositivos y vuelve a intentarlo.`;
+      case "fr":
+        return `Impossible de vérifier si Tailscale Funnel est autorisé sur ${computer}. Vérifiez Tailscale dans Réglages, Appareils et réessayez.`;
+      case "ja":
+        return `${computer} で Tailscale Funnel が許可されているか確認できませんでした。設定の「デバイス」で Tailscale を確認してから再試行してください。`;
+      case "ko":
+        return `${computer}에서 Tailscale Funnel을 허용하는지 확인할 수 없습니다. 설정의 기기에서 Tailscale을 확인하고 다시 시도하세요.`;
+      case "pl":
+        return `Nie udało się sprawdzić, czy Tailscale Funnel jest dozwolony dla komputera ${computer}. Sprawdź Tailscale w Ustawieniach, w sekcji Urządzenia, i spróbuj ponownie.`;
+      case "pt-BR":
+        return `Não foi possível verificar se o Tailscale Funnel é permitido em ${computer}. Veja o Tailscale em Configurações, Dispositivos e tente novamente.`;
+      case "ru":
+        return `Не удалось проверить, разрешён ли Tailscale Funnel на ${computer}. Проверьте Tailscale в разделе «Устройства» настроек и повторите попытку.`;
+      case "vi":
+        return `Không thể kiểm tra xem ${computer} có được phép dùng Tailscale Funnel không. Kiểm tra Tailscale trong Cài đặt, Thiết bị rồi thử lại.`;
+      case "zh-Hans":
+        return `无法确认 ${computer} 是否允许 Tailscale Funnel。请在“设置”的“设备”中检查 Tailscale 后重试。`;
+      case "zh-Hant":
+        return `無法確認 ${computer} 是否允許 Tailscale Funnel。請在「設定」的「裝置」中檢查 Tailscale 後再試一次。`;
+      case "en-XA":
+        return `[Çöûļð ñöţ çĥéçķ ŵĥéţĥéŕ Ţáîļšçáļé Ƒûññéļ îš áļļöŵéð ƒöŕ ${computer}. Çĥéçķ Ţáîļšçáļé îñ Šéţţîñĝš, Ðéṽîçéš áñð ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Could not check whether Tailscale Funnel is allowed for ‬${computer}‮. Check Tailscale in Settings, Devices and try again.‬`;
+    }
+    return `Could not check whether Tailscale Funnel is allowed for ${computer}. Check Tailscale in Settings, Devices and try again.`;
+  }
+  function botsWebhookEvent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وصول استدعاء Webhook`;
+      case "de":
+        return `Ein Webhook-Aufruf geht ein`;
+      case "es":
+        return `Llega una llamada de webhook`;
+      case "fr":
+        return `Un appel de webhook arrive`;
+      case "ja":
+        return `Webhook 呼び出しが届く`;
+      case "ko":
+        return `웹훅 호출 도착`;
+      case "pl":
+        return `Przychodzi wywołanie webhooka`;
+      case "pt-BR":
+        return `Chega uma chamada de webhook`;
+      case "ru":
+        return `Поступил вызов вебхука`;
+      case "vi":
+        return `Có lượt gọi webhook`;
+      case "zh-Hans":
+        return `收到 Webhook 调用`;
+      case "zh-Hant":
+        return `收到 Webhook 呼叫`;
+      case "en-XA":
+        return `[Å ŵéƀĥööķ çáļļ áŕŕîṽéš ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A webhook call arrives‬`;
+    }
+    return `A webhook call arrives`;
+  }
+  function botsWebhookExplain(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `ينشئ عنوان HTTPS عامًا على ${computer} عبر Tailscale Funnel. يمكن لأي شخص لديه العنوان تشغيل هذا البوت، لذا احتفظ به سرًا.`;
+      case "de":
+        return `Erstellt über Tailscale Funnel eine öffentliche HTTPS-Adresse auf ${computer}. Wer die Adresse kennt, kann diesen Bot starten. Halte sie geheim.`;
+      case "es":
+        return `Crea una dirección HTTPS pública en ${computer} mediante Tailscale Funnel. Cualquiera que la tenga puede iniciar ejecuciones de este bot. Guárdala en privado.`;
+      case "fr":
+        return `Crée une adresse HTTPS publique sur ${computer} via Tailscale Funnel. Toute personne qui la connaît peut lancer ce bot. Gardez-la secrète.`;
+      case "ja":
+        return `Tailscale Funnel を使って ${computer} に公開 HTTPS アドレスを作成します。アドレスを知っている人は誰でもこのボットを実行できるため、秘密にしてください。`;
+      case "ko":
+        return `Tailscale Funnel을 통해 ${computer}에 공개 HTTPS 주소를 만듭니다. 이 주소를 아는 누구나 봇을 실행할 수 있으니 비공개로 유지하세요.`;
+      case "pl":
+        return `Tworzy publiczny adres HTTPS na komputerze ${computer} przez Tailscale Funnel. Każdy, kto zna ten adres, może uruchamiać tego bota, więc zachowaj go w tajemnicy.`;
+      case "pt-BR":
+        return `Cria um endereço HTTPS público em ${computer} pelo Tailscale Funnel. Qualquer pessoa com esse endereço pode iniciar execuções do bot. Mantenha-o em segredo.`;
+      case "ru":
+        return `Создаёт публичный HTTPS-адрес на ${computer} через Tailscale Funnel. Любой, кто знает адрес, может запускать бота. Храните адрес в секрете.`;
+      case "vi":
+        return `Tạo địa chỉ HTTPS công khai trên ${computer} qua Tailscale Funnel. Ai biết địa chỉ này cũng có thể chạy bot, nên hãy giữ kín.`;
+      case "zh-Hans":
+        return `通过 Tailscale Funnel 在 ${computer} 上创建公开的 HTTPS 地址。任何拥有此地址的人都能启动此机器人，请妥善保密。`;
+      case "zh-Hant":
+        return `透過 Tailscale Funnel 在 ${computer} 上建立公開的 HTTPS 位址。知道此位址的人都能啟動此機器人，請妥善保密。`;
+      case "en-XA":
+        return `[Ṁáķéš á þûƀļîç ĤŢŢÞŠ áððŕéšš öñ ${computer} ţĥŕöûĝĥ Ţáîļšçáļé Ƒûññéļ. Åñýöñé ŵîţĥ ţĥîš áððŕéšš çáñ šţáŕţ ŕûñš ƒöŕ ţĥîš ƀöţ, šö ķééþ îţ þŕîṽáţé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Makes a public HTTPS address on ‬${computer}‮ through Tailscale Funnel. Anyone with this address can start runs for this bot, so keep it private.‬`;
+    }
+    return `Makes a public HTTPS address on ${computer} through Tailscale Funnel. Anyone with this address can start runs for this bot, so keep it private.`;
+  }
+  function botsWebhookLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسمية العنوان (اختيارية، مثل PostHog)`;
+      case "de":
+        return `Bezeichnung (optional, z. B. PostHog)`;
+      case "es":
+        return `Etiqueta de la dirección (opcional, por ejemplo PostHog)`;
+      case "fr":
+        return `Libellé de l’adresse (facultatif, par exemple PostHog)`;
+      case "ja":
+        return `アドレスの名前（任意、例：PostHog）`;
+      case "ko":
+        return `주소 이름(선택 사항, 예: PostHog)`;
+      case "pl":
+        return `Etykieta adresu (opcjonalna, na przykład PostHog)`;
+      case "pt-BR":
+        return `Nome do endereço (opcional, como PostHog)`;
+      case "ru":
+        return `Метка адреса (необязательно, например PostHog)`;
+      case "vi":
+        return `Nhãn địa chỉ (không bắt buộc, ví dụ PostHog)`;
+      case "zh-Hans":
+        return `地址标签（可选，例如 PostHog）`;
+      case "zh-Hant":
+        return `位址標籤（選填，例如 PostHog）`;
+      case "en-XA":
+        return `[Åððŕéšš ļáƀéļ (öþţîöñáļ, šûçĥ áš ÞöšţĤöĝ) ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Address label (optional, such as PostHog)‬`;
+    }
+    return `Address label (optional, such as PostHog)`;
+  }
+  function botsWebhookLocked() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ألغِ العنوان أولًا في علامة تبويب مشغّلات البوت.`;
+      case "de":
+        return `Widerrufe zuerst die Adresse unter „Auslöser“ des Bots.`;
+      case "es":
+        return `Revoca primero la dirección en la pestaña de activadores del bot.`;
+      case "fr":
+        return `Révoquez d’abord l’adresse dans l’onglet des déclencheurs du bot.`;
+      case "ja":
+        return `先にボットの「トリガー」タブでアドレスを無効にしてください。`;
+      case "ko":
+        return `먼저 봇의 트리거 탭에서 주소를 폐기하세요.`;
+      case "pl":
+        return `Najpierw unieważnij adres na zakładce Wyzwalacze bota.`;
+      case "pt-BR":
+        return `Primeiro revogue o endereço na aba de gatilhos do bot.`;
+      case "ru":
+        return `Сначала отзовите адрес на вкладке триггеров бота.`;
+      case "vi":
+        return `Trước tiên hãy thu hồi địa chỉ ở thẻ kích hoạt của bot.`;
+      case "zh-Hans":
+        return `请先在机器人的“触发器”标签页撤销地址。`;
+      case "zh-Hant":
+        return `請先在機器人的「觸發條件」分頁撤銷位址。`;
+      case "en-XA":
+        return `[Ŕéṽöķé ţĥé áððŕéšš îñ ţĥé ƀöţ’š Ţŕîĝĝéŕš ţáƀ ƒîŕšţ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Revoke the address in the bot’s Triggers tab first.‬`;
+    }
+    return `Revoke the address in the bot’s Triggers tab first.`;
+  }
+  function botsWebhookNamedRule(input2) {
+    const label = input2.label;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Webhook ‏${label} لـ ${name}`;
+      case "de":
+        return `Webhook ${label} für ${name}`;
+      case "es":
+        return `Webhook de ${label} para ${name}`;
+      case "fr":
+        return `Webhook ${label} pour ${name}`;
+      case "ja":
+        return `${name} 用の ${label} Webhook`;
+      case "ko":
+        return `${name}의 ${label} 웹훅`;
+      case "pl":
+        return `Webhook ${label} dla bota ${name}`;
+      case "pt-BR":
+        return `Webhook de ${label} para ${name}`;
+      case "ru":
+        return `Вебхук ${label} для ${name}`;
+      case "vi":
+        return `Webhook ${label} cho ${name}`;
+      case "zh-Hans":
+        return `${name} 的 ${label} Webhook`;
+      case "zh-Hant":
+        return `${name} 的 ${label} Webhook`;
+      case "en-XA":
+        return `[${label} ŵéƀĥööķ ƒöŕ ${name} ~~~~~]`;
+      case "ar-XB":
+        return `${label}‮ webhook for ‬${name}`;
+    }
+    return `${label} webhook for ${name}`;
+  }
+  function botsWebhookRevoke() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء العنوان`;
+      case "de":
+        return `Adresse widerrufen`;
+      case "es":
+        return `Revocar dirección`;
+      case "fr":
+        return `Révoquer l’adresse`;
+      case "ja":
+        return `アドレスを無効にする`;
+      case "ko":
+        return `주소 폐기`;
+      case "pl":
+        return `Unieważnij adres`;
+      case "pt-BR":
+        return `Revogar endereço`;
+      case "ru":
+        return `Отозвать адрес`;
+      case "vi":
+        return `Thu hồi địa chỉ`;
+      case "zh-Hans":
+        return `撤销地址`;
+      case "zh-Hant":
+        return `撤銷位址`;
+      case "en-XA":
+        return `[Ŕéṽöķé áððŕéšš ~~~~~]`;
+      case "ar-XB":
+        return `‮Revoke address‬`;
+    }
+    return `Revoke address`;
+  }
+  function botsWebhookRevokeHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سيتوقف هذا العنوان عن العمل فورًا. ستحتاج أي خدمة تستخدمه إلى عنوان جديد.`;
+      case "de":
+        return `Diese Adresse funktioniert sofort nicht mehr. Dienste, die sie aufrufen, brauchen eine neue Adresse.`;
+      case "es":
+        return `Esta dirección dejará de funcionar de inmediato. Los servicios que la usen necesitarán otra.`;
+      case "fr":
+        return `Cette adresse cesse immédiatement de fonctionner. Les services qui l’utilisent auront besoin d’une nouvelle adresse.`;
+      case "ja":
+        return `このアドレスはすぐに使えなくなります。呼び出し元のサービスには新しいアドレスが必要です。`;
+      case "ko":
+        return `이 주소는 즉시 작동을 멈춥니다. 이 주소를 호출하는 서비스마다 새 주소가 필요합니다.`;
+      case "pl":
+        return `Ten adres od razu przestaje działać. Każda usługa, która go wywołuje, będzie potrzebować nowego adresu.`;
+      case "pt-BR":
+        return `Este endereço deixa de funcionar imediatamente. Os serviços que o usam precisarão de outro.`;
+      case "ru":
+        return `Адрес сразу перестанет работать. Сервисам, которые его используют, понадобится новый адрес.`;
+      case "vi":
+        return `Địa chỉ này ngừng hoạt động ngay. Các dịch vụ đang gọi địa chỉ này sẽ cần địa chỉ mới.`;
+      case "zh-Hans":
+        return `此地址将立即失效。调用它的服务需要新地址。`;
+      case "zh-Hant":
+        return `此位址將立即失效。呼叫它的服務將需要新位址。`;
+      case "en-XA":
+        return `[Ţĥîš áððŕéšš šţöþš ŵöŕķîñĝ áţ öñçé. Åñý šéŕṽîçé çáļļîñĝ îţ ŵîļļ ñééð á ñéŵ áððŕéšš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This address stops working at once. Any service calling it will need a new address.‬`;
+    }
+    return `This address stops working at once. Any service calling it will need a new address.`;
+  }
+  function botsWebhookRule(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استدعاءات Webhook لـ ${name}`;
+      case "de":
+        return `Webhook-Aufrufe für ${name}`;
+      case "es":
+        return `Llamadas de webhook para ${name}`;
+      case "fr":
+        return `Appels de webhook pour ${name}`;
+      case "ja":
+        return `${name} への Webhook 呼び出し`;
+      case "ko":
+        return `${name} 웹훅 호출`;
+      case "pl":
+        return `Wywołania webhooka dla bota ${name}`;
+      case "pt-BR":
+        return `Chamadas de webhook para ${name}`;
+      case "ru":
+        return `Вызовы вебхука для ${name}`;
+      case "vi":
+        return `Lượt gọi webhook cho ${name}`;
+      case "zh-Hans":
+        return `${name} 的 Webhook 调用`;
+      case "zh-Hant":
+        return `${name} 的 Webhook 呼叫`;
+      case "en-XA":
+        return `[Ŵéƀĥööķ çáļļš ƒöŕ ${name} ~~~~~~]`;
+      case "ar-XB":
+        return `‮Webhook calls for ‬${name}`;
+    }
+    return `Webhook calls for ${name}`;
+  }
   function cardAccountSwitchActiveMake(input2) {
     const to = input2.to;
     switch (currentLanguage()) {
@@ -26767,6 +27582,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${site} says`;
   }
+  function cardBrowserDoorControl() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يفتح الصفحة تحت تحكمك`;
+      case "de":
+        return `Öffnet die Seite unter deiner Kontrolle`;
+      case "es":
+        return `Abre la página bajo tu control`;
+      case "fr":
+        return `Ouvre la page sous votre contrôle`;
+      case "ja":
+        return `あなたが操作する状態でページを開きます`;
+      case "ko":
+        return `내가 제어하는 상태로 페이지를 열어요`;
+      case "pl":
+        return `Otwiera stronę ze sterowaniem po twojej stronie`;
+      case "pt-BR":
+        return `Abre a página sob seu controle`;
+      case "ru":
+        return `Открывает страницу под вашим управлением`;
+      case "vi":
+        return `Mở trang dưới quyền điều khiển của bạn`;
+      case "zh-Hans":
+        return `打开网页，由你控制`;
+      case "zh-Hant":
+        return `開啟網頁，由你控制`;
+      case "en-XA":
+        return `[Öþéñš ţĥé þáĝé ŵîţĥ ýöû îñ çöñţŕöļ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Opens the page with you in control‬`;
+    }
+    return `Opens the page with you in control`;
+  }
   function cardBrowserEngineDebuggingOff(input2) {
     const browser = input2.browser;
     switch (currentLanguage()) {
@@ -26936,6 +27784,171 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Your organization lets the crew's browser open only in an installed Chrome or Edge, and ‬${browser}‮ on the computer that runs this task did not start.‬`;
     }
     return `Your organization lets the crew's browser open only in an installed Chrome or Edge, and ${browser} on the computer that runs this task did not start.`;
+  }
+  function cardBrowserFirstmateAbout() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عن هذه المهمة. يقرأ نائب القبطان كلماتك والأماكن التي تشير إليها، ولا يقرأ الصفحة أبدًا.`;
+      case "de":
+        return `Zu dieser Aufgabe. Der erste Offizier liest deine Worte und die Stellen, auf die du zeigst, nie die Seite.`;
+      case "es":
+        return `Sobre esta tarea. El primer oficial lee tus palabras y los lugares que señalas, nunca la página.`;
+      case "fr":
+        return `À propos de cette tâche. Le second lit vos mots et les endroits que vous désignez, jamais la page.`;
+      case "ja":
+        return `このタスクについて。一等航海士が読むのはあなたの言葉と指し示した場所だけで、ページは読みません。`;
+      case "ko":
+        return `이 작업에 관한 대화예요. 일등항해사는 내가 쓴 말과 가리킨 곳만 읽고, 페이지는 읽지 않아요.`;
+      case "pl":
+        return `O tym zadaniu. Pierwszy oficer czyta twoje słowa i miejsca, które wskazujesz, nigdy stronę.`;
+      case "pt-BR":
+        return `Sobre esta tarefa. O imediato lê suas palavras e os lugares para onde você aponta, nunca a página.`;
+      case "ru":
+        return `Об этой задаче. Старпом читает ваши слова и места, на которые вы указали, но никогда не саму страницу.`;
+      case "vi":
+        return `Về tác vụ này. Thuyền phó đọc lời bạn viết và những chỗ bạn chỉ vào, không bao giờ đọc trang.`;
+      case "zh-Hans":
+        return `关于这项任务。大副只读你写的话和你指向的位置，从不读取网页。`;
+      case "zh-Hant":
+        return `關於這項任務。大副只讀你寫的話和你指向的位置，從不讀取網頁。`;
+      case "en-XA":
+        return `[Åƀöûţ ţĥîš ţášķ. Ţĥé ƒîŕšţ ɱáţé ŕéáðš ýöûŕ ŵöŕðš áñð ţĥé þļáçéš ýöû þöîñţ áţ, ñéṽéŕ ţĥé þáĝé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮About this task. The first mate reads your words and the places you point at, never the page.‬`;
+    }
+    return `About this task. The first mate reads your words and the places you point at, never the page.`;
+  }
+  function cardBrowserFirstmateField() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `راسل نائب القبطان`;
+      case "de":
+        return `Nachricht an den ersten Offizier`;
+      case "es":
+        return `Escribe al primer oficial`;
+      case "fr":
+        return `Écrire au second`;
+      case "ja":
+        return `一等航海士にメッセージ`;
+      case "ko":
+        return `일등항해사에게 메시지 보내기`;
+      case "pl":
+        return `Wiadomość do pierwszego oficera`;
+      case "pt-BR":
+        return `Escreva ao imediato`;
+      case "ru":
+        return `Написать старпому`;
+      case "vi":
+        return `Nhắn cho thuyền phó`;
+      case "zh-Hans":
+        return `给大副发消息`;
+      case "zh-Hant":
+        return `傳訊息給大副`;
+      case "en-XA":
+        return `[Ṁéššáĝé ţĥé ƒîŕšţ ɱáţé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Message the first mate‬`;
+    }
+    return `Message the first mate`;
+  }
+  function cardBrowserFirstmateNotSent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر إرسال هذه الرسالة الآن.`;
+      case "de":
+        return `Diese Nachricht konnte gerade nicht gesendet werden.`;
+      case "es":
+        return `No se pudo enviar este mensaje en este momento.`;
+      case "fr":
+        return `Ce message n’a pas pu être envoyé pour l’instant.`;
+      case "ja":
+        return `このメッセージは今は送信できませんでした。`;
+      case "ko":
+        return `지금은 이 메시지를 보낼 수 없어요.`;
+      case "pl":
+        return `Nie udało się teraz wysłać tej wiadomości.`;
+      case "pt-BR":
+        return `Não foi possível enviar esta mensagem agora.`;
+      case "ru":
+        return `Это сообщение сейчас не удалось отправить.`;
+      case "vi":
+        return `Không thể gửi tin nhắn này ngay lúc này.`;
+      case "zh-Hans":
+        return `这条消息暂时无法发送。`;
+      case "zh-Hant":
+        return `這則訊息現在無法送出。`;
+      case "en-XA":
+        return `[Ţĥîš ɱéššáĝé çöûļð ñöţ ƀé šéñţ ŕîĝĥţ ñöŵ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This message could not be sent right now.‬`;
+    }
+    return `This message could not be sent right now.`;
+  }
+  function cardBrowserFirstmateSends() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى نائب القبطان`;
+      case "de":
+        return `an den ersten Offizier`;
+      case "es":
+        return `para el primer oficial`;
+      case "fr":
+        return `au second`;
+      case "ja":
+        return `一等航海士へ`;
+      case "ko":
+        return `일등항해사에게`;
+      case "pl":
+        return `do pierwszego oficera`;
+      case "pt-BR":
+        return `ao imediato`;
+      case "ru":
+        return `старпому`;
+      case "vi":
+        return `tới thuyền phó`;
+      case "zh-Hans":
+        return `发给大副`;
+      case "zh-Hant":
+        return `給大副`;
+      case "en-XA":
+        return `[ţö ţĥé ƒîŕšţ ɱáţé ~~~~~~]`;
+      case "ar-XB":
+        return `‮to the first mate‬`;
+    }
+    return `to the first mate`;
+  }
+  function cardBrowserFirstmateWorking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نائب القبطان يعمل على ذلك.`;
+      case "de":
+        return `Der erste Offizier arbeitet daran.`;
+      case "es":
+        return `El primer oficial está trabajando en ello.`;
+      case "fr":
+        return `Le second y travaille.`;
+      case "ja":
+        return `一等航海士が対応しています。`;
+      case "ko":
+        return `일등항해사가 처리하고 있어요.`;
+      case "pl":
+        return `Pierwszy oficer nad tym pracuje.`;
+      case "pt-BR":
+        return `O imediato está trabalhando nisso.`;
+      case "ru":
+        return `Старпом над этим работает.`;
+      case "vi":
+        return `Thuyền phó đang xử lý.`;
+      case "zh-Hans":
+        return `大副正在处理。`;
+      case "zh-Hant":
+        return `大副正在處理。`;
+      case "en-XA":
+        return `[Ţĥé ƒîŕšţ ɱáţé îš ŵöŕķîñĝ öñ îţ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The first mate is working on it.‬`;
+    }
+    return `The first mate is working on it.`;
   }
   function cardBrowserFit() {
     switch (currentLanguage()) {
@@ -27247,6 +28260,369 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${number2} task browsers are already open on this computer. Stop one, then press the button again.`;
     }
   }
+  function cardBrowserGive() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسليم لفرد الطاقم`;
+      case "de":
+        return `Einem Crewmitglied geben`;
+      case "es":
+        return `Dar a un tripulante`;
+      case "fr":
+        return `Confier à un équipier`;
+      case "ja":
+        return `乗組員に渡す`;
+      case "ko":
+        return `선원에게 넘기기`;
+      case "pl":
+        return `Przekaż członkowi załogi`;
+      case "pt-BR":
+        return `Dar a um tripulante`;
+      case "ru":
+        return `Передать члену экипажа`;
+      case "vi":
+        return `Giao cho thủy thủ`;
+      case "zh-Hans":
+        return `交给船员`;
+      case "zh-Hant":
+        return `交給船員`;
+      case "en-XA":
+        return `[Ĝîṽé ţö çŕéŵɱáţé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Give to crewmate‬`;
+    }
+    return `Give to crewmate`;
+  }
+  function cardBrowserGiveAddress() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدخل عنوان موقع يبدأ بـ https:// أو http://، دون أي شيء بعد ? أو #.`;
+      case "de":
+        return `Gib eine Webadresse an, die mit https:// oder http:// beginnt, ohne etwas nach ? oder #.`;
+      case "es":
+        return `Escribe una dirección web que empiece por https:// o http://, sin nada después de ? o #.`;
+      case "fr":
+        return `Indiquez une adresse web qui commence par https:// ou http://, sans rien après ? ou #.`;
+      case "ja":
+        return `https:// または http:// で始まり、? や # 以降を含まないウェブアドレスを入力してください。`;
+      case "ko":
+        return `https:// 또는 http://로 시작하고 ?나 # 뒤에 아무것도 없는 웹 주소를 입력해 주세요.`;
+      case "pl":
+        return `Podaj adres strony zaczynający się od https:// lub http://, bez niczego po znaku ? lub #.`;
+      case "pt-BR":
+        return `Informe um endereço da web que comece com https:// ou http://, sem nada depois de ? ou #.`;
+      case "ru":
+        return `Укажите адрес сайта, который начинается с https:// или http://, без символов после ? или #.`;
+      case "vi":
+        return `Hãy nhập một địa chỉ web bắt đầu bằng https:// hoặc http://, không có gì sau ? hoặc #.`;
+      case "zh-Hans":
+        return `请输入以 https:// 或 http:// 开头的网址，? 或 # 之后不要有内容。`;
+      case "zh-Hant":
+        return `請輸入以 https:// 或 http:// 開頭的網址，? 或 # 之後不要有內容。`;
+      case "en-XA":
+        return `[Ĝîṽé á ŵéƀšîţé áððŕéšš ţĥáţ šţáŕţš ŵîţĥ ĥţţþš:// öŕ ĥţţþ://, ŵîţĥ ñöţĥîñĝ áƒţéŕ á ? öŕ #. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Give a website address that starts with https:// or http://, with nothing after a ? or #.‬`;
+    }
+    return `Give a website address that starts with https:// or http://, with nothing after a ? or #.`;
+  }
+  function cardBrowserGiveAddressLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عنوان الصفحة النظيفة`;
+      case "de":
+        return `Adresse der sauberen Seite`;
+      case "es":
+        return `Dirección de la página limpia`;
+      case "fr":
+        return `Adresse de la page vierge`;
+      case "ja":
+        return `新しいページのアドレス`;
+      case "ko":
+        return `새 페이지 주소`;
+      case "pl":
+        return `Czysty adres strony`;
+      case "pt-BR":
+        return `Endereço da página limpa`;
+      case "ru":
+        return `Адрес чистой страницы`;
+      case "vi":
+        return `Địa chỉ trang sạch`;
+      case "zh-Hans":
+        return `干净网页的地址`;
+      case "zh-Hant":
+        return `乾淨網頁的網址`;
+      case "en-XA":
+        return `[Çļéáñ þáĝé áððŕéšš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Clean page address‬`;
+    }
+    return `Clean page address`;
+  }
+  function cardBrowserGiveConfirm() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسليم`;
+      case "de":
+        return `Geben`;
+      case "es":
+        return `Dar`;
+      case "fr":
+        return `Confier`;
+      case "ja":
+        return `渡す`;
+      case "ko":
+        return `넘기기`;
+      case "pl":
+        return `Przekaż`;
+      case "pt-BR":
+        return `Dar`;
+      case "ru":
+        return `Передать`;
+      case "vi":
+        return `Giao`;
+      case "zh-Hans":
+        return `交给`;
+      case "zh-Hant":
+        return `交給`;
+      case "en-XA":
+        return `[Ĝîṽé ~~]`;
+      case "ar-XB":
+        return `‮Give‬`;
+    }
+    return `Give`;
+  }
+  function cardBrowserGiveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر تسليم الصفحة، ولم يتغيّر شيء. حاول مرة أخرى.`;
+      case "de":
+        return `Die Seite konnte nicht übergeben werden, und nichts hat sich geändert. Bitte versuche es erneut.`;
+      case "es":
+        return `No se pudo dar la página y no cambió nada. Inténtalo de nuevo.`;
+      case "fr":
+        return `La page n’a pas pu être confiée, et rien n’a changé. Veuillez réessayer.`;
+      case "ja":
+        return `ページを渡せませんでした。何も変更されていません。もう一度お試しください。`;
+      case "ko":
+        return `페이지를 넘기지 못했고 바뀐 것은 없어요. 다시 시도해 주세요.`;
+      case "pl":
+        return `Nie udało się przekazać strony i nic się nie zmieniło. Spróbuj ponownie.`;
+      case "pt-BR":
+        return `Não foi possível dar a página, e nada mudou. Tente de novo.`;
+      case "ru":
+        return `Не удалось передать страницу, ничего не изменилось. Попробуйте ещё раз.`;
+      case "vi":
+        return `Không thể giao trang và không có gì thay đổi. Hãy thử lại.`;
+      case "zh-Hans":
+        return `未能交出网页，没有任何更改。请重试。`;
+      case "zh-Hant":
+        return `沒能交出網頁，也沒有任何變更。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé þáĝé çöûļð ñöţ ƀé ĝîṽéñ, áñð ñöţĥîñĝ çĥáñĝéð. Þļéášé ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The page could not be given, and nothing changed. Please try again.‬`;
+    }
+    return `The page could not be given, and nothing changed. Please try again.`;
+  }
+  function cardBrowserGiveKept() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبقى هذه الصفحة خاصة. يفتح فرد الطاقم صفحة نظيفة على العنوان أدناه، دون أي تسجيل دخول أو بيانات من هذه الصفحة.`;
+      case "de":
+        return `Diese Seite bleibt privat. Das Crewmitglied öffnet unter der Adresse unten eine saubere Seite, ohne Anmeldungen oder Daten dieser Seite.`;
+      case "es":
+        return `Esta página sigue siendo privada. El tripulante abre una página limpia en la dirección de abajo, sin ninguna sesión ni dato de esta página.`;
+      case "fr":
+        return `Cette page reste privée. L’équipier ouvre une page vierge à l’adresse ci-dessous, sans aucune connexion ni donnée de cette page.`;
+      case "ja":
+        return `このページは非公開のままです。乗組員は下のアドレスで新しいページを開き、このページのサインインやデータは引き継がれません。`;
+      case "ko":
+        return `이 페이지는 비공개로 남아요. 선원은 아래 주소에서 새 페이지를 열고, 이 페이지의 로그인이나 데이터는 넘어가지 않아요.`;
+      case "pl":
+        return `Ta strona pozostaje prywatna. Członek załogi otworzy czystą stronę pod adresem poniżej, bez logowań i danych z tej strony.`;
+      case "pt-BR":
+        return `Esta página continua privada. O tripulante abre uma página limpa no endereço abaixo, sem nenhum login ou dado desta página.`;
+      case "ru":
+        return `Эта страница остаётся личной. Член экипажа откроет чистую страницу по адресу ниже, без входов и данных этой страницы.`;
+      case "vi":
+        return `Trang này vẫn riêng tư. Thủy thủ sẽ mở một trang sạch tại địa chỉ bên dưới, không mang lượt đăng nhập hay dữ liệu nào của trang này.`;
+      case "zh-Hans":
+        return `这个网页保持私密。船员会在下面的地址打开一个干净网页，不带这个网页的任何登录或数据。`;
+      case "zh-Hant":
+        return `這個網頁會保持私密。船員會在下方的網址開啟一個乾淨網頁，不帶這個網頁的任何登入或資料。`;
+      case "en-XA":
+        return `[Ţĥîš þáĝé šţáýš þŕîṽáţé. Ţĥé çŕéŵɱáţé öþéñš á çļéáñ þáĝé áţ ţĥé áððŕéšš ƀéļöŵ, ŵîţĥ ñöñé öƒ ţĥîš þáĝé'š šîĝñ-îñš öŕ ðáţá. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This page stays private. The crewmate opens a clean page at the address below, with none of this page's sign-ins or data.‬`;
+    }
+    return `This page stays private. The crewmate opens a clean page at the address below, with none of this page's sign-ins or data.`;
+  }
+  function cardBrowserGiveKeptTask() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبقى هذه الصفحة خاصة. يفتح فرد الطاقم في تلك المهمة العنوان أدناه في متصفح مهمته، دون أي تسجيل دخول أو بيانات من هذه الصفحة؛ وقد يُطبَّق تسجيل دخول سمحت به لتلك المهمة.`;
+      case "de":
+        return `Diese Seite bleibt privat. Das Crewmitglied dieser Aufgabe öffnet die Adresse unten im Browser seiner Aufgabe, ohne Anmeldungen oder Daten dieser Seite; eine Anmeldung, die du dieser Aufgabe erlaubt hast, kann gelten.`;
+      case "es":
+        return `Esta página sigue siendo privada. El tripulante de esa tarea abre la dirección de abajo en el navegador de su tarea, sin ninguna sesión ni dato de esta página; puede aplicarse una sesión que permitiste a esa tarea.`;
+      case "fr":
+        return `Cette page reste privée. L’équipier de cette tâche ouvre l’adresse ci-dessous dans le navigateur de sa tâche, sans aucune connexion ni donnée de cette page ; une connexion que vous avez autorisée pour cette tâche peut s’appliquer.`;
+      case "ja":
+        return `このページは非公開のままです。そのタスクの乗組員はタスク自身のブラウザで下のアドレスを開き、このページのサインインやデータは引き継がれません。そのタスクに許可したサインインが使われることがあります。`;
+      case "ko":
+        return `이 페이지는 비공개로 남아요. 그 작업의 선원은 작업 자신의 브라우저에서 아래 주소를 열고, 이 페이지의 로그인이나 데이터는 넘어가지 않아요. 그 작업에 허용한 로그인은 적용될 수 있어요.`;
+      case "pl":
+        return `Ta strona pozostaje prywatna. Członek załogi tamtego zadania otworzy adres poniżej we własnej przeglądarce, bez logowań i danych z tej strony; może zadziałać logowanie, na które zezwolono temu zadaniu.`;
+      case "pt-BR":
+        return `Esta página continua privada. O tripulante dessa tarefa abre o endereço abaixo no navegador da tarefa, sem nenhum login ou dado desta página; um login que você permitiu a essa tarefa pode valer.`;
+      case "ru":
+        return `Эта страница остаётся личной. Член экипажа той задачи откроет адрес ниже в браузере своей задачи, без входов и данных этой страницы; может действовать вход, который вы разрешили этой задаче.`;
+      case "vi":
+        return `Trang này vẫn riêng tư. Thủy thủ của tác vụ đó sẽ mở địa chỉ bên dưới trong trình duyệt của tác vụ, không mang lượt đăng nhập hay dữ liệu nào của trang này; một lượt đăng nhập bạn đã cho phép tác vụ đó có thể được dùng.`;
+      case "zh-Hans":
+        return `这个网页保持私密。那个任务的船员会在该任务自己的浏览器中打开下面的地址，不带这个网页的任何登录或数据；你允许该任务使用的登录可能会生效。`;
+      case "zh-Hant":
+        return `這個網頁會保持私密。那個任務的船員會在該任務自己的瀏覽器中開啟下方的網址，不帶這個網頁的任何登入或資料；你允許該任務使用的登入可能會生效。`;
+      case "en-XA":
+        return `[Ţĥîš þáĝé šţáýš þŕîṽáţé. Ţĥáţ ţášķ'š çŕéŵɱáţé öþéñš ţĥé áððŕéšš ƀéļöŵ îñ îţš öŵñ ƀŕöŵšéŕ, ŵîţĥ ñöñé öƒ ţĥîš þáĝé'š šîĝñ-îñš öŕ ðáţá; á šîĝñ-îñ ýöû áļļöŵéð ţĥáţ ţášķ ɱáý áþþļý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This page stays private. That task's crewmate opens the address below in its own browser, with none of this page's sign-ins or data; a sign-in you allowed that task may apply.‬`;
+    }
+    return `This page stays private. That task's crewmate opens the address below in its own browser, with none of this page's sign-ins or data; a sign-in you allowed that task may apply.`;
+  }
+  function cardBrowserGiveNew() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فرد طاقم جديد`;
+      case "de":
+        return `Ein neues Crewmitglied`;
+      case "es":
+        return `Un tripulante nuevo`;
+      case "fr":
+        return `Un nouvel équipier`;
+      case "ja":
+        return `新しい乗組員`;
+      case "ko":
+        return `새 선원`;
+      case "pl":
+        return `Nowy członek załogi`;
+      case "pt-BR":
+        return `Um tripulante novo`;
+      case "ru":
+        return `Новому члену экипажа`;
+      case "vi":
+        return `Một thủy thủ mới`;
+      case "zh-Hans":
+        return `新的船员`;
+      case "zh-Hant":
+        return `新的船員`;
+      case "en-XA":
+        return `[Å ñéŵ çŕéŵɱáţé ~~~~~]`;
+      case "ar-XB":
+        return `‮A new crewmate‬`;
+    }
+    return `A new crewmate`;
+  }
+  function cardBrowserGiveRecipient() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تعد تلك المهمة تستطيع تسلّم صفحة، لأن فرد الطاقم فيها لا يعمل عليها. اختر مهمة أخرى.`;
+      case "de":
+        return `Diese Aufgabe kann keine Seite mehr bekommen, weil ihr Crewmitglied nicht daran arbeitet. Wähle eine andere.`;
+      case "es":
+        return `Esa tarea ya no puede recibir una página, porque su tripulante no está trabajando en ella. Elige otra.`;
+      case "fr":
+        return `Cette tâche ne peut plus recevoir de page, car son équipier n’y travaille pas. Choisissez-en une autre.`;
+      case "ja":
+        return `そのタスクの乗組員は作業していないため、ページを渡せません。別のタスクを選んでください。`;
+      case "ko":
+        return `그 작업의 선원이 작업 중이 아니라서 페이지를 받을 수 없어요. 다른 작업을 골라 주세요.`;
+      case "pl":
+        return `Tamto zadanie nie może już otrzymać strony, bo jego członek załogi nad nim nie pracuje. Wybierz inne.`;
+      case "pt-BR":
+        return `Essa tarefa não pode mais receber uma página, porque o tripulante dela não está trabalhando nela. Escolha outra.`;
+      case "ru":
+        return `Той задаче больше нельзя передать страницу: её член экипажа над ней не работает. Выберите другую.`;
+      case "vi":
+        return `Tác vụ đó không thể nhận trang nữa vì thủy thủ của nó không làm việc trên đó. Hãy chọn tác vụ khác.`;
+      case "zh-Hans":
+        return `那个任务的船员没有在工作，所以无法再收到网页。请选择其他任务。`;
+      case "zh-Hant":
+        return `那個任務的船員沒有在工作，所以無法再收到網頁。請選擇其他任務。`;
+      case "en-XA":
+        return `[Ţĥáţ ţášķ çáñ ñö ļöñĝéŕ ĝéţ á þáĝé, ƀéçáûšé îţš çŕéŵɱáţé îš ñöţ ŵöŕķîñĝ öñ îţ. Çĥööšé áñöţĥéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That task can no longer get a page, because its crewmate is not working on it. Choose another.‬`;
+    }
+    return `That task can no longer get a page, because its crewmate is not working on it. Choose another.`;
+  }
+  function cardBrowserGiveTo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التسليم إلى`;
+      case "de":
+        return `Geben an`;
+      case "es":
+        return `Dar a`;
+      case "fr":
+        return `Confier à`;
+      case "ja":
+        return `渡す相手`;
+      case "ko":
+        return `넘길 대상`;
+      case "pl":
+        return `Przekaż do`;
+      case "pt-BR":
+        return `Dar para`;
+      case "ru":
+        return `Кому передать`;
+      case "vi":
+        return `Giao cho`;
+      case "zh-Hans":
+        return `交给`;
+      case "zh-Hant":
+        return `交給`;
+      case "en-XA":
+        return `[Ĝîṽé ţö ~~~]`;
+      case "ar-XB":
+        return `‮Give to‬`;
+    }
+    return `Give to`;
+  }
+  function cardBrowserGiveWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ماذا يفعل فرد الطاقم؟`;
+      case "de":
+        return `Was soll das Crewmitglied tun?`;
+      case "es":
+        return `¿Qué debe hacer el tripulante?`;
+      case "fr":
+        return `Que doit faire l’équipier ?`;
+      case "ja":
+        return `乗組員にしてほしいこと`;
+      case "ko":
+        return `선원이 무엇을 하면 될까요?`;
+      case "pl":
+        return `Co ma zrobić członek załogi?`;
+      case "pt-BR":
+        return `O que o tripulante deve fazer?`;
+      case "ru":
+        return `Что должен сделать член экипажа?`;
+      case "vi":
+        return `Thủy thủ nên làm gì?`;
+      case "zh-Hans":
+        return `船员要做什么？`;
+      case "zh-Hant":
+        return `船員要做什麼？`;
+      case "en-XA":
+        return `[Ŵĥáţ šĥöûļð ţĥé çŕéŵɱáţé ðö? ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮What should the crewmate do?‬`;
+    }
+    return `What should the crewmate do?`;
+  }
   function cardBrowserGoogleRefused() {
     switch (currentLanguage()) {
       case "ar":
@@ -27379,6 +28755,604 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Infinitary on the computer this browser runs on needs an update before it can open a site over http.‬`;
     }
     return `Infinitary on the computer this browser runs on needs an update before it can open a site over http.`;
+  }
+  function cardBrowserInputOverloaded() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تصل بعض إجراءاتك إلى الصفحة. تحقّق مما وصل قبل المحاولة مرة أخرى.`;
+      case "de":
+        return `Einige Eingaben haben die Seite nicht erreicht. Prüfe vor einem erneuten Versuch, was angekommen ist.`;
+      case "es":
+        return `Algunas acciones no llegaron a la página. Comprueba cuáles llegaron antes de volver a intentarlo.`;
+      case "fr":
+        return `Certaines actions n’ont pas atteint la page. Vérifiez lesquelles ont abouti avant de réessayer.`;
+      case "ja":
+        return `一部の操作がページに届きませんでした。やり直す前に、反映された操作を確認してください。`;
+      case "ko":
+        return `일부 입력이 페이지에 전달되지 않았어요. 다시 시도하기 전에 어떤 입력이 전달되었는지 확인하세요.`;
+      case "pl":
+        return `Część wprowadzonych danych nie dotarła do strony. Sprawdź, co przeszło, zanim spróbujesz ponownie.`;
+      case "pt-BR":
+        return `Algumas ações não chegaram à página. Confira quais foram recebidas antes de tentar novamente.`;
+      case "ru":
+        return `Некоторые действия не дошли до страницы. Перед повторной попыткой проверьте, какие действия выполнены.`;
+      case "vi":
+        return `Một số thao tác không đến được trang. Hãy kiểm tra những thao tác đã được nhận trước khi thử lại.`;
+      case "zh-Hans":
+        return `有些操作未传到页面。重试前，请先确认哪些操作已生效。`;
+      case "zh-Hant":
+        return `有些操作未傳到頁面。再次嘗試前，請先確認哪些操作已生效。`;
+      case "en-XA":
+        return `[Šöɱé îñþûţ ðîð ñöţ ŕéáçĥ ţĥé þáĝé. Çĥéçķ ŵĥáţ ŵéñţ ţĥŕöûĝĥ ƀéƒöŕé ţŕýîñĝ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Some input did not reach the page. Check what went through before trying again.‬`;
+    }
+    return `Some input did not reach the page. Check what went through before trying again.`;
+  }
+  function cardBrowserLaunchAskGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انتهى طلب نائب القبطان لفتح متصفح قبل أن تجيب عليه هذه النافذة. اختر فتح المتصفح من بحث الأوامر بدلًا من ذلك.`;
+      case "de":
+        return `Die Bitte des ersten Offiziers, einen Browser zu öffnen, ist abgelaufen, bevor dieses Fenster sie beantwortet hat. Wähle stattdessen Browser öffnen in der Befehlssuche.`;
+      case "es":
+        return `La petición del primer oficial de abrir un navegador terminó antes de que esta ventana la respondiera. Elige Abrir navegador en la búsqueda de comandos.`;
+      case "fr":
+        return `La demande du second d’ouvrir un navigateur a pris fin avant que cette fenêtre y réponde. Choisissez plutôt Ouvrir le navigateur dans la recherche de commandes.`;
+      case "ja":
+        return `ブラウザを開く一等航海士の依頼は、このウインドウが応える前に終わりました。代わりにコマンド検索で「ブラウザを開く」を選んでください。`;
+      case "ko":
+        return `브라우저를 열어 달라는 일등항해사의 요청이 이 창이 답하기 전에 끝났어요. 대신 명령 검색에서 브라우저 열기를 고르세요.`;
+      case "pl":
+        return `Prośba pierwszego oficera o otwarcie przeglądarki wygasła, zanim to okno na nią odpowiedziało. Zamiast tego wybierz „Otwórz przeglądarkę” w wyszukiwaniu poleceń.`;
+      case "pt-BR":
+        return `O pedido do imediato para abrir um navegador terminou antes que esta janela respondesse. Escolha Abrir navegador na busca de comandos.`;
+      case "ru":
+        return `Просьба старпома открыть браузер истекла раньше, чем это окно ответило. Выберите «Открыть браузер» в поиске команд.`;
+      case "vi":
+        return `Yêu cầu mở trình duyệt của thuyền phó đã hết hạn trước khi cửa sổ này trả lời. Hãy chọn Mở trình duyệt trong tìm kiếm lệnh.`;
+      case "zh-Hans":
+        return `大副打开浏览器的请求在此窗口回应前已结束。请改为在命令搜索中选择“打开浏览器”。`;
+      case "zh-Hant":
+        return `大副開啟瀏覽器的請求在這個視窗回應前已結束。請改在指令搜尋中選擇「開啟瀏覽器」。`;
+      case "en-XA":
+        return `[Ţĥé ƒîŕšţ ɱáţé'š ášķ ţö öþéñ á ƀŕöŵšéŕ éñðéð ƀéƒöŕé ţĥîš ŵîñðöŵ áñšŵéŕéð îţ. Çĥööšé Öþéñ ƀŕöŵšéŕ îñ çöɱɱáñð šéáŕçĥ îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The first mate's ask to open a browser ended before this window answered it. Choose Open browser in command search instead.‬`;
+    }
+    return `The first mate's ask to open a browser ended before this window answered it. Choose Open browser in command search instead.`;
+  }
+  function cardBrowserLaunchClose() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إغلاق المتصفح`;
+      case "de":
+        return `Browser schließen`;
+      case "es":
+        return `Cerrar el navegador`;
+      case "fr":
+        return `Fermer le navigateur`;
+      case "ja":
+        return `ブラウザを閉じる`;
+      case "ko":
+        return `브라우저 닫기`;
+      case "pl":
+        return `Zamknij przeglądarkę`;
+      case "pt-BR":
+        return `Fechar o navegador`;
+      case "ru":
+        return `Закрыть браузер`;
+      case "vi":
+        return `Đóng trình duyệt`;
+      case "zh-Hans":
+        return `关闭浏览器`;
+      case "zh-Hant":
+        return `關閉瀏覽器`;
+      case "en-XA":
+        return `[Çļöšé ƀŕöŵšéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮Close browser‬`;
+    }
+    return `Close browser`;
+  }
+  function cardBrowserLaunchCloseHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تزول تسجيلات الدخول المؤقتة والسجل`;
+      case "de":
+        return `Vorübergehende Anmeldungen und der Verlauf verschwinden`;
+      case "es":
+        return `Los inicios de sesión temporales y el historial se borran`;
+      case "fr":
+        return `Les connexions temporaires et l’historique disparaissent`;
+      case "ja":
+        return `一時的なサインインと履歴は消えます`;
+      case "ko":
+        return `임시 로그인과 기록은 사라져요`;
+      case "pl":
+        return `Tymczasowe logowania i historia znikną`;
+      case "pt-BR":
+        return `Os logins temporários e o histórico somem`;
+      case "ru":
+        return `Временные входы и история удаляются`;
+      case "vi":
+        return `Các đăng nhập tạm thời và lịch sử sẽ bị xóa`;
+      case "zh-Hans":
+        return `临时登录和历史记录都会清除`;
+      case "zh-Hant":
+        return `暫時的登入和瀏覽紀錄都會清除`;
+      case "en-XA":
+        return `[Ţéɱþöŕáŕý šîĝñ-îñš áñð ĥîšţöŕý ĝö ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Temporary sign-ins and history go‬`;
+    }
+    return `Temporary sign-ins and history go`;
+  }
+  function cardBrowserLaunchFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Infinitary فتح متصفح الآن. حاول مرة أخرى.`;
+      case "de":
+        return `Infinitary konnte gerade keinen Browser öffnen. Bitte versuche es noch einmal.`;
+      case "es":
+        return `Infinitary no pudo abrir un navegador en este momento. Inténtalo de nuevo.`;
+      case "fr":
+        return `Infinitary n’a pas pu ouvrir de navigateur pour l’instant. Veuillez réessayer.`;
+      case "ja":
+        return `Infinitary は今、ブラウザを開けませんでした。もう一度お試しください。`;
+      case "ko":
+        return `Infinitary가 지금 브라우저를 열 수 없었어요. 다시 시도해 주세요.`;
+      case "pl":
+        return `Infinitary nie mogło teraz otworzyć przeglądarki. Spróbuj ponownie.`;
+      case "pt-BR":
+        return `O Infinitary não conseguiu abrir um navegador agora. Tente novamente.`;
+      case "ru":
+        return `Infinitary сейчас не может открыть браузер. Попробуйте снова.`;
+      case "vi":
+        return `Infinitary không thể mở trình duyệt ngay lúc này. Vui lòng thử lại.`;
+      case "zh-Hans":
+        return `Infinitary 暂时无法打开浏览器。请再试一次。`;
+      case "zh-Hant":
+        return `Infinitary 現在無法開啟瀏覽器。請再試一次。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çöûļð ñöţ öþéñ á ƀŕöŵšéŕ ŕîĝĥţ ñöŵ. Þļéášé ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary could not open a browser right now. Please try again.‬`;
+    }
+    return `Infinitary could not open a browser right now. Please try again.`;
+  }
+  function cardBrowserLaunchFull() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يشغّل هذا الحاسوب بالفعل أكبر عدد ممكن من متصفحات المهام. أوقف واحدًا، ثم افتح متصفحًا من جديد.`;
+      case "de":
+        return `Dieser Computer führt schon so viele Aufgaben-Browser aus, wie er kann. Stoppe einen und öffne dann erneut einen Browser.`;
+      case "es":
+        return `Esta computadora ya ejecuta todos los navegadores de tareas que puede. Detén uno y vuelve a abrir un navegador.`;
+      case "fr":
+        return `Cet ordinateur exécute déjà autant de navigateurs de tâches qu’il le peut. Arrêtez-en un, puis ouvrez à nouveau un navigateur.`;
+      case "ja":
+        return `このコンピューターはすでに動かせるだけのタスクブラウザを動かしています。どれかを停止してから、もう一度ブラウザを開いてください。`;
+      case "ko":
+        return `이 컴퓨터는 이미 돌릴 수 있는 만큼 작업 브라우저를 돌리고 있어요. 하나를 중지한 뒤 다시 브라우저를 여세요.`;
+      case "pl":
+        return `Ten komputer uruchamia już tyle przeglądarek zadań, ile może. Zatrzymaj jedną, a potem ponownie otwórz przeglądarkę.`;
+      case "pt-BR":
+        return `Este computador já executa todos os navegadores de tarefas que consegue. Pare um e abra um navegador de novo.`;
+      case "ru":
+        return `На этом компьютере уже работает столько браузеров задач, сколько он может. Остановите один и снова откройте браузер.`;
+      case "vi":
+        return `Máy tính này đã chạy nhiều trình duyệt tác vụ nhất có thể. Hãy dừng một trình duyệt rồi mở lại.`;
+      case "zh-Hans":
+        return `这台电脑运行的任务浏览器已达上限。先停止一个，再打开浏览器。`;
+      case "zh-Hant":
+        return `這台電腦執行的任務瀏覽器已達上限。先停止一個，再開啟瀏覽器。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ áļŕéáðý ŕûñš áš ɱáñý ţášķ ƀŕöŵšéŕš áš îţ çáñ. Šţöþ öñé, ţĥéñ öþéñ á ƀŕöŵšéŕ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer already runs as many task browsers as it can. Stop one, then open a browser again.‬`;
+    }
+    return `This computer already runs as many task browsers as it can. Stop one, then open a browser again.`;
+  }
+  function cardBrowserLaunchGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُغلق هذا المتصفح.`;
+      case "de":
+        return `Dieser Browser wurde geschlossen.`;
+      case "es":
+        return `Este navegador se cerró.`;
+      case "fr":
+        return `Ce navigateur a été fermé.`;
+      case "ja":
+        return `このブラウザは閉じられました。`;
+      case "ko":
+        return `이 브라우저는 닫혔어요.`;
+      case "pl":
+        return `Ta przeglądarka została zamknięta.`;
+      case "pt-BR":
+        return `Este navegador foi fechado.`;
+      case "ru":
+        return `Этот браузер закрыт.`;
+      case "vi":
+        return `Trình duyệt này đã đóng.`;
+      case "zh-Hans":
+        return `此浏览器已关闭。`;
+      case "zh-Hant":
+        return `這個瀏覽器已關閉。`;
+      case "en-XA":
+        return `[Ţĥîš ƀŕöŵšéŕ ĥáš çļöšéð. ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This browser has closed.‬`;
+    }
+    return `This browser has closed.`;
+  }
+  function cardBrowserLaunchKeep(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `احتفظ بتسجيل دخولي إلى ${site}`;
+      case "de":
+        return `Meine Anmeldung bei ${site} behalten`;
+      case "es":
+        return `Conservar mi inicio de sesión en ${site}`;
+      case "fr":
+        return `Garder ma connexion à ${site}`;
+      case "ja":
+        return `${site} のサインインを残す`;
+      case "ko":
+        return `${site} 로그인 유지`;
+      case "pl":
+        return `Zachowaj moje logowanie na stronie ${site}`;
+      case "pt-BR":
+        return `Manter meu login em ${site}`;
+      case "ru":
+        return `Сохранить мой вход на ${site}`;
+      case "vi":
+        return `Giữ đăng nhập của tôi tại ${site}`;
+      case "zh-Hans":
+        return `保留我在 ${site} 的登录`;
+      case "zh-Hant":
+        return `保留我在 ${site} 的登入`;
+      case "en-XA":
+        return `[Ķééþ ɱý šîĝñ-îñ áţ ${site} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Keep my sign-in at ‬${site}`;
+    }
+    return `Keep my sign-in at ${site}`;
+  }
+  function cardBrowserLaunchKeepHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبقى ذلك الموقع وحده على هذا الحاسوب`;
+      case "de":
+        return `Nur diese Website bleibt auf diesem Computer`;
+      case "es":
+        return `Solo ese sitio se queda en esta computadora`;
+      case "fr":
+        return `Seul ce site reste sur cet ordinateur`;
+      case "ja":
+        return `このコンピューターに残るのはそのサイトだけです`;
+      case "ko":
+        return `그 사이트만 이 컴퓨터에 남아요`;
+      case "pl":
+        return `Na tym komputerze zostaje tylko ta strona`;
+      case "pt-BR":
+        return `Só esse site fica neste computador`;
+      case "ru":
+        return `На этом компьютере останется только этот сайт`;
+      case "vi":
+        return `Chỉ trang đó được giữ trên máy tính này`;
+      case "zh-Hans":
+        return `只有该网站保留在这台电脑上`;
+      case "zh-Hant":
+        return `只有該網站會留在這台電腦上`;
+      case "en-XA":
+        return `[Öñļý ţĥáţ šîţé šţáýš öñ ţĥîš çöɱþûţéŕ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only that site stays on this computer‬`;
+    }
+    return `Only that site stays on this computer`;
+  }
+  function cardBrowserLaunchKeeping(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبقى تسجيل دخولك إلى ${site} على هذا الحاسوب عندما تغلق المتصفح.`;
+      case "de":
+        return `Deine Anmeldung bei ${site} bleibt auf diesem Computer, wenn du den Browser schließt.`;
+      case "es":
+        return `Tu inicio de sesión en ${site} se queda en esta computadora cuando cierres el navegador.`;
+      case "fr":
+        return `Votre connexion à ${site} reste sur cet ordinateur quand vous fermez le navigateur.`;
+      case "ja":
+        return `ブラウザを閉じても、${site} のサインインはこのコンピューターに残ります。`;
+      case "ko":
+        return `브라우저를 닫아도 ${site} 로그인은 이 컴퓨터에 남아요.`;
+      case "pl":
+        return `Twoje logowanie na stronie ${site} zostanie na tym komputerze po zamknięciu przeglądarki.`;
+      case "pt-BR":
+        return `Seu login em ${site} fica neste computador quando você fechar o navegador.`;
+      case "ru":
+        return `Ваш вход на ${site} останется на этом компьютере, когда вы закроете браузер.`;
+      case "vi":
+        return `Đăng nhập của bạn tại ${site} được giữ trên máy tính này khi bạn đóng trình duyệt.`;
+      case "zh-Hans":
+        return `关闭浏览器后，你在 ${site} 的登录仍保留在这台电脑上。`;
+      case "zh-Hant":
+        return `關閉瀏覽器後，你在 ${site} 的登入仍會留在這台電腦上。`;
+      case "en-XA":
+        return `[Ýöûŕ šîĝñ-îñ áţ ${site} šţáýš öñ ţĥîš çöɱþûţéŕ ŵĥéñ ýöû çļöšé ţĥé ƀŕöŵšéŕ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your sign-in at ‬${site}‮ stays on this computer when you close the browser.‬`;
+    }
+    return `Your sign-in at ${site} stays on this computer when you close the browser.`;
+  }
+  function cardBrowserLaunchMoved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّرت الصفحة قبل أن يصل اختيارك. اختر من جديد للصفحة المفتوحة الآن.`;
+      case "de":
+        return `Die Seite hat sich geändert, bevor deine Auswahl ankam. Wähle erneut für die Seite, die jetzt offen ist.`;
+      case "es":
+        return `La página cambió antes de que llegara tu elección. Vuelve a elegir para la página que está abierta ahora.`;
+      case "fr":
+        return `La page a changé avant que votre choix n’arrive. Choisissez à nouveau pour la page ouverte maintenant.`;
+      case "ja":
+        return `選択が届く前にページが移動しました。今開いているページについて、もう一度選んでください。`;
+      case "ko":
+        return `선택이 전달되기 전에 페이지가 바뀌었어요. 지금 열린 페이지에 대해 다시 골라 주세요.`;
+      case "pl":
+        return `Strona zmieniła się, zanim dotarł do niej twój wybór. Wybierz ponownie dla strony, która jest teraz otwarta.`;
+      case "pt-BR":
+        return `A página mudou antes de sua escolha chegar. Escolha de novo para a página aberta agora.`;
+      case "ru":
+        return `Страница сменилась до того, как дошёл ваш выбор. Выберите снова для открытой сейчас страницы.`;
+      case "vi":
+        return `Trang đã chuyển trước khi lựa chọn của bạn đến. Hãy chọn lại cho trang đang mở bây giờ.`;
+      case "zh-Hans":
+        return `在你的选择送达前，页面已经变了。请为现在打开的页面重新选择。`;
+      case "zh-Hant":
+        return `在你的選擇送達前，頁面已經變了。請為現在開啟的頁面重新選擇。`;
+      case "en-XA":
+        return `[Ţĥé þáĝé ɱöṽéð ƀéƒöŕé ýöûŕ çĥöîçé ŕéáçĥéð îţ. Çĥööšé áĝáîñ ƒöŕ ţĥé þáĝé îţ îš öñ ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The page moved before your choice reached it. Choose again for the page it is on now.‬`;
+    }
+    return `The page moved before your choice reached it. Choose again for the page it is on now.`;
+  }
+  function cardBrowserLaunchNoProfile() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر فتح تسجيلات الدخول المحفوظة على هذا الحاسوب الآن. حاول مرة أخرى.`;
+      case "de":
+        return `Die gespeicherten Anmeldungen dieses Computers konnten gerade nicht geöffnet werden. Bitte versuche es noch einmal.`;
+      case "es":
+        return `No se pudieron abrir ahora los inicios de sesión guardados de esta computadora. Inténtalo de nuevo.`;
+      case "fr":
+        return `Les connexions enregistrées de cet ordinateur n’ont pas pu être ouvertes pour l’instant. Veuillez réessayer.`;
+      case "ja":
+        return `このコンピューターの保存済みサインインを今は開けませんでした。もう一度お試しください。`;
+      case "ko":
+        return `이 컴퓨터에 저장된 로그인을 지금 열 수 없었어요. 다시 시도해 주세요.`;
+      case "pl":
+        return `Nie udało się teraz otworzyć logowań zapisanych na tym komputerze. Spróbuj ponownie.`;
+      case "pt-BR":
+        return `Não foi possível abrir agora os logins salvos deste computador. Tente novamente.`;
+      case "ru":
+        return `Сохранённые входы этого компьютера сейчас не открываются. Попробуйте снова.`;
+      case "vi":
+        return `Không thể mở các đăng nhập đã lưu của máy tính này ngay lúc này. Vui lòng thử lại.`;
+      case "zh-Hans":
+        return `暂时无法打开这台电脑保存的登录。请再试一次。`;
+      case "zh-Hant":
+        return `現在無法開啟這台電腦儲存的登入。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ'š šáṽéð šîĝñ-îñš çöûļð ñöţ ƀé öþéñéð ŕîĝĥţ ñöŵ. Þļéášé ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer's saved sign-ins could not be opened right now. Please try again.‬`;
+    }
+    return `This computer's saved sign-ins could not be opened right now. Please try again.`;
+  }
+  function cardBrowserLaunchNoSignIn(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتفظ هذا الحاسوب بتسجيل دخول إلى ${site}.`;
+      case "de":
+        return `Dieser Computer hat keine Anmeldung bei ${site} gespeichert.`;
+      case "es":
+        return `Esta computadora no guarda ningún inicio de sesión en ${site}.`;
+      case "fr":
+        return `Cet ordinateur ne garde aucune connexion à ${site}.`;
+      case "ja":
+        return `このコンピューターには ${site} のサインインが残っていません。`;
+      case "ko":
+        return `이 컴퓨터에는 ${site} 로그인이 남아 있지 않아요.`;
+      case "pl":
+        return `Ten komputer nie przechowuje logowania na stronie ${site}.`;
+      case "pt-BR":
+        return `Este computador não guarda nenhum login em ${site}.`;
+      case "ru":
+        return `На этом компьютере нет сохранённого входа на ${site}.`;
+      case "vi":
+        return `Máy tính này không giữ đăng nhập nào tại ${site}.`;
+      case "zh-Hans":
+        return `这台电脑没有保留 ${site} 的登录。`;
+      case "zh-Hant":
+        return `這台電腦沒有保留 ${site} 的登入。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ ķééþš ñö šîĝñ-îñ áţ ${site}. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer keeps no sign-in at ‬${site}‮.‬`;
+    }
+    return `This computer keeps no sign-in at ${site}.`;
+  }
+  function cardBrowserLaunchNoSite() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتح موقعًا أولًا، ثم اختر تسجيل دخول له.`;
+      case "de":
+        return `Öffne zuerst eine Website und wähle dann eine Anmeldung dafür.`;
+      case "es":
+        return `Abre primero un sitio web y luego elige un inicio de sesión para él.`;
+      case "fr":
+        return `Ouvrez d’abord un site web, puis choisissez une connexion pour lui.`;
+      case "ja":
+        return `先にウェブサイトを開いてから、そのサインインを選んでください。`;
+      case "ko":
+        return `먼저 웹사이트를 연 다음 그 사이트의 로그인을 고르세요.`;
+      case "pl":
+        return `Najpierw otwórz stronę, a potem wybierz dla niej logowanie.`;
+      case "pt-BR":
+        return `Abra um site primeiro e depois escolha um login para ele.`;
+      case "ru":
+        return `Сначала откройте сайт, затем выберите для него вход.`;
+      case "vi":
+        return `Hãy mở một trang web trước, rồi chọn đăng nhập cho trang đó.`;
+      case "zh-Hans":
+        return `请先打开一个网站，再为它选择登录。`;
+      case "zh-Hant":
+        return `請先開啟一個網站，再為它選擇登入。`;
+      case "en-XA":
+        return `[Öþéñ á ŵéƀšîţé ƒîŕšţ, ţĥéñ çĥööšé á šîĝñ-îñ ƒöŕ îţ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Open a website first, then choose a sign-in for it.‬`;
+    }
+    return `Open a website first, then choose a sign-in for it.`;
+  }
+  function cardBrowserLaunchOnlyHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستخدم هذا المتصفح إلا النافذة على الحاسوب الذي فتحه.`;
+      case "de":
+        return `Nur das Fenster auf dem Computer, der diesen Browser geöffnet hat, kann ihn nutzen.`;
+      case "es":
+        return `Solo la ventana de la computadora que abrió este navegador puede usarlo.`;
+      case "fr":
+        return `Seule la fenêtre de l’ordinateur qui a ouvert ce navigateur peut l’utiliser.`;
+      case "ja":
+        return `このブラウザを使えるのは、それを開いたコンピューターのウインドウだけです。`;
+      case "ko":
+        return `이 브라우저는 이를 연 컴퓨터의 창에서만 쓸 수 있어요.`;
+      case "pl":
+        return `Z tej przeglądarki może korzystać tylko okno na komputerze, który ją otworzył.`;
+      case "pt-BR":
+        return `Só a janela do computador que abriu este navegador pode usá-lo.`;
+      case "ru":
+        return `Этим браузером может пользоваться только окно на компьютере, который его открыл.`;
+      case "vi":
+        return `Chỉ cửa sổ trên máy tính đã mở trình duyệt này mới dùng được nó.`;
+      case "zh-Hans":
+        return `只有打开此浏览器的那台电脑上的窗口可以使用它。`;
+      case "zh-Hant":
+        return `只有開啟這個瀏覽器的那台電腦上的視窗可以使用它。`;
+      case "en-XA":
+        return `[Öñļý ţĥé ŵîñðöŵ öñ ţĥé çöɱþûţéŕ ţĥáţ öþéñéð ţĥîš ƀŕöŵšéŕ çáñ ûšé îţ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only the window on the computer that opened this browser can use it.‬`;
+    }
+    return `Only the window on the computer that opened this browser can use it.`;
+  }
+  function cardBrowserLaunchPrivate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يرى هذه الصفحة أحد سواك`;
+      case "de":
+        return `Nur du siehst diese Seite`;
+      case "es":
+        return `Solo tú ves esta página`;
+      case "fr":
+        return `Vous seul voyez cette page`;
+      case "ja":
+        return `このページを見られるのはあなただけです`;
+      case "ko":
+        return `이 페이지는 나만 볼 수 있어요`;
+      case "pl":
+        return `Tylko ty widzisz tę stronę`;
+      case "pt-BR":
+        return `Só você vê esta página`;
+      case "ru":
+        return `Эту страницу видите только вы`;
+      case "vi":
+        return `Chỉ bạn thấy được trang này`;
+      case "zh-Hans":
+        return `只有你能看到此网页`;
+      case "zh-Hant":
+        return `只有你看得到這個網頁`;
+      case "en-XA":
+        return `[Öñļý ýöû çáñ šéé ţĥîš þáĝé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only you can see this page‬`;
+    }
+    return `Only you can see this page`;
+  }
+  function cardBrowserLaunchSaveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Infinitary حفظ هذا التنزيل. بقي أي ملف كان في ذلك المكان كما هو.`;
+      case "de":
+        return `Infinitary konnte diesen Download nicht speichern. Eine Datei, die schon an diesem Ort lag, ist unverändert geblieben.`;
+      case "es":
+        return `Infinitary no pudo guardar esta descarga. Si ya había un archivo en ese lugar, quedó como estaba.`;
+      case "fr":
+        return `Infinitary n’a pas pu enregistrer ce téléchargement. Un fichier déjà présent à cet endroit est resté tel quel.`;
+      case "ja":
+        return `Infinitary はこのダウンロードを保存できませんでした。その場所にすでにあったファイルはそのまま残っています。`;
+      case "ko":
+        return `Infinitary가 이 다운로드를 저장할 수 없었어요. 그 위치에 이미 있던 파일은 그대로 남아 있어요.`;
+      case "pl":
+        return `Infinitary nie mogło zapisać tego pobranego pliku. Plik, który już był w tym miejscu, pozostał bez zmian.`;
+      case "pt-BR":
+        return `O Infinitary não conseguiu salvar este download. Um arquivo que já estava nesse local ficou como estava.`;
+      case "ru":
+        return `Infinitary не удалось сохранить эту загрузку. Файл, который уже был в этом месте, остался без изменений.`;
+      case "vi":
+        return `Infinitary không thể lưu tệp tải xuống này. Tệp đã có sẵn ở vị trí đó vẫn được giữ nguyên.`;
+      case "zh-Hans":
+        return `Infinitary 无法保存此下载。该位置原有的文件保持不变。`;
+      case "zh-Hant":
+        return `Infinitary 無法儲存這個下載項目。該位置原有的檔案保持不變。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çöûļð ñöţ šáṽé ţĥîš ðöŵñļöáð. Å ƒîļé áļŕéáðý áţ ţĥáţ þļáçé ŵáš ļéƒţ áš îţ ŵáš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary could not save this download. A file already at that place was left as it was.‬`;
+    }
+    return `Infinitary could not save this download. A file already at that place was left as it was.`;
+  }
+  function cardBrowserLaunchUse(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدم تسجيل دخولي إلى ${site}`;
+      case "de":
+        return `Meine Anmeldung bei ${site} nutzen`;
+      case "es":
+        return `Usar mi inicio de sesión en ${site}`;
+      case "fr":
+        return `Utiliser ma connexion à ${site}`;
+      case "ja":
+        return `${site} のサインインを使う`;
+      case "ko":
+        return `${site} 로그인 사용`;
+      case "pl":
+        return `Użyj mojego logowania na stronie ${site}`;
+      case "pt-BR":
+        return `Usar meu login em ${site}`;
+      case "ru":
+        return `Использовать мой вход на ${site}`;
+      case "vi":
+        return `Dùng đăng nhập của tôi tại ${site}`;
+      case "zh-Hans":
+        return `使用我在 ${site} 的登录`;
+      case "zh-Hant":
+        return `使用我在 ${site} 的登入`;
+      case "en-XA":
+        return `[Ûšé ɱý šîĝñ-îñ áţ ${site} ~~~~~~]`;
+      case "ar-XB":
+        return `‮Use my sign-in at ‬${site}`;
+    }
+    return `Use my sign-in at ${site}`;
   }
   function cardBrowserManage() {
     switch (currentLanguage()) {
@@ -28409,6 +30383,72 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The words in the field are too long to go with Return control. Shorten them first.`;
   }
+  function cardBrowserReviewTogether() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المراجعة معًا`;
+      case "de":
+        return `Gemeinsam durchgehen`;
+      case "es":
+        return `Revisar juntos`;
+      case "fr":
+        return `Passer en revue ensemble`;
+      case "ja":
+        return `一緒に確認`;
+      case "ko":
+        return `함께 살펴보기`;
+      case "pl":
+        return `Recenzuj razem`;
+      case "pt-BR":
+        return `Revisar juntos`;
+      case "ru":
+        return `Разбирать вместе`;
+      case "vi":
+        return `Cùng xem lại`;
+      case "zh-Hans":
+        return `一起查看`;
+      case "zh-Hant":
+        return `一起查看`;
+      case "en-XA":
+        return `[Ŕéṽîéŵ ţöĝéţĥéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮Review together‬`;
+    }
+    return `Review together`;
+  }
+  function cardBrowserReviewTogetherOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبقى هذه البطاقة بجانب الصفحة. تنتظر البطاقات الجديدة حتى تفتحها.`;
+      case "de":
+        return `Diese Karte bleibt neben der Seite. Neue Karten warten, bis du sie öffnest.`;
+      case "es":
+        return `Esta tarjeta se queda junto a la página. Las tarjetas nuevas esperan a que las abras.`;
+      case "fr":
+        return `Cette carte reste à côté de la page. Les nouvelles cartes attendent que vous les ouvriez.`;
+      case "ja":
+        return `このカードはページの横に残ります。新しいカードは、あなたが開くまで待ちます。`;
+      case "ko":
+        return `이 카드는 페이지 옆에 머물러요. 새 카드는 내가 열 때까지 기다려요.`;
+      case "pl":
+        return `Ta karta zostaje obok strony. Nowe karty czekają, aż je otworzysz.`;
+      case "pt-BR":
+        return `Este cartão fica ao lado da página. Os cartões novos esperam até você abri-los.`;
+      case "ru":
+        return `Эта карточка остаётся рядом со страницей. Новые карточки ждут, пока вы их не откроете.`;
+      case "vi":
+        return `Thẻ này ở lại bên cạnh trang. Thẻ mới chờ đến khi bạn mở chúng.`;
+      case "zh-Hans":
+        return `这张卡片留在网页旁边。新卡片会等你打开。`;
+      case "zh-Hant":
+        return `這張卡片留在網頁旁邊。新卡片會等你打開。`;
+      case "en-XA":
+        return `[Ţĥîš çáŕð šţáýš ƀéšîðé ţĥé þáĝé. Ñéŵ çáŕðš ŵáîţ ƒöŕ ýöû ţö öþéñ ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This card stays beside the page. New cards wait for you to open them.‬`;
+    }
+    return `This card stays beside the page. New cards wait for you to open them.`;
+  }
   function cardBrowserStop() {
     switch (currentLanguage()) {
       case "ar":
@@ -28442,6 +30482,105 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Stop browser`;
   }
+  function cardBrowserSuggestionBookmark() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إشارة مرجعية`;
+      case "de":
+        return `Lesezeichen`;
+      case "es":
+        return `Marcador`;
+      case "fr":
+        return `Signet`;
+      case "ja":
+        return `ブックマーク`;
+      case "ko":
+        return `북마크`;
+      case "pl":
+        return `Zakładka`;
+      case "pt-BR":
+        return `Favorito`;
+      case "ru":
+        return `Закладка`;
+      case "vi":
+        return `Dấu trang`;
+      case "zh-Hans":
+        return `书签`;
+      case "zh-Hant":
+        return `書籤`;
+      case "en-XA":
+        return `[Ɓööķɱáŕķ ~~~]`;
+      case "ar-XB":
+        return `‮Bookmark‬`;
+    }
+    return `Bookmark`;
+  }
+  function cardBrowserSuggestionHistory() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `السجل`;
+      case "de":
+        return `Verlauf`;
+      case "es":
+        return `Historial`;
+      case "fr":
+        return `Historique`;
+      case "ja":
+        return `履歴`;
+      case "ko":
+        return `방문 기록`;
+      case "pl":
+        return `Historia`;
+      case "pt-BR":
+        return `Histórico`;
+      case "ru":
+        return `История`;
+      case "vi":
+        return `Lịch sử`;
+      case "zh-Hans":
+        return `历史记录`;
+      case "zh-Hant":
+        return `瀏覽紀錄`;
+      case "en-XA":
+        return `[Ĥîšţöŕý ~~~]`;
+      case "ar-XB":
+        return `‮History‬`;
+    }
+    return `History`;
+  }
+  function cardBrowserSuggestions() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإشارات المرجعية والسجل المستوردة`;
+      case "de":
+        return `Importierte Lesezeichen und Verlauf`;
+      case "es":
+        return `Marcadores e historial importados`;
+      case "fr":
+        return `Signets et historique importés`;
+      case "ja":
+        return `読み込んだブックマークと履歴`;
+      case "ko":
+        return `가져온 북마크와 방문 기록`;
+      case "pl":
+        return `Zaimportowane zakładki i historia`;
+      case "pt-BR":
+        return `Favoritos e histórico importados`;
+      case "ru":
+        return `Импортированные закладки и история`;
+      case "vi":
+        return `Dấu trang và lịch sử đã nhập`;
+      case "zh-Hans":
+        return `导入的书签和历史记录`;
+      case "zh-Hant":
+        return `匯入的書籤和瀏覽紀錄`;
+      case "en-XA":
+        return `[Îɱþöŕţéð ƀööķɱáŕķš áñð ĥîšţöŕý ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Imported bookmarks and history‬`;
+    }
+    return `Imported bookmarks and history`;
+  }
   function cardBrowserSurface() {
     switch (currentLanguage()) {
       case "ar":
@@ -28474,6 +30613,105 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Task browser‬`;
     }
     return `Task browser`;
+  }
+  function cardBrowserTo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى`;
+      case "de":
+        return `An`;
+      case "es":
+        return `Para`;
+      case "fr":
+        return `À`;
+      case "ja":
+        return `宛先`;
+      case "ko":
+        return `받는 곳`;
+      case "pl":
+        return `Do`;
+      case "pt-BR":
+        return `Para`;
+      case "ru":
+        return `Кому`;
+      case "vi":
+        return `Gửi tới`;
+      case "zh-Hans":
+        return `发给`;
+      case "zh-Hant":
+        return `給`;
+      case "en-XA":
+        return `[Ţö ~]`;
+      case "ar-XB":
+        return `‮To‬`;
+    }
+    return `To`;
+  }
+  function cardBrowserToCard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذه البطاقة`;
+      case "de":
+        return `Diese Karte`;
+      case "es":
+        return `Esta tarjeta`;
+      case "fr":
+        return `Cette carte`;
+      case "ja":
+        return `このカード`;
+      case "ko":
+        return `이 카드`;
+      case "pl":
+        return `Ta karta`;
+      case "pt-BR":
+        return `Este cartão`;
+      case "ru":
+        return `Эта карточка`;
+      case "vi":
+        return `Thẻ này`;
+      case "zh-Hans":
+        return `这张卡片`;
+      case "zh-Hant":
+        return `這張卡片`;
+      case "en-XA":
+        return `[Ţĥîš çáŕð ~~~]`;
+      case "ar-XB":
+        return `‮This card‬`;
+    }
+    return `This card`;
+  }
+  function cardBrowserToFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نائب القبطان`;
+      case "de":
+        return `Erster Offizier`;
+      case "es":
+        return `Primer oficial`;
+      case "fr":
+        return `Second`;
+      case "ja":
+        return `航海士`;
+      case "ko":
+        return `일등항해사`;
+      case "pl":
+        return `Pierwszy oficer`;
+      case "pt-BR":
+        return `Imediato`;
+      case "ru":
+        return `Старпом`;
+      case "vi":
+        return `Thuyền phó`;
+      case "zh-Hans":
+        return `大副`;
+      case "zh-Hant":
+        return `大副`;
+      case "en-XA":
+        return `[Ƒîŕšţ ɱáţé ~~~~]`;
+      case "ar-XB":
+        return `‮First mate‬`;
+    }
+    return `First mate`;
   }
   function cardBrowserToldApp(input2) {
     const site = input2.site;
@@ -35808,6 +38046,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `この選んだ部分には画像が付きません。画像を描けませんでした。`;
       case "ko":
         return `고른 이 부분에는 사진이 함께 가지 않아요. 사진을 그릴 수 없었어요.`;
+      case "pl":
+        return `Do tej wybranej części nie dołączono obrazu: nie udało się go narysować.`;
       case "pt-BR":
         return `Nenhuma imagem vai com esta parte escolhida: não foi possível desenhar a imagem dela.`;
       case "ru":
@@ -35905,6 +38145,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `この選んだ部分には画像が付きません。画像の入力欄を見つけて隠せませんでした。`;
       case "ko":
         return `고른 이 부분에는 사진이 함께 가지 않아요. 사진 속 입력란을 찾아 가릴 수 없었어요.`;
+      case "pl":
+        return `Do tej wybranej części nie dołączono obrazu: nie udało się znaleźć wpisanych w niej pól, aby je ukryć.`;
       case "pt-BR":
         return `Nenhuma imagem vai com esta parte escolhida: não foi possível encontrar os campos de texto nela para ocultá-los.`;
       case "ru":
@@ -35936,6 +38178,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ページは静止中 · クリックでページの部分を選ぶ · 矢印キーで外側・内側・隣へ移動、Enter でメモを書く`;
       case "ko":
         return `페이지가 멈춰 있어요 · 페이지의 부분을 눌러 고르기 · 화살표로 바깥, 안쪽, 옆으로 이동, Enter로 메모 쓰기`;
+      case "pl":
+        return `Strona jest zatrzymana · naciśnij część strony, aby ją wybrać · strzałki przechodzą na zewnątrz, do środka i w bok, Enter zapisuje uwagę`;
       case "pt-BR":
         return `A página está parada · pressione uma parte da página para escolhê-la · as setas vão para fora, para dentro e para o lado, Enter escreve a nota`;
       case "ru":
@@ -35967,6 +38211,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `この画像は保留中のメモと一緒に送られます`;
       case "ko":
         return `이 사진은 대기열의 메모와 함께 보내져요`;
+      case "pl":
+        return `Ten obraz zostanie dołączony do uwagi w kolejce`;
       case "pt-BR":
         return `Esta imagem vai com a nota na fila`;
       case "ru":
@@ -35998,6 +38244,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `選んだページの部分`;
       case "ko":
         return `고른 페이지 부분`;
+      case "pl":
+        return `Wybrana część strony`;
       case "pt-BR":
         return `Parte da página escolhida`;
       case "ru":
@@ -36503,6 +38751,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士に伝える`;
       case "ko":
         return `일등항해사에게 전하기`;
+      case "pl":
+        return `Powiedz pierwszemu oficerowi`;
       case "pt-BR":
         return `Conte ao seu imediato`;
       case "ru":
@@ -36600,6 +38850,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ページの部分`;
       case "ko":
         return `페이지의 부분`;
+      case "pl":
+        return `Część strony`;
       case "pt-BR":
         return `Parte da página`;
       case "ru":
@@ -46018,6 +48270,72 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `handback, take, return, browser`;
   }
+  function commandBrowserOpen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتح المتصفح`;
+      case "de":
+        return `Browser öffnen`;
+      case "es":
+        return `Abrir navegador`;
+      case "fr":
+        return `Ouvrir le navigateur`;
+      case "ja":
+        return `ブラウザを開く`;
+      case "ko":
+        return `브라우저 열기`;
+      case "pl":
+        return `Otwórz przeglądarkę`;
+      case "pt-BR":
+        return `Abrir navegador`;
+      case "ru":
+        return `Открыть браузер`;
+      case "vi":
+        return `Mở trình duyệt`;
+      case "zh-Hans":
+        return `打开浏览器`;
+      case "zh-Hant":
+        return `開啟瀏覽器`;
+      case "en-XA":
+        return `[Öþéñ ƀŕöŵšéŕ ~~~~]`;
+      case "ar-XB":
+        return `‮Open browser‬`;
+    }
+    return `Open browser`;
+  }
+  function commandBrowserOpenWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متصفح, ويب, موقع, صفحة, خاص, عنوان, url`;
+      case "de":
+        return `browser, web, website, seite, privat, adresse, url`;
+      case "es":
+        return `navegador, web, sitio, página, privado, dirección, url`;
+      case "fr":
+        return `navigateur, web, site, page, privé, adresse, url`;
+      case "ja":
+        return `ブラウザ, ウェブ, サイト, ページ, プライベート, アドレス, url`;
+      case "ko":
+        return `브라우저, 웹, 사이트, 페이지, 비공개, 주소, url`;
+      case "pl":
+        return `przeglądarka, sieć, witryna, strona, prywatna, adres, url`;
+      case "pt-BR":
+        return `navegador, web, site, página, privado, endereço, url`;
+      case "ru":
+        return `браузер, веб, сайт, страница, личный, адрес, url`;
+      case "vi":
+        return `trình duyệt, web, trang web, trang, riêng tư, địa chỉ, url`;
+      case "zh-Hans":
+        return `浏览器, 网页, 网站, 页面, 私密, 地址, 网址, url`;
+      case "zh-Hant":
+        return `瀏覽器, 網頁, 網站, 頁面, 私密, 網址, 位址, url`;
+      case "en-XA":
+        return `[ƀŕöŵšéŕ, ŵéƀ, ŵéƀšîţé, þáĝé, þŕîṽáţé, áððŕéšš, ûŕļ ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮browser, web, website, page, private, address, url‬`;
+    }
+    return `browser, web, website, page, private, address, url`;
+  }
   function commandBrowserPage() {
     switch (currentLanguage()) {
       case "ar":
@@ -46083,6 +48401,270 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮page, browser, back, focus‬`;
     }
     return `page, browser, back, focus`;
+  }
+  function commandBrowserReviewTogether() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مراجعة هذه البطاقة معًا بجانب الصفحة`;
+      case "de":
+        return `Diese Karte gemeinsam neben der Seite durchgehen`;
+      case "es":
+        return `Revisar esta tarjeta juntos junto a la página`;
+      case "fr":
+        return `Passer cette carte en revue ensemble à côté de la page`;
+      case "ja":
+        return `このカードをページの横で一緒に確認する`;
+      case "ko":
+        return `이 카드를 페이지 옆에서 함께 살펴보기`;
+      case "pl":
+        return `Recenzuj tę kartę razem obok strony`;
+      case "pt-BR":
+        return `Revisar este cartão juntos ao lado da página`;
+      case "ru":
+        return `Разбирать эту карточку вместе рядом со страницей`;
+      case "vi":
+        return `Cùng xem lại thẻ này bên cạnh trang`;
+      case "zh-Hans":
+        return `在网页旁边一起查看这张卡片`;
+      case "zh-Hant":
+        return `在網頁旁邊一起查看這張卡片`;
+      case "en-XA":
+        return `[Ŕéṽîéŵ ţĥîš çáŕð ţöĝéţĥéŕ ƀéšîðé ţĥé þáĝé ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Review this card together beside the page‬`;
+    }
+    return `Review this card together beside the page`;
+  }
+  function commandBrowserReviewTogetherWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مراجعة, معًا, إبقاء, تثبيت, بطاقة, متصفح`;
+      case "de":
+        return `durchgehen, gemeinsam, behalten, anheften, Karte, Browser`;
+      case "es":
+        return `revisar, juntos, mantener, fijar, tarjeta, navegador`;
+      case "fr":
+        return `revue, ensemble, garder, épingler, carte, navigateur`;
+      case "ja":
+        return `確認, 一緒に, 固定, ピン, カード, ブラウザ`;
+      case "ko":
+        return `살펴보기, 함께, 유지, 고정, 카드, 브라우저`;
+      case "pl":
+        return `recenzja, razem, zachowaj, przypnij, karta, przeglądarka`;
+      case "pt-BR":
+        return `revisar, juntos, manter, fixar, cartão, navegador`;
+      case "ru":
+        return `разбирать, вместе, оставить, закрепить, карточка, браузер`;
+      case "vi":
+        return `xem lại, cùng, giữ, ghim, thẻ, trình duyệt`;
+      case "zh-Hans":
+        return `查看, 一起, 保留, 固定, 卡片, 浏览器`;
+      case "zh-Hant":
+        return `查看, 一起, 保留, 固定, 卡片, 瀏覽器`;
+      case "en-XA":
+        return `[ŕéṽîéŵ, ţöĝéţĥéŕ, ķééþ, þîñ, çáŕð, ƀŕöŵšéŕ ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮review, together, keep, pin, card, browser‬`;
+    }
+    return `review, together, keep, pin, card, browser`;
+  }
+  function commandBrowserToCard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اكتب إلى هذه البطاقة`;
+      case "de":
+        return `An diese Karte schreiben`;
+      case "es":
+        return `Escribir a esta tarjeta`;
+      case "fr":
+        return `Écrire à cette carte`;
+      case "ja":
+        return `このカードに書く`;
+      case "ko":
+        return `이 카드에 쓰기`;
+      case "pl":
+        return `Napisz do tej karty`;
+      case "pt-BR":
+        return `Escrever para este cartão`;
+      case "ru":
+        return `Написать в эту карточку`;
+      case "vi":
+        return `Viết cho thẻ này`;
+      case "zh-Hans":
+        return `写给这张卡片`;
+      case "zh-Hant":
+        return `寫給這張卡片`;
+      case "en-XA":
+        return `[Ŵŕîţé ţö ţĥîš çáŕð ~~~~~~]`;
+      case "ar-XB":
+        return `‮Write to this card‬`;
+    }
+    return `Write to this card`;
+  }
+  function commandBrowserToCardWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى, بطاقة, رد, متصفح`;
+      case "de":
+        return `an, Karte, Antwort, Browser`;
+      case "es":
+        return `para, tarjeta, respuesta, navegador`;
+      case "fr":
+        return `à, carte, réponse, navigateur`;
+      case "ja":
+        return `宛先, カード, 返信, ブラウザ`;
+      case "ko":
+        return `받는 곳, 카드, 답장, 브라우저`;
+      case "pl":
+        return `do, karta, odpowiedź, przeglądarka`;
+      case "pt-BR":
+        return `para, cartão, resposta, navegador`;
+      case "ru":
+        return `кому, карточка, ответ, браузер`;
+      case "vi":
+        return `gửi tới, thẻ, trả lời, trình duyệt`;
+      case "zh-Hans":
+        return `发给, 卡片, 回复, 浏览器`;
+      case "zh-Hant":
+        return `給, 卡片, 回覆, 瀏覽器`;
+      case "en-XA":
+        return `[ţö, çáŕð, ŕéþļý, ƀŕöŵšéŕ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮to, card, reply, browser‬`;
+    }
+    return `to, card, reply, browser`;
+  }
+  function commandBrowserToCrewmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اكتب إلى فرد الطاقم`;
+      case "de":
+        return `An das Crewmitglied schreiben`;
+      case "es":
+        return `Escribir al tripulante`;
+      case "fr":
+        return `Écrire à l’équipier`;
+      case "ja":
+        return `乗組員に書く`;
+      case "ko":
+        return `선원에게 쓰기`;
+      case "pl":
+        return `Napisz do członka załogi`;
+      case "pt-BR":
+        return `Escrever para o tripulante`;
+      case "ru":
+        return `Написать члену экипажа`;
+      case "vi":
+        return `Viết cho thủy thủ`;
+      case "zh-Hans":
+        return `写给船员`;
+      case "zh-Hant":
+        return `寫給船員`;
+      case "en-XA":
+        return `[Ŵŕîţé ţö ţĥé çŕéŵɱáţé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Write to the crewmate‬`;
+    }
+    return `Write to the crewmate`;
+  }
+  function commandBrowserToCrewmateWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى, فرد الطاقم, طاقم, متصفح`;
+      case "de":
+        return `an, Crewmitglied, Crew, Browser`;
+      case "es":
+        return `para, tripulante, tripulación, navegador`;
+      case "fr":
+        return `à, équipier, équipage, navigateur`;
+      case "ja":
+        return `宛先, 乗組員, クルー, ブラウザ`;
+      case "ko":
+        return `받는 곳, 선원, 크루, 브라우저`;
+      case "pl":
+        return `do, członek załogi, załoga, przeglądarka`;
+      case "pt-BR":
+        return `para, tripulante, tripulação, navegador`;
+      case "ru":
+        return `кому, член экипажа, экипаж, браузер`;
+      case "vi":
+        return `gửi tới, thủy thủ, thủy thủ đoàn, trình duyệt`;
+      case "zh-Hans":
+        return `发给, 船员, 浏览器`;
+      case "zh-Hant":
+        return `給, 船員, 瀏覽器`;
+      case "en-XA":
+        return `[ţö, çŕéŵɱáţé, çŕéŵ, ƀŕöŵšéŕ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮to, crewmate, crew, browser‬`;
+    }
+    return `to, crewmate, crew, browser`;
+  }
+  function commandBrowserToFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اكتب إلى نائب القبطان`;
+      case "de":
+        return `An den ersten Offizier schreiben`;
+      case "es":
+        return `Escribir al primer oficial`;
+      case "fr":
+        return `Écrire au second`;
+      case "ja":
+        return `一等航海士に書く`;
+      case "ko":
+        return `일등항해사에게 쓰기`;
+      case "pl":
+        return `Napisz do pierwszego oficera`;
+      case "pt-BR":
+        return `Escrever para o imediato`;
+      case "ru":
+        return `Написать старпому`;
+      case "vi":
+        return `Viết cho thuyền phó`;
+      case "zh-Hans":
+        return `写给大副`;
+      case "zh-Hant":
+        return `寫給大副`;
+      case "en-XA":
+        return `[Ŵŕîţé ţö ţĥé ƒîŕšţ ɱáţé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Write to the first mate‬`;
+    }
+    return `Write to the first mate`;
+  }
+  function commandBrowserToFirstmateWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلى, نائب القبطان, متصفح`;
+      case "de":
+        return `an, erster Offizier, Offizier, Browser`;
+      case "es":
+        return `para, primer oficial, oficial, navegador`;
+      case "fr":
+        return `à, second, navigateur`;
+      case "ja":
+        return `宛先, 一等航海士, 航海士, ブラウザ`;
+      case "ko":
+        return `받는 곳, 일등항해사, 항해사, 브라우저`;
+      case "pl":
+        return `do, pierwszy oficer, przeglądarka`;
+      case "pt-BR":
+        return `para, imediato, navegador`;
+      case "ru":
+        return `кому, старпом, браузер`;
+      case "vi":
+        return `gửi tới, thuyền phó, trình duyệt`;
+      case "zh-Hans":
+        return `发给, 大副, 浏览器`;
+      case "zh-Hant":
+        return `給, 大副, 瀏覽器`;
+      case "en-XA":
+        return `[ţö, ƒîŕšţ ɱáţé, ƒîŕšţɱáţé, ƀŕöŵšéŕ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮to, first mate, firstmate, browser‬`;
+    }
+    return `to, first mate, firstmate, browser`;
   }
   function commandCallMute() {
     switch (currentLanguage()) {
@@ -60009,39 +62591,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Not now`;
   }
   function devicesAddressCardResult(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `يبقى نائب القبطان على ${computer}، ويُنجز الحاسوب على ${address} العمل له. وبعد إضافته يمكنني نقل نائب القبطان إليه بدلًا من ذلك.`;
+        return `يبقى نائب القبطان على ${computer}، ويُنجز الحاسوب على ${address2} العمل له. وبعد إضافته يمكنني نقل نائب القبطان إليه بدلًا من ذلك.`;
       case "de":
-        return `Dein erster Offizier bleibt auf ${computer}, und der Computer unter ${address} erledigt Arbeit für ihn. Sobald er hinzugefügt ist, kann ich deinen ersten Offizier stattdessen dorthin umziehen.`;
+        return `Dein erster Offizier bleibt auf ${computer}, und der Computer unter ${address2} erledigt Arbeit für ihn. Sobald er hinzugefügt ist, kann ich deinen ersten Offizier stattdessen dorthin umziehen.`;
       case "es":
-        return `Tu primer oficial se queda en ${computer}, y la computadora en ${address} hace trabajo para él. Cuando esté agregada, puedo mover tu primer oficial allí en su lugar.`;
+        return `Tu primer oficial se queda en ${computer}, y la computadora en ${address2} hace trabajo para él. Cuando esté agregada, puedo mover tu primer oficial allí en su lugar.`;
       case "fr":
-        return `Votre second reste sur ${computer}, et l’ordinateur à ${address} fait du travail pour lui. Une fois l’ordinateur ajouté, je peux y déplacer votre second à la place.`;
+        return `Votre second reste sur ${computer}, et l’ordinateur à ${address2} fait du travail pour lui. Une fois l’ordinateur ajouté, je peux y déplacer votre second à la place.`;
       case "ja":
-        return `一等航海士は${computer}に残り、${address} のコンピューターがその作業を実行します。追加したあとで、一等航海士をそちらに移すこともできます。`;
+        return `一等航海士は${computer}に残り、${address2} のコンピューターがその作業を実行します。追加したあとで、一等航海士をそちらに移すこともできます。`;
       case "ko":
-        return `일등항해사는 ${computer}에 남고, ${address}의 컴퓨터가 그 작업을 실행해요. 추가한 뒤에는 일등항해사를 그곳으로 옮겨 드릴 수도 있어요.`;
+        return `일등항해사는 ${computer}에 남고, ${address2}의 컴퓨터가 그 작업을 실행해요. 추가한 뒤에는 일등항해사를 그곳으로 옮겨 드릴 수도 있어요.`;
       case "pl":
-        return `Twój pierwszy oficer zostaje na komputerze ${computer}, a komputer pod adresem ${address} wykonuje dla niego pracę. Po jego dodaniu mogę zamiast tego przenieść tam twojego pierwszego oficera.`;
+        return `Twój pierwszy oficer zostaje na komputerze ${computer}, a komputer pod adresem ${address2} wykonuje dla niego pracę. Po jego dodaniu mogę zamiast tego przenieść tam twojego pierwszego oficera.`;
       case "pt-BR":
-        return `Seu imediato fica em ${computer}, e o computador em ${address} faz trabalho para ele. Depois que ele for adicionado, posso mover seu imediato para lá em vez disso.`;
+        return `Seu imediato fica em ${computer}, e o computador em ${address2} faz trabalho para ele. Depois que ele for adicionado, posso mover seu imediato para lá em vez disso.`;
       case "ru":
-        return `Ваш старпом останется на компьютере ${computer}, а компьютер по адресу ${address} будет выполнять для него работу. Когда компьютер будет добавлен, я смогу перенести старпома туда.`;
+        return `Ваш старпом останется на компьютере ${computer}, а компьютер по адресу ${address2} будет выполнять для него работу. Когда компьютер будет добавлен, я смогу перенести старпома туда.`;
       case "vi":
-        return `Thuyền phó của bạn vẫn ở trên ${computer}, còn máy tính tại ${address} sẽ chạy công việc cho thuyền phó. Sau khi thêm xong, tôi có thể chuyển thuyền phó của bạn sang đó.`;
+        return `Thuyền phó của bạn vẫn ở trên ${computer}, còn máy tính tại ${address2} sẽ chạy công việc cho thuyền phó. Sau khi thêm xong, tôi có thể chuyển thuyền phó của bạn sang đó.`;
       case "zh-Hans":
-        return `你的大副留在${computer}上，位于 ${address} 的电脑为它运行工作。添加之后，我也可以改为把你的大副搬到那里。`;
+        return `你的大副留在${computer}上，位于 ${address2} 的电脑为它运行工作。添加之后，我也可以改为把你的大副搬到那里。`;
       case "zh-Hant":
-        return `你的大副留在${computer}上，位於 ${address} 的電腦為它執行工作。加入之後，我也可以改為把你的大副搬到那裡。`;
+        return `你的大副留在${computer}上，位於 ${address2} 的電腦為它執行工作。加入之後，我也可以改為把你的大副搬到那裡。`;
       case "en-XA":
-        return `[Ýöûŕ ƒîŕšţ ɱáţé šţáýš öñ ${computer}, áñð ţĥé çöɱþûţéŕ áţ ${address} ŕûñš ŵöŕķ ƒöŕ îţ. Öñçé îţ îš áððéð, Î çáñ ɱöṽé ýöûŕ ƒîŕšţ ɱáţé ţĥéŕé îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ýöûŕ ƒîŕšţ ɱáţé šţáýš öñ ${computer}, áñð ţĥé çöɱþûţéŕ áţ ${address2} ŕûñš ŵöŕķ ƒöŕ îţ. Öñçé îţ îš áððéð, Î çáñ ɱöṽé ýöûŕ ƒîŕšţ ɱáţé ţĥéŕé îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Your first mate stays on ‬${computer}‮, and the computer at ‬${address}‮ runs work for it. Once it is added, I can move your first mate there instead.‬`;
+        return `‮Your first mate stays on ‬${computer}‮, and the computer at ‬${address2}‮ runs work for it. Once it is added, I can move your first mate there instead.‬`;
     }
-    return `Your first mate stays on ${computer}, and the computer at ${address} runs work for it. Once it is added, I can move your first mate there instead.`;
+    return `Your first mate stays on ${computer}, and the computer at ${address2} runs work for it. Once it is added, I can move your first mate there instead.`;
   }
   function devicesAddressCardSetUp() {
     switch (currentLanguage()) {
@@ -60077,38 +62659,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `I set it up over SSH, with your own SSH key. Nothing needs to be open on it.`;
   }
   function devicesAddressCardTitle(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `إضافة الحاسوب على ${address}`;
+        return `إضافة الحاسوب على ${address2}`;
       case "de":
-        return `Den Computer unter ${address} hinzufügen`;
+        return `Den Computer unter ${address2} hinzufügen`;
       case "es":
-        return `Agregar la computadora en ${address}`;
+        return `Agregar la computadora en ${address2}`;
       case "fr":
-        return `Ajouter l’ordinateur à ${address}`;
+        return `Ajouter l’ordinateur à ${address2}`;
       case "ja":
-        return `${address} のコンピューターを追加`;
+        return `${address2} のコンピューターを追加`;
       case "ko":
-        return `${address}의 컴퓨터 추가`;
+        return `${address2}의 컴퓨터 추가`;
       case "pl":
-        return `Dodaj komputer pod adresem ${address}`;
+        return `Dodaj komputer pod adresem ${address2}`;
       case "pt-BR":
-        return `Adicionar o computador em ${address}`;
+        return `Adicionar o computador em ${address2}`;
       case "ru":
-        return `Добавить компьютер по адресу ${address}`;
+        return `Добавить компьютер по адресу ${address2}`;
       case "vi":
-        return `Thêm máy tính tại ${address}`;
+        return `Thêm máy tính tại ${address2}`;
       case "zh-Hans":
-        return `添加位于 ${address} 的电脑`;
+        return `添加位于 ${address2} 的电脑`;
       case "zh-Hant":
-        return `加入位於 ${address} 的電腦`;
+        return `加入位於 ${address2} 的電腦`;
       case "en-XA":
-        return `[Åðð ţĥé çöɱþûţéŕ áţ ${address} ~~~~~~~]`;
+        return `[Åðð ţĥé çöɱþûţéŕ áţ ${address2} ~~~~~~~]`;
       case "ar-XB":
-        return `‮Add the computer at ‬${address}`;
+        return `‮Add the computer at ‬${address2}`;
     }
-    return `Add the computer at ${address}`;
+    return `Add the computer at ${address2}`;
   }
   function devicesAddressFormNotNow() {
     switch (currentLanguage()) {
@@ -61706,6 +64288,73 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `On this computer`;
   }
+  function devicesForkBuildMismatch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل هذا الـ Mac بإصدار بناء مختلف من نسخة Infinitary المتفرعة. لن يتلقى مهام جديدة حتى يعمل بالبناء المطابق.`;
+      case "de":
+        return `Auf diesem Mac läuft ein anderer Fork-Build von Infinitary. Er nimmt erst wieder neue Aufgaben an, wenn der passende Build läuft.`;
+      case "es":
+        return `Este Mac ejecuta una compilación distinta de Infinitary. No aceptará trabajo nuevo hasta ejecutar la compilación correspondiente de la bifurcación.`;
+      case "fr":
+        return `Ce Mac exécute une autre version compilée d’Infinitary. Il n’acceptera pas de nouvelles tâches tant qu’il n’exécutera pas la version correspondante de la branche dérivée.`;
+      case "ja":
+        return `このMacでは別のInfinitaryビルドが動作しています。該当するフォークのビルドが動作するまで、新しい作業は引き受けません。`;
+      case "ko":
+        return `이 Mac은 다른 Infinitary 빌드를 실행 중입니다. 일치하는 포크 빌드를 실행할 때까지 새 작업을 받지 않습니다.`;
+      case "pl":
+        return `Ten komputer uruchamia inną kompilację Infinitary. Nie przyjmie nowej pracy, dopóki nie uruchomi pasującej kompilacji forka.`;
+      case "pt-BR":
+        return `Este Mac executa uma compilação diferente do Infinitary. Ele não aceitará novos trabalhos até executar a compilação correspondente do fork.`;
+      case "ru":
+        return `На этом Mac работает другая сборка Infinitary. Он не будет брать новые задачи, пока на нём не запустится нужная сборка форка.`;
+      case "vi":
+        return `Máy Mac này đang chạy một bản dựng Infinitary khác. Máy sẽ không nhận công việc mới cho đến khi chạy đúng bản dựng của nhánh phân tách.`;
+      case "zh-Hans":
+        return `这台 Mac 正在运行不同的 Infinitary 构建。运行匹配的分支构建之前，它不会接收新任务。`;
+      case "zh-Hant":
+        return `這部 Mac 正在執行不同的 Infinitary 組建。在執行相符的分支組建前，它不會接收新工作。`;
+      case "en-XA":
+        return `[Ţĥîš Ṁáç ŕûñš á ðîƒƒéŕéñţ Îñƒîñîţáŕý ƀûîļð. Îţ ŵîļļ ñöţ ţáķé ñéŵ ŵöŕķ ûñţîļ îţ ŕûñš ţĥé ɱáţçĥîñĝ ƒöŕķ ƀûîļð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.‬`;
+    }
+    return `This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.`;
+  }
+  function devicesForkCatchUpRestart(input2) {
+    const version2 = input2.version;
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحديث إلى ${version2} وإعادة التشغيل`;
+      case "de":
+        return `Auf ${version2} aktualisieren und neu starten`;
+      case "es":
+        return `Actualizar a ${version2} y reiniciar`;
+      case "fr":
+        return `Mettre à jour vers ${version2} et redémarrer`;
+      case "ja":
+        return `${version2} にアップデートして再起動`;
+      case "ko":
+        return `${version2}(으)로 업데이트하고 재시작`;
+      case "pl":
+        return `Zaktualizuj do ${version2} i uruchom ponownie`;
+      case "pt-BR":
+        return `Atualizar para ${version2} e reiniciar`;
+      case "ru":
+        return `Обновить до ${version2} и перезапустить`;
+      case "vi":
+        return `Cập nhật lên ${version2} và khởi động lại`;
+      case "zh-Hans":
+        return `更新至 ${version2} 并重启`;
+      case "zh-Hant":
+        return `更新至 ${version2} 並重新啟動`;
+      case "en-XA":
+        return `[Ûþðáţé ţö ${version2} áñð ŕéšţáŕţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update to ‬${version2}‮ and restart‬`;
+    }
+    return `Update to ${version2} and restart`;
+  }
   function devicesHandOverRunsOn() {
     switch (currentLanguage()) {
       case "ar":
@@ -62551,38 +65200,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `${computer} cannot start Infinitary at every restart: it has no systemd.`;
   }
   function devicesHomeNotOpen(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `Infinitary غير مفتوح على ${address}. افتحه هناك واطلب مجددًا، أو أعدّه من هنا.`;
+        return `Infinitary غير مفتوح على ${address2}. افتحه هناك واطلب مجددًا، أو أعدّه من هنا.`;
       case "de":
-        return `Infinitary ist auf ${address} nicht geöffnet. Öffne es dort und frag erneut, oder richte es von hier aus ein.`;
+        return `Infinitary ist auf ${address2} nicht geöffnet. Öffne es dort und frag erneut, oder richte es von hier aus ein.`;
       case "es":
-        return `Infinitary no está abierto en ${address}. Ábrelo allí y vuelve a pedirlo, o configúralo desde aquí.`;
+        return `Infinitary no está abierto en ${address2}. Ábrelo allí y vuelve a pedirlo, o configúralo desde aquí.`;
       case "fr":
-        return `Infinitary n'est pas ouvert sur ${address}. Ouvrez-le là-bas et redemandez, ou installez-le d'ici.`;
+        return `Infinitary n'est pas ouvert sur ${address2}. Ouvrez-le là-bas et redemandez, ou installez-le d'ici.`;
       case "ja":
-        return `${address} で Infinitary が開いていません。そちらで開いてもう一度頼むか、ここから準備してください。`;
+        return `${address2} で Infinitary が開いていません。そちらで開いてもう一度頼むか、ここから準備してください。`;
       case "ko":
-        return `${address}에서 Infinitary가 열려 있지 않습니다. 그곳에서 열고 다시 요청하거나, 여기서 설정하세요.`;
+        return `${address2}에서 Infinitary가 열려 있지 않습니다. 그곳에서 열고 다시 요청하거나, 여기서 설정하세요.`;
       case "pl":
-        return `Infinitary nie jest otwarte pod adresem ${address}. Otwórz je tam i zapytaj ponownie albo skonfiguruj je stąd.`;
+        return `Infinitary nie jest otwarte pod adresem ${address2}. Otwórz je tam i zapytaj ponownie albo skonfiguruj je stąd.`;
       case "pt-BR":
-        return `O Infinitary não está aberto em ${address}. Abra-o lá e peça de novo, ou configure-o daqui.`;
+        return `O Infinitary não está aberto em ${address2}. Abra-o lá e peça de novo, ou configure-o daqui.`;
       case "ru":
-        return `По адресу ${address} Infinitary не открыт. Откройте его там и спросите снова или настройте отсюда.`;
+        return `По адресу ${address2} Infinitary не открыт. Откройте его там и спросите снова или настройте отсюда.`;
       case "vi":
-        return `Infinitary chưa được mở trên ${address}. Hãy mở ứng dụng ở đó rồi hỏi lại, hoặc thiết lập từ đây.`;
+        return `Infinitary chưa được mở trên ${address2}. Hãy mở ứng dụng ở đó rồi hỏi lại, hoặc thiết lập từ đây.`;
       case "zh-Hans":
-        return `${address} 上没有打开 Infinitary。请在那里打开后再请求一次，或从这里设置。`;
+        return `${address2} 上没有打开 Infinitary。请在那里打开后再请求一次，或从这里设置。`;
       case "zh-Hant":
-        return `${address} 上沒有開啟 Infinitary。請在那裡開啟後再要求一次，或從這裡設定。`;
+        return `${address2} 上沒有開啟 Infinitary。請在那裡開啟後再要求一次，或從這裡設定。`;
       case "en-XA":
-        return `[Îñƒîñîţáŕý îš ñöţ öþéñ öñ ${address}. Öþéñ îţ ţĥéŕé áñð ášķ áĝáîñ, öŕ šéţ îţ ûþ ƒŕöɱ ĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Îñƒîñîţáŕý îš ñöţ öþéñ öñ ${address2}. Öþéñ îţ ţĥéŕé áñð ášķ áĝáîñ, öŕ šéţ îţ ûþ ƒŕöɱ ĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Infinitary is not open on ‬${address}‮. Open it there and ask again, or set it up from here.‬`;
+        return `‮Infinitary is not open on ‬${address2}‮. Open it there and ask again, or set it up from here.‬`;
     }
-    return `Infinitary is not open on ${address}. Open it there and ask again, or set it up from here.`;
+    return `Infinitary is not open on ${address2}. Open it there and ask again, or set it up from here.`;
   }
   function devicesHomeNotStarted(input2) {
     const computer = input2.computer;
@@ -63990,39 +66639,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Type your account, then pick your ${computer} to fill its address.`;
   }
   function devicesJoinReaching(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `جارٍ الوصول إلى ${computer} على ${address}…`;
+        return `جارٍ الوصول إلى ${computer} على ${address2}…`;
       case "de":
-        return `${computer} unter ${address} wird erreicht …`;
+        return `${computer} unter ${address2} wird erreicht …`;
       case "es":
-        return `Conectando con la ${computer} en ${address}…`;
+        return `Conectando con la ${computer} en ${address2}…`;
       case "fr":
-        return `Connexion à l’${computer} à l’adresse ${address}…`;
+        return `Connexion à l’${computer} à l’adresse ${address2}…`;
       case "ja":
-        return `${address} の ${computer} に接続中…`;
+        return `${address2} の ${computer} に接続中…`;
       case "ko":
-        return `${address}의 ${computer}에 연결하는 중…`;
+        return `${address2}의 ${computer}에 연결하는 중…`;
       case "pl":
-        return `Łączenie: ${computer} pod adresem ${address}…`;
+        return `Łączenie: ${computer} pod adresem ${address2}…`;
       case "pt-BR":
-        return `Acessando o ${computer} em ${address}…`;
+        return `Acessando o ${computer} em ${address2}…`;
       case "ru":
-        return `Подключение: ${computer} по адресу ${address}…`;
+        return `Подключение: ${computer} по адресу ${address2}…`;
       case "vi":
-        return `Đang liên lạc với ${computer} tại ${address}…`;
+        return `Đang liên lạc với ${computer} tại ${address2}…`;
       case "zh-Hans":
-        return `正在连接位于 ${address} 的 ${computer}…`;
+        return `正在连接位于 ${address2} 的 ${computer}…`;
       case "zh-Hant":
-        return `正在連絡位於 ${address} 的 ${computer}…`;
+        return `正在連絡位於 ${address2} 的 ${computer}…`;
       case "en-XA":
-        return `[Ŕéáçĥîñĝ ţĥé ${computer} áţ ${address}… ~~~~~~]`;
+        return `[Ŕéáçĥîñĝ ţĥé ${computer} áţ ${address2}… ~~~~~~]`;
       case "ar-XB":
-        return `‮Reaching the ‬${computer}‮ at ‬${address}‮…‬`;
+        return `‮Reaching the ‬${computer}‮ at ‬${address2}‮…‬`;
     }
-    return `Reaching the ${computer} at ${address}…`;
+    return `Reaching the ${computer} at ${address2}…`;
   }
   function devicesJoinRefusedWorkOnly(input2) {
     const here = input2.here;
@@ -64092,38 +66741,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Set up from your first mate’s computer`;
   }
   function devicesJoinSetUpCompare(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `عندما يضيف هذا الحاسوب على ${address}، سيطلب منك حاسوب نائب القبطان مقارنة هذا السطر.`;
+        return `عندما يضيف هذا الحاسوب على ${address2}، سيطلب منك حاسوب نائب القبطان مقارنة هذا السطر.`;
       case "de":
-        return `Wenn er diesen Computer unter ${address} hinzufügt, bittet dich der Computer deines ersten Offiziers, diese Zeile zu vergleichen.`;
+        return `Wenn er diesen Computer unter ${address2} hinzufügt, bittet dich der Computer deines ersten Offiziers, diese Zeile zu vergleichen.`;
       case "es":
-        return `Cuando agregue esta computadora en ${address}, la computadora de tu primer oficial te pide comparar esta línea.`;
+        return `Cuando agregue esta computadora en ${address2}, la computadora de tu primer oficial te pide comparar esta línea.`;
       case "fr":
-        return `Quand il ajoute cet ordinateur à ${address}, l’ordinateur de votre second vous demande de comparer cette ligne.`;
+        return `Quand il ajoute cet ordinateur à ${address2}, l’ordinateur de votre second vous demande de comparer cette ligne.`;
       case "ja":
-        return `${address} でこのコンピューターを追加するとき、一等航海士のコンピューターで、この行と照らし合わせるよう求められます。`;
+        return `${address2} でこのコンピューターを追加するとき、一等航海士のコンピューターで、この行と照らし合わせるよう求められます。`;
       case "ko":
-        return `${address}에서 이 컴퓨터를 추가할 때 일등항해사의 컴퓨터에서 이 줄과 비교해 달라고 해요.`;
+        return `${address2}에서 이 컴퓨터를 추가할 때 일등항해사의 컴퓨터에서 이 줄과 비교해 달라고 해요.`;
       case "pl":
-        return `Gdy komputer twojego pierwszego oficera będzie dodawać ten komputer pod adresem ${address}, poprosi cię o porównanie tego wiersza.`;
+        return `Gdy komputer twojego pierwszego oficera będzie dodawać ten komputer pod adresem ${address2}, poprosi cię o porównanie tego wiersza.`;
       case "pt-BR":
-        return `Quando ele adicionar este computador em ${address}, o computador do seu imediato pede que você compare esta linha.`;
+        return `Quando ele adicionar este computador em ${address2}, o computador do seu imediato pede que você compare esta linha.`;
       case "ru":
-        return `Когда компьютер старпома будет добавлять этот компьютер по адресу ${address}, он попросит вас сверить эту строку.`;
+        return `Когда компьютер старпома будет добавлять этот компьютер по адресу ${address2}, он попросит вас сверить эту строку.`;
       case "vi":
-        return `Khi thêm máy tính này tại ${address}, máy tính của thuyền phó sẽ yêu cầu bạn đối chiếu dòng này.`;
+        return `Khi thêm máy tính này tại ${address2}, máy tính của thuyền phó sẽ yêu cầu bạn đối chiếu dòng này.`;
       case "zh-Hans":
-        return `在 ${address} 添加这台电脑时，你大副的电脑会请你比对这一行。`;
+        return `在 ${address2} 添加这台电脑时，你大副的电脑会请你比对这一行。`;
       case "zh-Hant":
-        return `在 ${address} 加入這台電腦時，你大副的電腦會請你比對這一行。`;
+        return `在 ${address2} 加入這台電腦時，你大副的電腦會請你比對這一行。`;
       case "en-XA":
-        return `[Ŵĥéñ îţ áððš ţĥîš çöɱþûţéŕ áţ ${address}, ýöûŕ ƒîŕšţ ɱáţé’š çöɱþûţéŕ ášķš ýöû ţö çöɱþáŕé ţĥîš ļîñé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŵĥéñ îţ áððš ţĥîš çöɱþûţéŕ áţ ${address2}, ýöûŕ ƒîŕšţ ɱáţé’š çöɱþûţéŕ ášķš ýöû ţö çöɱþáŕé ţĥîš ļîñé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮When it adds this computer at ‬${address}‮, your first mate’s computer asks you to compare this line.‬`;
+        return `‮When it adds this computer at ‬${address2}‮, your first mate’s computer asks you to compare this line.‬`;
     }
-    return `When it adds this computer at ${address}, your first mate’s computer asks you to compare this line.`;
+    return `When it adds this computer at ${address2}, your first mate’s computer asks you to compare this line.`;
   }
   function devicesJoinSetUpCopy() {
     switch (currentLanguage()) {
@@ -64755,40 +67404,40 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Try again`;
   }
   function devicesJoinWorkOnly(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     const here = input2.here;
     switch (currentLanguage()) {
       case "ar":
-        return `يتيح هذا الرابط لـ ${here} أن يأخذ العمل لنائب القبطان على ${computer} على ${address}. ولا يمكنه التحكم فيه.`;
+        return `يتيح هذا الرابط لـ ${here} أن يأخذ العمل لنائب القبطان على ${computer} على ${address2}. ولا يمكنه التحكم فيه.`;
       case "de":
-        return `Über diesen Link kann ${here} Arbeit für den ersten Offizier auf dem ${computer} unter ${address} übernehmen. Steuern kann er ihn nicht.`;
+        return `Über diesen Link kann ${here} Arbeit für den ersten Offizier auf dem ${computer} unter ${address2} übernehmen. Steuern kann er ihn nicht.`;
       case "es":
-        return `Este enlace permite que ${here} acepte trabajo para el primer oficial de la ${computer} en ${address}. No puede controlarlo.`;
+        return `Este enlace permite que ${here} acepte trabajo para el primer oficial de la ${computer} en ${address2}. No puede controlarlo.`;
       case "fr":
-        return `Ce lien permet à ${here} de prendre du travail pour le second de l’${computer} à l’adresse ${address}. Il ne peut pas le contrôler.`;
+        return `Ce lien permet à ${here} de prendre du travail pour le second de l’${computer} à l’adresse ${address2}. Il ne peut pas le contrôler.`;
       case "ja":
-        return `このリンクで、${here} は ${address} の ${computer} 上の一等航海士の作業を引き受けられます。一等航海士を操作することはできません。`;
+        return `このリンクで、${here} は ${address2} の ${computer} 上の一等航海士の作業を引き受けられます。一等航海士を操作することはできません。`;
       case "ko":
-        return `이 링크로 ${here}이(가) ${address}의 ${computer}에 있는 일등항해사의 작업을 맡을 수 있어요. 일등항해사를 조작할 수는 없어요.`;
+        return `이 링크로 ${here}이(가) ${address2}의 ${computer}에 있는 일등항해사의 작업을 맡을 수 있어요. 일등항해사를 조작할 수는 없어요.`;
       case "pl":
-        return `Dzięki temu linkowi ${here} przyjmuje pracę dla pierwszego oficera, którego ma ${computer} pod adresem ${address}. Nie może nim sterować.`;
+        return `Dzięki temu linkowi ${here} przyjmuje pracę dla pierwszego oficera, którego ma ${computer} pod adresem ${address2}. Nie może nim sterować.`;
       case "pt-BR":
-        return `Este link permite que ${here} aceite trabalho para o imediato do ${computer} em ${address}. Ele não pode controlá-lo.`;
+        return `Este link permite que ${here} aceite trabalho para o imediato do ${computer} em ${address2}. Ele não pode controlá-lo.`;
       case "ru":
-        return `С этой ссылкой ${here} берёт работу для старпома, который живёт по адресу ${address} (${computer}). Управлять им отсюда нельзя.`;
+        return `С этой ссылкой ${here} берёт работу для старпома, который живёт по адресу ${address2} (${computer}). Управлять им отсюда нельзя.`;
       case "vi":
-        return `Liên kết này cho phép ${here} nhận công việc cho thuyền phó trên ${computer} tại ${address}. Máy này không thể điều khiển thuyền phó đó.`;
+        return `Liên kết này cho phép ${here} nhận công việc cho thuyền phó trên ${computer} tại ${address2}. Máy này không thể điều khiển thuyền phó đó.`;
       case "zh-Hans":
-        return `此链接让 ${here} 为位于 ${address} 的 ${computer} 上的大副接工作。它无法控制该大副。`;
+        return `此链接让 ${here} 为位于 ${address2} 的 ${computer} 上的大副接工作。它无法控制该大副。`;
       case "zh-Hant":
-        return `這個連結讓 ${here} 為位於 ${address} 的 ${computer} 上的大副接工作。它無法控制該大副。`;
+        return `這個連結讓 ${here} 為位於 ${address2} 的 ${computer} 上的大副接工作。它無法控制該大副。`;
       case "en-XA":
-        return `[Ţĥîš ļîñķ ļéţš ${here} ţáķé ŵöŕķ ƒöŕ ţĥé ƒîŕšţ ɱáţé öñ ţĥé ${computer} áţ ${address}. Îţ çáññöţ çöñţŕöļ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥîš ļîñķ ļéţš ${here} ţáķé ŵöŕķ ƒöŕ ţĥé ƒîŕšţ ɱáţé öñ ţĥé ${computer} áţ ${address2}. Îţ çáññöţ çöñţŕöļ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮This link lets ‬${here}‮ take work for the first mate on the ‬${computer}‮ at ‬${address}‮. It cannot control it.‬`;
+        return `‮This link lets ‬${here}‮ take work for the first mate on the ‬${computer}‮ at ‬${address2}‮. It cannot control it.‬`;
     }
-    return `This link lets ${here} take work for the first mate on the ${computer} at ${address}. It cannot control it.`;
+    return `This link lets ${here} take work for the first mate on the ${computer} at ${address2}. It cannot control it.`;
   }
   function devicesJoinWorkOnlySay() {
     switch (currentLanguage()) {
@@ -65093,39 +67742,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Give another address`;
   }
   function devicesMoveGivenAddressReached(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const name = input2.name;
     switch (currentLanguage()) {
       case "ar":
-        return `استجاب ${name} على العنوان ${address}. ستجرّب أجهزتك هذا العنوان أولًا بعد النقل.`;
+        return `استجاب ${name} على العنوان ${address2}. ستجرّب أجهزتك هذا العنوان أولًا بعد النقل.`;
       case "de":
-        return `${name} hat unter ${address} geantwortet. Nach dem Umzug versuchen deine Geräte es zuerst mit dieser Adresse.`;
+        return `${name} hat unter ${address2} geantwortet. Nach dem Umzug versuchen deine Geräte es zuerst mit dieser Adresse.`;
       case "es":
-        return `${name} respondió en ${address}. Tus dispositivos probarán primero esta dirección después del traslado.`;
+        return `${name} respondió en ${address2}. Tus dispositivos probarán primero esta dirección después del traslado.`;
       case "fr":
-        return `${name} a répondu à l’adresse ${address}. Après le transfert, vos appareils essaieront cette adresse en premier.`;
+        return `${name} a répondu à l’adresse ${address2}. Après le transfert, vos appareils essaieront cette adresse en premier.`;
       case "ja":
-        return `${name} が ${address} で応答しました。移動後、デバイスはこのアドレスを最初に試します。`;
+        return `${name} が ${address2} で応答しました。移動後、デバイスはこのアドレスを最初に試します。`;
       case "ko":
-        return `${name}이(가) ${address}에서 응답했습니다. 이동 후 기기에서 이 주소를 먼저 시도합니다.`;
+        return `${name}이(가) ${address2}에서 응답했습니다. 이동 후 기기에서 이 주소를 먼저 시도합니다.`;
       case "pl":
-        return `Komputer ${name} odpowiedział pod adresem ${address}. Po przeniesieniu twoje urządzenia będą najpierw próbować tego adresu.`;
+        return `Komputer ${name} odpowiedział pod adresem ${address2}. Po przeniesieniu twoje urządzenia będą najpierw próbować tego adresu.`;
       case "pt-BR":
-        return `${name} respondeu em ${address}. Após a transferência, seus dispositivos tentarão este endereço primeiro.`;
+        return `${name} respondeu em ${address2}. Após a transferência, seus dispositivos tentarão este endereço primeiro.`;
       case "ru":
-        return `Компьютер ${name} ответил по адресу ${address}. После переноса ваши устройства сначала попробуют этот адрес.`;
+        return `Компьютер ${name} ответил по адресу ${address2}. После переноса ваши устройства сначала попробуют этот адрес.`;
       case "vi":
-        return `${name} đã phản hồi tại ${address}. Sau khi chuyển, các thiết bị của bạn sẽ thử địa chỉ này trước.`;
+        return `${name} đã phản hồi tại ${address2}. Sau khi chuyển, các thiết bị của bạn sẽ thử địa chỉ này trước.`;
       case "zh-Hans":
-        return `${name} 已在 ${address} 响应。迁移后，你的设备会先尝试此地址。`;
+        return `${name} 已在 ${address2} 响应。迁移后，你的设备会先尝试此地址。`;
       case "zh-Hant":
-        return `${name} 已在 ${address} 回應。移轉後，你的裝置會先嘗試此位址。`;
+        return `${name} 已在 ${address2} 回應。移轉後，你的裝置會先嘗試此位址。`;
       case "en-XA":
-        return `[${name} áñšŵéŕéð áţ ${address}. Ýöûŕ ðéṽîçéš ŵîļļ ţŕý ţĥîš áððŕéšš ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${name} áñšŵéŕéð áţ ${address2}. Ýöûŕ ðéṽîçéš ŵîļļ ţŕý ţĥîš áððŕéšš ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${name}‮ answered at ‬${address}‮. Your devices will try this address first after the move.‬`;
+        return `${name}‮ answered at ‬${address2}‮. Your devices will try this address first after the move.‬`;
     }
-    return `${name} answered at ${address}. Your devices will try this address first after the move.`;
+    return `${name} answered at ${address2}. Your devices will try this address first after the move.`;
   }
   function devicesMoveListed(input2) {
     const computer = input2.computer;
@@ -65982,39 +68631,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Packing and sending project ${index} of ${count} to ${computer}.`;
   }
   function devicesMoveReachAt(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const why = input2.why;
     switch (currentLanguage()) {
       case "ar":
-        return `على ${address}: ${why}.`;
+        return `على ${address2}: ${why}.`;
       case "de":
-        return `Unter ${address}: ${why}.`;
+        return `Unter ${address2}: ${why}.`;
       case "es":
-        return `En ${address}: ${why}.`;
+        return `En ${address2}: ${why}.`;
       case "fr":
-        return `À ${address} : ${why}.`;
+        return `À ${address2} : ${why}.`;
       case "ja":
-        return `${address}：${why}。`;
+        return `${address2}：${why}。`;
       case "ko":
-        return `${address}: ${why}.`;
+        return `${address2}: ${why}.`;
       case "pl":
-        return `Pod adresem ${address}: ${why}.`;
+        return `Pod adresem ${address2}: ${why}.`;
       case "pt-BR":
-        return `Em ${address}: ${why}.`;
+        return `Em ${address2}: ${why}.`;
       case "ru":
-        return `По адресу ${address}: ${why}.`;
+        return `По адресу ${address2}: ${why}.`;
       case "vi":
-        return `Tại ${address}: ${why}.`;
+        return `Tại ${address2}: ${why}.`;
       case "zh-Hans":
-        return `${address}：${why}。`;
+        return `${address2}：${why}。`;
       case "zh-Hant":
-        return `${address}：${why}。`;
+        return `${address2}：${why}。`;
       case "en-XA":
-        return `[Åţ ${address}: ${why}. ~~]`;
+        return `[Åţ ${address2}: ${why}. ~~]`;
       case "ar-XB":
-        return `‮At ‬${address}‮: ‬${why}‮.‬`;
+        return `‮At ‬${address2}‮: ‬${why}‮.‬`;
     }
-    return `At ${address}: ${why}.`;
+    return `At ${address2}: ${why}.`;
   }
   function devicesMoveReachDeviceNone(input2) {
     const computer = input2.computer;
@@ -66391,74 +69040,74 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Not checked: ${devices}. Each is not connected now, or runs an Infinitary that cannot check whether it reaches ${computer}.`;
   }
   function devicesMoveReached(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `استجاب ${computer} على ${address}، حيث تحاول أجهزتك الوصول إليه أولًا بعد النقل.`;
+        return `استجاب ${computer} على ${address2}، حيث تحاول أجهزتك الوصول إليه أولًا بعد النقل.`;
       case "de":
-        return `${computer} hat unter ${address} geantwortet, wo deine Geräte es nach dem Umzug zuerst versuchen.`;
+        return `${computer} hat unter ${address2} geantwortet, wo deine Geräte es nach dem Umzug zuerst versuchen.`;
       case "es":
-        return `${computer} respondió en ${address}, donde tus dispositivos lo intentan primero después de la mudanza.`;
+        return `${computer} respondió en ${address2}, donde tus dispositivos lo intentan primero después de la mudanza.`;
       case "fr":
-        return `${computer} a répondu à ${address}, où vos appareils l’essaient en premier après le déplacement.`;
+        return `${computer} a répondu à ${address2}, où vos appareils l’essaient en premier après le déplacement.`;
       case "ja":
-        return `${computer} は ${address} で応答しました。移動後、デバイスはまずここに接続を試みます。`;
+        return `${computer} は ${address2} で応答しました。移動後、デバイスはまずここに接続を試みます。`;
       case "ko":
-        return `${computer}이(가) ${address}에서 응답했어요. 이동 후 기기는 이 주소로 먼저 연결을 시도해요.`;
+        return `${computer}이(가) ${address2}에서 응답했어요. 이동 후 기기는 이 주소로 먼저 연결을 시도해요.`;
       case "pl":
-        return `Komputer ${computer} odpowiedział pod adresem ${address}, którego twoje urządzenia będą próbować najpierw po przeniesieniu.`;
+        return `Komputer ${computer} odpowiedział pod adresem ${address2}, którego twoje urządzenia będą próbować najpierw po przeniesieniu.`;
       case "pt-BR":
-        return `${computer} respondeu em ${address}, onde seus dispositivos tentam primeiro depois da mudança.`;
+        return `${computer} respondeu em ${address2}, onde seus dispositivos tentam primeiro depois da mudança.`;
       case "ru":
-        return `Компьютер ${computer} ответил по адресу ${address}; после переноса ваши устройства сначала попробуют этот адрес.`;
+        return `Компьютер ${computer} ответил по адресу ${address2}; после переноса ваши устройства сначала попробуют этот адрес.`;
       case "vi":
-        return `${computer} đã phản hồi tại ${address}, nơi thiết bị của bạn thử kết nối trước tiên sau khi chuyển.`;
+        return `${computer} đã phản hồi tại ${address2}, nơi thiết bị của bạn thử kết nối trước tiên sau khi chuyển.`;
       case "zh-Hans":
-        return `${computer} 在 ${address} 作了响应，移动后你的设备会先尝试这个地址。`;
+        return `${computer} 在 ${address2} 作了响应，移动后你的设备会先尝试这个地址。`;
       case "zh-Hant":
-        return `${computer} 在 ${address} 作了回應，移動後你的裝置會先嘗試這個位址。`;
+        return `${computer} 在 ${address2} 作了回應，移動後你的裝置會先嘗試這個位址。`;
       case "en-XA":
-        return `[${computer} áñšŵéŕéð áţ ${address}, ŵĥéŕé ýöûŕ ðéṽîçéš ţŕý îţ ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${computer} áñšŵéŕéð áţ ${address2}, ŵĥéŕé ýöûŕ ðéṽîçéš ţŕý îţ ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${computer}‮ answered at ‬${address}‮, where your devices try it first after the move.‬`;
+        return `${computer}‮ answered at ‬${address2}‮, where your devices try it first after the move.‬`;
     }
-    return `${computer} answered at ${address}, where your devices try it first after the move.`;
+    return `${computer} answered at ${address2}, where your devices try it first after the move.`;
   }
   function devicesMoveReachedTailscale(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `استجاب ${computer} عبر Tailscale على ${address}، حيث تحاول أجهزتك الوصول إليه أولًا بعد النقل.`;
+        return `استجاب ${computer} عبر Tailscale على ${address2}، حيث تحاول أجهزتك الوصول إليه أولًا بعد النقل.`;
       case "de":
-        return `${computer} hat über Tailscale unter ${address} geantwortet, wo deine Geräte es nach dem Umzug zuerst versuchen.`;
+        return `${computer} hat über Tailscale unter ${address2} geantwortet, wo deine Geräte es nach dem Umzug zuerst versuchen.`;
       case "es":
-        return `${computer} respondió por Tailscale en ${address}, donde tus dispositivos lo intentan primero después de la mudanza.`;
+        return `${computer} respondió por Tailscale en ${address2}, donde tus dispositivos lo intentan primero después de la mudanza.`;
       case "fr":
-        return `${computer} a répondu via Tailscale à ${address}, où vos appareils l’essaient en premier après le déplacement.`;
+        return `${computer} a répondu via Tailscale à ${address2}, où vos appareils l’essaient en premier après le déplacement.`;
       case "ja":
-        return `${computer} は Tailscale 経由で ${address} で応答しました。移動後、デバイスはまずここに接続を試みます。`;
+        return `${computer} は Tailscale 経由で ${address2} で応答しました。移動後、デバイスはまずここに接続を試みます。`;
       case "ko":
-        return `${computer}이(가) Tailscale을 통해 ${address}에서 응답했어요. 이동 후 기기는 이 주소로 먼저 연결을 시도해요.`;
+        return `${computer}이(가) Tailscale을 통해 ${address2}에서 응답했어요. 이동 후 기기는 이 주소로 먼저 연결을 시도해요.`;
       case "pl":
-        return `Komputer ${computer} odpowiedział przez Tailscale pod adresem ${address}, którego twoje urządzenia będą próbować najpierw po przeniesieniu.`;
+        return `Komputer ${computer} odpowiedział przez Tailscale pod adresem ${address2}, którego twoje urządzenia będą próbować najpierw po przeniesieniu.`;
       case "pt-BR":
-        return `${computer} respondeu pelo Tailscale em ${address}, onde seus dispositivos tentam primeiro depois da mudança.`;
+        return `${computer} respondeu pelo Tailscale em ${address2}, onde seus dispositivos tentam primeiro depois da mudança.`;
       case "ru":
-        return `Компьютер ${computer} ответил через Tailscale по адресу ${address}; после переноса ваши устройства сначала попробуют этот адрес.`;
+        return `Компьютер ${computer} ответил через Tailscale по адресу ${address2}; после переноса ваши устройства сначала попробуют этот адрес.`;
       case "vi":
-        return `${computer} đã phản hồi qua Tailscale tại ${address}, nơi thiết bị của bạn thử kết nối trước tiên sau khi chuyển.`;
+        return `${computer} đã phản hồi qua Tailscale tại ${address2}, nơi thiết bị của bạn thử kết nối trước tiên sau khi chuyển.`;
       case "zh-Hans":
-        return `${computer} 通过 Tailscale 在 ${address} 作了响应，移动后你的设备会先尝试这个地址。`;
+        return `${computer} 通过 Tailscale 在 ${address2} 作了响应，移动后你的设备会先尝试这个地址。`;
       case "zh-Hant":
-        return `${computer} 透過 Tailscale 在 ${address} 作了回應，移動後你的裝置會先嘗試這個位址。`;
+        return `${computer} 透過 Tailscale 在 ${address2} 作了回應，移動後你的裝置會先嘗試這個位址。`;
       case "en-XA":
-        return `[${computer} áñšŵéŕéð öṽéŕ Ţáîļšçáļé áţ ${address}, ŵĥéŕé ýöûŕ ðéṽîçéš ţŕý îţ ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${computer} áñšŵéŕéð öṽéŕ Ţáîļšçáļé áţ ${address2}, ŵĥéŕé ýöûŕ ðéṽîçéš ţŕý îţ ƒîŕšţ áƒţéŕ ţĥé ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${computer}‮ answered over Tailscale at ‬${address}‮, where your devices try it first after the move.‬`;
+        return `${computer}‮ answered over Tailscale at ‬${address2}‮, where your devices try it first after the move.‬`;
     }
-    return `${computer} answered over Tailscale at ${address}, where your devices try it first after the move.`;
+    return `${computer} answered over Tailscale at ${address2}, where your devices try it first after the move.`;
   }
   function devicesMoveSizeGb(input2) {
     const size = input2.size;
@@ -68917,143 +71566,143 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Check that both computers stay on the same network or private network, such as Tailscale.`;
   }
   function devicesReachKeyNoKey(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const port = input2.port;
     switch (currentLanguage()) {
       case "ar":
-        return `أجاب شيء ما على ${address} في المنفذ ${port}، لكنه لم يرسل أي مفتاح SSH.`;
+        return `أجاب شيء ما على ${address2} في المنفذ ${port}، لكنه لم يرسل أي مفتاح SSH.`;
       case "de":
-        return `Unter ${address} hat an Port ${port} etwas geantwortet, aber keinen SSH-Schlüssel gesendet.`;
+        return `Unter ${address2} hat an Port ${port} etwas geantwortet, aber keinen SSH-Schlüssel gesendet.`;
       case "es":
-        return `Algo respondió en ${address} en el puerto ${port}, pero no envió ninguna clave SSH.`;
+        return `Algo respondió en ${address2} en el puerto ${port}, pero no envió ninguna clave SSH.`;
       case "fr":
-        return `Quelque chose a répondu à ${address} sur le port ${port}, mais n’a envoyé aucune clé SSH.`;
+        return `Quelque chose a répondu à ${address2} sur le port ${port}, mais n’a envoyé aucune clé SSH.`;
       case "ja":
-        return `${address} のポート ${port} で何かが応答しましたが、SSH キーは送られてきませんでした。`;
+        return `${address2} のポート ${port} で何かが応答しましたが、SSH キーは送られてきませんでした。`;
       case "ko":
-        return `${address}의 포트 ${port}에서 무언가 응답했지만 SSH 키를 보내지 않았어요.`;
+        return `${address2}의 포트 ${port}에서 무언가 응답했지만 SSH 키를 보내지 않았어요.`;
       case "pl":
-        return `Coś odpowiedziało pod adresem ${address} na porcie ${port}, ale nie przysłało klucza SSH.`;
+        return `Coś odpowiedziało pod adresem ${address2} na porcie ${port}, ale nie przysłało klucza SSH.`;
       case "pt-BR":
-        return `Algo respondeu em ${address} na porta ${port}, mas não enviou nenhuma chave SSH.`;
+        return `Algo respondeu em ${address2} na porta ${port}, mas não enviou nenhuma chave SSH.`;
       case "ru":
-        return `По адресу ${address} на порту ${port} что-то ответило, но не прислало ключ SSH.`;
+        return `По адресу ${address2} на порту ${port} что-то ответило, но не прислало ключ SSH.`;
       case "vi":
-        return `Có dịch vụ phản hồi tại ${address} trên cổng ${port}, nhưng không gửi khóa SSH nào.`;
+        return `Có dịch vụ phản hồi tại ${address2} trên cổng ${port}, nhưng không gửi khóa SSH nào.`;
       case "zh-Hans":
-        return `${address} 的端口 ${port} 有程序应答，但没有发来 SSH 密钥。`;
+        return `${address2} 的端口 ${port} 有程序应答，但没有发来 SSH 密钥。`;
       case "zh-Hant":
-        return `${address} 的連接埠 ${port} 有程式回應，但沒有傳來 SSH 金鑰。`;
+        return `${address2} 的連接埠 ${port} 有程式回應，但沒有傳來 SSH 金鑰。`;
       case "en-XA":
-        return `[Šöɱéţĥîñĝ áñšŵéŕéð áţ ${address} öñ þöŕţ ${port}, ƀûţ šéñţ ñö ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~]`;
+        return `[Šöɱéţĥîñĝ áñšŵéŕéð áţ ${address2} öñ þöŕţ ${port}, ƀûţ šéñţ ñö ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Something answered at ‬${address}‮ on port ‬${port}‮, but sent no SSH key.‬`;
+        return `‮Something answered at ‬${address2}‮ on port ‬${port}‮, but sent no SSH key.‬`;
     }
-    return `Something answered at ${address} on port ${port}, but sent no SSH key.`;
+    return `Something answered at ${address2} on port ${port}, but sent no SSH key.`;
   }
   function devicesReachKeySilent(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const port = input2.port;
     switch (currentLanguage()) {
       case "ar":
-        return `لم يُجب شيء على ${address} في المنفذ ${port} أثناء قراءة مفتاح SSH الخاص به.`;
+        return `لم يُجب شيء على ${address2} في المنفذ ${port} أثناء قراءة مفتاح SSH الخاص به.`;
       case "de":
-        return `Unter ${address} hat an Port ${port} nichts geantwortet, als sein SSH-Schlüssel gelesen wurde.`;
+        return `Unter ${address2} hat an Port ${port} nichts geantwortet, als sein SSH-Schlüssel gelesen wurde.`;
       case "es":
-        return `Nada respondió en ${address} en el puerto ${port} al leer su clave SSH.`;
+        return `Nada respondió en ${address2} en el puerto ${port} al leer su clave SSH.`;
       case "fr":
-        return `Rien n’a répondu à ${address} sur le port ${port} pendant la lecture de sa clé SSH.`;
+        return `Rien n’a répondu à ${address2} sur le port ${port} pendant la lecture de sa clé SSH.`;
       case "ja":
-        return `SSH キーの読み取り中、${address} のポート ${port} からは何も応答がありませんでした。`;
+        return `SSH キーの読み取り中、${address2} のポート ${port} からは何も応答がありませんでした。`;
       case "ko":
-        return `SSH 키를 읽는 동안 ${address}의 포트 ${port}에서 아무것도 응답하지 않았어요.`;
+        return `SSH 키를 읽는 동안 ${address2}의 포트 ${port}에서 아무것도 응답하지 않았어요.`;
       case "pl":
-        return `Przy odczycie klucza SSH nic nie odpowiedziało pod adresem ${address} na porcie ${port}.`;
+        return `Przy odczycie klucza SSH nic nie odpowiedziało pod adresem ${address2} na porcie ${port}.`;
       case "pt-BR":
-        return `Nada respondeu em ${address} na porta ${port} ao ler a chave SSH dele.`;
+        return `Nada respondeu em ${address2} na porta ${port} ao ler a chave SSH dele.`;
       case "ru":
-        return `По адресу ${address} на порту ${port} никто не ответил при чтении ключа SSH.`;
+        return `По адресу ${address2} на порту ${port} никто не ответил при чтении ключа SSH.`;
       case "vi":
-        return `Không có phản hồi tại ${address} trên cổng ${port} khi đọc khóa SSH của máy.`;
+        return `Không có phản hồi tại ${address2} trên cổng ${port} khi đọc khóa SSH của máy.`;
       case "zh-Hans":
-        return `读取 SSH 密钥时，${address} 的端口 ${port} 没有任何应答。`;
+        return `读取 SSH 密钥时，${address2} 的端口 ${port} 没有任何应答。`;
       case "zh-Hant":
-        return `讀取 SSH 金鑰時，${address} 的連接埠 ${port} 沒有任何回應。`;
+        return `讀取 SSH 金鑰時，${address2} 的連接埠 ${port} 沒有任何回應。`;
       case "en-XA":
-        return `[Ñöţĥîñĝ áñšŵéŕéð áţ ${address} öñ þöŕţ ${port} ŵĥéñ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ñöţĥîñĝ áñšŵéŕéð áţ ${address2} öñ þöŕţ ${port} ŵĥéñ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Nothing answered at ‬${address}‮ on port ‬${port}‮ when reading its SSH key.‬`;
+        return `‮Nothing answered at ‬${address2}‮ on port ‬${port}‮ when reading its SSH key.‬`;
     }
-    return `Nothing answered at ${address} on port ${port} when reading its SSH key.`;
+    return `Nothing answered at ${address2} on port ${port} when reading its SSH key.`;
   }
   function devicesReachKeyUnread(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const port = input2.port;
     switch (currentLanguage()) {
       case "ar":
-        return `تعذّرت قراءة مفتاح SSH الخاص بـ ${address} في المنفذ ${port}.`;
+        return `تعذّرت قراءة مفتاح SSH الخاص بـ ${address2} في المنفذ ${port}.`;
       case "de":
-        return `Der SSH-Schlüssel von ${address} an Port ${port} konnte nicht gelesen werden.`;
+        return `Der SSH-Schlüssel von ${address2} an Port ${port} konnte nicht gelesen werden.`;
       case "es":
-        return `No se pudo leer la clave SSH de ${address} en el puerto ${port}.`;
+        return `No se pudo leer la clave SSH de ${address2} en el puerto ${port}.`;
       case "fr":
-        return `Impossible de lire la clé SSH de ${address} sur le port ${port}.`;
+        return `Impossible de lire la clé SSH de ${address2} sur le port ${port}.`;
       case "ja":
-        return `${address} のポート ${port} で SSH キーを読み取れませんでした。`;
+        return `${address2} のポート ${port} で SSH キーを読み取れませんでした。`;
       case "ko":
-        return `${address}의 포트 ${port}에서 SSH 키를 읽을 수 없었어요.`;
+        return `${address2}의 포트 ${port}에서 SSH 키를 읽을 수 없었어요.`;
       case "pl":
-        return `Nie udało się odczytać klucza SSH spod adresu ${address} na porcie ${port}.`;
+        return `Nie udało się odczytać klucza SSH spod adresu ${address2} na porcie ${port}.`;
       case "pt-BR":
-        return `Não foi possível ler a chave SSH de ${address} na porta ${port}.`;
+        return `Não foi possível ler a chave SSH de ${address2} na porta ${port}.`;
       case "ru":
-        return `Не удалось прочитать ключ SSH по адресу ${address} на порту ${port}.`;
+        return `Не удалось прочитать ключ SSH по адресу ${address2} на порту ${port}.`;
       case "vi":
-        return `Không thể đọc khóa SSH của ${address} trên cổng ${port}.`;
+        return `Không thể đọc khóa SSH của ${address2} trên cổng ${port}.`;
       case "zh-Hans":
-        return `无法在端口 ${port} 读取 ${address} 的 SSH 密钥。`;
+        return `无法在端口 ${port} 读取 ${address2} 的 SSH 密钥。`;
       case "zh-Hant":
-        return `無法在連接埠 ${port} 讀取 ${address} 的 SSH 金鑰。`;
+        return `無法在連接埠 ${port} 讀取 ${address2} 的 SSH 金鑰。`;
       case "en-XA":
-        return `[Çöûļð ñöţ ŕéáð ţĥé ŠŠĤ ķéý öƒ ${address} öñ þöŕţ ${port}. ~~~~~~~~~~~~~~]`;
+        return `[Çöûļð ñöţ ŕéáð ţĥé ŠŠĤ ķéý öƒ ${address2} öñ þöŕţ ${port}. ~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Could not read the SSH key of ‬${address}‮ on port ‬${port}‮.‬`;
+        return `‮Could not read the SSH key of ‬${address2}‮ on port ‬${port}‮.‬`;
     }
-    return `Could not read the SSH key of ${address} on port ${port}.`;
+    return `Could not read the SSH key of ${address2} on port ${port}.`;
   }
   function devicesReachNone(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `تعذّر الوصول إلى ${address}.`;
+        return `تعذّر الوصول إلى ${address2}.`;
       case "de":
-        return `${address} ist nicht erreichbar.`;
+        return `${address2} ist nicht erreichbar.`;
       case "es":
-        return `No se pudo conectar con ${address}.`;
+        return `No se pudo conectar con ${address2}.`;
       case "fr":
-        return `Impossible de joindre ${address}.`;
+        return `Impossible de joindre ${address2}.`;
       case "ja":
-        return `${address} に到達できませんでした。`;
+        return `${address2} に到達できませんでした。`;
       case "ko":
-        return `${address}에 연결할 수 없었어요.`;
+        return `${address2}에 연결할 수 없었어요.`;
       case "pl":
-        return `Nie udało się połączyć z adresem ${address}.`;
+        return `Nie udało się połączyć z adresem ${address2}.`;
       case "pt-BR":
-        return `Não foi possível alcançar ${address}.`;
+        return `Não foi possível alcançar ${address2}.`;
       case "ru":
-        return `Не удалось подключиться к адресу ${address}.`;
+        return `Не удалось подключиться к адресу ${address2}.`;
       case "vi":
-        return `Không thể liên lạc với ${address}.`;
+        return `Không thể liên lạc với ${address2}.`;
       case "zh-Hans":
-        return `无法连接 ${address}。`;
+        return `无法连接 ${address2}。`;
       case "zh-Hant":
-        return `無法連到 ${address}。`;
+        return `無法連到 ${address2}。`;
       case "en-XA":
-        return `[Çöûļð ñöţ ŕéáçĥ ${address}. ~~~~~~]`;
+        return `[Çöûļð ñöţ ŕéáçĥ ${address2}. ~~~~~~]`;
       case "ar-XB":
-        return `‮Could not reach ‬${address}‮.‬`;
+        return `‮Could not reach ‬${address2}‮.‬`;
     }
-    return `Could not reach ${address}.`;
+    return `Could not reach ${address2}.`;
   }
   function devicesReachOrCommand() {
     switch (currentLanguage()) {
@@ -69123,73 +71772,73 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `The connection to ${name} dropped while sending Infinitary.`;
   }
   function devicesReachSignIn(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `تعذّر الوصول إلى ${address} لتسجيل الدخول، بعد قراءة مفتاح SSH الخاص به.`;
+        return `تعذّر الوصول إلى ${address2} لتسجيل الدخول، بعد قراءة مفتاح SSH الخاص به.`;
       case "de":
-        return `${address} war nach dem Lesen seines SSH-Schlüssels zum Anmelden nicht erreichbar.`;
+        return `${address2} war nach dem Lesen seines SSH-Schlüssels zum Anmelden nicht erreichbar.`;
       case "es":
-        return `No se pudo conectar con ${address} para iniciar sesión, tras leer su clave SSH.`;
+        return `No se pudo conectar con ${address2} para iniciar sesión, tras leer su clave SSH.`;
       case "fr":
-        return `Impossible de joindre ${address} pour se connecter, après la lecture de sa clé SSH.`;
+        return `Impossible de joindre ${address2} pour se connecter, après la lecture de sa clé SSH.`;
       case "ja":
-        return `SSH キーを読み取った後、サインインのために ${address} に到達できませんでした。`;
+        return `SSH キーを読み取った後、サインインのために ${address2} に到達できませんでした。`;
       case "ko":
-        return `SSH 키를 읽은 뒤 로그인하려고 ${address}에 연결할 수 없었어요.`;
+        return `SSH 키를 읽은 뒤 로그인하려고 ${address2}에 연결할 수 없었어요.`;
       case "pl":
-        return `Po odczytaniu klucza SSH nie udało się połączyć z adresem ${address}, aby się zalogować.`;
+        return `Po odczytaniu klucza SSH nie udało się połączyć z adresem ${address2}, aby się zalogować.`;
       case "pt-BR":
-        return `Não foi possível alcançar ${address} para entrar, depois de ler a chave SSH dele.`;
+        return `Não foi possível alcançar ${address2} para entrar, depois de ler a chave SSH dele.`;
       case "ru":
-        return `После чтения ключа SSH не удалось подключиться к адресу ${address} для входа.`;
+        return `После чтения ключа SSH не удалось подключиться к адресу ${address2} для входа.`;
       case "vi":
-        return `Không thể liên lạc với ${address} để đăng nhập sau khi đã đọc khóa SSH của máy.`;
+        return `Không thể liên lạc với ${address2} để đăng nhập sau khi đã đọc khóa SSH của máy.`;
       case "zh-Hans":
-        return `读取 SSH 密钥后，无法连接 ${address} 进行登录。`;
+        return `读取 SSH 密钥后，无法连接 ${address2} 进行登录。`;
       case "zh-Hant":
-        return `讀取 SSH 金鑰後，無法連到 ${address} 來登入。`;
+        return `讀取 SSH 金鑰後，無法連到 ${address2} 來登入。`;
       case "en-XA":
-        return `[Çöûļð ñöţ ŕéáçĥ ${address} ţö šîĝñ îñ, áƒţéŕ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~]`;
+        return `[Çöûļð ñöţ ŕéáçĥ ${address2} ţö šîĝñ îñ, áƒţéŕ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Could not reach ‬${address}‮ to sign in, after reading its SSH key.‬`;
+        return `‮Could not reach ‬${address2}‮ to sign in, after reading its SSH key.‬`;
     }
-    return `Could not reach ${address} to sign in, after reading its SSH key.`;
+    return `Could not reach ${address2} to sign in, after reading its SSH key.`;
   }
   function devicesReachSignInPort(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const port = input2.port;
     switch (currentLanguage()) {
       case "ar":
-        return `تعذّر الوصول إلى ${address} في المنفذ ${port} لتسجيل الدخول، بعد قراءة مفتاح SSH الخاص به.`;
+        return `تعذّر الوصول إلى ${address2} في المنفذ ${port} لتسجيل الدخول، بعد قراءة مفتاح SSH الخاص به.`;
       case "de":
-        return `${address} war an Port ${port} nach dem Lesen seines SSH-Schlüssels zum Anmelden nicht erreichbar.`;
+        return `${address2} war an Port ${port} nach dem Lesen seines SSH-Schlüssels zum Anmelden nicht erreichbar.`;
       case "es":
-        return `No se pudo conectar con ${address} en el puerto ${port} para iniciar sesión, tras leer su clave SSH.`;
+        return `No se pudo conectar con ${address2} en el puerto ${port} para iniciar sesión, tras leer su clave SSH.`;
       case "fr":
-        return `Impossible de joindre ${address} sur le port ${port} pour se connecter, après la lecture de sa clé SSH.`;
+        return `Impossible de joindre ${address2} sur le port ${port} pour se connecter, après la lecture de sa clé SSH.`;
       case "ja":
-        return `SSH キーを読み取った後、サインインのために ${address} のポート ${port} に到達できませんでした。`;
+        return `SSH キーを読み取った後、サインインのために ${address2} のポート ${port} に到達できませんでした。`;
       case "ko":
-        return `SSH 키를 읽은 뒤 로그인하려고 ${address}의 포트 ${port}에 연결할 수 없었어요.`;
+        return `SSH 키를 읽은 뒤 로그인하려고 ${address2}의 포트 ${port}에 연결할 수 없었어요.`;
       case "pl":
-        return `Po odczytaniu klucza SSH nie udało się połączyć z adresem ${address} na porcie ${port}, aby się zalogować.`;
+        return `Po odczytaniu klucza SSH nie udało się połączyć z adresem ${address2} na porcie ${port}, aby się zalogować.`;
       case "pt-BR":
-        return `Não foi possível alcançar ${address} na porta ${port} para entrar, depois de ler a chave SSH dele.`;
+        return `Não foi possível alcançar ${address2} na porta ${port} para entrar, depois de ler a chave SSH dele.`;
       case "ru":
-        return `После чтения ключа SSH не удалось подключиться к адресу ${address} на порту ${port} для входа.`;
+        return `После чтения ключа SSH не удалось подключиться к адресу ${address2} на порту ${port} для входа.`;
       case "vi":
-        return `Không thể liên lạc với ${address} trên cổng ${port} để đăng nhập sau khi đã đọc khóa SSH của máy.`;
+        return `Không thể liên lạc với ${address2} trên cổng ${port} để đăng nhập sau khi đã đọc khóa SSH của máy.`;
       case "zh-Hans":
-        return `读取 SSH 密钥后，无法通过端口 ${port} 连接 ${address} 进行登录。`;
+        return `读取 SSH 密钥后，无法通过端口 ${port} 连接 ${address2} 进行登录。`;
       case "zh-Hant":
-        return `讀取 SSH 金鑰後，無法透過連接埠 ${port} 連到 ${address} 來登入。`;
+        return `讀取 SSH 金鑰後，無法透過連接埠 ${port} 連到 ${address2} 來登入。`;
       case "en-XA":
-        return `[Çöûļð ñöţ ŕéáçĥ ${address} öñ þöŕţ ${port} ţö šîĝñ îñ, áƒţéŕ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Çöûļð ñöţ ŕéáçĥ ${address2} öñ þöŕţ ${port} ţö šîĝñ îñ, áƒţéŕ ŕéáðîñĝ îţš ŠŠĤ ķéý. ~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Could not reach ‬${address}‮ on port ‬${port}‮ to sign in, after reading its SSH key.‬`;
+        return `‮Could not reach ‬${address2}‮ on port ‬${port}‮ to sign in, after reading its SSH key.‬`;
     }
-    return `Could not reach ${address} on port ${port} to sign in, after reading its SSH key.`;
+    return `Could not reach ${address2} on port ${port} to sign in, after reading its SSH key.`;
   }
   function devicesRemoteBack(input2) {
     const name = input2.name;
@@ -72800,6 +75449,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `asks first`;
   }
+  function feedAwayModeEnded() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع الغياب متوقف · لقد عدت`;
+      case "de":
+        return `Abwesenheitsmodus aus · Du bist zurück`;
+      case "es":
+        return `Modo ausente desactivado · Regresaste`;
+      case "fr":
+        return `Mode absence désactivé · Vous êtes de retour`;
+      case "ja":
+        return `離席モードをオフにしました · おかえりなさい`;
+      case "ko":
+        return `자리 비움 모드 꺼짐 · 돌아오셨어요`;
+      case "pl":
+        return `Tryb nieobecności wyłączony · Witaj z powrotem`;
+      case "pt-BR":
+        return `Modo ausente desligado · Você voltou`;
+      case "ru":
+        return `Режим отсутствия выключен · Вы вернулись`;
+      case "vi":
+        return `Đã tắt chế độ vắng mặt · Bạn đã quay lại`;
+      case "zh-Hans":
+        return `离开模式已关闭 · 你回来了`;
+      case "zh-Hant":
+        return `離開模式已關閉 · 你回來了`;
+      case "en-XA":
+        return `[Åŵáý ɱöðé öƒƒ · Ýöû'ŕé ƀáçķ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Away mode off · You're back‬`;
+    }
+    return `Away mode off · You're back`;
+  }
   function feedBatchBlocked(input2) {
     const label = input2.label;
     const place = input2.place;
@@ -74073,6 +76755,75 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Pushed the branch‬`;
     }
     return `Pushed the branch`;
+  }
+  function feedBrowserOpened(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${who}فتح متصفحًا خاصًا بك`;
+      case "de":
+        return `${who}hat einen Browser nur für dich geöffnet`;
+      case "es":
+        return `${who}abrió un navegador solo para ti`;
+      case "fr":
+        return `${who}a ouvert un navigateur pour vous seul`;
+      case "ja":
+        return `${who}あなた専用のブラウザを開いた`;
+      case "ko":
+        return `${who}선장님 전용 브라우저를 엶`;
+      case "pl":
+        return `${who}przeglądarka tylko dla ciebie otwarta`;
+      case "pt-BR":
+        return `${who}abriu um navegador só seu`;
+      case "ru":
+        return `${who}открыл браузер только для вас`;
+      case "vi":
+        return `${who}đã mở trình duyệt chỉ dành cho bạn`;
+      case "zh-Hans":
+        return `${who}打开了你专用的浏览器`;
+      case "zh-Hant":
+        return `${who}打開了你專屬的瀏覽器`;
+      case "en-XA":
+        return `[${who}öþéñéð á ƀŕöŵšéŕ öƒ ýöûŕ öŵñ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${who}‮opened a browser of your own‬`;
+    }
+    return `${who}opened a browser of your own`;
+  }
+  function feedBrowserOpenedThere(input2) {
+    const computer = input2.computer;
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${who}فتح متصفحًا خاصًا بك على ${computer}`;
+      case "de":
+        return `${who}hat einen Browser nur für dich auf ${computer} geöffnet`;
+      case "es":
+        return `${who}abrió un navegador solo para ti en ${computer}`;
+      case "fr":
+        return `${who}a ouvert un navigateur pour vous seul sur ${computer}`;
+      case "ja":
+        return `${who}${computer} であなた専用のブラウザを開いた`;
+      case "ko":
+        return `${who}${computer}에서 선장님 전용 브라우저를 엶`;
+      case "pl":
+        return `${who}przeglądarka tylko dla ciebie otwarta na komputerze ${computer}`;
+      case "pt-BR":
+        return `${who}abriu um navegador só seu em ${computer}`;
+      case "ru":
+        return `${who}открыл браузер только для вас на компьютере ${computer}`;
+      case "vi":
+        return `${who}đã mở trình duyệt chỉ dành cho bạn trên ${computer}`;
+      case "zh-Hans":
+        return `${who}在 ${computer} 上打开了你专用的浏览器`;
+      case "zh-Hant":
+        return `${who}在 ${computer} 上打開了你專屬的瀏覽器`;
+      case "en-XA":
+        return `[${who}öþéñéð á ƀŕöŵšéŕ öƒ ýöûŕ öŵñ öñ ${computer} ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${who}‮opened a browser of your own on ‬${computer}`;
+    }
+    return `${who}opened a browser of your own on ${computer}`;
   }
   function feedBuildRowKept(input2) {
     const task = input2.task;
@@ -83858,6 +86609,40 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Signed in to ${name}.`;
   }
+  function integrationsGoogleAccountConnected(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account} متصل بالفعل في الإعدادات ← التكاملات. سجّل الدخول بحساب Google آخر لإضافة حساب.`;
+      case "de":
+        return `${account} ist schon unter Einstellungen → Integrationen verbunden. Melde dich mit einem anderen Google-Konto an, um eines hinzuzufügen.`;
+      case "es":
+        return `${account} ya está conectada en Ajustes → Integraciones. Inicia sesión con otra cuenta de Google para añadir una.`;
+      case "fr":
+        return `${account} est déjà connecté dans Réglages → Intégrations. Connectez-vous avec un autre compte Google pour en ajouter un.`;
+      case "ja":
+        return `${account} はすでに 設定 → 連携 で接続されています。追加するには、別の Google アカウントでサインインしてください。`;
+      case "ko":
+        return `${account}은(는) 이미 설정 → 연동에 연결돼 있어요. 추가하려면 다른 Google 계정으로 로그인하세요.`;
+      case "pl":
+        return `Konto ${account} jest już połączone w Ustawieniach → Integracje. Zaloguj się innym kontem Google, aby je dodać.`;
+      case "pt-BR":
+        return `${account} já está conectada em Ajustes → Integrações. Entre com outra conta do Google para adicionar uma.`;
+      case "ru":
+        return `${account} уже подключён в разделе Настройки → Интеграции. Чтобы добавить аккаунт, войдите в другой аккаунт Google.`;
+      case "vi":
+        return `${account} đã được kết nối trong Cài đặt → Tích hợp. Hãy đăng nhập bằng một tài khoản Google khác để thêm.`;
+      case "zh-Hans":
+        return `${account} 已在 设置 → 集成 中连接。要添加账号，请用另一个 Google 账号登录。`;
+      case "zh-Hant":
+        return `${account} 已在 設定 → 整合 中連接。要新增帳號，請用另一個 Google 帳號登入。`;
+      case "en-XA":
+        return `[${account} îš áļŕéáðý çöññéçţéð îñ Šéţţîñĝš → Îñţéĝŕáţîöñš. Šîĝñ îñ ŵîţĥ áñöţĥéŕ Ĝööĝļé áççöûñţ ţö áðð öñé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${account}‮ is already connected in Settings → Integrations. Sign in with another Google account to add one.‬`;
+    }
+    return `${account} is already connected in Settings → Integrations. Sign in with another Google account to add one.`;
+  }
   function integrationsGoogleAgentOn() {
     switch (currentLanguage()) {
       case "ar":
@@ -83956,6 +86741,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save. Infinitary checks again when you come back.‬`;
     }
     return `Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save. Infinitary checks again when you come back.`;
+  }
+  function integrationsGoogleAnotherAccount() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حساب Google آخر`;
+      case "de":
+        return `Weiteres Google-Konto`;
+      case "es":
+        return `Otra cuenta de Google`;
+      case "fr":
+        return `Autre compte Google`;
+      case "ja":
+        return `別の Google アカウント`;
+      case "ko":
+        return `다른 Google 계정`;
+      case "pl":
+        return `Inne konto Google`;
+      case "pt-BR":
+        return `Outra conta do Google`;
+      case "ru":
+        return `Другой аккаунт Google`;
+      case "vi":
+        return `Tài khoản Google khác`;
+      case "zh-Hans":
+        return `另一个 Google 账号`;
+      case "zh-Hant":
+        return `另一個 Google 帳號`;
+      case "en-XA":
+        return `[Åñöţĥéŕ Ĝööĝļé áççöûñţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Another Google account‬`;
+    }
+    return `Another Google account`;
   }
   function integrationsGoogleBlocked() {
     switch (currentLanguage()) {
@@ -85037,6 +87855,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Set up your own Google client first, in Settings → Integrations → Google.‬`;
     }
     return `Set up your own Google client first, in Settings → Integrations → Google.`;
+  }
+  function integrationsGoogleSetupAnother() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أنشئ هذا العميل وأنت مسجّل الدخول إلى Google Cloud بالحساب الذي تضيفه: لا يسمح Google بتسجيل الدخول بعميل إلا للحساب الذي أنشأه.`;
+      case "de":
+        return `Erstelle diesen Client, während du in Google Cloud mit dem Konto angemeldet bist, das du hinzufügst: Google lässt nur das Konto, das einen Client erstellt hat, sich damit anmelden.`;
+      case "es":
+        return `Crea este cliente con la sesión de Google Cloud iniciada en la cuenta que vas a añadir: Google solo deja iniciar sesión con un cliente a la cuenta que lo creó.`;
+      case "fr":
+        return `Créez ce client en étant connecté à Google Cloud avec le compte que vous ajoutez : Google ne laisse se connecter avec un client que le compte qui l’a créé.`;
+      case "ja":
+        return `追加するアカウントで Google Cloud にサインインした状態で、このクライアントを作成してください。Google では、クライアントを作成したアカウントだけがそのクライアントでサインインできます。`;
+      case "ko":
+        return `추가하는 계정으로 Google Cloud에 로그인한 상태에서 이 클라이언트를 만드세요. Google은 클라이언트를 만든 계정만 그 클라이언트로 로그인하게 해요.`;
+      case "pl":
+        return `Utwórz tego klienta, będąc zalogowanym w Google Cloud kontem, które dodajesz: Google pozwala logować się przez klienta tylko kontu, które go utworzyło.`;
+      case "pt-BR":
+        return `Crie este cliente com o Google Cloud conectado na conta que você está adicionando: o Google só deixa entrar com um cliente a conta que o criou.`;
+      case "ru":
+        return `Создайте этот клиент, войдя в Google Cloud под аккаунтом, который вы добавляете: Google позволяет входить через клиент только аккаунту, который его создал.`;
+      case "vi":
+        return `Hãy tạo ứng dụng khách này khi đang đăng nhập Google Cloud bằng tài khoản bạn đang thêm: Google chỉ cho tài khoản đã tạo ứng dụng khách đăng nhập bằng nó.`;
+      case "zh-Hans":
+        return `请在用你要添加的账号登录 Google Cloud 时创建这个客户端：Google 只允许创建客户端的账号用它登录。`;
+      case "zh-Hant":
+        return `請在用你要新增的帳號登入 Google Cloud 時建立這個用戶端：Google 只允許建立用戶端的帳號用它登入。`;
+      case "en-XA":
+        return `[Ṁáķé ţĥîš çļîéñţ ŵĥîļé šîĝñéð îñ ţö Ĝööĝļé Çļöûð áš ţĥé áççöûñţ ýöû áŕé áððîñĝ: Ĝööĝļé ļéţš öñļý ţĥé áççöûñţ ţĥáţ ɱáðé á çļîéñţ šîĝñ îñ ŵîţĥ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Make this client while signed in to Google Cloud as the account you are adding: Google lets only the account that made a client sign in with it.‬`;
+    }
+    return `Make this client while signed in to Google Cloud as the account you are adding: Google lets only the account that made a client sign in with it.`;
   }
   function integrationsGoogleSetupChoose() {
     switch (currentLanguage()) {
@@ -87399,6 +90250,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Nothing kept: the sign-in ends there‬`;
     }
     return `Nothing kept: the sign-in ends there`;
+  }
+  function integrationsMcpRunsDropEnv() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `احذف env واكتب تعيينات المتغيرات والبرنامج مباشرةً.`;
+      case "de":
+        return `Lass env weg und gib die Variablenzuweisungen und das Programm direkt ein.`;
+      case "es":
+        return `Quita env y escribe directamente las asignaciones y el programa.`;
+      case "fr":
+        return `Retirez env et saisissez directement les affectations et le programme.`;
+      case "ja":
+        return `env を削除し、変数の代入とプログラムを直接入力してください。`;
+      case "ko":
+        return `env를 빼고 변수 할당과 프로그램을 직접 입력하세요.`;
+      case "pl":
+        return `Usuń env i wpisz przypisania oraz program bezpośrednio.`;
+      case "pt-BR":
+        return `Remova env e escreva diretamente as atribuições e o programa.`;
+      case "ru":
+        return `Уберите env и укажите присваивания переменных и программу напрямую.`;
+      case "vi":
+        return `Bỏ env rồi nhập trực tiếp các phép gán biến và chương trình.`;
+      case "zh-Hans":
+        return `去掉 env，直接输入变量赋值和程序。`;
+      case "zh-Hant":
+        return `移除 env，直接輸入變數賦值和程式。`;
+      case "en-XA":
+        return `[Ðŕöþ éñṽ áñð ŵŕîţé ţĥé áššîĝñɱéñţš áñð þŕöĝŕáɱ ðîŕéçţļý. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Drop env and write the assignments and program directly.‬`;
+    }
+    return `Drop env and write the assignments and program directly.`;
   }
   function integrationsMcpRunsHint() {
     switch (currentLanguage()) {
@@ -97066,6 +99950,72 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Pause or resume an automation‬`;
     }
     return `Pause or resume an automation`;
+  }
+  function panelChangeAwayMode() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع الغياب`;
+      case "de":
+        return `Abwesenheitsmodus`;
+      case "es":
+        return `Modo ausente`;
+      case "fr":
+        return `Mode absence`;
+      case "ja":
+        return `離席モード`;
+      case "ko":
+        return `자리 비움 모드`;
+      case "pl":
+        return `Tryb nieobecności`;
+      case "pt-BR":
+        return `Modo ausente`;
+      case "ru":
+        return `Режим отсутствия`;
+      case "vi":
+        return `Chế độ vắng mặt`;
+      case "zh-Hans":
+        return `离开模式`;
+      case "zh-Hant":
+        return `離開模式`;
+      case "en-XA":
+        return `[Åŵáý ɱöðé ~~~]`;
+      case "ar-XB":
+        return `‮Away mode‬`;
+    }
+    return `Away mode`;
+  }
+  function panelChangeBotMessage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إرسال رسالة إلى روبوت`;
+      case "de":
+        return `Einem Bot eine Nachricht senden`;
+      case "es":
+        return `Enviar un mensaje a un bot`;
+      case "fr":
+        return `Envoyer un message à un bot`;
+      case "ja":
+        return `ボットにメッセージを送る`;
+      case "ko":
+        return `봇에게 메시지 보내기`;
+      case "pl":
+        return `Wyślij wiadomość do bota`;
+      case "pt-BR":
+        return `Enviar uma mensagem a um bot`;
+      case "ru":
+        return `Отправить сообщение боту`;
+      case "vi":
+        return `Gửi tin nhắn cho bot`;
+      case "zh-Hans":
+        return `给机器人发消息`;
+      case "zh-Hant":
+        return `傳訊息給機器人`;
+      case "en-XA":
+        return `[Šéñð á ƀöţ á ɱéššáĝé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Send a bot a message‬`;
+    }
+    return `Send a bot a message`;
   }
   function panelChangeCardSize() {
     switch (currentLanguage()) {
@@ -110395,6 +113345,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `now`;
   }
+  function recordBrowserLaunched() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتحت متصفحًا خاصًا بك. تبقى صفحاته خارج هذا السجل.`;
+      case "de":
+        return `Du hast einen eigenen Browser geöffnet. Seine Seiten bleiben aus dieser Akte heraus.`;
+      case "es":
+        return `Abriste un navegador propio. Sus páginas quedan fuera de este registro.`;
+      case "fr":
+        return `Vous avez ouvert votre propre navigateur. Ses pages restent hors de ce dossier.`;
+      case "ja":
+        return `あなた専用のブラウザを開きました。そのページはこの記録に残りません。`;
+      case "ko":
+        return `나만의 브라우저를 열었어요. 그 페이지는 이 기록에 남지 않아요.`;
+      case "pl":
+        return `Otwarto przeglądarkę tylko dla ciebie. Jej strony nie trafiają do tego dziennika.`;
+      case "pt-BR":
+        return `Você abriu um navegador só seu. As páginas dele ficam fora deste registro.`;
+      case "ru":
+        return `Вы открыли собственный браузер. Его страницы не попадают в эту запись.`;
+      case "vi":
+        return `Bạn đã mở một trình duyệt của riêng mình. Các trang của nó không nằm trong hồ sơ này.`;
+      case "zh-Hans":
+        return `你打开了自己的浏览器。它的网页不会出现在此记录中。`;
+      case "zh-Hant":
+        return `你開啟了自己的瀏覽器。它的網頁不會出現在這份紀錄中。`;
+      case "en-XA":
+        return `[Ýöû öþéñéð á ƀŕöŵšéŕ öƒ ýöûŕ öŵñ. Îţš þáĝéš šţáý öûţ öƒ ţĥîš ŕéçöŕð. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮You opened a browser of your own. Its pages stay out of this record.‬`;
+    }
+    return `You opened a browser of your own. Its pages stay out of this record.`;
+  }
   function recordCardClosed() {
     switch (currentLanguage()) {
       case "ar":
@@ -118152,6 +121135,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Show the record of a task whose project has tags first`;
   }
+  function refuseShowATasksBrowserPageFirst() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اعرض أولًا صفحة متصفح لمهمة`;
+      case "de":
+        return `Zeig zuerst die Browserseite einer Aufgabe`;
+      case "es":
+        return `Primero muestra la página del navegador de una tarea`;
+      case "fr":
+        return `Affichez d’abord la page de navigateur d’une tâche`;
+      case "ja":
+        return `先にタスクのブラウザのページを表示してください`;
+      case "ko":
+        return `먼저 작업의 브라우저 페이지를 표시하세요`;
+      case "pl":
+        return `Najpierw pokaż stronę przeglądarki zadania`;
+      case "pt-BR":
+        return `Mostre primeiro a página do navegador de uma tarefa`;
+      case "ru":
+        return `Сначала покажите страницу браузера задачи`;
+      case "vi":
+        return `Hãy mở trang trình duyệt của một tác vụ trước`;
+      case "zh-Hans":
+        return `请先显示一项任务的浏览器网页`;
+      case "zh-Hant":
+        return `請先顯示一項任務的瀏覽器網頁`;
+      case "en-XA":
+        return `[Šĥöŵ á ţášķ'š ƀŕöŵšéŕ þáĝé ƒîŕšţ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Show a task's browser page first‬`;
+    }
+    return `Show a task's browser page first`;
+  }
   function refuseTabIsOnComputer(input2) {
     const computer = input2.computer;
     const tab = input2.tab;
@@ -122543,6 +125559,73 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Request`;
   }
+  function secretsApprovalReturns() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يُرجع`;
+      case "de":
+        return `Gibt zurück`;
+      case "es":
+        return `Devuelve`;
+      case "fr":
+        return `Renvoie`;
+      case "ja":
+        return `返す結果`;
+      case "ko":
+        return `반환 결과`;
+      case "pl":
+        return `Zwraca`;
+      case "pt-BR":
+        return `Retorna`;
+      case "ru":
+        return `Возвращает`;
+      case "vi":
+        return `Trả về`;
+      case "zh-Hans":
+        return `返回`;
+      case "zh-Hant":
+        return `傳回`;
+      case "en-XA":
+        return `[Ŕéţûŕñš ~~~]`;
+      case "ar-XB":
+        return `‮Returns‬`;
+    }
+    return `Returns`;
+  }
+  function secretsApprovalReturnsJson(input2) {
+    const limit = input2.limit;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مخرجات JSON محدودة (حتى ${limit})`;
+      case "de":
+        return `Begrenzte JSON-Ausgabe (bis zu ${limit})`;
+      case "es":
+        return `Salida JSON acotada (hasta ${limit})`;
+      case "fr":
+        return `Sortie JSON bornée (jusqu’à ${limit})`;
+      case "ja":
+        return `上限付き JSON 出力（最大 ${limit}）`;
+      case "ko":
+        return `제한된 JSON 출력(최대 ${limit})`;
+      case "pl":
+        return `Ograniczone wyjście JSON (do ${limit})`;
+      case "pt-BR":
+        return `Saída JSON limitada (até ${limit})`;
+      case "ru":
+        return `Ограниченный вывод JSON (до ${limit})`;
+      case "vi":
+        return `Đầu ra JSON giới hạn (tối đa ${limit})`;
+      case "zh-Hans":
+        return `有界 JSON 输出（最多 ${limit}）`;
+      case "zh-Hant":
+        return `有界 JSON 輸出（最多 ${limit}）`;
+      case "en-XA":
+        return `[Ɓöûñðéð ĴŠÖÑ öûţþûţ (ûþ ţö ${limit}) ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Bounded JSON output (up to ‬${limit}‮)‬`;
+    }
+    return `Bounded JSON output (up to ${limit})`;
+  }
   function secretsApprovalRuns() {
     switch (currentLanguage()) {
       case "ar":
@@ -124986,6 +128069,72 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary runs the command or reads the file itself and keeps only what you tick. No value is shown here.`;
   }
+  function secretsBringOnePassword() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يقرأ Infinitary إلا الحقول التي تحددها. يحتفظ بنسخ لا تتحدّث عند تعديلها في 1Password.`;
+      case "de":
+        return `Infinitary liest nur die Felder, die du auswählst. Es speichert Kopien, die bei Änderungen in 1Password nicht aktualisiert werden.`;
+      case "es":
+        return `Infinitary solo lee los campos que marcas. Guarda copias que no se actualizan cuando haces cambios en 1Password.`;
+      case "fr":
+        return `Infinitary ne lit que les champs cochés. Il en conserve des copies qui ne se mettent pas à jour lorsque 1Password change.`;
+      case "ja":
+        return `Infinitary は選択したフィールドだけを読み取ります。コピーを保存するため、1Password で変更しても反映されません。`;
+      case "ko":
+        return `Infinitary는 선택한 필드만 읽습니다. 복사본을 보관하므로 1Password에서 변경해도 반영되지 않습니다.`;
+      case "pl":
+        return `Infinitary odczytuje tylko zaznaczone pola. Przechowuje ich kopie; zmiany w 1Password ich nie aktualizują.`;
+      case "pt-BR":
+        return `O Infinitary lê apenas os campos que você marca. Ele guarda cópias que não são atualizadas quando você faz mudanças no 1Password.`;
+      case "ru":
+        return `Infinitary читает только отмеченные поля. Он сохраняет копии, которые не обновляются при изменениях в 1Password.`;
+      case "vi":
+        return `Infinitary chỉ đọc các trường bạn đánh dấu. Ứng dụng lưu bản sao và không cập nhật khi bạn thay đổi trong 1Password.`;
+      case "zh-Hans":
+        return `Infinitary 只读取你勾选的字段，并保存副本。1Password 中的更改不会同步到副本。`;
+      case "zh-Hant":
+        return `Infinitary 只讀取你勾選的欄位，並保留副本。1Password 中的變更不會同步至副本。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ŕéáðš öñļý ţĥé ƒîéļðš ýöû ţîçķ. Îţ ķééþš çöþîéš; çĥáñĝéš îñ 1Þáššŵöŕð ðö ñöţ ûþðáţé ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary reads only the fields you tick. It keeps copies; changes in 1Password do not update them.‬`;
+    }
+    return `Infinitary reads only the fields you tick. It keeps copies; changes in 1Password do not update them.`;
+  }
+  function secretsBringPickOne() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّد حقلاً واحدًا على الأقل لاستيراده.`;
+      case "de":
+        return `Wähle mindestens ein Feld zum Übernehmen aus.`;
+      case "es":
+        return `Marca al menos un campo para importarlo.`;
+      case "fr":
+        return `Cochez au moins un champ à importer.`;
+      case "ja":
+        return `取り込むフィールドを少なくとも 1 つ選択してください。`;
+      case "ko":
+        return `가져올 필드를 하나 이상 선택하세요.`;
+      case "pl":
+        return `Zaznacz co najmniej jedno pole do przeniesienia.`;
+      case "pt-BR":
+        return `Marque pelo menos um campo para importar.`;
+      case "ru":
+        return `Отметьте хотя бы одно поле для переноса.`;
+      case "vi":
+        return `Đánh dấu ít nhất một trường để nhập.`;
+      case "zh-Hans":
+        return `请至少勾选一个要导入的字段。`;
+      case "zh-Hant":
+        return `請至少勾選一個要匯入的欄位。`;
+      case "en-XA":
+        return `[Ţîçķ áţ ļéášţ öñé ƒîéļð ţö ƀŕîñĝ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tick at least one field to bring.‬`;
+    }
+    return `Tick at least one field to bring.`;
+  }
   function secretsBringPicks() {
     switch (currentLanguage()) {
       case "ar":
@@ -125052,6 +128201,40 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Already in Secrets, version ‬${version2}‮. Tick to replace it.‬`;
     }
     return `Already in Secrets, version ${version2}. Tick to replace it.`;
+  }
+  function secretsCheckedOutputJson(input2) {
+    const limit = input2.limit;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مخرجات JSON محدودة من المخرج القياسي (حتى ${limit}). تبقى مخرجات الأخطاء خاصة.`;
+      case "de":
+        return `Begrenzte JSON-Ausgabe aus der Standardausgabe (bis zu ${limit}). Die Fehlerausgabe bleibt privat.`;
+      case "es":
+        return `JSON acotado de la salida estándar (hasta ${limit}). La salida de error permanece privada.`;
+      case "fr":
+        return `JSON borné issu de la sortie standard (jusqu’à ${limit}). La sortie d’erreur reste privée.`;
+      case "ja":
+        return `標準出力からの上限付き JSON（最大 ${limit}）。エラー出力は非公開のままです。`;
+      case "ko":
+        return `표준 출력의 제한된 JSON(최대 ${limit}). 오류 출력은 비공개로 유지됩니다.`;
+      case "pl":
+        return `Ograniczony JSON ze standardowego wyjścia (do ${limit}). Wyjście błędów pozostaje prywatne.`;
+      case "pt-BR":
+        return `JSON limitado da saída padrão (até ${limit}). A saída de erro permanece privada.`;
+      case "ru":
+        return `Ограниченный JSON из стандартного вывода (до ${limit}). Вывод ошибок остаётся приватным.`;
+      case "vi":
+        return `JSON giới hạn từ đầu ra chuẩn (tối đa ${limit}). Đầu ra lỗi vẫn riêng tư.`;
+      case "zh-Hans":
+        return `来自标准输出的有界 JSON（最多 ${limit}）。错误输出保持私密。`;
+      case "zh-Hant":
+        return `來自標準輸出的有界 JSON（最多 ${limit}）。錯誤輸出保持私密。`;
+      case "en-XA":
+        return `[Ɓöûñðéð ĴŠÖÑ ƒŕöɱ šţáñðáŕð öûţþûţ (ûþ ţö ${limit}). Éŕŕöŕ öûţþûţ šţáýš þŕîṽáţé. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Bounded JSON from standard output (up to ‬${limit}‮). Error output stays private.‬`;
+    }
+    return `Bounded JSON from standard output (up to ${limit}). Error output stays private.`;
   }
   function secretsDeny() {
     switch (currentLanguage()) {
@@ -127053,6 +130236,438 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       default:
         return `Give secrets to ${count} programs?`;
     }
+  }
+  function secretsStandingAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل المشاريع، بما فيها Scratch`;
+      case "de":
+        return `Alle Projekte, einschließlich Scratch`;
+      case "es":
+        return `Todos los proyectos, incluido Scratch`;
+      case "fr":
+        return `Tous les projets, y compris Scratch`;
+      case "ja":
+        return `Scratch を含むすべてのプロジェクト`;
+      case "ko":
+        return `Scratch를 포함한 모든 프로젝트`;
+      case "pl":
+        return `Wszystkie projekty, w tym Scratch`;
+      case "pt-BR":
+        return `Todos os projetos, incluindo Scratch`;
+      case "ru":
+        return `Все проекты, включая Scratch`;
+      case "vi":
+        return `Tất cả dự án, bao gồm Scratch`;
+      case "zh-Hans":
+        return `所有项目，包括 Scratch`;
+      case "zh-Hant":
+        return `所有專案，包括 Scratch`;
+      case "en-XA":
+        return `[Åļļ þŕöĵéçţš, îñçļûðîñĝ Šçŕáţçĥ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮All projects, including Scratch‬`;
+    }
+    return `All projects, including Scratch`;
+  }
+  function secretsStandingChoose() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر`;
+      case "de":
+        return `Auswählen`;
+      case "es":
+        return `Elegir`;
+      case "fr":
+        return `Choisir`;
+      case "ja":
+        return `選択`;
+      case "ko":
+        return `선택`;
+      case "pl":
+        return `Wybierz`;
+      case "pt-BR":
+        return `Escolher`;
+      case "ru":
+        return `Выбрать`;
+      case "vi":
+        return `Chọn`;
+      case "zh-Hans":
+        return `选择`;
+      case "zh-Hant":
+        return `選擇`;
+      case "en-XA":
+        return `[Çĥööšé ~~]`;
+      case "ar-XB":
+        return `‮Choose‬`;
+    }
+    return `Choose`;
+  }
+  function secretsStandingConfirm(input2) {
+    const scope = input2.scope;
+    const secret = input2.secret;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أكد الوصول الدائم إلى ${secret} في ${scope}.`;
+      case "de":
+        return `Dauerhaften Zugriff auf ${secret} in ${scope} bestätigen.`;
+      case "es":
+        return `Confirma el acceso permanente a ${secret} en ${scope}.`;
+      case "fr":
+        return `Confirmer l’accès permanent à ${secret} dans ${scope}.`;
+      case "ja":
+        return `${scope} での ${secret} への継続的なアクセスを確認します。`;
+      case "ko":
+        return `${scope}에서 ${secret}에 대한 지속 접근을 확인합니다.`;
+      case "pl":
+        return `Potwierdź stały dostęp do sekretu ${secret} w zakresie: ${scope}.`;
+      case "pt-BR":
+        return `Confirmar acesso permanente a ${secret} em ${scope}.`;
+      case "ru":
+        return `Подтвердите постоянный доступ к ${secret} в ${scope}.`;
+      case "vi":
+        return `Xác nhận quyền truy cập thường trực vào ${secret} trong ${scope}.`;
+      case "zh-Hans":
+        return `确认在 ${scope} 中长期访问 ${secret}。`;
+      case "zh-Hant":
+        return `確認在 ${scope} 中長期存取 ${secret}。`;
+      case "en-XA":
+        return `[Çöñƒîŕɱ šţáñðîñĝ áççéšš ţö ${secret} îñ ${scope}. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Confirm standing access to ‬${secret}‮ in ‬${scope}‮.‬`;
+    }
+    return `Confirm standing access to ${secret} in ${scope}.`;
+  }
+  function secretsStandingProject() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مشروع واحد`;
+      case "de":
+        return `Ein Projekt`;
+      case "es":
+        return `Un proyecto`;
+      case "fr":
+        return `Un projet`;
+      case "ja":
+        return `一つのプロジェクト`;
+      case "ko":
+        return `프로젝트 하나`;
+      case "pl":
+        return `Jeden projekt`;
+      case "pt-BR":
+        return `Um projeto`;
+      case "ru":
+        return `Один проект`;
+      case "vi":
+        return `Một dự án`;
+      case "zh-Hans":
+        return `一个项目`;
+      case "zh-Hant":
+        return `一個專案`;
+      case "en-XA":
+        return `[Öñé þŕöĵéçţ ~~~~]`;
+      case "ar-XB":
+        return `‮One project‬`;
+    }
+    return `One project`;
+  }
+  function secretsStandingProjectName(input2) {
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مشروع واحد: ${project}`;
+      case "de":
+        return `Ein Projekt: ${project}`;
+      case "es":
+        return `Un proyecto: ${project}`;
+      case "fr":
+        return `Un projet : ${project}`;
+      case "ja":
+        return `一つのプロジェクト: ${project}`;
+      case "ko":
+        return `프로젝트 하나: ${project}`;
+      case "pl":
+        return `Jeden projekt: ${project}`;
+      case "pt-BR":
+        return `Um projeto: ${project}`;
+      case "ru":
+        return `Один проект: ${project}`;
+      case "vi":
+        return `Một dự án: ${project}`;
+      case "zh-Hans":
+        return `一个项目：${project}`;
+      case "zh-Hant":
+        return `一個專案：${project}`;
+      case "en-XA":
+        return `[Öñé þŕöĵéçţ: ${project} ~~~~~]`;
+      case "ar-XB":
+        return `‮One project: ‬${project}`;
+    }
+    return `One project: ${project}`;
+  }
+  function secretsStandingRecommended() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موصى به لبيانات اعتماد محددة`;
+      case "de":
+        return `Für einen markierten Zugang empfohlen`;
+      case "es":
+        return `Recomendado para una credencial marcada`;
+      case "fr":
+        return `Recommandé pour un identifiant marqué`;
+      case "ja":
+        return `指定された認証情報に推奨`;
+      case "ko":
+        return `표시한 자격 증명에 권장`;
+      case "pl":
+        return `Zalecane dla oznaczonego poświadczenia`;
+      case "pt-BR":
+        return `Recomendado para uma credencial marcada`;
+      case "ru":
+        return `Рекомендуется для отмеченных учётных данных`;
+      case "vi":
+        return `Đề xuất cho thông tin xác thực đã đánh dấu`;
+      case "zh-Hans":
+        return `推荐用于已标记的凭据`;
+      case "zh-Hant":
+        return `推薦用於已標記的憑證`;
+      case "en-XA":
+        return `[Ŕéçöɱɱéñðéð ƒöŕ á ɱáŕķéð çŕéðéñţîáļ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Recommended for a marked credential‬`;
+    }
+    return `Recommended for a marked credential`;
+  }
+  function secretsStandingRisk() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن لأي أمر مدعوم ضمن النطاق استلام هذا السر والاحتفاظ به.`;
+      case "de":
+        return `Jeder unterstützte Befehl im Geltungsbereich kann dieses Geheimnis erhalten und behalten.`;
+      case "es":
+        return `Cualquier comando compatible dentro del alcance puede recibir y conservar este secreto.`;
+      case "fr":
+        return `Toute commande prise en charge dans cette portée peut recevoir et conserver ce secret.`;
+      case "ja":
+        return `範囲内の対応コマンドは、このシークレットを受け取り保持できます。`;
+      case "ko":
+        return `범위 안의 지원되는 모든 명령이 이 비밀을 받아 보관할 수 있습니다.`;
+      case "pl":
+        return `Każde obsługiwane polecenie w tym zakresie może otrzymać i zachować ten sekret.`;
+      case "pt-BR":
+        return `Qualquer comando compatível no escopo pode receber e manter este segredo.`;
+      case "ru":
+        return `Любая поддерживаемая команда в этой области может получить и сохранить секрет.`;
+      case "vi":
+        return `Mọi lệnh được hỗ trợ trong phạm vi đều có thể nhận và giữ bí mật này.`;
+      case "zh-Hans":
+        return `范围内任何受支持的命令都可以接收并保留此密钥。`;
+      case "zh-Hant":
+        return `範圍內任何受支援的命令都可以接收並保留此密鑰。`;
+      case "en-XA":
+        return `[Åñý šûþþöŕţéð çöɱɱáñð îñ šçöþé çáñ ŕéçéîṽé áñð ķééþ ţĥîš šéçŕéţ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Any supported command in scope can receive and keep this secret.‬`;
+    }
+    return `Any supported command in scope can receive and keep this secret.`;
+  }
+  function secretsStandingSave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حفظ الموافقة الدائمة`;
+      case "de":
+        return `Dauerhafte Freigabe speichern`;
+      case "es":
+        return `Guardar aprobación permanente`;
+      case "fr":
+        return `Enregistrer l’autorisation permanente`;
+      case "ja":
+        return `継続的な承認を保存`;
+      case "ko":
+        return `지속 승인 저장`;
+      case "pl":
+        return `Zapisz stałą zgodę`;
+      case "pt-BR":
+        return `Salvar aprovação permanente`;
+      case "ru":
+        return `Сохранить постоянное разрешение`;
+      case "vi":
+        return `Lưu phê duyệt thường trực`;
+      case "zh-Hans":
+        return `保存长期批准`;
+      case "zh-Hant":
+        return `儲存長期核准`;
+      case "en-XA":
+        return `[Šáṽé šţáñðîñĝ áþþŕöṽáļ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Save standing approval‬`;
+    }
+    return `Save standing approval`;
+  }
+  function secretsStandingSaved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حُفظت الموافقة الدائمة. أرسل طلباً جديداً لاستخدامها.`;
+      case "de":
+        return `Dauerhafte Freigabe gespeichert. Zum Verwenden eine neue Anfrage senden.`;
+      case "es":
+        return `Aprobación permanente guardada. Envía una solicitud nueva para usarla.`;
+      case "fr":
+        return `Autorisation permanente enregistrée. Envoyez une nouvelle demande pour l’utiliser.`;
+      case "ja":
+        return `継続的な承認を保存しました。使用するには新しい要求を送信してください。`;
+      case "ko":
+        return `지속 승인을 저장했습니다. 사용하려면 새 요청을 보내세요.`;
+      case "pl":
+        return `Zapisano stałą zgodę. Wyślij nową prośbę, aby z niej skorzystać.`;
+      case "pt-BR":
+        return `Aprovação permanente salva. Envie uma nova solicitação para usá-la.`;
+      case "ru":
+        return `Постоянное разрешение сохранено. Отправьте новый запрос для его использования.`;
+      case "vi":
+        return `Đã lưu phê duyệt thường trực. Gửi yêu cầu mới để sử dụng.`;
+      case "zh-Hans":
+        return `长期批准已保存。请提交新请求以使用它。`;
+      case "zh-Hant":
+        return `長期核准已儲存。請提交新請求以使用它。`;
+      case "en-XA":
+        return `[Šţáñðîñĝ áþþŕöṽáļ šáṽéð. Šûƀɱîţ á ñéŵ ŕéǫûéšţ ţö ûšé îţ. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Standing approval saved. Submit a new request to use it.‬`;
+    }
+    return `Standing approval saved. Submit a new request to use it.`;
+  }
+  function secretsStandingScope() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `النطاق`;
+      case "de":
+        return `Geltungsbereich`;
+      case "es":
+        return `Alcance`;
+      case "fr":
+        return `Portée`;
+      case "ja":
+        return `範囲`;
+      case "ko":
+        return `범위`;
+      case "pl":
+        return `Zakres`;
+      case "pt-BR":
+        return `Escopo`;
+      case "ru":
+        return `Область`;
+      case "vi":
+        return `Phạm vi`;
+      case "zh-Hans":
+        return `范围`;
+      case "zh-Hant":
+        return `範圍`;
+      case "en-XA":
+        return `[Šçöþé ~~]`;
+      case "ar-XB":
+        return `‮Scope‬`;
+    }
+    return `Scope`;
+  }
+  function secretsStandingSecret() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `السر والطلب`;
+      case "de":
+        return `Geheimnis und Anfrage`;
+      case "es":
+        return `Secreto y solicitud`;
+      case "fr":
+        return `Secret et demande`;
+      case "ja":
+        return `シークレットと要求`;
+      case "ko":
+        return `비밀과 요청`;
+      case "pl":
+        return `Sekret i prośba`;
+      case "pt-BR":
+        return `Segredo e solicitação`;
+      case "ru":
+        return `Секрет и запрос`;
+      case "vi":
+        return `Bí mật và yêu cầu`;
+      case "zh-Hans":
+        return `密钥和请求`;
+      case "zh-Hant":
+        return `密鑰和請求`;
+      case "en-XA":
+        return `[Šéçŕéţ áñð ŕéǫûéšţ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Secret and request‬`;
+    }
+    return `Secret and request`;
+  }
+  function secretsStandingSelect() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر سراً ونطاقاً واحداً.`;
+      case "de":
+        return `Ein Geheimnis und einen Geltungsbereich auswählen.`;
+      case "es":
+        return `Selecciona un secreto y un alcance.`;
+      case "fr":
+        return `Sélectionnez un secret et une portée.`;
+      case "ja":
+        return `シークレットと範囲を一つずつ選択してください。`;
+      case "ko":
+        return `비밀과 범위를 하나씩 선택하세요.`;
+      case "pl":
+        return `Wybierz jeden sekret i zakres.`;
+      case "pt-BR":
+        return `Selecione um segredo e um escopo.`;
+      case "ru":
+        return `Выберите один секрет и область.`;
+      case "vi":
+        return `Chọn một bí mật và phạm vi.`;
+      case "zh-Hans":
+        return `请选择一个密钥和范围。`;
+      case "zh-Hant":
+        return `請選擇一個密鑰和範圍。`;
+      case "en-XA":
+        return `[Šéļéçţ öñé šéçŕéţ áñð šçöþé. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Select one secret and scope.‬`;
+    }
+    return `Select one secret and scope.`;
+  }
+  function secretsStandingTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موافقة دائمة`;
+      case "de":
+        return `Dauerhafte Freigabe`;
+      case "es":
+        return `Aprobación permanente`;
+      case "fr":
+        return `Autorisation permanente`;
+      case "ja":
+        return `継続的な承認`;
+      case "ko":
+        return `지속 승인`;
+      case "pl":
+        return `Stała zgoda`;
+      case "pt-BR":
+        return `Aprovação permanente`;
+      case "ru":
+        return `Постоянное разрешение`;
+      case "vi":
+        return `Phê duyệt thường trực`;
+      case "zh-Hans":
+        return `长期批准`;
+      case "zh-Hant":
+        return `長期核准`;
+      case "en-XA":
+        return `[Šţáñðîñĝ áþþŕöṽáļ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Standing approval‬`;
+    }
+    return `Standing approval`;
   }
   function secretsWindowAdded(input2) {
     const computer = input2.computer;
@@ -136723,6 +140338,2336 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${zone} · this computer`;
   }
+  function settingsBrowserImportAdded(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} مضاف`;
+          case "one":
+            return `${count} مضاف`;
+          case "two":
+            return `${count} مضافان`;
+          case "few":
+            return `${count} مضافة`;
+          case "many":
+            return `${count} مضافًا`;
+          default:
+            return `${count} مضاف`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} hinzugefügt`;
+          default:
+            return `${count} hinzugefügt`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} añadido`;
+          case "many":
+            return `${count} añadidos`;
+          default:
+            return `${count} añadidos`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ajouté`;
+          case "many":
+            return `${count} ajoutés`;
+          default:
+            return `${count} ajoutés`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `追加 ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `추가됨 ${count}개`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Dodano: ${count}`;
+          case "few":
+            return `Dodano: ${count}`;
+          case "many":
+            return `Dodano: ${count}`;
+          default:
+            return `Dodano: ${count}`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} adicionado`;
+          case "many":
+            return `${count} adicionados`;
+          default:
+            return `${count} adicionados`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} добавлена`;
+          case "few":
+            return `${count} добавлены`;
+          case "many":
+            return `${count} добавлено`;
+          default:
+            return `${count} добавлено`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} đã thêm`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `已添加 ${count} 条`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `已新增 ${count} 個`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} áððéð ~~]`;
+          default:
+            return `[${count} áððéð ~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ added‬`;
+          default:
+            return `${count}‮ added‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} added`;
+      default:
+        return `${count} added`;
+    }
+  }
+  function settingsBrowserImportAlready(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} موجود مسبقًا`;
+          case "one":
+            return `${count} موجود مسبقًا`;
+          case "two":
+            return `${count} موجودان مسبقًا`;
+          case "few":
+            return `${count} موجودة مسبقًا`;
+          case "many":
+            return `${count} موجودًا مسبقًا`;
+          default:
+            return `${count} موجود مسبقًا`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} schon vorhanden`;
+          default:
+            return `${count} schon vorhanden`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ya estaba`;
+          case "many":
+            return `${count} ya estaban`;
+          default:
+            return `${count} ya estaban`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} déjà présent`;
+          case "many":
+            return `${count} déjà présents`;
+          default:
+            return `${count} déjà présents`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `登録済み ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `이미 있음 ${count}개`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Już tutaj: ${count}`;
+          case "few":
+            return `Już tutaj: ${count}`;
+          case "many":
+            return `Już tutaj: ${count}`;
+          default:
+            return `Już tutaj: ${count}`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} já estava aqui`;
+          case "many":
+            return `${count} já estavam aqui`;
+          default:
+            return `${count} já estavam aqui`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} уже есть`;
+          case "few":
+            return `${count} уже есть`;
+          case "many":
+            return `${count} уже есть`;
+          default:
+            return `${count} уже есть`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} đã có`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 条已存在`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個已存在`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} áļŕéáðý ĥéŕé ~~~~~]`;
+          default:
+            return `[${count} áļŕéáðý ĥéŕé ~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ already here‬`;
+          default:
+            return `${count}‮ already here‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} already here`;
+      default:
+        return `${count} already here`;
+    }
+  }
+  function settingsBrowserImportBatch(input2) {
+    const count = formatNumber(input2.count);
+    const source = input2.source;
+    const when = input2.when;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${source} · ${when} · ${count} إدخال`;
+          case "one":
+            return `${source} · ${when} · ${count} إدخال`;
+          case "two":
+            return `${source} · ${when} · ${count} إدخالان`;
+          case "few":
+            return `${source} · ${when} · ${count} إدخالات`;
+          case "many":
+            return `${source} · ${when} · ${count} إدخالًا`;
+          default:
+            return `${source} · ${when} · ${count} إدخال`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} Eintrag`;
+          default:
+            return `${source} · ${when} · ${count} Einträge`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} entrada`;
+          case "many":
+            return `${source} · ${when} · ${count} entradas`;
+          default:
+            return `${source} · ${when} · ${count} entradas`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} entrée`;
+          case "many":
+            return `${source} · ${when} · ${count} entrées`;
+          default:
+            return `${source} · ${when} · ${count} entrées`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · 항목 ${count}개`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} wpis`;
+          case "few":
+            return `${source} · ${when} · ${count} wpisy`;
+          case "many":
+            return `${source} · ${when} · ${count} wpisów`;
+          default:
+            return `${source} · ${when} · ${count} wpisu`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} entrada`;
+          case "many":
+            return `${source} · ${when} · ${count} entradas`;
+          default:
+            return `${source} · ${when} · ${count} entradas`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${source} · ${when} · ${count} запись`;
+          case "few":
+            return `${source} · ${when} · ${count} записи`;
+          case "many":
+            return `${source} · ${when} · ${count} записей`;
+          default:
+            return `${source} · ${when} · ${count} записи`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · ${count} mục`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · ${count} 条`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${source} · ${when} · ${count} 個項目`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${source} · ${when} · ${count} éñţŕý ~~~~]`;
+          default:
+            return `[${source} · ${when} · ${count} éñţŕîéš ~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${source}‮ · ‬${when}‮ · ‬${count}‮ entry‬`;
+          default:
+            return `${source}‮ · ‬${when}‮ · ‬${count}‮ entries‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${source} · ${when} · ${count} entry`;
+      default:
+        return `${source} · ${when} · ${count} entries`;
+    }
+  }
+  function settingsBrowserImportBookmarks() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإشارات المرجعية`;
+      case "de":
+        return `Lesezeichen`;
+      case "es":
+        return `Marcadores`;
+      case "fr":
+        return `Signets`;
+      case "ja":
+        return `ブックマーク`;
+      case "ko":
+        return `북마크`;
+      case "pl":
+        return `Zakładki`;
+      case "pt-BR":
+        return `Favoritos`;
+      case "ru":
+        return `Закладки`;
+      case "vi":
+        return `Dấu trang`;
+      case "zh-Hans":
+        return `书签`;
+      case "zh-Hant":
+        return `書籤`;
+      case "en-XA":
+        return `[Ɓööķɱáŕķš ~~~]`;
+      case "ar-XB":
+        return `‮Bookmarks‬`;
+    }
+    return `Bookmarks`;
+  }
+  function settingsBrowserImportCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pl":
+        return `Anuluj`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "ru":
+        return `Отменить`;
+      case "vi":
+        return `Hủy`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function settingsBrowserImportChoose() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختيار ملف التصدير…`;
+      case "de":
+        return `Exportdatei wählen …`;
+      case "es":
+        return `Elegir archivo de exportación…`;
+      case "fr":
+        return `Choisir le fichier d’export…`;
+      case "ja":
+        return `書き出しファイルを選択…`;
+      case "ko":
+        return `내보내기 파일 선택…`;
+      case "pl":
+        return `Wybierz plik eksportu…`;
+      case "pt-BR":
+        return `Escolher arquivo de exportação…`;
+      case "ru":
+        return `Выбрать файл экспорта…`;
+      case "vi":
+        return `Chọn tệp xuất…`;
+      case "zh-Hans":
+        return `选择导出文件…`;
+      case "zh-Hant":
+        return `選擇匯出檔案…`;
+      case "en-XA":
+        return `[Çĥööšé éẋþöŕţ ƒîļé… ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Choose export file…‬`;
+    }
+    return `Choose export file…`;
+  }
+  function settingsBrowserImportCookies() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ملفات تعريف الارتباط وتسجيلات الدخول إلى المواقع`;
+      case "de":
+        return `Cookies und Website-Anmeldungen`;
+      case "es":
+        return `Cookies e inicios de sesión en sitios`;
+      case "fr":
+        return `Cookies et connexions aux sites`;
+      case "ja":
+        return `Cookie とサイトへのサインイン`;
+      case "ko":
+        return `쿠키와 사이트 로그인`;
+      case "pl":
+        return `Pliki cookie i logowania na stronach`;
+      case "pt-BR":
+        return `Cookies e logins em sites`;
+      case "ru":
+        return `Cookie и входы на сайты`;
+      case "vi":
+        return `Cookie và đăng nhập trang web`;
+      case "zh-Hans":
+        return `Cookie 和网站登录`;
+      case "zh-Hant":
+        return `Cookie 和網站登入`;
+      case "en-XA":
+        return `[Çööķîéš áñð šîţé šîĝñ-îñš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Cookies and site sign-ins‬`;
+    }
+    return `Cookies and site sign-ins`;
+  }
+  function settingsBrowserImportCookiesNotYet() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير متاح بعد. سجّل الدخول إلى كل موقع في المتصفح بدلًا من ذلك.`;
+      case "de":
+        return `Noch nicht verfügbar. Melde dich stattdessen im Browser bei jeder Website an.`;
+      case "es":
+        return `Aún no disponible. En su lugar, inicia sesión en cada sitio desde el navegador.`;
+      case "fr":
+        return `Pas encore disponible. Connectez-vous plutôt à chaque site dans le navigateur.`;
+      case "ja":
+        return `まだ利用できません。代わりにブラウザで各サイトにサインインしてください。`;
+      case "ko":
+        return `아직 사용할 수 없습니다. 대신 브라우저에서 각 사이트에 로그인하세요.`;
+      case "pl":
+        return `Jeszcze niedostępne. Zamiast tego zaloguj się na każdej stronie w przeglądarce.`;
+      case "pt-BR":
+        return `Ainda não disponível. Em vez disso, faça login em cada site no navegador.`;
+      case "ru":
+        return `Пока недоступно. Вместо этого войдите на каждый сайт в браузере.`;
+      case "vi":
+        return `Chưa có. Thay vào đó, hãy đăng nhập vào từng trang web trong trình duyệt.`;
+      case "zh-Hans":
+        return `暂不可用。请改为在浏览器中登录每个网站。`;
+      case "zh-Hant":
+        return `尚無法使用。請改為在瀏覽器中登入每個網站。`;
+      case "en-XA":
+        return `[Ñöţ áṽáîļáƀļé ýéţ. Šîĝñ îñ ţö éáçĥ šîţé îñ ţĥé ƀŕöŵšéŕ îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not available yet. Sign in to each site in the browser instead.‬`;
+    }
+    return `Not available yet. Sign in to each site in the browser instead.`;
+  }
+  function settingsBrowserImportDone(input2) {
+    const file = input2.file;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم الاستيراد من ${file}`;
+      case "de":
+        return `Aus ${file} importiert`;
+      case "es":
+        return `Importado desde ${file}`;
+      case "fr":
+        return `Importé depuis ${file}`;
+      case "ja":
+        return `${file} から読み込みました`;
+      case "ko":
+        return `${file}에서 가져왔습니다`;
+      case "pl":
+        return `Zaimportowano z pliku ${file}`;
+      case "pt-BR":
+        return `Importado de ${file}`;
+      case "ru":
+        return `Импортировано из ${file}`;
+      case "vi":
+        return `Đã nhập từ ${file}`;
+      case "zh-Hans":
+        return `已从 ${file} 导入`;
+      case "zh-Hant":
+        return `已從 ${file} 匯入`;
+      case "en-XA":
+        return `[Îɱþöŕţéð ƒŕöɱ ${file} ~~~~~]`;
+      case "ar-XB":
+        return `‮Imported from ‬${file}`;
+    }
+    return `Imported from ${file}`;
+  }
+  function settingsBrowserImportEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتوي هذا الملف على عناوين ويب لاستيرادها.`;
+      case "de":
+        return `Diese Datei enthält keine Webadressen zum Importieren.`;
+      case "es":
+        return `Este archivo no contiene direcciones web para importar.`;
+      case "fr":
+        return `Ce fichier ne contient aucune adresse web à importer.`;
+      case "ja":
+        return `このファイルには読み込める Web アドレスがありません。`;
+      case "ko":
+        return `이 파일에는 가져올 웹 주소가 없습니다.`;
+      case "pl":
+        return `Ten plik nie zawiera adresów internetowych do zaimportowania.`;
+      case "pt-BR":
+        return `Este arquivo não contém endereços da web para importar.`;
+      case "ru":
+        return `В этом файле нет веб-адресов для импорта.`;
+      case "vi":
+        return `Tệp này không có địa chỉ web nào để nhập.`;
+      case "zh-Hans":
+        return `此文件中没有可导入的网址。`;
+      case "zh-Hant":
+        return `此檔案中沒有可匯入的網址。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš ñö ŵéƀ áððŕéššéš ţö îɱþöŕţ. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds no web addresses to import.‬`;
+    }
+    return `This file holds no web addresses to import.`;
+  }
+  function settingsBrowserImportExtensions() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإضافات`;
+      case "de":
+        return `Erweiterungen`;
+      case "es":
+        return `Extensiones`;
+      case "fr":
+        return `Extensions`;
+      case "ja":
+        return `拡張機能`;
+      case "ko":
+        return `확장 프로그램`;
+      case "pl":
+        return `Rozszerzenia`;
+      case "pt-BR":
+        return `Extensões`;
+      case "ru":
+        return `Расширения`;
+      case "vi":
+        return `Tiện ích mở rộng`;
+      case "zh-Hans":
+        return `扩展`;
+      case "zh-Hant":
+        return `擴充功能`;
+      case "en-XA":
+        return `[Éẋţéñšîöñš ~~~~]`;
+      case "ar-XB":
+        return `‮Extensions‬`;
+    }
+    return `Extensions`;
+  }
+  function settingsBrowserImportFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر الوصول إلى الاستيراد الآن. حاول مرة أخرى.`;
+      case "de":
+        return `Der Import war gerade nicht erreichbar. Versuch es noch einmal.`;
+      case "es":
+        return `No se pudo llegar a la importación ahora mismo. Inténtalo de nuevo.`;
+      case "fr":
+        return `L’importation est injoignable pour le moment. Réessayez.`;
+      case "ja":
+        return `いま読み込みに接続できませんでした。もう一度試してください。`;
+      case "ko":
+        return `지금은 가져오기에 연결할 수 없습니다. 다시 시도하세요.`;
+      case "pl":
+        return `Nie udało się teraz połączyć z importem. Spróbuj ponownie.`;
+      case "pt-BR":
+        return `Não foi possível alcançar a importação agora. Tente de novo.`;
+      case "ru":
+        return `Импорт сейчас недоступен. Попробуйте ещё раз.`;
+      case "vi":
+        return `Hiện không thể kết nối với phần nhập. Hãy thử lại.`;
+      case "zh-Hans":
+        return `暂时无法连接导入功能。请重试。`;
+      case "zh-Hant":
+        return `目前無法連線到匯入功能。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé îɱþöŕţ çöûļð ñöţ ƀé ŕéáçĥéð ĵûšţ ñöŵ. Ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The import could not be reached just now. Try again.‬`;
+    }
+    return `The import could not be reached just now. Try again.`;
+  }
+  function settingsBrowserImportFinish() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم`;
+      case "de":
+        return `Fertig`;
+      case "es":
+        return `Listo`;
+      case "fr":
+        return `Terminé`;
+      case "ja":
+        return `完了`;
+      case "ko":
+        return `완료`;
+      case "pl":
+        return `Gotowe`;
+      case "pt-BR":
+        return `Concluído`;
+      case "ru":
+        return `Готово`;
+      case "vi":
+        return `Xong`;
+      case "zh-Hans":
+        return `完成`;
+      case "zh-Hant":
+        return `完成`;
+      case "en-XA":
+        return `[Ðöñé ~~]`;
+      case "ar-XB":
+        return `‮Done‬`;
+    }
+    return `Done`;
+  }
+  function settingsBrowserImportFoundCookies() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف أيضًا على ملفات تعريف الارتباط، ولا يمكن استيرادها بعد.`;
+      case "de":
+        return `Diese Datei enthält auch Cookies, die sich noch nicht importieren lassen.`;
+      case "es":
+        return `Este archivo también contiene cookies, que aún no se pueden importar.`;
+      case "fr":
+        return `Ce fichier contient aussi des cookies, qui ne peuvent pas encore être importés.`;
+      case "ja":
+        return `このファイルには Cookie もありますが、まだ読み込めません。`;
+      case "ko":
+        return `이 파일에는 쿠키도 있지만 아직 가져올 수 없습니다.`;
+      case "pl":
+        return `Ten plik zawiera też pliki cookie, których nie da się jeszcze zaimportować.`;
+      case "pt-BR":
+        return `Este arquivo também contém cookies, que ainda não podem ser importados.`;
+      case "ru":
+        return `В этом файле также есть cookie, их пока нельзя импортировать.`;
+      case "vi":
+        return `Tệp này cũng chứa cookie, những thứ chưa thể nhập.`;
+      case "zh-Hans":
+        return `此文件还包含 Cookie，但暂时无法导入。`;
+      case "zh-Hant":
+        return `此檔案也包含 Cookie，但目前還無法匯入。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé áļšö ĥöļðš çööķîéš, ŵĥîçĥ çáññöţ ƀé îɱþöŕţéð ýéţ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file also holds cookies, which cannot be imported yet.‬`;
+    }
+    return `This file also holds cookies, which cannot be imported yet.`;
+  }
+  function settingsBrowserImportFoundExtensions() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسرد هذا الملف أيضًا إضافات، ولا يمكن استيرادها بعد.`;
+      case "de":
+        return `Diese Datei listet auch Erweiterungen, die sich noch nicht importieren lassen.`;
+      case "es":
+        return `Este archivo también enumera extensiones, que aún no se pueden importar.`;
+      case "fr":
+        return `Ce fichier liste aussi des extensions, qui ne peuvent pas encore être importées.`;
+      case "ja":
+        return `このファイルには拡張機能の一覧もありますが、まだ読み込めません。`;
+      case "ko":
+        return `이 파일에는 확장 프로그램 목록도 있지만 아직 가져올 수 없습니다.`;
+      case "pl":
+        return `Ten plik zawiera też listę rozszerzeń, których nie da się jeszcze zaimportować.`;
+      case "pt-BR":
+        return `Este arquivo também lista extensões, que ainda não podem ser importadas.`;
+      case "ru":
+        return `В этом файле также есть список расширений, их пока нельзя импортировать.`;
+      case "vi":
+        return `Tệp này cũng liệt kê tiện ích mở rộng, những thứ chưa thể nhập.`;
+      case "zh-Hans":
+        return `此文件还列出了扩展，但暂时无法导入。`;
+      case "zh-Hant":
+        return `此檔案也列出了擴充功能，但目前還無法匯入。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé áļšö ļîšţš éẋţéñšîöñš, ŵĥîçĥ çáññöţ ƀé îɱþöŕţéð ýéţ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file also lists extensions, which cannot be imported yet.‬`;
+    }
+    return `This file also lists extensions, which cannot be imported yet.`;
+  }
+  function settingsBrowserImportFromExport() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `من ملف التصدير الخاص به`;
+      case "de":
+        return `Aus seiner Exportdatei`;
+      case "es":
+        return `Desde su archivo de exportación`;
+      case "fr":
+        return `Depuis son fichier d’export`;
+      case "ja":
+        return `書き出しファイルから`;
+      case "ko":
+        return `내보내기 파일에서`;
+      case "pl":
+        return `Z pliku eksportu przeglądarki`;
+      case "pt-BR":
+        return `Do arquivo de exportação dele`;
+      case "ru":
+        return `Из его файла экспорта`;
+      case "vi":
+        return `Từ tệp xuất của nó`;
+      case "zh-Hans":
+        return `来自它的导出文件`;
+      case "zh-Hant":
+        return `來自它的匯出檔案`;
+      case "en-XA":
+        return `[Ƒŕöɱ îţš éẋþöŕţ ƒîļé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮From its export file‬`;
+    }
+    return `From its export file`;
+  }
+  function settingsBrowserImportFull() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا مكان لمزيد من الإدخالات المستوردة. أزل استيرادًا سابقًا أولًا.`;
+      case "de":
+        return `Für weitere importierte Einträge ist kein Platz. Entferne zuerst einen früheren Import.`;
+      case "es":
+        return `No hay espacio para más entradas importadas. Quita antes una importación anterior.`;
+      case "fr":
+        return `Il n’y a plus de place pour d’autres entrées importées. Retirez d’abord une importation précédente.`;
+      case "ja":
+        return `これ以上読み込んだ項目を保存できません。先に以前の読み込みを削除してください。`;
+      case "ko":
+        return `가져온 항목을 더 보관할 공간이 없습니다. 먼저 이전 가져오기를 제거하세요.`;
+      case "pl":
+        return `Nie ma miejsca na więcej zaimportowanych wpisów. Najpierw usuń wcześniejszy import.`;
+      case "pt-BR":
+        return `Não há espaço para mais entradas importadas. Remova antes uma importação anterior.`;
+      case "ru":
+        return `Места для новых импортированных записей нет. Сначала удалите один из прошлых импортов.`;
+      case "vi":
+        return `Không còn chỗ cho thêm mục đã nhập. Hãy xóa một lần nhập trước đó.`;
+      case "zh-Hans":
+        return `已没有空间存放更多导入的条目。请先移除之前的一次导入。`;
+      case "zh-Hant":
+        return `已沒有空間存放更多匯入的項目。請先移除先前的一次匯入。`;
+      case "en-XA":
+        return `[Ţĥéŕé îš ñö ŕööɱ ƒöŕ ɱöŕé îɱþöŕţéð éñţŕîéš. Ŕéɱöṽé áñ éáŕļîéŕ îɱþöŕţ ƒîŕšţ. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮There is no room for more imported entries. Remove an earlier import first.‬`;
+    }
+    return `There is no room for more imported entries. Remove an earlier import first.`;
+  }
+  function settingsBrowserImportGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُغلقت تلك المعاينة. اختر الملف مرة أخرى.`;
+      case "de":
+        return `Diese Vorschau ist geschlossen. Wähl die Datei noch einmal.`;
+      case "es":
+        return `Esa vista previa se cerró. Vuelve a elegir el archivo.`;
+      case "fr":
+        return `Cet aperçu est fermé. Choisissez de nouveau le fichier.`;
+      case "ja":
+        return `そのプレビューは閉じられました。もう一度ファイルを選んでください。`;
+      case "ko":
+        return `그 미리보기는 닫혔습니다. 파일을 다시 선택하세요.`;
+      case "pl":
+        return `Ten podgląd został zamknięty. Wybierz plik ponownie.`;
+      case "pt-BR":
+        return `Essa prévia foi fechada. Escolha o arquivo de novo.`;
+      case "ru":
+        return `Этот предпросмотр закрыт. Выберите файл ещё раз.`;
+      case "vi":
+        return `Bản xem trước đó đã đóng. Hãy chọn lại tệp.`;
+      case "zh-Hans":
+        return `该预览已关闭。请重新选择文件。`;
+      case "zh-Hant":
+        return `該預覽已關閉。請重新選擇檔案。`;
+      case "en-XA":
+        return `[Ţĥáţ þŕéṽîéŵ ĥáš çļöšéð. Çĥööšé ţĥé ƒîļé áĝáîñ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That preview has closed. Choose the file again.‬`;
+    }
+    return `That preview has closed. Choose the file again.`;
+  }
+  function settingsBrowserImportHeldLocked() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع Infinitary فتح مفتاحه في سلسلة المفاتيح الآن، لذا تبقى الإشارات المرجعية والسجل المستوردان مغلقة. افتح قفل سلسلة مفاتيح تسجيل الدخول في Mac، ثم افتح الإعدادات مرة أخرى.`;
+      case "de":
+        return `Infinitary kann seinen Schlüssel im Schlüsselbund gerade nicht öffnen, daher bleiben importierte Lesezeichen und Verlauf verschlossen. Entsperr den Anmeldeschlüsselbund deines Mac und öffne dann die Einstellungen erneut.`;
+      case "es":
+        return `Infinitary no puede abrir ahora su clave en tu Llavero, así que los marcadores y el historial importados siguen cerrados. Desbloquea el llavero de inicio de sesión de tu Mac y vuelve a abrir Ajustes.`;
+      case "fr":
+        return `Infinitary ne peut pas ouvrir sa clé dans votre trousseau pour l’instant : les signets et l’historique importés restent fermés. Déverrouillez le trousseau de session de votre Mac, puis rouvrez les Réglages.`;
+      case "ja":
+        return `Infinitary は今キーチェーンの鍵を開けないため、読み込んだブックマークと履歴は閉じたままです。Mac のログインキーチェーンのロックを解除してから、設定を開き直してください。`;
+      case "ko":
+        return `Infinitary가 지금 키체인에서 키를 열 수 없어 가져온 북마크와 방문 기록이 닫혀 있습니다. Mac의 로그인 키체인 잠금을 해제한 다음 설정을 다시 여세요.`;
+      case "pl":
+        return `Infinitary nie może teraz otworzyć swojego klucza w pęku kluczy, więc zaimportowane zakładki i historia pozostają zamknięte. Odblokuj pęk kluczy logowania na tym komputerze, a potem ponownie otwórz Ustawienia.`;
+      case "pt-BR":
+        return `O Infinitary não consegue abrir a chave dele nas suas Chaves agora, então os favoritos e o histórico importados continuam fechados. Desbloqueie as chaves de início de sessão do seu Mac e abra os Ajustes de novo.`;
+      case "ru":
+        return `Infinitary сейчас не может открыть свой ключ в связке ключей, поэтому импортированные закладки и история остаются закрытыми. Разблокируйте связку ключей входа на Mac и снова откройте настройки.`;
+      case "vi":
+        return `Infinitary hiện không mở được khóa của nó trong Chuỗi khóa, nên dấu trang và lịch sử đã nhập vẫn bị đóng. Hãy mở khóa chuỗi khóa đăng nhập của máy Mac, rồi mở lại Cài đặt.`;
+      case "zh-Hans":
+        return `Infinitary 暂时无法打开钥匙串中的密钥，因此导入的书签和历史记录保持锁定。请解锁 Mac 的登录钥匙串，然后重新打开设置。`;
+      case "zh-Hant":
+        return `Infinitary 暫時無法開啟鑰匙圈中的密鑰，因此匯入的書籤和瀏覽紀錄保持鎖定。請解鎖 Mac 的登入鑰匙圈，然後重新開啟設定。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çáñ'ţ öþéñ îţš ķéý îñ ýöûŕ Ķéýçĥáîñ ŕîĝĥţ ñöŵ, šö îɱþöŕţéð ƀööķɱáŕķš áñð ĥîšţöŕý šţáý çļöšéð. Ûñļöçķ ýöûŕ Ṁáç'š ļöĝîñ ķéýçĥáîñ, ţĥéñ öþéñ Šéţţîñĝš áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary can't open its key in your Keychain right now, so imported bookmarks and history stay closed. Unlock your Mac's login keychain, then open Settings again.‬`;
+    }
+    return `Infinitary can't open its key in your Keychain right now, so imported bookmarks and history stay closed. Unlock your Mac's login keychain, then open Settings again.`;
+  }
+  function settingsBrowserImportHeldNoKey() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاستيراد غير متاح على هذا الحاسوب. يعمل طاقمك هنا باسمك، ولا شيء على هذا الحاسوب يستطيع إبعاد السجل المستورد عنه.`;
+      case "de":
+        return `Import ist auf diesem Computer nicht verfügbar. Deine Crew arbeitet hier als du, und nichts auf diesem Computer kann importierten Verlauf von ihr fernhalten.`;
+      case "es":
+        return `La importación no está disponible en este ordenador. Aquí tu tripulación trabaja como tú, y nada en este ordenador puede mantener el historial importado fuera de su alcance.`;
+      case "fr":
+        return `L’import n’est pas disponible sur cet ordinateur. Votre équipage y travaille en votre nom, et rien sur cet ordinateur ne peut tenir l’historique importé hors de sa portée.`;
+      case "ja":
+        return `このコンピュータでは読み込みを使えません。ここでは乗組員があなたとして作業しており、このコンピュータには読み込んだ履歴を乗組員から守る手段がありません。`;
+      case "ko":
+        return `이 컴퓨터에서는 가져오기를 사용할 수 없어요. 여기서는 선원이 사용자로서 일하며, 이 컴퓨터에는 가져온 방문 기록을 선원에게서 지킬 수단이 없어요.`;
+      case "pl":
+        return `Import nie jest dostępny na tym komputerze. Twoja załoga działa tu jako ty i nic na tym komputerze nie może trzymać zaimportowanej historii poza jej zasięgiem.`;
+      case "pt-BR":
+        return `A importação não está disponível neste computador. Aqui sua tripulação trabalha como você, e nada neste computador consegue manter o histórico importado fora do alcance dela.`;
+      case "ru":
+        return `Импорт на этом компьютере недоступен. Ваш экипаж работает здесь от вашего имени, и ничто на этом компьютере не может уберечь от него импортированную историю.`;
+      case "vi":
+        return `Không thể nhập trên máy tính này. Ở đây thủy thủ đoàn làm việc với danh nghĩa của bạn, và không gì trên máy tính này giữ được lịch sử đã nhập khỏi tầm với của họ.`;
+      case "zh-Hans":
+        return `此电脑无法使用导入。这里的船员以你的身份工作，此电脑上没有任何方式能让导入的历史记录不被他们读取。`;
+      case "zh-Hant":
+        return `此電腦無法使用匯入。這裡的船員以你的身分工作，此電腦上沒有任何方式能讓匯入的瀏覽紀錄不被他們讀取。`;
+      case "en-XA":
+        return `[Îɱþöŕţ îšñ'ţ áṽáîļáƀļé öñ ţĥîš çöɱþûţéŕ. Ýöûŕ çŕéŵ ŵöŕķš áš ýöû ĥéŕé, áñð ñöţĥîñĝ öñ ţĥîš çöɱþûţéŕ çáñ ķééþ îɱþöŕţéð ĥîšţöŕý öûţ öƒ ţĥéîŕ ŕéáçĥ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Import isn't available on this computer. Your crew works as you here, and nothing on this computer can keep imported history out of their reach.‬`;
+    }
+    return `Import isn't available on this computer. Your crew works as you here, and nothing on this computer can keep imported history out of their reach.`;
+  }
+  function settingsBrowserImportHeldShared() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاستيراد غير متاح بعد. ما زالت البرامج التي تعمل باسمك، ومنها برامج طاقمك، قادرة على أن تسأل التطبيق ما تسأله هذه النافذة، لذا لن يبقى السجل المستورد بعيدًا عن متناولها.`;
+      case "de":
+        return `Import ist noch nicht verfügbar. Programme, die als du laufen, auch die deiner Crew, können die App noch genauso fragen wie dieses Fenster, also bliebe importierter Verlauf nicht außerhalb ihrer Reichweite.`;
+      case "es":
+        return `La importación aún no está disponible. Los programas que se ejecutan como tú, incluidos los de tu tripulación, todavía pueden preguntar a la app lo mismo que esta ventana, así que el historial importado no quedaría fuera de su alcance.`;
+      case "fr":
+        return `L’import n’est pas encore disponible. Les programmes qui tournent en votre nom, ceux de votre équipage compris, peuvent encore demander à l’app ce que demande cette fenêtre : l’historique importé ne resterait donc pas hors de leur portée.`;
+      case "ja":
+        return `読み込みはまだ使えません。乗組員のものを含め、あなたとして動くプログラムは、このウィンドウと同じことをまだアプリに尋ねられるため、読み込んだ履歴をそれらから守れません。`;
+      case "ko":
+        return `가져오기는 아직 사용할 수 없어요. 선원의 프로그램을 포함해 사용자로서 실행되는 프로그램은 이 창과 같은 것을 아직 앱에 물어볼 수 있어서, 가져온 방문 기록을 그들에게서 지킬 수 없어요.`;
+      case "pl":
+        return `Import nie jest jeszcze dostępny. Programy działające jako ty, w tym programy twojej załogi, nadal mogą pytać aplikację o to samo, o co pyta to okno, więc zaimportowana historia nie pozostałaby poza ich zasięgiem.`;
+      case "pt-BR":
+        return `A importação ainda não está disponível. Programas que rodam como você, incluindo os da sua tripulação, ainda podem pedir ao app o mesmo que esta janela pede, então o histórico importado não ficaria fora do alcance deles.`;
+      case "ru":
+        return `Импорт пока недоступен. Программы, работающие от вашего имени, в том числе программы экипажа, всё ещё могут спрашивать у приложения то же, что и это окно, поэтому импортированная история не была бы им недоступна.`;
+      case "vi":
+        return `Chưa thể nhập. Các chương trình chạy với danh nghĩa của bạn, kể cả của thủy thủ đoàn, vẫn có thể hỏi ứng dụng những gì cửa sổ này hỏi, nên lịch sử đã nhập sẽ không nằm ngoài tầm với của chúng.`;
+      case "zh-Hans":
+        return `导入暂不可用。以你的身份运行的程序，包括船员的程序，仍能向应用询问与此窗口相同的内容，因此导入的历史记录无法不被它们读取。`;
+      case "zh-Hant":
+        return `匯入暫不可用。以你的身分執行的程式，包括船員的程式，仍能向應用程式詢問與此視窗相同的內容，因此匯入的瀏覽紀錄無法不被它們讀取。`;
+      case "en-XA":
+        return `[Îɱþöŕţ îšñ'ţ áṽáîļáƀļé ýéţ. Þŕöĝŕáɱš ţĥáţ ŕûñ áš ýöû, ýöûŕ çŕéŵ'š îñçļûðéð, çáñ šţîļļ ášķ ţĥé áþþ ŵĥáţ ţĥîš ŵîñðöŵ ášķš, šö îɱþöŕţéð ĥîšţöŕý ŵöûļð ñöţ šţáý öûţ öƒ ţĥéîŕ ŕéáçĥ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Import isn't available yet. Programs that run as you, your crew's included, can still ask the app what this window asks, so imported history would not stay out of their reach.‬`;
+    }
+    return `Import isn't available yet. Programs that run as you, your crew's included, can still ask the app what this window asks, so imported history would not stay out of their reach.`;
+  }
+  function settingsBrowserImportHistory() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `السجل`;
+      case "de":
+        return `Verlauf`;
+      case "es":
+        return `Historial`;
+      case "fr":
+        return `Historique`;
+      case "ja":
+        return `履歴`;
+      case "ko":
+        return `방문 기록`;
+      case "pl":
+        return `Historia`;
+      case "pt-BR":
+        return `Histórico`;
+      case "ru":
+        return `История`;
+      case "vi":
+        return `Lịch sử`;
+      case "zh-Hans":
+        return `历史记录`;
+      case "zh-Hant":
+        return `瀏覽紀錄`;
+      case "en-XA":
+        return `[Ĥîšţöŕý ~~~]`;
+      case "ar-XB":
+        return `‮History‬`;
+    }
+    return `History`;
+  }
+  function settingsBrowserImportHowChrome() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Chrome، افتح مدير الإشارات المرجعية، ثم اختر تصدير الإشارات المرجعية من قائمة ⋮.`;
+      case "de":
+        return `Öffne in Chrome den Lesezeichen-Manager und wähl im Menü ⋮ „Lesezeichen exportieren“.`;
+      case "es":
+        return `En Chrome, abre el Administrador de marcadores y elige Exportar marcadores en su menú ⋮.`;
+      case "fr":
+        return `Dans Chrome, ouvrez le Gestionnaire de favoris, puis choisissez Exporter les favoris dans son menu ⋮.`;
+      case "ja":
+        return `Chrome でブックマーク マネージャを開き、⋮ メニューから「ブックマークをエクスポート」を選びます。`;
+      case "ko":
+        return `Chrome에서 북마크 관리자를 연 뒤 ⋮ 메뉴에서 북마크 내보내기를 선택하세요.`;
+      case "pl":
+        return `W Chrome otwórz Menedżer zakładek, a potem wybierz Eksportuj zakładki z jego menu ⋮.`;
+      case "pt-BR":
+        return `No Chrome, abra o Gerenciador de favoritos e escolha Exportar favoritos no menu ⋮ dele.`;
+      case "ru":
+        return `В Chrome откройте диспетчер закладок и выберите «Экспорт закладок» в его меню ⋮.`;
+      case "vi":
+        return `Trong Chrome, mở Trình quản lý dấu trang, rồi chọn Xuất dấu trang trong menu ⋮ của nó.`;
+      case "zh-Hans":
+        return `在 Chrome 中打开书签管理器，然后从 ⋮ 菜单中选择“导出书签”。`;
+      case "zh-Hant":
+        return `在 Chrome 中開啟書籤管理員，然後從 ⋮ 選單中選擇「匯出書籤」。`;
+      case "en-XA":
+        return `[Îñ Çĥŕöɱé, öþéñ ţĥé Ɓööķɱáŕķ ɱáñáĝéŕ, ţĥéñ çĥööšé Éẋþöŕţ ƀööķɱáŕķš ƒŕöɱ îţš ⋮ ɱéñû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Chrome, open the Bookmark manager, then choose Export bookmarks from its ⋮ menu.‬`;
+    }
+    return `In Chrome, open the Bookmark manager, then choose Export bookmarks from its ⋮ menu.`;
+  }
+  function settingsBrowserImportHowEdge() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Edge، افتح المفضلة، ثم اختر تصدير المفضلة من قائمة ….`;
+      case "de":
+        return `Öffne in Edge die Favoriten und wähl im Menü … „Favoriten exportieren“.`;
+      case "es":
+        return `En Edge, abre Favoritos y elige Exportar favoritos en su menú ….`;
+      case "fr":
+        return `Dans Edge, ouvrez les Favoris, puis choisissez Exporter les favoris dans son menu ….`;
+      case "ja":
+        return `Edge で「お気に入り」を開き、… メニューから「お気に入りのエクスポート」を選びます。`;
+      case "ko":
+        return `Edge에서 즐겨찾기를 연 뒤 … 메뉴에서 즐겨찾기 내보내기를 선택하세요.`;
+      case "pl":
+        return `W Edge otwórz Ulubione, a potem wybierz Eksportuj ulubione z ich menu ….`;
+      case "pt-BR":
+        return `No Edge, abra Favoritos e escolha Exportar favoritos no menu … dele.`;
+      case "ru":
+        return `В Edge откройте «Избранное» и выберите «Экспорт избранного» в его меню ….`;
+      case "vi":
+        return `Trong Edge, mở Mục yêu thích, rồi chọn Xuất mục yêu thích trong menu … của nó.`;
+      case "zh-Hans":
+        return `在 Edge 中打开“收藏夹”，然后从 … 菜单中选择“导出收藏夹”。`;
+      case "zh-Hant":
+        return `在 Edge 中開啟「我的最愛」，然後從 … 選單中選擇「匯出我的最愛」。`;
+      case "en-XA":
+        return `[Îñ Éðĝé, öþéñ Ƒáṽöŕîţéš, ţĥéñ çĥööšé Éẋþöŕţ ƒáṽöŕîţéš ƒŕöɱ îţš … ɱéñû. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Edge, open Favorites, then choose Export favorites from its … menu.‬`;
+    }
+    return `In Edge, open Favorites, then choose Export favorites from its … menu.`;
+  }
+  function settingsBrowserImportHowFirefox() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Firefox، افتح الإشارات المرجعية › إدارة الإشارات المرجعية، ثم اختر استيراد ونسخ احتياطي › تصدير الإشارات المرجعية إلى HTML.`;
+      case "de":
+        return `Öffne in Firefox „Lesezeichen“ › „Lesezeichen verwalten“ und wähl „Importieren und Sichern“ › „Lesezeichen nach HTML exportieren“.`;
+      case "es":
+        return `En Firefox, abre Marcadores › Administrar marcadores y elige Importar y respaldar › Exportar marcadores a HTML.`;
+      case "fr":
+        return `Dans Firefox, ouvrez Marque-pages › Gérer les marque-pages, puis choisissez Importation et sauvegarde › Exporter des marque-pages au format HTML.`;
+      case "ja":
+        return `Firefox で「ブックマーク」›「ブックマークを管理」を開き、「インポートとバックアップ」›「HTML としてエクスポート」を選びます。`;
+      case "ko":
+        return `Firefox에서 북마크 › 북마크 관리를 연 뒤 가져오기 및 백업 › HTML로 북마크 내보내기를 선택하세요.`;
+      case "pl":
+        return `W Firefoksie otwórz Zakładki › Zarządzaj zakładkami, a potem wybierz Import i kopia zapasowa › Eksportuj zakładki do pliku HTML.`;
+      case "pt-BR":
+        return `No Firefox, abra Favoritos › Gerenciar favoritos e escolha Importar e backup › Exportar favoritos para HTML.`;
+      case "ru":
+        return `В Firefox откройте «Закладки» › «Управление закладками» и выберите «Импорт и резервные копии» › «Экспорт закладок в HTML-файл».`;
+      case "vi":
+        return `Trong Firefox, mở Dấu trang › Quản lý dấu trang, rồi chọn Nhập và sao lưu › Xuất dấu trang ra HTML.`;
+      case "zh-Hans":
+        return `在 Firefox 中打开“书签”›“管理书签”，然后选择“导入和备份”›“导出书签到 HTML 文件”。`;
+      case "zh-Hant":
+        return `在 Firefox 中開啟「書籤」›「管理書籤」，然後選擇「匯入及備份」›「匯出書籤為 HTML 檔案」。`;
+      case "en-XA":
+        return `[Îñ Ƒîŕéƒöẋ, öþéñ Ɓööķɱáŕķš › Ṁáñáĝé ƀööķɱáŕķš, ţĥéñ çĥööšé Îɱþöŕţ áñð Ɓáçķûþ › Éẋþöŕţ Ɓööķɱáŕķš ţö ĤŢṀĻ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Firefox, open Bookmarks › Manage bookmarks, then choose Import and Backup › Export Bookmarks to HTML.‬`;
+    }
+    return `In Firefox, open Bookmarks › Manage bookmarks, then choose Import and Backup › Export Bookmarks to HTML.`;
+  }
+  function settingsBrowserImportHowOther() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `صدّر الإشارات المرجعية كملف HTML من مدير الإشارات المرجعية في ذلك المتصفح.`;
+      case "de":
+        return `Exportiere die Lesezeichen im Lesezeichen-Manager dieses Browsers als HTML-Datei.`;
+      case "es":
+        return `Exporta los marcadores como archivo HTML desde el administrador de marcadores de ese navegador.`;
+      case "fr":
+        return `Exportez les signets au format HTML depuis le gestionnaire de signets de ce navigateur.`;
+      case "ja":
+        return `そのブラウザのブックマーク管理画面から、ブックマークを HTML ファイルとして書き出します。`;
+      case "ko":
+        return `그 브라우저의 북마크 관리자에서 북마크를 HTML 파일로 내보내세요.`;
+      case "pl":
+        return `Wyeksportuj zakładki jako plik HTML z menedżera zakładek tamtej przeglądarki.`;
+      case "pt-BR":
+        return `Exporte os favoritos como arquivo HTML pelo gerenciador de favoritos desse navegador.`;
+      case "ru":
+        return `Экспортируйте закладки в HTML-файл из менеджера закладок этого браузера.`;
+      case "vi":
+        return `Xuất dấu trang thành tệp HTML từ trình quản lý dấu trang của trình duyệt đó.`;
+      case "zh-Hans":
+        return `在该浏览器的书签管理器中，把书签导出为 HTML 文件。`;
+      case "zh-Hant":
+        return `在該瀏覽器的書籤管理員中，將書籤匯出為 HTML 檔案。`;
+      case "en-XA":
+        return `[Éẋþöŕţ ţĥé ƀööķɱáŕķš áš áñ ĤŢṀĻ ƒîļé ƒŕöɱ ţĥáţ ƀŕöŵšéŕ'š ƀööķɱáŕķ ɱáñáĝéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Export the bookmarks as an HTML file from that browser's bookmark manager.‬`;
+    }
+    return `Export the bookmarks as an HTML file from that browser's bookmark manager.`;
+  }
+  function settingsBrowserImportHowSafari() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Safari، اختر ملف › تصدير بيانات التصفح إلى ملف، وحدد الإشارات المرجعية والسجل، واحفظ ملف ZIP.`;
+      case "de":
+        return `Wähl in Safari „Ablage“ › „Browserdaten in Datei exportieren“, markiere „Lesezeichen“ und „Verlauf“ und sichere die ZIP-Datei.`;
+      case "es":
+        return `En Safari, elige Archivo › Exportar datos de navegación a un archivo, marca Marcadores e Historial y guarda el archivo ZIP.`;
+      case "fr":
+        return `Dans Safari, choisissez Fichier › Exporter les données de navigation dans un fichier, cochez Signets et Historique, puis enregistrez le fichier ZIP.`;
+      case "ja":
+        return `Safari で「ファイル」›「ブラウズデータをファイルに書き出す」を選び、「ブックマーク」と「履歴」にチェックを入れて ZIP ファイルを保存します。`;
+      case "ko":
+        return `Safari에서 파일 › 브라우징 데이터를 파일로 내보내기를 선택하고, 북마크와 방문 기록을 체크한 뒤 ZIP 파일을 저장하세요.`;
+      case "pl":
+        return `W Safari wybierz Plik › Eksportuj dane przeglądania do pliku, zaznacz Zakładki i Historia, a potem zapisz plik ZIP.`;
+      case "pt-BR":
+        return `No Safari, escolha Arquivo › Exportar Dados de Navegação para Arquivo, marque Favoritos e Histórico e salve o arquivo ZIP.`;
+      case "ru":
+        return `В Safari выберите «Файл» › «Экспортировать данные просмотра в файл», отметьте «Закладки» и «История» и сохраните ZIP-файл.`;
+      case "vi":
+        return `Trong Safari, chọn Tệp › Xuất dữ liệu duyệt web ra tệp, đánh dấu Dấu trang và Lịch sử, rồi lưu tệp ZIP.`;
+      case "zh-Hans":
+        return `在 Safari 中选择“文件”›“将浏览数据导出到文件”，勾选“书签”和“历史记录”，然后存储 ZIP 文件。`;
+      case "zh-Hant":
+        return `在 Safari 中選擇「檔案」›「將瀏覽資料輸出到檔案」，勾選「書籤」和「瀏覽紀錄」，然後儲存 ZIP 檔案。`;
+      case "en-XA":
+        return `[Îñ Šáƒáŕî, çĥööšé Ƒîļé › Éẋþöŕţ Ɓŕöŵšîñĝ Ðáţá ţö Ƒîļé, ţîçķ Ɓööķɱáŕķš áñð Ĥîšţöŕý, áñð šáṽé ţĥé ŽÎÞ ƒîļé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Safari, choose File › Export Browsing Data to File, tick Bookmarks and History, and save the ZIP file.‬`;
+    }
+    return `In Safari, choose File › Export Browsing Data to File, tick Bookmarks and History, and save the ZIP file.`;
+  }
+  function settingsBrowserImportHowZen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في Zen، افتح مكتبة الإشارات المرجعية، ثم اختر استيراد ونسخ احتياطي › تصدير الإشارات المرجعية إلى HTML.`;
+      case "de":
+        return `Öffne in Zen die Lesezeichen-Bibliothek und wähl „Importieren und Sichern“ › „Lesezeichen nach HTML exportieren“.`;
+      case "es":
+        return `En Zen, abre la Biblioteca de marcadores y elige Importar y respaldar › Exportar marcadores a HTML.`;
+      case "fr":
+        return `Dans Zen, ouvrez la Bibliothèque des marque-pages, puis choisissez Importation et sauvegarde › Exporter des marque-pages au format HTML.`;
+      case "ja":
+        return `Zen でブックマークのライブラリを開き、「インポートとバックアップ」›「HTML としてエクスポート」を選びます。`;
+      case "ko":
+        return `Zen에서 북마크 라이브러리를 연 뒤 가져오기 및 백업 › HTML로 북마크 내보내기를 선택하세요.`;
+      case "pl":
+        return `W Zen otwórz Bibliotekę zakładek, a potem wybierz Import i kopia zapasowa › Eksportuj zakładki do pliku HTML.`;
+      case "pt-BR":
+        return `No Zen, abra a Biblioteca de favoritos e escolha Importar e backup › Exportar favoritos para HTML.`;
+      case "ru":
+        return `В Zen откройте библиотеку закладок и выберите «Импорт и резервные копии» › «Экспорт закладок в HTML-файл».`;
+      case "vi":
+        return `Trong Zen, mở Thư viện dấu trang, rồi chọn Nhập và sao lưu › Xuất dấu trang ra HTML.`;
+      case "zh-Hans":
+        return `在 Zen 中打开书签资料库，然后选择“导入和备份”›“导出书签到 HTML 文件”。`;
+      case "zh-Hant":
+        return `在 Zen 中開啟書籤圖書館，然後選擇「匯入及備份」›「匯出書籤為 HTML 檔案」。`;
+      case "en-XA":
+        return `[Îñ Žéñ, öþéñ ţĥé ƀööķɱáŕķš Ļîƀŕáŕý, ţĥéñ çĥööšé Îɱþöŕţ áñð Ɓáçķûþ › Éẋþöŕţ Ɓööķɱáŕķš ţö ĤŢṀĻ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮In Zen, open the bookmarks Library, then choose Import and Backup › Export Bookmarks to HTML.‬`;
+    }
+    return `In Zen, open the bookmarks Library, then choose Import and Backup › Export Bookmarks to HTML.`;
+  }
+  function settingsBrowserImportImport() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استيراد`;
+      case "de":
+        return `Importieren`;
+      case "es":
+        return `Importar`;
+      case "fr":
+        return `Importer`;
+      case "ja":
+        return `読み込む`;
+      case "ko":
+        return `가져오기`;
+      case "pl":
+        return `Importuj`;
+      case "pt-BR":
+        return `Importar`;
+      case "ru":
+        return `Импортировать`;
+      case "vi":
+        return `Nhập`;
+      case "zh-Hans":
+        return `导入`;
+      case "zh-Hant":
+        return `匯入`;
+      case "en-XA":
+        return `[Îɱþöŕţ ~~]`;
+      case "ar-XB":
+        return `‮Import‬`;
+    }
+    return `Import`;
+  }
+  function settingsBrowserImportImported() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المستورد`;
+      case "de":
+        return `Importiert`;
+      case "es":
+        return `Importado`;
+      case "fr":
+        return `Importé`;
+      case "ja":
+        return `読み込んだデータ`;
+      case "ko":
+        return `가져온 데이터`;
+      case "pl":
+        return `Zaimportowano`;
+      case "pt-BR":
+        return `Importados`;
+      case "ru":
+        return `Импортировано`;
+      case "vi":
+        return `Đã nhập`;
+      case "zh-Hans":
+        return `已导入`;
+      case "zh-Hant":
+        return `已匯入`;
+      case "en-XA":
+        return `[Îɱþöŕţéð ~~~]`;
+      case "ar-XB":
+        return `‮Imported‬`;
+    }
+    return `Imported`;
+  }
+  function settingsBrowserImportLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انقل الإشارات المرجعية والسجل من ملف التصدير لمتصفح آخر. تقترحها المتصفحات في هذه النافذة أثناء كتابتك عنوانًا. تبقى على هذا الحاسوب، ولا يقرؤها أفراد الطاقم أبدًا.`;
+      case "de":
+        return `Hol Lesezeichen und Verlauf aus der Exportdatei eines anderen Browsers. Browser in diesem Fenster schlagen sie vor, während du eine Adresse tippst. Sie bleiben auf diesem Computer, und Crewmitglieder lesen sie nie.`;
+      case "es":
+        return `Trae marcadores e historial desde el archivo de exportación de otro navegador. Los navegadores de esta ventana los sugieren mientras escribes una dirección. Se quedan en esta computadora y los tripulantes nunca los leen.`;
+      case "fr":
+        return `Récupérez les signets et l’historique depuis le fichier d’export d’un autre navigateur. Les navigateurs de cette fenêtre les suggèrent pendant que vous tapez une adresse. Ils restent sur cet ordinateur, et les équipiers ne les lisent jamais.`;
+      case "ja":
+        return `ほかのブラウザの書き出しファイルからブックマークと履歴を取り込みます。このウインドウのブラウザで、アドレスを入力すると候補として表示されます。このコンピューターに保存され、乗組員が読むことはありません。`;
+      case "ko":
+        return `다른 브라우저의 내보내기 파일에서 북마크와 방문 기록을 가져옵니다. 이 창의 브라우저에서 주소를 입력하면 제안으로 표시됩니다. 이 컴퓨터에만 보관되며 선원은 절대 읽지 않습니다.`;
+      case "pl":
+        return `Przenieś zakładki i historię z pliku eksportu innej przeglądarki. Przeglądarki w tym oknie podpowiadają je, gdy wpisujesz adres. Zostają na tym komputerze, a członkowie załogi nigdy ich nie czytają.`;
+      case "pt-BR":
+        return `Traga favoritos e histórico do arquivo de exportação de outro navegador. Os navegadores desta janela os sugerem enquanto você digita um endereço. Eles ficam neste computador, e os tripulantes nunca os leem.`;
+      case "ru":
+        return `Перенесите закладки и историю из файла экспорта другого браузера. Браузеры в этом окне предлагают их, пока вы вводите адрес. Они остаются на этом компьютере, и члены экипажа их никогда не читают.`;
+      case "vi":
+        return `Mang dấu trang và lịch sử từ tệp xuất của một trình duyệt khác sang. Các trình duyệt trong cửa sổ này gợi ý chúng khi bạn gõ địa chỉ. Chúng ở lại trên máy tính này và thủy thủ không bao giờ đọc chúng.`;
+      case "zh-Hans":
+        return `从其他浏览器的导出文件中导入书签和历史记录。在此窗口的浏览器中输入网址时会提示它们。它们只保存在这台电脑上，船员从不读取。`;
+      case "zh-Hant":
+        return `從其他瀏覽器的匯出檔案匯入書籤和瀏覽紀錄。在此視窗的瀏覽器中輸入網址時會建議它們。它們只保存在這台電腦上，船員從不讀取。`;
+      case "en-XA":
+        return `[Ɓŕîñĝ ƀööķɱáŕķš áñð ĥîšţöŕý öṽéŕ ƒŕöɱ áñöţĥéŕ ƀŕöŵšéŕ'š éẋþöŕţ ƒîļé. Ɓŕöŵšéŕš îñ ţĥîš ŵîñðöŵ šûĝĝéšţ ţĥéɱ áš ýöû ţýþé áñ áððŕéšš. Ţĥéý šţáý öñ ţĥîš çöɱþûţéŕ, áñð çŕéŵɱáţéš ñéṽéŕ ŕéáð ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Bring bookmarks and history over from another browser's export file. Browsers in this window suggest them as you type an address. They stay on this computer, and crewmates never read them.‬`;
+    }
+    return `Bring bookmarks and history over from another browser's export file. Browsers in this window suggest them as you type an address. They stay on this computer, and crewmates never read them.`;
+  }
+  function settingsBrowserImportNever() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تُستورد أبدًا`;
+      case "de":
+        return `Wird nie importiert`;
+      case "es":
+        return `Nunca se importan`;
+      case "fr":
+        return `Jamais importés`;
+      case "ja":
+        return `読み込みません`;
+      case "ko":
+        return `가져오지 않음`;
+      case "pl":
+        return `Nigdy nie importowane`;
+      case "pt-BR":
+        return `Nunca importados`;
+      case "ru":
+        return `Никогда не импортируются`;
+      case "vi":
+        return `Không bao giờ nhập`;
+      case "zh-Hans":
+        return `从不导入`;
+      case "zh-Hant":
+        return `從不匯入`;
+      case "en-XA":
+        return `[Ñéṽéŕ îɱþöŕţéð ~~~~~]`;
+      case "ar-XB":
+        return `‮Never imported‬`;
+    }
+    return `Never imported`;
+  }
+  function settingsBrowserImportNeverImported() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تُستورد أبدًا كلمات المرور وبطاقات الدفع الموجودة في هذا الملف.`;
+      case "de":
+        return `Passwörter und Zahlungskarten in dieser Datei werden nie importiert.`;
+      case "es":
+        return `Las contraseñas y tarjetas de pago de este archivo nunca se importan.`;
+      case "fr":
+        return `Les mots de passe et cartes de paiement de ce fichier ne sont jamais importés.`;
+      case "ja":
+        return `このファイルのパスワードと支払いカードは読み込みません。`;
+      case "ko":
+        return `이 파일의 암호와 결제 카드는 절대 가져오지 않습니다.`;
+      case "pl":
+        return `Hasła i karty płatnicze z tego pliku nigdy nie są importowane.`;
+      case "pt-BR":
+        return `Senhas e cartões de pagamento deste arquivo nunca são importados.`;
+      case "ru":
+        return `Пароли и платёжные карты из этого файла никогда не импортируются.`;
+      case "vi":
+        return `Mật khẩu và thẻ thanh toán trong tệp này không bao giờ được nhập.`;
+      case "zh-Hans":
+        return `此文件中的密码和支付卡从不导入。`;
+      case "zh-Hant":
+        return `此檔案中的密碼和付款卡從不匯入。`;
+      case "en-XA":
+        return `[Þáššŵöŕðš áñð þáýɱéñţ çáŕðš îñ ţĥîš ƒîļé áŕé ñéṽéŕ îɱþöŕţéð. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Passwords and payment cards in this file are never imported.‬`;
+    }
+    return `Passwords and payment cards in this file are never imported.`;
+  }
+  function settingsBrowserImportNew(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} جديد`;
+          case "one":
+            return `${count} جديد`;
+          case "two":
+            return `${count} جديدان`;
+          case "few":
+            return `${count} جديدة`;
+          case "many":
+            return `${count} جديدًا`;
+          default:
+            return `${count} جديد`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} neu`;
+          default:
+            return `${count} neu`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} nuevo`;
+          case "many":
+            return `${count} nuevos`;
+          default:
+            return `${count} nuevos`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} nouveau`;
+          case "many":
+            return `${count} nouveaux`;
+          default:
+            return `${count} nouveaux`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `新規 ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `새 항목 ${count}개`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Nowe: ${count}`;
+          case "few":
+            return `Nowe: ${count}`;
+          case "many":
+            return `Nowe: ${count}`;
+          default:
+            return `Nowe: ${count}`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} novo`;
+          case "many":
+            return `${count} novos`;
+          default:
+            return `${count} novos`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} новая`;
+          case "few":
+            return `${count} новые`;
+          case "many":
+            return `${count} новых`;
+          default:
+            return `${count} новой`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} mới`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 条新条目`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個新項目`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ñéŵ ~~]`;
+          default:
+            return `[${count} ñéŵ ~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ new‬`;
+          default:
+            return `${count}‮ new‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} new`;
+      default:
+        return `${count} new`;
+    }
+  }
+  function settingsBrowserImportNoExport(input2) {
+    const browser = input2.browser;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يكتب ${browser} أي ملف تصدير للسجل`;
+      case "de":
+        return `${browser} schreibt keine Exportdatei für den Verlauf`;
+      case "es":
+        return `${browser} no escribe ningún archivo de exportación del historial`;
+      case "fr":
+        return `${browser} n’écrit pas de fichier d’export de l’historique`;
+      case "ja":
+        return `${browser} は履歴の書き出しファイルを作成しません`;
+      case "ko":
+        return `${browser}은(는) 방문 기록 내보내기 파일을 만들지 않습니다`;
+      case "pl":
+        return `Przeglądarka ${browser} nie zapisuje pliku eksportu historii`;
+      case "pt-BR":
+        return `${browser} não grava nenhum arquivo de exportação do histórico`;
+      case "ru":
+        return `${browser} не создаёт файл экспорта истории`;
+      case "vi":
+        return `${browser} không ghi tệp xuất lịch sử nào`;
+      case "zh-Hans":
+        return `${browser} 不会生成历史记录导出文件`;
+      case "zh-Hant":
+        return `${browser} 不會產生瀏覽紀錄匯出檔案`;
+      case "en-XA":
+        return `[${browser} ŵŕîţéš ñö ĥîšţöŕý éẋþöŕţ ƒîļé ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${browser}‮ writes no history export file‬`;
+    }
+    return `${browser} writes no history export file`;
+  }
+  function settingsBrowserImportNotSafari() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف على سجل Safari. اختر Safari في الأعلى، ثم اختر الملف مرة أخرى.`;
+      case "de":
+        return `Diese Datei enthält den Verlauf von Safari. Wähl oben Safari und dann die Datei erneut.`;
+      case "es":
+        return `Este archivo contiene el historial de Safari. Elige Safari arriba y luego vuelve a elegir el archivo.`;
+      case "fr":
+        return `Ce fichier contient l’historique de Safari. Choisissez Safari ci-dessus, puis choisissez à nouveau le fichier.`;
+      case "ja":
+        return `このファイルには Safari の履歴が入っています。上で Safari を選んでから、もう一度ファイルを選んでください。`;
+      case "ko":
+        return `이 파일에는 Safari의 방문 기록이 들어 있습니다. 위에서 Safari를 선택한 다음 파일을 다시 선택하세요.`;
+      case "pl":
+        return `Ten plik zawiera historię Safari. Wybierz Safari powyżej, a potem ponownie wybierz plik.`;
+      case "pt-BR":
+        return `Este arquivo contém o histórico do Safari. Escolha Safari acima e depois escolha o arquivo de novo.`;
+      case "ru":
+        return `В этом файле история Safari. Выберите Safari выше, затем снова выберите файл.`;
+      case "vi":
+        return `Tệp này chứa lịch sử của Safari. Hãy chọn Safari ở trên, rồi chọn lại tệp.`;
+      case "zh-Hans":
+        return `此文件包含 Safari 的历史记录。请先在上方选择 Safari，再重新选择该文件。`;
+      case "zh-Hant":
+        return `此檔案包含 Safari 的瀏覽紀錄。請先在上方選擇 Safari，再重新選擇該檔案。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš Šáƒáŕî'š ĥîšţöŕý. Þîçķ Šáƒáŕî áƀöṽé, ţĥéñ çĥööšé ţĥé ƒîļé áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds Safari's history. Pick Safari above, then choose the file again.‬`;
+    }
+    return `This file holds Safari's history. Pick Safari above, then choose the file again.`;
+  }
+  function settingsBrowserImportNotYet() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير متاح بعد`;
+      case "de":
+        return `Noch nicht verfügbar`;
+      case "es":
+        return `Aún no disponible`;
+      case "fr":
+        return `Pas encore disponible`;
+      case "ja":
+        return `まだ利用できません`;
+      case "ko":
+        return `아직 사용할 수 없음`;
+      case "pl":
+        return `Jeszcze niedostępne`;
+      case "pt-BR":
+        return `Ainda não disponível`;
+      case "ru":
+        return `Пока недоступно`;
+      case "vi":
+        return `Chưa có`;
+      case "zh-Hans":
+        return `暂不可用`;
+      case "zh-Hant":
+        return `尚無法使用`;
+      case "en-XA":
+        return `[Ñöţ áṽáîļáƀļé ýéţ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Not available yet‬`;
+    }
+    return `Not available yet`;
+  }
+  function settingsBrowserImportPasswords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كلمات المرور وبطاقات الدفع`;
+      case "de":
+        return `Passwörter und Zahlungskarten`;
+      case "es":
+        return `Contraseñas y tarjetas de pago`;
+      case "fr":
+        return `Mots de passe et cartes de paiement`;
+      case "ja":
+        return `パスワードと支払いカード`;
+      case "ko":
+        return `암호와 결제 카드`;
+      case "pl":
+        return `Hasła i karty płatnicze`;
+      case "pt-BR":
+        return `Senhas e cartões de pagamento`;
+      case "ru":
+        return `Пароли и платёжные карты`;
+      case "vi":
+        return `Mật khẩu và thẻ thanh toán`;
+      case "zh-Hans":
+        return `密码和支付卡`;
+      case "zh-Hant":
+        return `密碼和付款卡`;
+      case "en-XA":
+        return `[Þáššŵöŕðš áñð þáýɱéñţ çáŕðš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Passwords and payment cards‬`;
+    }
+    return `Passwords and payment cards`;
+  }
+  function settingsBrowserImportPaymentCards() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا ملف بطاقات الدفع في Safari، ولا يُستورد أبدًا. اختر ملف ZIP الخاص بالتصدير بدلًا منه.`;
+      case "de":
+        return `Das ist die Zahlungskarten-Datei von Safari, die nie importiert wird. Wähl stattdessen die ZIP-Datei des Exports.`;
+      case "es":
+        return `Es el archivo de tarjetas de pago de Safari, que nunca se importa. Elige en su lugar el archivo ZIP de la exportación.`;
+      case "fr":
+        return `C’est le fichier des cartes de paiement de Safari, qui n’est jamais importé. Choisissez plutôt le fichier ZIP de l’export.`;
+      case "ja":
+        return `これは Safari の支払いカードのファイルで、読み込むことはありません。代わりに書き出した ZIP ファイルを選んでください。`;
+      case "ko":
+        return `Safari의 결제 카드 파일이며 절대 가져오지 않습니다. 대신 내보낸 ZIP 파일을 선택하세요.`;
+      case "pl":
+        return `To plik kart płatniczych Safari, który nigdy nie jest importowany. Zamiast niego wybierz plik ZIP eksportu.`;
+      case "pt-BR":
+        return `Este é o arquivo de cartões de pagamento do Safari, que nunca é importado. Escolha o arquivo ZIP da exportação.`;
+      case "ru":
+        return `Это файл платёжных карт Safari, он никогда не импортируется. Выберите вместо него ZIP-файл экспорта.`;
+      case "vi":
+        return `Đây là tệp thẻ thanh toán của Safari, không bao giờ được nhập. Hãy chọn tệp ZIP của bản xuất.`;
+      case "zh-Hans":
+        return `这是 Safari 的支付卡文件，从不导入。请改选导出的 ZIP 文件。`;
+      case "zh-Hant":
+        return `這是 Safari 的付款卡檔案，從不匯入。請改選匯出的 ZIP 檔案。`;
+      case "en-XA":
+        return `[Ţĥîš îš Šáƒáŕî'š þáýɱéñţ çáŕðš ƒîļé, ŵĥîçĥ îš ñéṽéŕ îɱþöŕţéð. Çĥööšé ţĥé éẋþöŕţ'š ŽÎÞ ƒîļé îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This is Safari's payment cards file, which is never imported. Choose the export's ZIP file instead.‬`;
+    }
+    return `This is Safari's payment cards file, which is never imported. Choose the export's ZIP file instead.`;
+  }
+  function settingsBrowserImportPickSource() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر المتصفح أولًا.`;
+      case "de":
+        return `Wähl zuerst den Browser.`;
+      case "es":
+        return `Elige primero el navegador.`;
+      case "fr":
+        return `Choisissez d’abord le navigateur.`;
+      case "ja":
+        return `先にブラウザを選んでください。`;
+      case "ko":
+        return `먼저 브라우저를 선택하세요.`;
+      case "pl":
+        return `Najpierw wybierz przeglądarkę.`;
+      case "pt-BR":
+        return `Escolha o navegador primeiro.`;
+      case "ru":
+        return `Сначала выберите браузер.`;
+      case "vi":
+        return `Hãy chọn trình duyệt trước.`;
+      case "zh-Hans":
+        return `请先选择浏览器。`;
+      case "zh-Hant":
+        return `請先選擇瀏覽器。`;
+      case "en-XA":
+        return `[Çĥööšé ţĥé ƀŕöŵšéŕ ƒîŕšţ. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Choose the browser first.‬`;
+    }
+    return `Choose the browser first.`;
+  }
+  function settingsBrowserImportReading(input2) {
+    const file = input2.file;
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ قراءة ${file}…`;
+      case "de":
+        return `${file} wird gelesen …`;
+      case "es":
+        return `Leyendo ${file}…`;
+      case "fr":
+        return `Lecture de ${file}…`;
+      case "ja":
+        return `${file} を読み込み中…`;
+      case "ko":
+        return `${file} 읽는 중…`;
+      case "pl":
+        return `Odczytywanie pliku ${file}…`;
+      case "pt-BR":
+        return `Lendo ${file}…`;
+      case "ru":
+        return `Чтение ${file}…`;
+      case "vi":
+        return `Đang đọc ${file}…`;
+      case "zh-Hans":
+        return `正在读取 ${file}…`;
+      case "zh-Hant":
+        return `正在讀取 ${file}…`;
+      case "en-XA":
+        return `[Ŕéáðîñĝ ${file}… ~~~]`;
+      case "ar-XB":
+        return `‮Reading ‬${file}‮…‬`;
+    }
+    return `Reading ${file}…`;
+  }
+  function settingsBrowserImportRemove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة`;
+      case "de":
+        return `Entfernen`;
+      case "es":
+        return `Quitar`;
+      case "fr":
+        return `Retirer`;
+      case "ja":
+        return `削除`;
+      case "ko":
+        return `제거`;
+      case "pl":
+        return `Usuń`;
+      case "pt-BR":
+        return `Remover`;
+      case "ru":
+        return `Удалить`;
+      case "vi":
+        return `Xóa`;
+      case "zh-Hans":
+        return `移除`;
+      case "zh-Hant":
+        return `移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ~~]`;
+      case "ar-XB":
+        return `‮Remove‬`;
+    }
+    return `Remove`;
+  }
+  function settingsBrowserImportRemoveAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة الكل`;
+      case "de":
+        return `Alle entfernen`;
+      case "es":
+        return `Quitar todo`;
+      case "fr":
+        return `Tout retirer`;
+      case "ja":
+        return `すべて削除`;
+      case "ko":
+        return `모두 제거`;
+      case "pl":
+        return `Usuń wszystko`;
+      case "pt-BR":
+        return `Remover tudo`;
+      case "ru":
+        return `Удалить всё`;
+      case "vi":
+        return `Xóa tất cả`;
+      case "zh-Hans":
+        return `全部移除`;
+      case "zh-Hant":
+        return `全部移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé áļļ ~~~~]`;
+      case "ar-XB":
+        return `‮Remove all‬`;
+    }
+    return `Remove all`;
+  }
+  function settingsBrowserImportRemoveAllHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحذف «إزالة الكل» كل إشارة مرجعية وإدخال سجل مستوردين.`;
+      case "de":
+        return `„Alle entfernen“ löscht jedes importierte Lesezeichen und jeden Verlaufseintrag.`;
+      case "es":
+        return `Quitar todo borra cada marcador y entrada de historial importados.`;
+      case "fr":
+        return `Tout retirer supprime chaque signet et entrée d’historique importés.`;
+      case "ja":
+        return `「すべて削除」は、読み込んだブックマークと履歴をすべて消去します。`;
+      case "ko":
+        return `모두 제거를 누르면 가져온 북마크와 방문 기록이 모두 삭제됩니다.`;
+      case "pl":
+        return `„Usuń wszystko” kasuje każdą zaimportowaną zakładkę i każdy wpis historii.`;
+      case "pt-BR":
+        return `Remover tudo apaga cada favorito e entrada de histórico importados.`;
+      case "ru":
+        return `«Удалить всё» стирает все импортированные закладки и записи истории.`;
+      case "vi":
+        return `Xóa tất cả sẽ xóa mọi dấu trang và mục lịch sử đã nhập.`;
+      case "zh-Hans":
+        return `“全部移除”会删除所有导入的书签和历史记录条目。`;
+      case "zh-Hant":
+        return `「全部移除」會刪除所有匯入的書籤和瀏覽紀錄項目。`;
+      case "en-XA":
+        return `[Ŕéɱöṽé áļļ ðéļéţéš éṽéŕý îɱþöŕţéð ƀööķɱáŕķ áñð ĥîšţöŕý éñţŕý. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Remove all deletes every imported bookmark and history entry.‬`;
+    }
+    return `Remove all deletes every imported bookmark and history entry.`;
+  }
+  function settingsBrowserImportRemoveLabel(input2) {
+    const file = input2.file;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ما استورده ${file}`;
+      case "de":
+        return `Entfernen, was ${file} importiert hat`;
+      case "es":
+        return `Quitar lo que importó ${file}`;
+      case "fr":
+        return `Retirer ce que ${file} a importé`;
+      case "ja":
+        return `${file} で読み込んだものを削除`;
+      case "ko":
+        return `${file}에서 가져온 항목 제거`;
+      case "pl":
+        return `Usuń to, co zaimportowano z pliku ${file}`;
+      case "pt-BR":
+        return `Remover o que ${file} importou`;
+      case "ru":
+        return `Удалить то, что импортировал ${file}`;
+      case "vi":
+        return `Xóa những gì ${file} đã nhập`;
+      case "zh-Hans":
+        return `移除 ${file} 导入的内容`;
+      case "zh-Hant":
+        return `移除 ${file} 匯入的內容`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ŵĥáţ ${file} îɱþöŕţéð ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Remove what ‬${file}‮ imported‬`;
+    }
+    return `Remove what ${file} imported`;
+  }
+  function settingsBrowserImportResult(input2) {
+    const category = input2.category;
+    const counts = input2.counts;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${category}: ${counts}`;
+      case "de":
+        return `${category}: ${counts}`;
+      case "es":
+        return `${category}: ${counts}`;
+      case "fr":
+        return `${category} : ${counts}`;
+      case "ja":
+        return `${category}：${counts}`;
+      case "ko":
+        return `${category}: ${counts}`;
+      case "pl":
+        return `${category}: ${counts}`;
+      case "pt-BR":
+        return `${category}: ${counts}`;
+      case "ru":
+        return `${category}: ${counts}`;
+      case "vi":
+        return `${category}: ${counts}`;
+      case "zh-Hans":
+        return `${category}：${counts}`;
+      case "zh-Hant":
+        return `${category}：${counts}`;
+      case "en-XA":
+        return `[${category}: ${counts} ~]`;
+      case "ar-XB":
+        return `${category}‮: ‬${counts}`;
+    }
+    return `${category}: ${counts}`;
+  }
+  function settingsBrowserImportSamples() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بعض الإدخالات في هذا الملف`;
+      case "de":
+        return `Einige Einträge dieser Datei`;
+      case "es":
+        return `Algunas entradas de este archivo`;
+      case "fr":
+        return `Quelques entrées de ce fichier`;
+      case "ja":
+        return `このファイルの項目の一部`;
+      case "ko":
+        return `이 파일의 일부 항목`;
+      case "pl":
+        return `Kilka wpisów z tego pliku`;
+      case "pt-BR":
+        return `Algumas entradas deste arquivo`;
+      case "ru":
+        return `Несколько записей из этого файла`;
+      case "vi":
+        return `Một số mục trong tệp này`;
+      case "zh-Hans":
+        return `此文件中的部分条目`;
+      case "zh-Hant":
+        return `此檔案中的部分項目`;
+      case "en-XA":
+        return `[Šöɱé éñţŕîéš îñ ţĥîš ƒîļé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Some entries in this file‬`;
+    }
+    return `Some entries in this file`;
+  }
+  function settingsBrowserImportSaveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر حفظ الاستيراد، لذا لم يتغير شيء. حاول مرة أخرى.`;
+      case "de":
+        return `Der Import konnte nicht gesichert werden, also hat sich nichts geändert. Versuch es noch einmal.`;
+      case "es":
+        return `No se pudo guardar la importación, así que nada cambió. Inténtalo de nuevo.`;
+      case "fr":
+        return `L’importation n’a pas pu être enregistrée, rien n’a donc changé. Réessayez.`;
+      case "ja":
+        return `読み込みを保存できなかったため、何も変わっていません。もう一度試してください。`;
+      case "ko":
+        return `가져오기를 저장하지 못해 아무것도 바뀌지 않았습니다. 다시 시도하세요.`;
+      case "pl":
+        return `Nie udało się zapisać importu, więc nic się nie zmieniło. Spróbuj ponownie.`;
+      case "pt-BR":
+        return `Não foi possível salvar a importação, então nada mudou. Tente de novo.`;
+      case "ru":
+        return `Не удалось сохранить импорт, поэтому ничего не изменилось. Попробуйте ещё раз.`;
+      case "vi":
+        return `Không thể lưu lần nhập nên không có gì thay đổi. Hãy thử lại.`;
+      case "zh-Hans":
+        return `无法保存导入，因此没有任何更改。请重试。`;
+      case "zh-Hant":
+        return `無法儲存匯入，因此沒有任何變更。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé îɱþöŕţ çöûļð ñöţ ƀé šáṽéð, šö ñöţĥîñĝ çĥáñĝéð. Ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The import could not be saved, so nothing changed. Try again.‬`;
+    }
+    return `The import could not be saved, so nothing changed. Try again.`;
+  }
+  function settingsBrowserImportSkipped(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} متخطى`;
+          case "one":
+            return `${count} متخطى`;
+          case "two":
+            return `${count} متخطيان`;
+          case "few":
+            return `${count} متخطاة`;
+          case "many":
+            return `${count} متخطى`;
+          default:
+            return `${count} متخطى`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} übersprungen`;
+          default:
+            return `${count} übersprungen`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} omitido`;
+          case "many":
+            return `${count} omitidos`;
+          default:
+            return `${count} omitidos`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ignoré`;
+          case "many":
+            return `${count} ignorés`;
+          default:
+            return `${count} ignorés`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `スキップ ${count} 件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `건너뜀 ${count}개`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Pominięto: ${count}`;
+          case "few":
+            return `Pominięto: ${count}`;
+          case "many":
+            return `Pominięto: ${count}`;
+          default:
+            return `Pominięto: ${count}`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ignorado`;
+          case "many":
+            return `${count} ignorados`;
+          default:
+            return `${count} ignorados`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} пропущена`;
+          case "few":
+            return `${count} пропущены`;
+          case "many":
+            return `${count} пропущено`;
+          default:
+            return `${count} пропущено`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} bị bỏ qua`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 条已跳过`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個已略過`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} šķîþþéð ~~~]`;
+          default:
+            return `[${count} šķîþþéð ~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ skipped‬`;
+          default:
+            return `${count}‮ skipped‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} skipped`;
+      default:
+        return `${count} skipped`;
+    }
+  }
+  function settingsBrowserImportSource() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `من أي متصفح هي؟`;
+      case "de":
+        return `Aus welchem Browser stammen sie?`;
+      case "es":
+        return `¿De qué navegador vienen?`;
+      case "fr":
+        return `De quel navigateur viennent-ils ?`;
+      case "ja":
+        return `どのブラウザのデータですか？`;
+      case "ko":
+        return `어느 브라우저의 데이터인가요?`;
+      case "pl":
+        return `Z której przeglądarki pochodzą?`;
+      case "pt-BR":
+        return `De qual navegador eles vêm?`;
+      case "ru":
+        return `Из какого они браузера?`;
+      case "vi":
+        return `Chúng đến từ trình duyệt nào?`;
+      case "zh-Hans":
+        return `它们来自哪个浏览器？`;
+      case "zh-Hant":
+        return `它們來自哪個瀏覽器？`;
+      case "en-XA":
+        return `[Ŵĥîçĥ ƀŕöŵšéŕ áŕé ţĥéý ƒŕöɱ? ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Which browser are they from?‬`;
+    }
+    return `Which browser are they from?`;
+  }
+  function settingsBrowserImportSourceOther() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متصفح آخر`;
+      case "de":
+        return `Anderer Browser`;
+      case "es":
+        return `Otro navegador`;
+      case "fr":
+        return `Un autre navigateur`;
+      case "ja":
+        return `その他のブラウザ`;
+      case "ko":
+        return `다른 브라우저`;
+      case "pl":
+        return `Inna przeglądarka`;
+      case "pt-BR":
+        return `Outro navegador`;
+      case "ru":
+        return `Другой браузер`;
+      case "vi":
+        return `Trình duyệt khác`;
+      case "zh-Hans":
+        return `其他浏览器`;
+      case "zh-Hant":
+        return `其他瀏覽器`;
+      case "en-XA":
+        return `[Åñöţĥéŕ ƀŕöŵšéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮Another browser‬`;
+    }
+    return `Another browser`;
+  }
+  function settingsBrowserImportTickOne() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدد عنصرًا واحدًا على الأقل لاستيراده.`;
+      case "de":
+        return `Markiere mindestens eins zum Importieren.`;
+      case "es":
+        return `Marca al menos uno para importar.`;
+      case "fr":
+        return `Cochez au moins un élément à importer.`;
+      case "ja":
+        return `読み込むものを1つ以上チェックしてください。`;
+      case "ko":
+        return `가져올 항목을 하나 이상 체크하세요.`;
+      case "pl":
+        return `Zaznacz co najmniej jedną pozycję do zaimportowania.`;
+      case "pt-BR":
+        return `Marque pelo menos um para importar.`;
+      case "ru":
+        return `Отметьте хотя бы один пункт для импорта.`;
+      case "vi":
+        return `Đánh dấu ít nhất một mục để nhập.`;
+      case "zh-Hans":
+        return `至少勾选一项才能导入。`;
+      case "zh-Hant":
+        return `至少勾選一項才能匯入。`;
+      case "en-XA":
+        return `[Ţîçķ áţ ļéášţ öñé ţö îɱþöŕţ. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tick at least one to import.‬`;
+    }
+    return `Tick at least one to import.`;
+  }
+  function settingsBrowserImportTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاستيراد من متصفح آخر`;
+      case "de":
+        return `Aus einem anderen Browser importieren`;
+      case "es":
+        return `Importar desde otro navegador`;
+      case "fr":
+        return `Importer depuis un autre navigateur`;
+      case "ja":
+        return `ほかのブラウザから読み込む`;
+      case "ko":
+        return `다른 브라우저에서 가져오기`;
+      case "pl":
+        return `Importuj z innej przeglądarki`;
+      case "pt-BR":
+        return `Importar de outro navegador`;
+      case "ru":
+        return `Импорт из другого браузера`;
+      case "vi":
+        return `Nhập từ trình duyệt khác`;
+      case "zh-Hans":
+        return `从其他浏览器导入`;
+      case "zh-Hant":
+        return `從其他瀏覽器匯入`;
+      case "en-XA":
+        return `[Îɱþöŕţ ƒŕöɱ áñöţĥéŕ ƀŕöŵšéŕ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Import from another browser‬`;
+    }
+    return `Import from another browser`;
+  }
+  function settingsBrowserImportTooLarge() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف أكبر من أن يُستورد.`;
+      case "de":
+        return `Diese Datei ist zu groß zum Importieren.`;
+      case "es":
+        return `Este archivo es demasiado grande para importarlo.`;
+      case "fr":
+        return `Ce fichier est trop volumineux pour être importé.`;
+      case "ja":
+        return `このファイルは大きすぎて読み込めません。`;
+      case "ko":
+        return `이 파일은 너무 커서 가져올 수 없습니다.`;
+      case "pl":
+        return `Ten plik jest zbyt duży, aby go zaimportować.`;
+      case "pt-BR":
+        return `Este arquivo é grande demais para importar.`;
+      case "ru":
+        return `Этот файл слишком большой для импорта.`;
+      case "vi":
+        return `Tệp này quá lớn để nhập.`;
+      case "zh-Hans":
+        return `此文件太大，无法导入。`;
+      case "zh-Hant":
+        return `此檔案太大，無法匯入。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé îš ţöö ļáŕĝé ţö îɱþöŕţ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file is too large to import.‬`;
+    }
+    return `This file is too large to import.`;
+  }
+  function settingsBrowserImportTryAgain() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة المحاولة`;
+      case "de":
+        return `Erneut versuchen`;
+      case "es":
+        return `Reintentar`;
+      case "fr":
+        return `Réessayer`;
+      case "ja":
+        return `もう一度試す`;
+      case "ko":
+        return `다시 시도`;
+      case "pl":
+        return `Spróbuj ponownie`;
+      case "pt-BR":
+        return `Tentar de novo`;
+      case "ru":
+        return `Повторить`;
+      case "vi":
+        return `Thử lại`;
+      case "zh-Hans":
+        return `重试`;
+      case "zh-Hant":
+        return `再試一次`;
+      case "en-XA":
+        return `[Ţŕý áĝáîñ ~~~]`;
+      case "ar-XB":
+        return `‮Try again‬`;
+    }
+    return `Try again`;
+  }
+  function settingsBrowserImportUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا ليس ملف إشارات مرجعية ولا تصديرًا من Safari. اختر الملف الذي تنشئه الخطوات أعلاه.`;
+      case "de":
+        return `Das ist keine Lesezeichendatei und kein Safari-Export. Wähl die Datei, die die Schritte oben erstellen.`;
+      case "es":
+        return `No es un archivo de marcadores ni una exportación de Safari. Elige el archivo que crean los pasos de arriba.`;
+      case "fr":
+        return `Ce n’est ni un fichier de signets ni un export Safari. Choisissez le fichier créé par les étapes ci-dessus.`;
+      case "ja":
+        return `ブックマークファイルでも Safari の書き出しファイルでもありません。上の手順で作成したファイルを選んでください。`;
+      case "ko":
+        return `북마크 파일이나 Safari 내보내기 파일이 아닙니다. 위 단계에서 만든 파일을 선택하세요.`;
+      case "pl":
+        return `To nie jest plik zakładek ani eksport Safari. Wybierz plik, który tworzą powyższe kroki.`;
+      case "pt-BR":
+        return `Este não é um arquivo de favoritos nem uma exportação do Safari. Escolha o arquivo que os passos acima criam.`;
+      case "ru":
+        return `Это не файл закладок и не экспорт Safari. Выберите файл, который создают шаги выше.`;
+      case "vi":
+        return `Đây không phải tệp dấu trang hay bản xuất của Safari. Hãy chọn tệp mà các bước ở trên tạo ra.`;
+      case "zh-Hans":
+        return `这不是书签文件，也不是 Safari 导出文件。请选择按上面步骤生成的文件。`;
+      case "zh-Hant":
+        return `這不是書籤檔案，也不是 Safari 匯出檔案。請選擇依照上方步驟產生的檔案。`;
+      case "en-XA":
+        return `[Ţĥîš îš ñöţ á ƀööķɱáŕķš ƒîļé öŕ á Šáƒáŕî éẋþöŕţ. Çĥööšé ţĥé ƒîļé ţĥé šţéþš áƀöṽé ɱáķé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This is not a bookmarks file or a Safari export. Choose the file the steps above make.‬`;
+    }
+    return `This is not a bookmarks file or a Safari export. Choose the file the steps above make.`;
+  }
+  function settingsBrowserImportWhat(input2) {
+    const file = input2.file;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدد ما تريد استيراده من ${file}`;
+      case "de":
+        return `Markiere, was aus ${file} importiert werden soll`;
+      case "es":
+        return `Marca qué importar de ${file}`;
+      case "fr":
+        return `Cochez ce qu’il faut importer de ${file}`;
+      case "ja":
+        return `${file} から読み込むものにチェックを入れてください`;
+      case "ko":
+        return `${file}에서 가져올 항목을 체크하세요`;
+      case "pl":
+        return `Zaznacz, co zaimportować z pliku ${file}`;
+      case "pt-BR":
+        return `Marque o que importar de ${file}`;
+      case "ru":
+        return `Отметьте, что импортировать из ${file}`;
+      case "vi":
+        return `Đánh dấu những gì cần nhập từ ${file}`;
+      case "zh-Hans":
+        return `勾选要从 ${file} 导入的内容`;
+      case "zh-Hant":
+        return `勾選要從 ${file} 匯入的內容`;
+      case "en-XA":
+        return `[Ţîçķ ŵĥáţ ţö îɱþöŕţ ƒŕöɱ ${file} ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tick what to import from ‬${file}`;
+    }
+    return `Tick what to import from ${file}`;
+  }
   function settingsBudgetAllFree() {
     switch (currentLanguage()) {
       case "ar":
@@ -137628,6 +143573,402 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Budget`;
   }
+  function settingsCardLinksAdd() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة`;
+      case "de":
+        return `Hinzufügen`;
+      case "es":
+        return `Añadir`;
+      case "fr":
+        return `Ajouter`;
+      case "ja":
+        return `追加`;
+      case "ko":
+        return `추가`;
+      case "pl":
+        return `Dodaj`;
+      case "pt-BR":
+        return `Adicionar`;
+      case "ru":
+        return `Добавить`;
+      case "vi":
+        return `Thêm`;
+      case "zh-Hans":
+        return `添加`;
+      case "zh-Hant":
+        return `加入`;
+      case "en-XA":
+        return `[Åðð ~]`;
+      case "ar-XB":
+        return `‮Add‬`;
+    }
+    return `Add`;
+  }
+  function settingsCardLinksCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pl":
+        return `Anuluj`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "ru":
+        return `Отмена`;
+      case "vi":
+        return `Hủy`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function settingsCardLinksEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُضف أي عنوان.`;
+      case "de":
+        return `Keine hinzugefügt.`;
+      case "es":
+        return `No has añadido ninguna.`;
+      case "fr":
+        return `Aucune adresse ajoutée.`;
+      case "ja":
+        return `追加されていません。`;
+      case "ko":
+        return `추가한 주소가 없습니다.`;
+      case "pl":
+        return `Nic nie dodano.`;
+      case "pt-BR":
+        return `Nenhum adicionado.`;
+      case "ru":
+        return `Ничего не добавлено.`;
+      case "vi":
+        return `Chưa thêm địa chỉ nào.`;
+      case "zh-Hans":
+        return `尚未添加。`;
+      case "zh-Hant":
+        return `尚未加入。`;
+      case "en-XA":
+        return `[Ñöñé áððéð. ~~~~]`;
+      case "ar-XB":
+        return `‮None added.‬`;
+    }
+    return `None added.`;
+  }
+  function settingsCardLinksFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر حفظ القائمة. حاول مرة أخرى.`;
+      case "de":
+        return `Die Liste konnte nicht gespeichert werden. Versuche es noch einmal.`;
+      case "es":
+        return `No se pudo guardar la lista. Inténtalo de nuevo.`;
+      case "fr":
+        return `La liste n’a pas pu être enregistrée. Réessayez.`;
+      case "ja":
+        return `一覧を保存できませんでした。もう一度お試しください。`;
+      case "ko":
+        return `목록을 저장하지 못했습니다. 다시 시도하세요.`;
+      case "pl":
+        return `Nie udało się zapisać listy. Spróbuj ponownie.`;
+      case "pt-BR":
+        return `Não foi possível salvar a lista. Tente de novo.`;
+      case "ru":
+        return `Не удалось сохранить список. Повторите попытку.`;
+      case "vi":
+        return `Không lưu được danh sách. Hãy thử lại.`;
+      case "zh-Hans":
+        return `无法保存列表。请重试。`;
+      case "zh-Hant":
+        return `無法儲存清單。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé ļîšţ çöûļð ñöţ ƀé šáṽéð. Ţŕý áĝáîñ. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The list could not be saved. Try again.‬`;
+    }
+    return `The list could not be saved. Try again.`;
+  }
+  function settingsCardLinksField() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عنوان موثوق`;
+      case "de":
+        return `Vertrauenswürdige Adresse`;
+      case "es":
+        return `Dirección de confianza`;
+      case "fr":
+        return `Adresse de confiance`;
+      case "ja":
+        return `信頼するアドレス`;
+      case "ko":
+        return `신뢰하는 주소`;
+      case "pl":
+        return `Zaufany adres`;
+      case "pt-BR":
+        return `Endereço confiável`;
+      case "ru":
+        return `Доверенный адрес`;
+      case "vi":
+        return `Địa chỉ tin cậy`;
+      case "zh-Hans":
+        return `受信任的地址`;
+      case "zh-Hant":
+        return `信任的網址`;
+      case "en-XA":
+        return `[Ţŕûšţéð áððŕéšš ~~~~~]`;
+      case "ar-XB":
+        return `‮Trusted address‬`;
+    }
+    return `Trusted address`;
+  }
+  function settingsCardLinksHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يُفتح إلا هذا الاسم وهذا المنفذ بالضبط. ويُحذف باقي العنوان الملصق.`;
+      case "de":
+        return `Nur genau dieser Name und Port werden geöffnet. Der Rest einer eingefügten Adresse entfällt.`;
+      case "es":
+        return `Solo se abren este nombre y puerto exactos. El resto de una dirección pegada se descarta.`;
+      case "fr":
+        return `Seuls ce nom et ce port exacts s’ouvrent. Le reste d’une adresse collée est ignoré.`;
+      case "ja":
+        return `この名前とポートに完全に一致するものだけが開きます。貼り付けたアドレスの残りの部分は省かれます。`;
+      case "ko":
+        return `정확히 이 이름과 포트만 열립니다. 붙여 넣은 주소의 나머지 부분은 제외됩니다.`;
+      case "pl":
+        return `Otwiera się tylko ta dokładna nazwa i port. Reszta wklejonego adresu zostaje pominięta.`;
+      case "pt-BR":
+        return `Só este nome e esta porta exatos abrem. O restante de um endereço colado é descartado.`;
+      case "ru":
+        return `Открываются только в точности это имя и порт. Остальная часть вставленного адреса отбрасывается.`;
+      case "vi":
+        return `Chỉ mở đúng tên và cổng này. Phần còn lại của địa chỉ được dán sẽ bị bỏ.`;
+      case "zh-Hans":
+        return `只打开与此名称和端口完全一致的地址。粘贴地址的其余部分会被去掉。`;
+      case "zh-Hant":
+        return `只開啟與此名稱和連接埠完全相符的網址。貼上網址的其餘部分會被捨棄。`;
+      case "en-XA":
+        return `[Öñļý ţĥîš éẋáçţ ñáɱé áñð þöŕţ öþéñ. Ţĥé ŕéšţ öƒ á þášţéð áððŕéšš îš ļéƒţ öûţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only this exact name and port open. The rest of a pasted address is left out.‬`;
+    }
+    return `Only this exact name and port open. The rest of a pasted address is left out.`;
+  }
+  function settingsCardLinksLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تفتح روابط البطاقات العناوين الآمنة (https) والصفحات على هذا الكمبيوتر. وتُفتح أيضًا عناوين http التي تضيفها هنا، في متصفح هذا الكمبيوتر.`;
+      case "de":
+        return `Links auf Karten öffnen sichere (https) Adressen und Seiten auf diesem Computer. Einfache http-Adressen, die du hier hinzufügst, öffnen sich auch, im Browser dieses Computers.`;
+      case "es":
+        return `Los enlaces de las tarjetas abren direcciones seguras (https) y páginas de este ordenador. Las direcciones http que añadas aquí también se abren, en el navegador de este ordenador.`;
+      case "fr":
+        return `Les liens des cartes ouvrent les adresses sécurisées (https) et les pages de cet ordinateur. Les adresses http ajoutées ici s’ouvrent aussi, dans le navigateur de cet ordinateur.`;
+      case "ja":
+        return `カードのリンクは安全な（https）アドレスとこのコンピュータ上のページを開きます。ここに追加した http アドレスも、このコンピュータのブラウザで開きます。`;
+      case "ko":
+        return `카드의 링크는 보안(https) 주소와 이 컴퓨터의 페이지를 엽니다. 여기에 추가한 http 주소도 이 컴퓨터의 브라우저에서 열립니다.`;
+      case "pl":
+        return `Linki na kartach otwierają bezpieczne adresy (https) i strony na tym komputerze. Zwykłe adresy http dodane tutaj też się otwierają, w przeglądarce tego komputera.`;
+      case "pt-BR":
+        return `Os links dos cartões abrem endereços seguros (https) e páginas deste computador. Endereços http adicionados aqui também abrem, no navegador deste computador.`;
+      case "ru":
+        return `Ссылки на карточках открывают защищённые (https) адреса и страницы этого компьютера. Адреса http, добавленные сюда, тоже открываются в браузере этого компьютера.`;
+      case "vi":
+        return `Liên kết trên thẻ mở địa chỉ an toàn (https) và các trang trên máy tính này. Địa chỉ http bạn thêm ở đây cũng được mở, trong trình duyệt của máy tính này.`;
+      case "zh-Hans":
+        return `卡片中的链接会打开安全的 (https) 地址和本机上的页面。在此添加的 http 地址也会在本机的浏览器中打开。`;
+      case "zh-Hant":
+        return `卡片中的連結會開啟安全的 (https) 網址和這台電腦上的頁面。在這裡加入的 http 網址也會在這台電腦的瀏覽器中開啟。`;
+      case "en-XA":
+        return `[Çáŕð ļîñķš öþéñ šéçûŕé (ĥţţþš) áððŕéššéš áñð þáĝéš öñ ţĥîš çöɱþûţéŕ. Þļáîñ ĥţţþ áððŕéššéš ýöû áðð ĥéŕé öþéñ ţöö, îñ ţĥîš çöɱþûţéŕ'š ƀŕöŵšéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Card links open secure (https) addresses and pages on this computer. Plain http addresses you add here open too, in this computer's browser.‬`;
+    }
+    return `Card links open secure (https) addresses and pages on this computer. Plain http addresses you add here open too, in this computer's browser.`;
+  }
+  function settingsCardLinksOpen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عنوان`;
+      case "de":
+        return `Adresse`;
+      case "es":
+        return `Dirección`;
+      case "fr":
+        return `Adresse`;
+      case "ja":
+        return `アドレス`;
+      case "ko":
+        return `주소`;
+      case "pl":
+        return `Adres`;
+      case "pt-BR":
+        return `Endereço`;
+      case "ru":
+        return `Адрес`;
+      case "vi":
+        return `Địa chỉ`;
+      case "zh-Hans":
+        return `地址`;
+      case "zh-Hant":
+        return `網址`;
+      case "en-XA":
+        return `[Åððŕéšš ~~~]`;
+      case "ar-XB":
+        return `‮Address‬`;
+    }
+    return `Address`;
+  }
+  function settingsCardLinksOpenLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة عنوان موثوق`;
+      case "de":
+        return `Vertrauenswürdige Adresse hinzufügen`;
+      case "es":
+        return `Añadir una dirección de confianza`;
+      case "fr":
+        return `Ajouter une adresse de confiance`;
+      case "ja":
+        return `信頼するアドレスを追加`;
+      case "ko":
+        return `신뢰하는 주소 추가`;
+      case "pl":
+        return `Dodaj zaufany adres`;
+      case "pt-BR":
+        return `Adicionar um endereço confiável`;
+      case "ru":
+        return `Добавить доверенный адрес`;
+      case "vi":
+        return `Thêm địa chỉ tin cậy`;
+      case "zh-Hans":
+        return `添加受信任的地址`;
+      case "zh-Hant":
+        return `加入信任的網址`;
+      case "en-XA":
+        return `[Åðð á ţŕûšţéð áððŕéšš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Add a trusted address‬`;
+    }
+    return `Add a trusted address`;
+  }
+  function settingsCardLinksRefused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدخل عنوان http باسم واحد محدد، مثل http://wiki.example:8080، دون * أو اسم مستخدم أو كلمة مرور.`;
+      case "de":
+        return `Gib eine http-Adresse mit genau einem Namen an, etwa http://wiki.example:8080, ohne *, Benutzernamen oder Passwort.`;
+      case "es":
+        return `Escribe una dirección http con un nombre exacto, como http://wiki.example:8080, sin *, nombre de usuario ni contraseña.`;
+      case "fr":
+        return `Saisissez une adresse http avec un nom exact, comme http://wiki.example:8080, sans *, nom d’utilisateur ni mot de passe.`;
+      case "ja":
+        return `http://wiki.example:8080 のように、名前を 1 つだけ指定した http アドレスを入力してください。*、ユーザー名、パスワードは使えません。`;
+      case "ko":
+        return `http://wiki.example:8080처럼 정확한 이름 하나가 있는 http 주소를 입력하세요. *, 사용자 이름, 암호는 넣을 수 없습니다.`;
+      case "pl":
+        return `Podaj adres http z jedną dokładną nazwą, na przykład http://wiki.example:8080, bez *, nazwy użytkownika i hasła.`;
+      case "pt-BR":
+        return `Informe um endereço http com um nome exato, como http://wiki.example:8080, sem *, nome de usuário ou senha.`;
+      case "ru":
+        return `Укажите адрес http с одним точным именем, например http://wiki.example:8080, без *, имени пользователя и пароля.`;
+      case "vi":
+        return `Nhập địa chỉ http với một tên chính xác, chẳng hạn http://wiki.example:8080, không có *, tên người dùng hay mật khẩu.`;
+      case "zh-Hans":
+        return `请输入一个名称确切的 http 地址，例如 http://wiki.example:8080，不能包含 *、用户名或密码。`;
+      case "zh-Hant":
+        return `請輸入一個名稱明確的 http 網址，例如 http://wiki.example:8080，不可包含 *、使用者名稱或密碼。`;
+      case "en-XA":
+        return `[Ĝîṽé áñ ĥţţþ áððŕéšš ŵîţĥ öñé éẋáçţ ñáɱé, šûçĥ áš ĥţţþ://ŵîķî.éẋáɱþļé:8080, ŵîţĥöûţ *, á ûšéŕ ñáɱé öŕ á þáššŵöŕð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Give an http address with one exact name, such as http://wiki.example:8080, without *, a user name or a password.‬`;
+    }
+    return `Give an http address with one exact name, such as http://wiki.example:8080, without *, a user name or a password.`;
+  }
+  function settingsCardLinksRemove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة`;
+      case "de":
+        return `Entfernen`;
+      case "es":
+        return `Quitar`;
+      case "fr":
+        return `Retirer`;
+      case "ja":
+        return `削除`;
+      case "ko":
+        return `제거`;
+      case "pl":
+        return `Usuń`;
+      case "pt-BR":
+        return `Remover`;
+      case "ru":
+        return `Удалить`;
+      case "vi":
+        return `Xóa`;
+      case "zh-Hans":
+        return `移除`;
+      case "zh-Hant":
+        return `移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ~~]`;
+      case "ar-XB":
+        return `‮Remove‬`;
+    }
+    return `Remove`;
+  }
+  function settingsCardLinksTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عناوين الويب الموثوقة`;
+      case "de":
+        return `Vertrauenswürdige Webadressen`;
+      case "es":
+        return `Direcciones web de confianza`;
+      case "fr":
+        return `Adresses web de confiance`;
+      case "ja":
+        return `信頼する Web アドレス`;
+      case "ko":
+        return `신뢰하는 웹 주소`;
+      case "pl":
+        return `Zaufane adresy internetowe`;
+      case "pt-BR":
+        return `Endereços web confiáveis`;
+      case "ru":
+        return `Доверенные веб-адреса`;
+      case "vi":
+        return `Địa chỉ web tin cậy`;
+      case "zh-Hans":
+        return `受信任的网址`;
+      case "zh-Hant":
+        return `信任的網址`;
+      case "en-XA":
+        return `[Ţŕûšţéð ŵéƀ áððŕéššéš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Trusted web addresses‬`;
+    }
+    return `Trusted web addresses`;
+  }
   function settingsClaudePolicyAskFirstMode() {
     switch (currentLanguage()) {
       case "ar":
@@ -138258,39 +144599,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `${name} keeps one row for this computer now, the one that runs its work. This window carries on with that row, so nothing changed here.`;
   }
   function settingsControllingJoined(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const when = input2.when;
     switch (currentLanguage()) {
       case "ar":
-        return `انضم ${when} · ${address}`;
+        return `انضم ${when} · ${address2}`;
       case "de":
-        return `beigetreten ${when} · ${address}`;
+        return `beigetreten ${when} · ${address2}`;
       case "es":
-        return `se unió ${when} · ${address}`;
+        return `se unió ${when} · ${address2}`;
       case "fr":
-        return `a rejoint ${when} · ${address}`;
+        return `a rejoint ${when} · ${address2}`;
       case "ja":
-        return `${when} に参加 · ${address}`;
+        return `${when} に参加 · ${address2}`;
       case "ko":
-        return `${when} 참여 · ${address}`;
+        return `${when} 참여 · ${address2}`;
       case "pl":
-        return `połączono ${when} · ${address}`;
+        return `połączono ${when} · ${address2}`;
       case "pt-BR":
-        return `entrou ${when} · ${address}`;
+        return `entrou ${when} · ${address2}`;
       case "ru":
-        return `подключён ${when} · ${address}`;
+        return `подключён ${when} · ${address2}`;
       case "vi":
-        return `đã tham gia ${when} · ${address}`;
+        return `đã tham gia ${when} · ${address2}`;
       case "zh-Hans":
-        return `加入于 ${when} · ${address}`;
+        return `加入于 ${when} · ${address2}`;
       case "zh-Hant":
-        return `${when} 加入 · ${address}`;
+        return `${when} 加入 · ${address2}`;
       case "en-XA":
-        return `[ĵöîñéð ${when} · ${address} ~~~~]`;
+        return `[ĵöîñéð ${when} · ${address2} ~~~~]`;
       case "ar-XB":
-        return `‮joined ‬${when}‮ · ‬${address}`;
+        return `‮joined ‬${when}‮ · ‬${address2}`;
     }
-    return `joined ${when} · ${address}`;
+    return `joined ${when} · ${address2}`;
   }
   function settingsControllingLabel() {
     switch (currentLanguage()) {
@@ -138629,38 +144970,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Address of ${name}`;
   }
   function settingsControllingReachNoAnswer(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `لم يُجب شيء على ${address}. لم يُحتفظ بشيء.`;
+        return `لم يُجب شيء على ${address2}. لم يُحتفظ بشيء.`;
       case "de":
-        return `Unter ${address} hat nichts geantwortet. Nichts wurde behalten.`;
+        return `Unter ${address2} hat nichts geantwortet. Nichts wurde behalten.`;
       case "es":
-        return `Nada respondió en ${address}. No se guardó nada.`;
+        return `Nada respondió en ${address2}. No se guardó nada.`;
       case "fr":
-        return `Rien n’a répondu à ${address}. Rien n’a été gardé.`;
+        return `Rien n’a répondu à ${address2}. Rien n’a été gardé.`;
       case "ja":
-        return `${address} では何も応答しませんでした。何も保存していません。`;
+        return `${address2} では何も応答しませんでした。何も保存していません。`;
       case "ko":
-        return `${address}에서 아무것도 응답하지 않았어요. 아무것도 저장하지 않았어요.`;
+        return `${address2}에서 아무것도 응답하지 않았어요. 아무것도 저장하지 않았어요.`;
       case "pl":
-        return `Pod adresem ${address} nic nie odpowiedziało. Niczego nie zachowano.`;
+        return `Pod adresem ${address2} nic nie odpowiedziało. Niczego nie zachowano.`;
       case "pt-BR":
-        return `Nada respondeu em ${address}. Nada foi guardado.`;
+        return `Nada respondeu em ${address2}. Nada foi guardado.`;
       case "ru":
-        return `По адресу ${address} никто не ответил. Ничего не сохранено.`;
+        return `По адресу ${address2} никто не ответил. Ничего не сохранено.`;
       case "vi":
-        return `Không có gì trả lời ở ${address}. Không giữ lại gì.`;
+        return `Không có gì trả lời ở ${address2}. Không giữ lại gì.`;
       case "zh-Hans":
-        return `${address} 没有任何应答。没有保留任何内容。`;
+        return `${address2} 没有任何应答。没有保留任何内容。`;
       case "zh-Hant":
-        return `${address} 沒有任何回應。沒有保留任何內容。`;
+        return `${address2} 沒有任何回應。沒有保留任何內容。`;
       case "en-XA":
-        return `[Ñöţĥîñĝ áñšŵéŕéð áţ ${address}. Ñöţĥîñĝ ŵáš ķéþţ. ~~~~~~~~~~~~~]`;
+        return `[Ñöţĥîñĝ áñšŵéŕéð áţ ${address2}. Ñöţĥîñĝ ŵáš ķéþţ. ~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Nothing answered at ‬${address}‮. Nothing was kept.‬`;
+        return `‮Nothing answered at ‬${address2}‮. Nothing was kept.‬`;
     }
-    return `Nothing answered at ${address}. Nothing was kept.`;
+    return `Nothing answered at ${address2}. Nothing was kept.`;
   }
   function settingsControllingReachNoRoute(input2) {
     const name = input2.name;
@@ -138764,39 +145105,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Reach ${name} at another address`;
   }
   function settingsControllingReachOtherKey(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const name = input2.name;
     switch (currentLanguage()) {
       case "ar":
-        return `أجاب حاسوب آخر على ${address}، وليس ${name}. لم يُحتفظ بشيء.`;
+        return `أجاب حاسوب آخر على ${address2}، وليس ${name}. لم يُحتفظ بشيء.`;
       case "de":
-        return `Unter ${address} hat ein anderer Computer geantwortet, nicht ${name}. Nichts wurde behalten.`;
+        return `Unter ${address2} hat ein anderer Computer geantwortet, nicht ${name}. Nichts wurde behalten.`;
       case "es":
-        return `Otra computadora respondió en ${address}, no ${name}. No se guardó nada.`;
+        return `Otra computadora respondió en ${address2}, no ${name}. No se guardó nada.`;
       case "fr":
-        return `Un autre ordinateur a répondu à ${address}, pas ${name}. Rien n’a été gardé.`;
+        return `Un autre ordinateur a répondu à ${address2}, pas ${name}. Rien n’a été gardé.`;
       case "ja":
-        return `${address} で応答したのは ${name} ではなく別のコンピューターです。何も保存していません。`;
+        return `${address2} で応答したのは ${name} ではなく別のコンピューターです。何も保存していません。`;
       case "ko":
-        return `${address}에서 ${name}이 아닌 다른 컴퓨터가 응답했어요. 아무것도 저장하지 않았어요.`;
+        return `${address2}에서 ${name}이 아닌 다른 컴퓨터가 응답했어요. 아무것도 저장하지 않았어요.`;
       case "pl":
-        return `Pod adresem ${address} odpowiedział inny komputer, a nie ${name}. Niczego nie zachowano.`;
+        return `Pod adresem ${address2} odpowiedział inny komputer, a nie ${name}. Niczego nie zachowano.`;
       case "pt-BR":
-        return `Outro computador respondeu em ${address}, não ${name}. Nada foi guardado.`;
+        return `Outro computador respondeu em ${address2}, não ${name}. Nada foi guardado.`;
       case "ru":
-        return `По адресу ${address} ответил другой компьютер, а не ${name}. Ничего не сохранено.`;
+        return `По адресу ${address2} ответил другой компьютер, а не ${name}. Ничего не сохранено.`;
       case "vi":
-        return `Một máy tính khác đã trả lời ở ${address}, không phải ${name}. Không giữ lại gì.`;
+        return `Một máy tính khác đã trả lời ở ${address2}, không phải ${name}. Không giữ lại gì.`;
       case "zh-Hans":
-        return `在 ${address} 应答的是另一台电脑，不是 ${name}。没有保留任何内容。`;
+        return `在 ${address2} 应答的是另一台电脑，不是 ${name}。没有保留任何内容。`;
       case "zh-Hant":
-        return `在 ${address} 回應的是另一台電腦，不是 ${name}。沒有保留任何內容。`;
+        return `在 ${address2} 回應的是另一台電腦，不是 ${name}。沒有保留任何內容。`;
       case "en-XA":
-        return `[Åñöţĥéŕ çöɱþûţéŕ áñšŵéŕéð áţ ${address}, ñöţ ${name}. Ñöţĥîñĝ ŵáš ķéþţ. ~~~~~~~~~~~~~~~~~~]`;
+        return `[Åñöţĥéŕ çöɱþûţéŕ áñšŵéŕéð áţ ${address2}, ñöţ ${name}. Ñöţĥîñĝ ŵáš ķéþţ. ~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Another computer answered at ‬${address}‮, not ‬${name}‮. Nothing was kept.‬`;
+        return `‮Another computer answered at ‬${address2}‮, not ‬${name}‮. Nothing was kept.‬`;
     }
-    return `Another computer answered at ${address}, not ${name}. Nothing was kept.`;
+    return `Another computer answered at ${address2}, not ${name}. Nothing was kept.`;
   }
   function settingsControllingReachPlaceholder() {
     switch (currentLanguage()) {
@@ -138832,39 +145173,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `host or host:port`;
   }
   function settingsControllingReachReached(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     const name = input2.name;
     switch (currentLanguage()) {
       case "ar":
-        return `أجاب ${name} على ${address} بمفتاحه الخاص. يصل إليه هذا الحاسوب هناك الآن.`;
+        return `أجاب ${name} على ${address2} بمفتاحه الخاص. يصل إليه هذا الحاسوب هناك الآن.`;
       case "de":
-        return `${name} hat unter ${address} mit seinem eigenen Schlüssel geantwortet. Dieser Computer erreicht ihn jetzt dort.`;
+        return `${name} hat unter ${address2} mit seinem eigenen Schlüssel geantwortet. Dieser Computer erreicht ihn jetzt dort.`;
       case "es":
-        return `${name} respondió en ${address} con su propia clave. Esta computadora llega a ella allí ahora.`;
+        return `${name} respondió en ${address2} con su propia clave. Esta computadora llega a ella allí ahora.`;
       case "fr":
-        return `${name} a répondu à ${address} avec sa propre clé. Cet ordinateur le joint là désormais.`;
+        return `${name} a répondu à ${address2} avec sa propre clé. Cet ordinateur le joint là désormais.`;
       case "ja":
-        return `${name} が ${address} で自身の鍵で応答しました。このコンピューターは今後そこに接続します。`;
+        return `${name} が ${address2} で自身の鍵で応答しました。このコンピューターは今後そこに接続します。`;
       case "ko":
-        return `${name}이 ${address}에서 자신의 키로 응답했어요. 이제 이 컴퓨터는 그곳으로 연결해요.`;
+        return `${name}이 ${address2}에서 자신의 키로 응답했어요. 이제 이 컴퓨터는 그곳으로 연결해요.`;
       case "pl":
-        return `Komputer ${name} odpowiedział pod adresem ${address} własnym kluczem. Ten komputer łączy się z nim teraz pod tym adresem.`;
+        return `Komputer ${name} odpowiedział pod adresem ${address2} własnym kluczem. Ten komputer łączy się z nim teraz pod tym adresem.`;
       case "pt-BR":
-        return `${name} respondeu em ${address} com a própria chave. Este computador o alcança lá agora.`;
+        return `${name} respondeu em ${address2} com a própria chave. Este computador o alcança lá agora.`;
       case "ru":
-        return `${name} ответил по адресу ${address} своим собственным ключом. Теперь этот компьютер связывается с ним там.`;
+        return `${name} ответил по адресу ${address2} своим собственным ключом. Теперь этот компьютер связывается с ним там.`;
       case "vi":
-        return `${name} đã trả lời ở ${address} bằng khóa của chính nó. Giờ máy tính này kết nối với nó ở đó.`;
+        return `${name} đã trả lời ở ${address2} bằng khóa của chính nó. Giờ máy tính này kết nối với nó ở đó.`;
       case "zh-Hans":
-        return `${name} 在 ${address} 用自己的密钥应答了。这台电脑现在通过那里连接它。`;
+        return `${name} 在 ${address2} 用自己的密钥应答了。这台电脑现在通过那里连接它。`;
       case "zh-Hant":
-        return `${name} 在 ${address} 用自己的金鑰回應了。這台電腦現在透過那裡連線它。`;
+        return `${name} 在 ${address2} 用自己的金鑰回應了。這台電腦現在透過那裡連線它。`;
       case "en-XA":
-        return `[${name} áñšŵéŕéð áţ ${address} ŵîţĥ îţš öŵñ ķéý. Ţĥîš çöɱþûţéŕ ŕéáçĥéš îţ ţĥéŕé ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${name} áñšŵéŕéð áţ ${address2} ŵîţĥ îţš öŵñ ķéý. Ţĥîš çöɱþûţéŕ ŕéáçĥéš îţ ţĥéŕé ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${name}‮ answered at ‬${address}‮ with its own key. This computer reaches it there now.‬`;
+        return `${name}‮ answered at ‬${address2}‮ with its own key. This computer reaches it there now.‬`;
     }
-    return `${name} answered at ${address} with its own key. This computer reaches it there now.`;
+    return `${name} answered at ${address2} with its own key. This computer reaches it there now.`;
   }
   function settingsControllingReachTry() {
     switch (currentLanguage()) {
@@ -145029,38 +151370,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Could not remove that address. Please try again.`;
   }
   function settingsDevicesAddedRemoveNamed(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `إزالة ${address}`;
+        return `إزالة ${address2}`;
       case "de":
-        return `${address} entfernen`;
+        return `${address2} entfernen`;
       case "es":
-        return `Quitar ${address}`;
+        return `Quitar ${address2}`;
       case "fr":
-        return `Retirer ${address}`;
+        return `Retirer ${address2}`;
       case "ja":
-        return `${address} を削除`;
+        return `${address2} を削除`;
       case "ko":
-        return `${address} 제거`;
+        return `${address2} 제거`;
       case "pl":
-        return `Usuń adres ${address}`;
+        return `Usuń adres ${address2}`;
       case "pt-BR":
-        return `Remover ${address}`;
+        return `Remover ${address2}`;
       case "ru":
-        return `Удалить ${address}`;
+        return `Удалить ${address2}`;
       case "vi":
-        return `Gỡ bỏ ${address}`;
+        return `Gỡ bỏ ${address2}`;
       case "zh-Hans":
-        return `移除 ${address}`;
+        return `移除 ${address2}`;
       case "zh-Hant":
-        return `移除 ${address}`;
+        return `移除 ${address2}`;
       case "en-XA":
-        return `[Ŕéɱöṽé ${address} ~~~]`;
+        return `[Ŕéɱöṽé ${address2} ~~~]`;
       case "ar-XB":
-        return `‮Remove ‬${address}`;
+        return `‮Remove ‬${address2}`;
     }
-    return `Remove ${address}`;
+    return `Remove ${address2}`;
   }
   function settingsDevicesAddedSay(input2) {
     const home = input2.home;
@@ -145097,38 +151438,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Your devices try these after the addresses of ${home}, which does not listen on them: each reaches it through something in between, such as a forwarded port.`;
   }
   function settingsDevicesAddingDetail(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `حاسوب · ${address}`;
+        return `حاسوب · ${address2}`;
       case "de":
-        return `ein Computer · ${address}`;
+        return `ein Computer · ${address2}`;
       case "es":
-        return `una computadora · ${address}`;
+        return `una computadora · ${address2}`;
       case "fr":
-        return `un ordinateur · ${address}`;
+        return `un ordinateur · ${address2}`;
       case "ja":
-        return `コンピューター · ${address}`;
+        return `コンピューター · ${address2}`;
       case "ko":
-        return `컴퓨터 · ${address}`;
+        return `컴퓨터 · ${address2}`;
       case "pl":
-        return `komputer · ${address}`;
+        return `komputer · ${address2}`;
       case "pt-BR":
-        return `um computador · ${address}`;
+        return `um computador · ${address2}`;
       case "ru":
-        return `компьютер · ${address}`;
+        return `компьютер · ${address2}`;
       case "vi":
-        return `một máy tính · ${address}`;
+        return `một máy tính · ${address2}`;
       case "zh-Hans":
-        return `一台电脑 · ${address}`;
+        return `一台电脑 · ${address2}`;
       case "zh-Hant":
-        return `一台電腦 · ${address}`;
+        return `一台電腦 · ${address2}`;
       case "en-XA":
-        return `[á çöɱþûţéŕ · ${address} ~~~~~]`;
+        return `[á çöɱþûţéŕ · ${address2} ~~~~~]`;
       case "ar-XB":
-        return `‮a computer · ‬${address}`;
+        return `‮a computer · ‬${address2}`;
     }
-    return `a computer · ${address}`;
+    return `a computer · ${address2}`;
   }
   function settingsDevicesAddressAddSay(input2) {
     const sshOn = input2.sshOn;
@@ -146379,38 +152720,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `Change the address of ${device}`;
   }
   function settingsDevicesCheckingRow(input2) {
-    const address = input2.address;
+    const address2 = input2.address;
     switch (currentLanguage()) {
       case "ar":
-        return `جارٍ التحقق من ${address}…`;
+        return `جارٍ التحقق من ${address2}…`;
       case "de":
-        return `${address} wird geprüft …`;
+        return `${address2} wird geprüft …`;
       case "es":
-        return `Comprobando ${address}…`;
+        return `Comprobando ${address2}…`;
       case "fr":
-        return `Vérification de ${address}…`;
+        return `Vérification de ${address2}…`;
       case "ja":
-        return `${address} を確認しています…`;
+        return `${address2} を確認しています…`;
       case "ko":
-        return `${address} 확인 중…`;
+        return `${address2} 확인 중…`;
       case "pl":
-        return `Sprawdzanie adresu ${address}…`;
+        return `Sprawdzanie adresu ${address2}…`;
       case "pt-BR":
-        return `Verificando ${address}…`;
+        return `Verificando ${address2}…`;
       case "ru":
-        return `Проверка адреса ${address}…`;
+        return `Проверка адреса ${address2}…`;
       case "vi":
-        return `Đang kiểm tra ${address}…`;
+        return `Đang kiểm tra ${address2}…`;
       case "zh-Hans":
-        return `正在检查 ${address}…`;
+        return `正在检查 ${address2}…`;
       case "zh-Hant":
-        return `正在檢查 ${address}…`;
+        return `正在檢查 ${address2}…`;
       case "en-XA":
-        return `[Çĥéçķîñĝ ${address}… ~~~~]`;
+        return `[Çĥéçķîñĝ ${address2}… ~~~~]`;
       case "ar-XB":
-        return `‮Checking ‬${address}‮…‬`;
+        return `‮Checking ‬${address2}‮…‬`;
     }
-    return `Checking ${address}…`;
+    return `Checking ${address2}…`;
   }
   function settingsDevicesConfirmThis() {
     switch (currentLanguage()) {
@@ -158973,6 +165314,73 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Could not reach ‬${host}‮ - try again.‬`;
     }
     return `Could not reach ${host} - try again.`;
+  }
+  function settingsGeneralAwayMode() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع الغياب`;
+      case "de":
+        return `Abwesenheitsmodus`;
+      case "es":
+        return `Modo ausente`;
+      case "fr":
+        return `Mode absence`;
+      case "ja":
+        return `離席モード`;
+      case "ko":
+        return `자리 비움 모드`;
+      case "pl":
+        return `Tryb nieobecności`;
+      case "pt-BR":
+        return `Modo ausente`;
+      case "ru":
+        return `Режим отсутствия`;
+      case "vi":
+        return `Chế độ vắng mặt`;
+      case "zh-Hans":
+        return `离开模式`;
+      case "zh-Hant":
+        return `離開模式`;
+      case "en-XA":
+        return `[Åŵáý ɱöðé ~~~]`;
+      case "ar-XB":
+        return `‮Away mode‬`;
+    }
+    return `Away mode`;
+  }
+  function settingsGeneralAwayModeDescription(input2) {
+    const runs = input2.runs;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أثناء ابتعادك يشغّل هذا الحاسوب حتى ${runs} عمليات بناء أو مجموعات اختبار في الوقت نفسه، حتى لو كانت معالجاته مشغولة. يتوقف عند رجوعك.`;
+      case "de":
+        return `Solange du weg bist, führt dieser Computer bis zu ${runs} Builds oder Testläufe gleichzeitig aus, auch wenn seine Prozessoren ausgelastet sind. Er schaltet sich ab, sobald du zurück bist.`;
+      case "es":
+        return `Mientras no estés, esta computadora ejecuta hasta ${runs} compilaciones o conjuntos de pruebas a la vez, aunque sus procesadores estén ocupados. Se apaga cuando regresas.`;
+      case "fr":
+        return `En votre absence, cet ordinateur exécute jusqu’à ${runs} compilations ou suites de tests à la fois, même quand ses processeurs sont occupés. Il se désactive à votre retour.`;
+      case "ja":
+        return `離席中は、プロセッサーが混んでいても、このコンピューターでビルドやテストを最大 ${runs} 件同時に実行します。戻るとオフになります。`;
+      case "ko":
+        return `자리를 비운 동안 이 컴퓨터는 프로세서가 바빠도 빌드나 테스트를 최대 ${runs}개까지 동시에 실행해요. 돌아오면 꺼져요.`;
+      case "pl":
+        return `Pod twoją nieobecność ten komputer uruchamia jednocześnie do ${runs} kompilacji lub zestawów testów, nawet gdy jego procesory są zajęte. Wyłącza się, gdy wracasz.`;
+      case "pt-BR":
+        return `Enquanto você estiver fora, este computador executa até ${runs} builds ou conjuntos de testes ao mesmo tempo, mesmo com os processadores ocupados. Ele desliga quando você volta.`;
+      case "ru":
+        return `Пока вас нет рядом, этот компьютер выполняет до ${runs} сборок или наборов тестов одновременно, даже если его процессоры заняты. Режим выключится, когда вы вернётесь.`;
+      case "vi":
+        return `Khi bạn vắng mặt, máy tính này chạy tối đa ${runs} bản dựng hoặc bộ kiểm thử cùng lúc, kể cả khi bộ xử lý đang bận. Chế độ tự tắt khi bạn quay lại.`;
+      case "zh-Hans":
+        return `你离开时，这台电脑会同时运行最多 ${runs} 个构建或测试套件，即使处理器正忙。你回来后自动关闭。`;
+      case "zh-Hant":
+        return `你離開時，這台電腦會同時執行最多 ${runs} 個建置或測試套件，即使處理器正忙。你回來後自動關閉。`;
+      case "en-XA":
+        return `[Ŵĥîļé ýöû'ŕé áŵáý, ţĥîš çöɱþûţéŕ ŕûñš ûþ ţö ${runs} ƀûîļðš öŕ ţéšţ šûîţéš áţ öñçé, éṽéñ ŵĥéñ îţš þŕöçéššöŕš áŕé ƀûšý. Îţ ţûŕñš öƒƒ ŵĥéñ ýöû'ŕé ƀáçķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮While you're away, this computer runs up to ‬${runs}‮ builds or test suites at once, even when its processors are busy. It turns off when you're back.‬`;
+    }
+    return `While you're away, this computer runs up to ${runs} builds or test suites at once, even when its processors are busy. It turns off when you're back.`;
   }
   function settingsGeneralCustomApi() {
     switch (currentLanguage()) {
@@ -196652,6 +203060,72 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Storage unavailable‬`;
     }
     return `Storage unavailable`;
+  }
+  function settingsSecretsSuggestStanding() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اقتراح موافقة دائمة لبيانات الاعتماد هذه`;
+      case "de":
+        return `Dauerhafte Freigabe für diesen Zugang vorschlagen`;
+      case "es":
+        return `Sugerir aprobación permanente para esta credencial`;
+      case "fr":
+        return `Suggérer une autorisation permanente pour cet identifiant`;
+      case "ja":
+        return `この認証情報の継続的な承認を提案`;
+      case "ko":
+        return `이 자격 증명의 지속 승인을 제안`;
+      case "pl":
+        return `Proponuj stałą zgodę dla tego poświadczenia`;
+      case "pt-BR":
+        return `Sugerir aprovação permanente para esta credencial`;
+      case "ru":
+        return `Предлагать постоянное разрешение для этих учётных данных`;
+      case "vi":
+        return `Đề xuất phê duyệt thường trực cho thông tin xác thực này`;
+      case "zh-Hans":
+        return `为此凭据建议长期批准`;
+      case "zh-Hant":
+        return `為此憑證建議長期核准`;
+      case "en-XA":
+        return `[Šûĝĝéšţ šţáñðîñĝ áþþŕöṽáļ ƒöŕ ţĥîš çŕéðéñţîáļ ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Suggest standing approval for this credential‬`;
+    }
+    return `Suggest standing approval for this credential`;
+  }
+  function settingsSecretsSuggestStandingHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يوصي بمشروع واحد للطلبات المؤهلة. إيقاف الخيار لا يزيل القرارات المحفوظة.`;
+      case "de":
+        return `Empfiehlt bei geeigneten Anfragen ein Projekt. Das Ausschalten entfernt keine gespeicherten Entscheidungen.`;
+      case "es":
+        return `Recomienda un proyecto en solicitudes aptas. Desactivar esta opción no elimina decisiones guardadas.`;
+      case "fr":
+        return `Recommande un projet pour les demandes éligibles. Désactiver cette option ne supprime pas les décisions enregistrées.`;
+      case "ja":
+        return `対象の要求で一つのプロジェクトを推奨します。オフにしても保存済みの決定は削除されません。`;
+      case "ko":
+        return `적격 요청에서 프로젝트 하나를 권장합니다. 끄더라도 저장된 결정은 삭제되지 않습니다.`;
+      case "pl":
+        return `Zalecaj jeden projekt przy kwalifikujących się prośbach. Wyłączenie tego nie usuwa zapisanych decyzji.`;
+      case "pt-BR":
+        return `Recomenda um projeto em solicitações elegíveis. Desativar não remove decisões salvas.`;
+      case "ru":
+        return `Рекомендует один проект для подходящих запросов. Отключение не удаляет сохранённые решения.`;
+      case "vi":
+        return `Đề xuất một dự án trên các yêu cầu đủ điều kiện. Tắt tùy chọn không xóa các quyết định đã lưu.`;
+      case "zh-Hans":
+        return `在符合条件的请求中推荐一个项目。关闭此选项不会删除已保存的决定。`;
+      case "zh-Hant":
+        return `在符合條件的請求中推薦一個專案。關閉此選項不會刪除已儲存的決定。`;
+      case "en-XA":
+        return `[Ŕéçöɱɱéñð öñé þŕöĵéçţ öñ éļîĝîƀļé ŕéǫûéšţš. Ţûŕñîñĝ ţĥîš öƒƒ ðöéš ñöţ ŕéɱöṽé šáṽéð ðéçîšîöñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Recommend one project on eligible requests. Turning this off does not remove saved decisions.‬`;
+    }
+    return `Recommend one project on eligible requests. Turning this off does not remove saved decisions.`;
   }
   function settingsSecretsTitle() {
     switch (currentLanguage()) {
@@ -239989,6 +246463,40 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary could not reach the download. Check your connection and try again.`;
   }
+  function updateForkRestartWorkers(input2) {
+    const workers = input2.workers;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسمح هذا أيضًا بإعادة تشغيل التطبيق على ${workers} بعد حفظ العمل هناك.`;
+      case "de":
+        return `Dadurch darf die App auch auf ${workers} neu starten, nachdem die Arbeit dort gespeichert wurde.`;
+      case "es":
+        return `Esto también permite reiniciar la aplicación en ${workers} después de guardar el trabajo allí.`;
+      case "fr":
+        return `Cela permet aussi de redémarrer l’application sur ${workers} après y avoir enregistré le travail.`;
+      case "ja":
+        return `これにより、${workers} でも作業の保存後にアプリを再起動できます。`;
+      case "ko":
+        return `이렇게 하면 ${workers}에서도 작업을 저장한 뒤 앱을 다시 시작할 수 있습니다.`;
+      case "pl":
+        return `Pozwala to też aplikacji uruchomić się ponownie na komputerach ${workers} po zapisaniu tam pracy.`;
+      case "pt-BR":
+        return `Isso também permite reiniciar o aplicativo em ${workers} depois de salvar o trabalho nesses computadores.`;
+      case "ru":
+        return `Это также разрешает перезапуск приложения на ${workers} после сохранения работы там.`;
+      case "vi":
+        return `Thao tác này cũng cho phép khởi động lại ứng dụng trên ${workers} sau khi lưu công việc ở đó.`;
+      case "zh-Hans":
+        return `这也允许在保存 ${workers} 上的工作后重启这些电脑上的应用。`;
+      case "zh-Hant":
+        return `這也允許在儲存 ${workers} 上的工作後重新啟動這些電腦上的應用程式。`;
+      case "en-XA":
+        return `[Ţĥîš áļšö ļéţš ţĥé áþþ ŕéšţáŕţ öñ ${workers} áƒţéŕ šáṽîñĝ ŵöŕķ ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This also lets the app restart on ‬${workers}‮ after saving work there.‬`;
+    }
+    return `This also lets the app restart on ${workers} after saving work there.`;
+  }
   function updateInstallerNoStart() {
     switch (currentLanguage()) {
       case "ar":
@@ -246688,6 +253196,30 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     bootOffRunAgain,
     bootOffStopRefusedLinux,
     bootOffStopRefusedMac,
+    botsAdded,
+    botsChanged,
+    botsChatStarted,
+    botsChatTitle,
+    botsFunnelAllowed,
+    botsFunnelDenied,
+    botsFunnelUnknown,
+    botsReadList,
+    botsReadPage,
+    botsRemoved,
+    botsRunNotTaken,
+    botsTold,
+    botsWebhookAddress,
+    botsWebhookCopy,
+    botsWebhookEnable,
+    botsWebhookError,
+    botsWebhookEvent,
+    botsWebhookExplain,
+    botsWebhookLabel,
+    botsWebhookLocked,
+    botsWebhookNamedRule,
+    botsWebhookRevoke,
+    botsWebhookRevokeHint,
+    botsWebhookRule,
     cardAccountSwitchActiveMake,
     cardAccountSwitchActiveResumeRoom,
     cardAccountSwitchActiveRoom,
@@ -246775,19 +253307,54 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserDialogGone,
     cardBrowserDialogOk,
     cardBrowserDialogSays,
+    cardBrowserDoorControl,
     cardBrowserEngineDebuggingOff,
     cardBrowserEngineExtensionMissing,
     cardBrowserEngineNotInstalled,
     cardBrowserEngineTooOld,
     cardBrowserEngineWouldNotStart,
+    cardBrowserFirstmateAbout,
+    cardBrowserFirstmateField,
+    cardBrowserFirstmateNotSent,
+    cardBrowserFirstmateSends,
+    cardBrowserFirstmateWorking,
     cardBrowserFit,
     cardBrowserForward,
     cardBrowserFullOpen,
     cardBrowserFullPress,
+    cardBrowserGive,
+    cardBrowserGiveAddress,
+    cardBrowserGiveAddressLabel,
+    cardBrowserGiveConfirm,
+    cardBrowserGiveFailed,
+    cardBrowserGiveKept,
+    cardBrowserGiveKeptTask,
+    cardBrowserGiveNew,
+    cardBrowserGiveRecipient,
+    cardBrowserGiveTo,
+    cardBrowserGiveWords,
     cardBrowserGoogleRefused,
     cardBrowserGoogleRefusedHeld,
     cardBrowserHandFailed,
     cardBrowserHttpUpdate,
+    cardBrowserInputOverloaded,
+    cardBrowserLaunchAskGone,
+    cardBrowserLaunchClose,
+    cardBrowserLaunchCloseHint,
+    cardBrowserLaunchFailed,
+    cardBrowserLaunchFull,
+    cardBrowserLaunchGone,
+    cardBrowserLaunchKeep,
+    cardBrowserLaunchKeepHint,
+    cardBrowserLaunchKeeping,
+    cardBrowserLaunchMoved,
+    cardBrowserLaunchNoProfile,
+    cardBrowserLaunchNoSignIn,
+    cardBrowserLaunchNoSite,
+    cardBrowserLaunchOnlyHere,
+    cardBrowserLaunchPrivate,
+    cardBrowserLaunchSaveFailed,
+    cardBrowserLaunchUse,
     cardBrowserManage,
     cardBrowserMore,
     cardBrowserNone,
@@ -246819,8 +253386,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserReload,
     cardBrowserReport,
     cardBrowserReturnWordsTooLong,
+    cardBrowserReviewTogether,
+    cardBrowserReviewTogetherOn,
     cardBrowserStop,
+    cardBrowserSuggestionBookmark,
+    cardBrowserSuggestionHistory,
+    cardBrowserSuggestions,
     cardBrowserSurface,
+    cardBrowserTo,
+    cardBrowserToCard,
+    cardBrowserToFirstmate,
     cardBrowserToldApp,
     cardBrowserUnansweredAsked,
     cardBrowserUnansweredStarting,
@@ -247267,8 +253842,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandBrowserCardWords,
     commandBrowserControl,
     commandBrowserControlWords,
+    commandBrowserOpen,
+    commandBrowserOpenWords,
     commandBrowserPage,
     commandBrowserPageWords,
+    commandBrowserReviewTogether,
+    commandBrowserReviewTogetherWords,
+    commandBrowserToCard,
+    commandBrowserToCardWords,
+    commandBrowserToCrewmate,
+    commandBrowserToCrewmateWords,
+    commandBrowserToFirstmate,
+    commandBrowserToFirstmateWords,
     commandCallMute,
     commandCallMuteWords,
     commandCallToggle,
@@ -247723,6 +254308,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesFirstMatesSwitch,
     devicesFirstMatesSwitchNamed,
     devicesFirstMatesThisComputer,
+    devicesForkBuildMismatch,
+    devicesForkCatchUpRestart,
     devicesHandOverRunsOn,
     devicesHandOverTask,
     devicesHomeAccountAsk,
@@ -248039,6 +254626,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedAnswered,
     feedAnsweredWith,
     feedAsksFirst,
+    feedAwayModeEnded,
     feedBatchBlocked,
     feedBatchBlockedHost,
     feedBatchChecksNotCancelled,
@@ -248070,6 +254658,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedBatchTrialFailedUnnamed,
     feedBatchWaitsForWords,
     feedBranchPushed,
+    feedBrowserOpened,
+    feedBrowserOpenedThere,
     feedBuildRowKept,
     feedBuildRowNotFiled,
     feedBuildRowStarted,
@@ -248346,9 +254936,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsConnectOfferOpen,
     integrationsConnectOfferTitle,
     integrationsForgeSignedIn,
+    integrationsGoogleAccountConnected,
     integrationsGoogleAgentOn,
     integrationsGoogleAgentRefused,
     integrationsGoogleAgentRefusedDetail,
+    integrationsGoogleAnotherAccount,
     integrationsGoogleBlocked,
     integrationsGoogleBlockedDetail,
     integrationsGoogleChecking,
@@ -248371,6 +254963,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsGoogleSetUp,
     integrationsGoogleSetUpAgain,
     integrationsGoogleSetUpFirst,
+    integrationsGoogleSetupAnother,
     integrationsGoogleSetupChoose,
     integrationsGoogleSetupChosen,
     integrationsGoogleSetupDrop,
@@ -248442,6 +255035,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsMcpRevokeOperation,
     integrationsMcpRevokeReason,
     integrationsMcpRevokeResult,
+    integrationsMcpRunsDropEnv,
     integrationsMcpRunsHint,
     integrationsMcpRunsTooLong,
     integrationsMcpSignInOperation,
@@ -248726,6 +255320,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelChangeAutomationEdit,
     panelChangeAutomationPauseAll,
     panelChangeAutomationState,
+    panelChangeAwayMode,
+    panelChangeBotMessage,
     panelChangeCardSize,
     panelChangeCopyStop,
     panelChangeCostLimit,
@@ -249074,6 +255670,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordAgeShortHours,
     recordAgeShortMinutes,
     recordAgeShortNow,
+    recordBrowserLaunched,
     recordCardClosed,
     recordCardDecision,
     recordCardNote,
@@ -249267,6 +255864,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseShowAStartedTaskThatCanSwitchModel,
     refuseShowAStartedTasksRecordFirst,
     refuseShowATaggableTasksRecordFirst,
+    refuseShowATasksBrowserPageFirst,
     refuseTabIsOnComputer,
     refuseThatTabIsAlreadyShown,
     refuseThereIsNoOtherTabToGo,
@@ -249389,6 +255987,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsApprovalReason,
     secretsApprovalReasonCrewmate,
     secretsApprovalRequest,
+    secretsApprovalReturns,
+    secretsApprovalReturnsJson,
     secretsApprovalRuns,
     secretsApprovalSecret,
     secretsApprovalSecrets,
@@ -249457,8 +256057,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsBringCannotNotText,
     secretsBringCannotTooLarge,
     secretsBringNote,
+    secretsBringOnePassword,
+    secretsBringPickOne,
     secretsBringPicks,
     secretsBringReplaces,
+    secretsCheckedOutputJson,
     secretsDeny,
     secretsDevicesNeedsWindowsHello,
     secretsEnrollConfirmHere,
@@ -249503,6 +256106,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     secretsRowsOnce,
     secretsRowsTicked,
     secretsRowsTitle,
+    secretsStandingAll,
+    secretsStandingChoose,
+    secretsStandingConfirm,
+    secretsStandingProject,
+    secretsStandingProjectName,
+    secretsStandingRecommended,
+    secretsStandingRisk,
+    secretsStandingSave,
+    secretsStandingSaved,
+    secretsStandingScope,
+    secretsStandingSecret,
+    secretsStandingSelect,
+    secretsStandingTitle,
     secretsWindowAdded,
     secretsWindowApprover,
     secretsWindowCancelled,
@@ -249780,6 +256396,63 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAutomationZoneNote,
     settingsAutomationZoneNoteThere,
     settingsAutomationZoneThisComputer,
+    settingsBrowserImportAdded,
+    settingsBrowserImportAlready,
+    settingsBrowserImportBatch,
+    settingsBrowserImportBookmarks,
+    settingsBrowserImportCancel,
+    settingsBrowserImportChoose,
+    settingsBrowserImportCookies,
+    settingsBrowserImportCookiesNotYet,
+    settingsBrowserImportDone,
+    settingsBrowserImportEmpty,
+    settingsBrowserImportExtensions,
+    settingsBrowserImportFailed,
+    settingsBrowserImportFinish,
+    settingsBrowserImportFoundCookies,
+    settingsBrowserImportFoundExtensions,
+    settingsBrowserImportFromExport,
+    settingsBrowserImportFull,
+    settingsBrowserImportGone,
+    settingsBrowserImportHeldLocked,
+    settingsBrowserImportHeldNoKey,
+    settingsBrowserImportHeldShared,
+    settingsBrowserImportHistory,
+    settingsBrowserImportHowChrome,
+    settingsBrowserImportHowEdge,
+    settingsBrowserImportHowFirefox,
+    settingsBrowserImportHowOther,
+    settingsBrowserImportHowSafari,
+    settingsBrowserImportHowZen,
+    settingsBrowserImportImport,
+    settingsBrowserImportImported,
+    settingsBrowserImportLead,
+    settingsBrowserImportNever,
+    settingsBrowserImportNeverImported,
+    settingsBrowserImportNew,
+    settingsBrowserImportNoExport,
+    settingsBrowserImportNotSafari,
+    settingsBrowserImportNotYet,
+    settingsBrowserImportPasswords,
+    settingsBrowserImportPaymentCards,
+    settingsBrowserImportPickSource,
+    settingsBrowserImportReading,
+    settingsBrowserImportRemove,
+    settingsBrowserImportRemoveAll,
+    settingsBrowserImportRemoveAllHint,
+    settingsBrowserImportRemoveLabel,
+    settingsBrowserImportResult,
+    settingsBrowserImportSamples,
+    settingsBrowserImportSaveFailed,
+    settingsBrowserImportSkipped,
+    settingsBrowserImportSource,
+    settingsBrowserImportSourceOther,
+    settingsBrowserImportTickOne,
+    settingsBrowserImportTitle,
+    settingsBrowserImportTooLarge,
+    settingsBrowserImportTryAgain,
+    settingsBrowserImportUnreadable,
+    settingsBrowserImportWhat,
     settingsBudgetAllFree,
     settingsBudgetAmount,
     settingsBudgetAmountWrong,
@@ -249807,6 +256480,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsBudgetTitle,
     settingsBudgetWeek,
     settingsBudgetWindow,
+    settingsCardLinksAdd,
+    settingsCardLinksCancel,
+    settingsCardLinksEmpty,
+    settingsCardLinksFailed,
+    settingsCardLinksField,
+    settingsCardLinksHint,
+    settingsCardLinksLead,
+    settingsCardLinksOpen,
+    settingsCardLinksOpenLabel,
+    settingsCardLinksRefused,
+    settingsCardLinksRemove,
+    settingsCardLinksTitle,
     settingsClaudePolicyAskFirstMode,
     settingsClaudePolicyAutoMode,
     settingsClaudePolicyCrew,
@@ -250419,6 +257104,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsForgeThisMacRole,
     settingsForgeTryAgain,
     settingsForgeUnreachable,
+    settingsGeneralAwayMode,
+    settingsGeneralAwayModeDescription,
     settingsGeneralCustomApi,
     settingsGeneralDictation,
     settingsGeneralDictationDescription,
@@ -251468,6 +258155,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsStorageNoStore,
     settingsSecretsStorageThere,
     settingsSecretsStorageUnavailable,
+    settingsSecretsSuggestStanding,
+    settingsSecretsSuggestStandingHint,
     settingsSecretsTitle,
     settingsSecretsUnlockAgain,
     settingsSecretsUnlockBeforeRestore,
@@ -252692,6 +259381,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     updateDownloadRefused,
     updateDownloadStopped,
     updateDownloadUnreachable,
+    updateForkRestartWorkers,
     updateInstallerNoStart,
     updateLinuxInstallerNeeds,
     updateMacNotStaged,
@@ -253342,6 +260032,30 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "bootOffRunAgain": [],
     "bootOffStopRefusedLinux": ["reason", "user"],
     "bootOffStopRefusedMac": ["reason", "user"],
+    "botsAdded": ["name"],
+    "botsChanged": ["name"],
+    "botsChatStarted": ["name", "task"],
+    "botsChatTitle": ["name"],
+    "botsFunnelAllowed": [],
+    "botsFunnelDenied": [],
+    "botsFunnelUnknown": [],
+    "botsReadList": [],
+    "botsReadPage": [],
+    "botsRemoved": ["name"],
+    "botsRunNotTaken": ["name", "reason", "rule"],
+    "botsTold": ["name"],
+    "botsWebhookAddress": [],
+    "botsWebhookCopy": [],
+    "botsWebhookEnable": [],
+    "botsWebhookError": ["computer"],
+    "botsWebhookEvent": [],
+    "botsWebhookExplain": ["computer"],
+    "botsWebhookLabel": [],
+    "botsWebhookLocked": [],
+    "botsWebhookNamedRule": ["label", "name"],
+    "botsWebhookRevoke": [],
+    "botsWebhookRevokeHint": [],
+    "botsWebhookRule": ["name"],
     "cardAccountSwitchActiveMake": ["to"],
     "cardAccountSwitchActiveResumeRoom": ["to"],
     "cardAccountSwitchActiveRoom": ["to"],
@@ -253429,19 +260143,54 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserDialogGone": [],
     "cardBrowserDialogOk": [],
     "cardBrowserDialogSays": ["site"],
+    "cardBrowserDoorControl": [],
     "cardBrowserEngineDebuggingOff": ["browser"],
     "cardBrowserEngineExtensionMissing": ["browser", "extension"],
     "cardBrowserEngineNotInstalled": [],
     "cardBrowserEngineTooOld": ["browser"],
     "cardBrowserEngineWouldNotStart": ["browser"],
+    "cardBrowserFirstmateAbout": [],
+    "cardBrowserFirstmateField": [],
+    "cardBrowserFirstmateNotSent": [],
+    "cardBrowserFirstmateSends": [],
+    "cardBrowserFirstmateWorking": [],
     "cardBrowserFit": [],
     "cardBrowserForward": [],
     "cardBrowserFullOpen": ["count", "number"],
     "cardBrowserFullPress": ["count", "number"],
+    "cardBrowserGive": [],
+    "cardBrowserGiveAddress": [],
+    "cardBrowserGiveAddressLabel": [],
+    "cardBrowserGiveConfirm": [],
+    "cardBrowserGiveFailed": [],
+    "cardBrowserGiveKept": [],
+    "cardBrowserGiveKeptTask": [],
+    "cardBrowserGiveNew": [],
+    "cardBrowserGiveRecipient": [],
+    "cardBrowserGiveTo": [],
+    "cardBrowserGiveWords": [],
     "cardBrowserGoogleRefused": [],
     "cardBrowserGoogleRefusedHeld": [],
     "cardBrowserHandFailed": ["place"],
     "cardBrowserHttpUpdate": [],
+    "cardBrowserInputOverloaded": [],
+    "cardBrowserLaunchAskGone": [],
+    "cardBrowserLaunchClose": [],
+    "cardBrowserLaunchCloseHint": [],
+    "cardBrowserLaunchFailed": [],
+    "cardBrowserLaunchFull": [],
+    "cardBrowserLaunchGone": [],
+    "cardBrowserLaunchKeep": ["site"],
+    "cardBrowserLaunchKeepHint": [],
+    "cardBrowserLaunchKeeping": ["site"],
+    "cardBrowserLaunchMoved": [],
+    "cardBrowserLaunchNoProfile": [],
+    "cardBrowserLaunchNoSignIn": ["site"],
+    "cardBrowserLaunchNoSite": [],
+    "cardBrowserLaunchOnlyHere": [],
+    "cardBrowserLaunchPrivate": [],
+    "cardBrowserLaunchSaveFailed": [],
+    "cardBrowserLaunchUse": ["site"],
     "cardBrowserManage": [],
     "cardBrowserMore": [],
     "cardBrowserNone": ["place"],
@@ -253473,8 +260222,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserReload": [],
     "cardBrowserReport": [],
     "cardBrowserReturnWordsTooLong": [],
+    "cardBrowserReviewTogether": [],
+    "cardBrowserReviewTogetherOn": [],
     "cardBrowserStop": [],
+    "cardBrowserSuggestionBookmark": [],
+    "cardBrowserSuggestionHistory": [],
+    "cardBrowserSuggestions": [],
     "cardBrowserSurface": [],
+    "cardBrowserTo": [],
+    "cardBrowserToCard": [],
+    "cardBrowserToFirstmate": [],
     "cardBrowserToldApp": ["site"],
     "cardBrowserUnansweredAsked": ["site"],
     "cardBrowserUnansweredStarting": ["site"],
@@ -253921,8 +260678,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandBrowserCardWords": [],
     "commandBrowserControl": [],
     "commandBrowserControlWords": [],
+    "commandBrowserOpen": [],
+    "commandBrowserOpenWords": [],
     "commandBrowserPage": [],
     "commandBrowserPageWords": [],
+    "commandBrowserReviewTogether": [],
+    "commandBrowserReviewTogetherWords": [],
+    "commandBrowserToCard": [],
+    "commandBrowserToCardWords": [],
+    "commandBrowserToCrewmate": [],
+    "commandBrowserToCrewmateWords": [],
+    "commandBrowserToFirstmate": [],
+    "commandBrowserToFirstmateWords": [],
     "commandCallMute": [],
     "commandCallMuteWords": [],
     "commandCallToggle": [],
@@ -254377,6 +261144,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesFirstMatesSwitch": [],
     "devicesFirstMatesSwitchNamed": ["name"],
     "devicesFirstMatesThisComputer": [],
+    "devicesForkBuildMismatch": [],
+    "devicesForkCatchUpRestart": ["version"],
     "devicesHandOverRunsOn": [],
     "devicesHandOverTask": [],
     "devicesHomeAccountAsk": [],
@@ -254693,6 +261462,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedAnswered": [],
     "feedAnsweredWith": ["answer"],
     "feedAsksFirst": [],
+    "feedAwayModeEnded": [],
     "feedBatchBlocked": ["label", "place", "project"],
     "feedBatchBlockedHost": ["label", "project"],
     "feedBatchChecksNotCancelled": ["detail", "label", "project"],
@@ -254724,6 +261494,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedBatchTrialFailedUnnamed": ["label", "project"],
     "feedBatchWaitsForWords": ["label", "project", "task"],
     "feedBranchPushed": [],
+    "feedBrowserOpened": ["who"],
+    "feedBrowserOpenedThere": ["computer", "who"],
     "feedBuildRowKept": ["task", "title"],
     "feedBuildRowNotFiled": ["title"],
     "feedBuildRowStarted": ["task", "title"],
@@ -255000,9 +261772,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsConnectOfferOpen": ["name"],
     "integrationsConnectOfferTitle": ["name"],
     "integrationsForgeSignedIn": ["name"],
+    "integrationsGoogleAccountConnected": ["account"],
     "integrationsGoogleAgentOn": [],
     "integrationsGoogleAgentRefused": [],
     "integrationsGoogleAgentRefusedDetail": [],
+    "integrationsGoogleAnotherAccount": [],
     "integrationsGoogleBlocked": [],
     "integrationsGoogleBlockedDetail": [],
     "integrationsGoogleChecking": [],
@@ -255025,6 +261799,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsGoogleSetUp": [],
     "integrationsGoogleSetUpAgain": [],
     "integrationsGoogleSetUpFirst": [],
+    "integrationsGoogleSetupAnother": [],
     "integrationsGoogleSetupChoose": [],
     "integrationsGoogleSetupChosen": ["name"],
     "integrationsGoogleSetupDrop": [],
@@ -255096,6 +261871,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsMcpRevokeOperation": ["name"],
     "integrationsMcpRevokeReason": ["name"],
     "integrationsMcpRevokeResult": [],
+    "integrationsMcpRunsDropEnv": [],
     "integrationsMcpRunsHint": [],
     "integrationsMcpRunsTooLong": ["max"],
     "integrationsMcpSignInOperation": ["name"],
@@ -255380,6 +262156,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelChangeAutomationEdit": [],
     "panelChangeAutomationPauseAll": [],
     "panelChangeAutomationState": [],
+    "panelChangeAwayMode": [],
+    "panelChangeBotMessage": [],
     "panelChangeCardSize": [],
     "panelChangeCopyStop": [],
     "panelChangeCostLimit": [],
@@ -255728,6 +262506,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordAgeShortHours": ["hours"],
     "recordAgeShortMinutes": ["minutes"],
     "recordAgeShortNow": [],
+    "recordBrowserLaunched": [],
     "recordCardClosed": [],
     "recordCardDecision": [],
     "recordCardNote": [],
@@ -255921,6 +262700,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseShowAStartedTaskThatCanSwitchModel": [],
     "refuseShowAStartedTasksRecordFirst": [],
     "refuseShowATaggableTasksRecordFirst": [],
+    "refuseShowATasksBrowserPageFirst": [],
     "refuseTabIsOnComputer": ["computer", "tab"],
     "refuseThatTabIsAlreadyShown": [],
     "refuseThereIsNoOtherTabToGo": [],
@@ -256043,6 +262823,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsApprovalReason": [],
     "secretsApprovalReasonCrewmate": [],
     "secretsApprovalRequest": [],
+    "secretsApprovalReturns": [],
+    "secretsApprovalReturnsJson": ["limit"],
     "secretsApprovalRuns": [],
     "secretsApprovalSecret": [],
     "secretsApprovalSecrets": [],
@@ -256111,8 +262893,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsBringCannotNotText": [],
     "secretsBringCannotTooLarge": [],
     "secretsBringNote": [],
+    "secretsBringOnePassword": [],
+    "secretsBringPickOne": [],
     "secretsBringPicks": [],
     "secretsBringReplaces": ["version"],
+    "secretsCheckedOutputJson": ["limit"],
     "secretsDeny": [],
     "secretsDevicesNeedsWindowsHello": ["name"],
     "secretsEnrollConfirmHere": [],
@@ -256157,6 +262942,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "secretsRowsOnce": [],
     "secretsRowsTicked": [],
     "secretsRowsTitle": ["count"],
+    "secretsStandingAll": [],
+    "secretsStandingChoose": [],
+    "secretsStandingConfirm": ["scope", "secret"],
+    "secretsStandingProject": [],
+    "secretsStandingProjectName": ["project"],
+    "secretsStandingRecommended": [],
+    "secretsStandingRisk": [],
+    "secretsStandingSave": [],
+    "secretsStandingSaved": [],
+    "secretsStandingScope": [],
+    "secretsStandingSecret": [],
+    "secretsStandingSelect": [],
+    "secretsStandingTitle": [],
     "secretsWindowAdded": ["computer", "secret"],
     "secretsWindowApprover": ["computer", "device"],
     "secretsWindowCancelled": ["computer", "secret"],
@@ -256434,6 +263232,63 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAutomationZoneNote": [],
     "settingsAutomationZoneNoteThere": ["where"],
     "settingsAutomationZoneThisComputer": ["zone"],
+    "settingsBrowserImportAdded": ["count"],
+    "settingsBrowserImportAlready": ["count"],
+    "settingsBrowserImportBatch": ["count", "source", "when"],
+    "settingsBrowserImportBookmarks": [],
+    "settingsBrowserImportCancel": [],
+    "settingsBrowserImportChoose": [],
+    "settingsBrowserImportCookies": [],
+    "settingsBrowserImportCookiesNotYet": [],
+    "settingsBrowserImportDone": ["file"],
+    "settingsBrowserImportEmpty": [],
+    "settingsBrowserImportExtensions": [],
+    "settingsBrowserImportFailed": [],
+    "settingsBrowserImportFinish": [],
+    "settingsBrowserImportFoundCookies": [],
+    "settingsBrowserImportFoundExtensions": [],
+    "settingsBrowserImportFromExport": [],
+    "settingsBrowserImportFull": [],
+    "settingsBrowserImportGone": [],
+    "settingsBrowserImportHeldLocked": [],
+    "settingsBrowserImportHeldNoKey": [],
+    "settingsBrowserImportHeldShared": [],
+    "settingsBrowserImportHistory": [],
+    "settingsBrowserImportHowChrome": [],
+    "settingsBrowserImportHowEdge": [],
+    "settingsBrowserImportHowFirefox": [],
+    "settingsBrowserImportHowOther": [],
+    "settingsBrowserImportHowSafari": [],
+    "settingsBrowserImportHowZen": [],
+    "settingsBrowserImportImport": [],
+    "settingsBrowserImportImported": [],
+    "settingsBrowserImportLead": [],
+    "settingsBrowserImportNever": [],
+    "settingsBrowserImportNeverImported": [],
+    "settingsBrowserImportNew": ["count"],
+    "settingsBrowserImportNoExport": ["browser"],
+    "settingsBrowserImportNotSafari": [],
+    "settingsBrowserImportNotYet": [],
+    "settingsBrowserImportPasswords": [],
+    "settingsBrowserImportPaymentCards": [],
+    "settingsBrowserImportPickSource": [],
+    "settingsBrowserImportReading": ["file"],
+    "settingsBrowserImportRemove": [],
+    "settingsBrowserImportRemoveAll": [],
+    "settingsBrowserImportRemoveAllHint": [],
+    "settingsBrowserImportRemoveLabel": ["file"],
+    "settingsBrowserImportResult": ["category", "counts"],
+    "settingsBrowserImportSamples": [],
+    "settingsBrowserImportSaveFailed": [],
+    "settingsBrowserImportSkipped": ["count"],
+    "settingsBrowserImportSource": [],
+    "settingsBrowserImportSourceOther": [],
+    "settingsBrowserImportTickOne": [],
+    "settingsBrowserImportTitle": [],
+    "settingsBrowserImportTooLarge": [],
+    "settingsBrowserImportTryAgain": [],
+    "settingsBrowserImportUnreadable": [],
+    "settingsBrowserImportWhat": ["file"],
     "settingsBudgetAllFree": [],
     "settingsBudgetAmount": [],
     "settingsBudgetAmountWrong": [],
@@ -256461,6 +263316,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsBudgetTitle": ["account"],
     "settingsBudgetWeek": [],
     "settingsBudgetWindow": [],
+    "settingsCardLinksAdd": [],
+    "settingsCardLinksCancel": [],
+    "settingsCardLinksEmpty": [],
+    "settingsCardLinksFailed": [],
+    "settingsCardLinksField": [],
+    "settingsCardLinksHint": [],
+    "settingsCardLinksLead": [],
+    "settingsCardLinksOpen": [],
+    "settingsCardLinksOpenLabel": [],
+    "settingsCardLinksRefused": [],
+    "settingsCardLinksRemove": [],
+    "settingsCardLinksTitle": [],
     "settingsClaudePolicyAskFirstMode": [],
     "settingsClaudePolicyAutoMode": [],
     "settingsClaudePolicyCrew": [],
@@ -257073,6 +263940,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsForgeThisMacRole": [],
     "settingsForgeTryAgain": [],
     "settingsForgeUnreachable": ["host"],
+    "settingsGeneralAwayMode": [],
+    "settingsGeneralAwayModeDescription": ["runs"],
     "settingsGeneralCustomApi": [],
     "settingsGeneralDictation": [],
     "settingsGeneralDictationDescription": ["place"],
@@ -258122,6 +264991,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsStorageNoStore": [],
     "settingsSecretsStorageThere": ["mac", "size"],
     "settingsSecretsStorageUnavailable": [],
+    "settingsSecretsSuggestStanding": [],
+    "settingsSecretsSuggestStandingHint": [],
     "settingsSecretsTitle": [],
     "settingsSecretsUnlockAgain": [],
     "settingsSecretsUnlockBeforeRestore": [],
@@ -259346,6 +266217,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "updateDownloadRefused": ["status"],
     "updateDownloadStopped": [],
     "updateDownloadUnreachable": [],
+    "updateForkRestartWorkers": ["workers"],
     "updateInstallerNoStart": [],
     "updateLinuxInstallerNeeds": ["needs"],
     "updateMacNotStaged": [],
@@ -260372,6 +267244,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return searchWords(commandCardsShowCrewmateWords());
       }
     },
+    // A browser of the captain's own on the stage (docs/task-browser.md, "A
+    // browser you open"): opened, or brought forward when it is open, with its
+    // address field ready. Chosen by name.
+    "browser.open": {
+      get label() {
+        return commandBrowserOpen();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserOpenWords());
+      }
+    },
     "browser.control": {
       get label() {
         return commandBrowserControl();
@@ -260431,6 +267319,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       keys: [],
       get searchWords() {
         return searchWords(commandBrowserCardWords());
+      }
+    },
+    // Review together beside a browser's page (docs/task-browser.md,
+    // "Reviewing together"): switches it on or off for the card docked there.
+    // Chosen by name.
+    "browser.review-together": {
+      get label() {
+        return commandBrowserReviewTogether();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserReviewTogetherWords());
+      }
+    },
+    // The column's To beside a task's page (docs/task-browser.md, "To"): one
+    // command per target, with no keys of their own; Tab and the arrows reach
+    // the pills, and ⇧⌘L the field of the lane shown.
+    "browser.to-card": {
+      get label() {
+        return commandBrowserToCard();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserToCardWords());
+      }
+    },
+    "browser.to-crewmate": {
+      get label() {
+        return commandBrowserToCrewmate();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserToCrewmateWords());
+      }
+    },
+    "browser.to-firstmate": {
+      get label() {
+        return commandBrowserToFirstmate();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandBrowserToFirstmateWords());
       }
     },
     // The shown task record's Move to a computer (docs/helper.md, "Moving a
@@ -261495,6 +268441,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "forge.changes",
     "automation.list",
     "automation.kept",
+    "bots.list",
+    "bots.page",
     "batches.list",
     "knowledge.collections",
     "knowledge.graph",
@@ -262104,6 +269052,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     /** What pressed the button, on an action or a note's own button (`card-press-input.md`). */
     input: cardPressInputSchema.optional()
   });
+  const LIVE_ATTACHMENT_LABEL_MAX = 32;
+  const PROJECT_PAGE_PATH_MAX = 256;
+  const liveAttachmentSchema = discriminatedUnion("kind", [
+    strictObject({
+      kind: literal("browser"),
+      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
+      taskId: string().min(1).max(64),
+      session: string().min(1).max(64),
+      generation: number().int().positive(),
+      handoff: literal(true).optional(),
+      control: literal(true).optional()
+    }),
+    strictObject({
+      kind: literal("page"),
+      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
+      taskId: string().min(1).max(64),
+      path: string().min(1).max(PROJECT_PAGE_PATH_MAX)
+    })
+  ]);
   const REMOTE_KINDS = [
     "phones",
     "computer-windows",
@@ -262911,6 +269878,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     /** Absent from an older home and on a closed step. */
     wayBack: stepWayBackSchema.optional()
   });
+  function requiredActionAwaitsCaptain(action) {
+    return action?.state === "ready" || action?.state === "deferred";
+  }
   const rigorSchema = _enum(["quick", "standard", "reviewed"]);
   const reviewVerdictSchema = _enum(["pass", "findings", "blocked"]);
   const reviewRiskSchema = _enum(["low", "medium", "high"]);
@@ -263008,24 +269978,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      */
     demo: cardDemoSchema.optional()
   });
-  const LIVE_ATTACHMENT_LABEL_MAX = 32;
-  const PROJECT_PAGE_PATH_MAX = 256;
-  const liveAttachmentSchema = discriminatedUnion("kind", [
-    strictObject({
-      kind: literal("browser"),
-      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
-      taskId: string().min(1).max(64),
-      session: string().min(1).max(64),
-      generation: number().int().positive(),
-      handoff: literal(true).optional()
-    }),
-    strictObject({
-      kind: literal("page"),
-      label: string().min(1).max(LIVE_ATTACHMENT_LABEL_MAX),
-      taskId: string().min(1).max(64),
-      path: string().min(1).max(PROJECT_PAGE_PATH_MAX)
-    })
-  ]);
   const RISK_LEVELS = ["low", "medium", "high"];
   const RISK_WHY_MAX = 100;
   const riskRatingSchema = strictObject({
@@ -264398,7 +271350,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       fm: fmMarker,
       type: literal("ready"),
       document: string().optional(),
-      reuseReads: boolean().optional()
+      reuseReads: boolean().optional(),
+      /** The key this document's bridge puts on a `link` message a real press made. */
+      press: string().max(128).optional()
     }),
     object({ fm: fmMarker, type: literal("request"), id: correlationId }).loose(),
     object({
@@ -264415,7 +271369,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     object({
       fm: fmMarker,
       type: literal("link"),
-      href: string().min(1).max(FRAME_LINK_HREF_MAX)
+      href: string().min(1).max(FRAME_LINK_HREF_MAX),
+      /** The key from `ready`, only when a real press on this link made the message. */
+      press: string().max(128).optional()
     }),
     /** A press on a `data-inf-draft` control: the start of an ask, for the message box. */
     object({
@@ -266087,7 +273043,9 @@ ${FRAME_TAG_SCRIPT}
     if (target && target.tagName === "INPUT" && target.type === "search" && target.value !== "") return;
     post({ type: "escape" });
   });`;
-  const FRAME_LINK_SCRIPT = `  function keyLink(target) {
+  const FRAME_LINK_SCRIPT = `  // The links the bridge made from words, which it may unmake: never one the body wrote.
+  var wrapped = new WeakSet();
+  function keyLink(target) {
     return target && target.closest ? target.closest("a[data-inf-task]") : null;
   }
   function entryLink(target) {
@@ -266121,7 +273079,8 @@ ${FRAME_TAG_SCRIPT}
     if (url.protocol === "https:") return true;
     if (url.protocol !== "http:") return false;
     var host = url.hostname.toLowerCase();
-    return LOOPBACK_HOSTS.indexOf(host) >= 0 || host.slice(-LOCALHOST_SUFFIX.length) === LOCALHOST_SUFFIX;
+    if (LOOPBACK_HOSTS.indexOf(host) >= 0 || host.slice(-LOCALHOST_SUFFIX.length) === LOCALHOST_SUFFIX) return true;
+    return addresses.trusted.indexOf(address) >= 0;
   }
   // Links the addresses in a text node; answers the text nodes left around them.
   function linkAddresses(node) {
@@ -266140,6 +273099,7 @@ ${FRAME_TAG_SCRIPT}
       link.setAttribute("href", address);
       link.setAttribute("data-inf-address", "");
       link.textContent = address;
+      wrapped.add(link);
       parts.appendChild(link);
       at = match.index + address.length;
     }
@@ -266161,7 +273121,9 @@ ${FRAME_TAG_SCRIPT}
       parts = parts || document.createDocumentFragment();
       if (match.index > at) parts.appendChild(document.createTextNode(text.slice(at, match.index)));
       if (task) {
-        parts.appendChild(keyParts(match[0]));
+        var whole = keyParts(match[0]);
+        wrapped.add(whole);
+        parts.appendChild(whole);
         at = match.index + match[0].length;
         continue;
       }
@@ -266173,6 +273135,7 @@ ${FRAME_TAG_SCRIPT}
       link.setAttribute("role", "link");
       link.setAttribute("tabindex", "0");
       link.textContent = match[0];
+      wrapped.add(link);
       parts.appendChild(link);
       at = match.index + match[0].length;
     }
@@ -266231,6 +273194,19 @@ ${FRAME_TAG_SCRIPT}
     });
     // A mark is not the body changing.
     sizeWatch.takeRecords();
+  }
+  // Puts the words back whole, so the next pass reads each address as it was written.
+  function unlinkWords() {
+    if (!document.body) return;
+    var parents = new Set();
+    document.querySelectorAll("a[data-inf-address], span[data-inf-key], a[data-inf-entry]").forEach(function (link) {
+      if (!wrapped.has(link)) return;
+      parents.add(link.parentNode);
+      link.parentNode.replaceChild(document.createTextNode(link.textContent), link);
+    });
+    parents.forEach(function (parent) { parent.normalize(); });
+    sizeWatch.takeRecords();
+    keyWatch.takeRecords();
   }
   function linkWords() {
     var named = keys.known || entries.known;
@@ -266740,16 +273716,16 @@ ${FRAME_TAG_SCRIPT}
     var activation = navigator.userActivation;
     if (activation && !activation.isActive && held.target.closest("[data-inf-picture]")) return;
     press.acted = true;
-    held.target.dispatchEvent(new MouseEvent("click", {
+    pressOn(held.target, {
       bubbles: true, cancelable: true, composed: true, view: window, detail: 1,
       screenX: at.screenX, screenY: at.screenY, clientX: at.clientX, clientY: at.clientY
-    }));
+    });
   }
   window.addEventListener("pointerdown", function (event) {
     press.acted = false;
     press.held = null;
     press.released = null;
-    var target = event.target;
+    var target = apply(targetOf, event, []);
     if (!event.isTrusted || event.pointerType === "mouse" || !event.isPrimary || !target || target.nodeType !== 1) return;
     if (target.closest(PRESS_OWN) || takesOwnTouches(target)) return;
     var control = target.closest(PRESS_CONTROL);
@@ -267432,7 +274408,7 @@ ${FRAME_TAG_SCRIPT}
     if (next !== null) { visual.goal = null; cursorDraw(words, next, { carry: true }); }
   }
   // A cursor key sent by the window while focus stays on the card or its body.
-  function cursorKey(data) {
+  function cursorKey(data, fromHost) {
     if (visual.mode !== "cursor") return;
     if (Number(data.page) > 0) visual.page = Number(data.page);
     var words = visualWords(), c = visualIndexOf(words, visual.c);
@@ -267506,7 +274482,9 @@ ${FRAME_TAG_SCRIPT}
         if (action.matches("a[href], [data-inf-task], [data-inf-entry], [data-inf-log]")) {
           var ar = action.getBoundingClientRect();
           post({ type: "visual-moved", top: Math.max(0, ar.top + window.scrollY), height: Math.max(0, ar.height), focus: "frame" });
-          action.click();
+          // The captain's key, which the window passed on, is a press on this link.
+          if (fromHost) pressOn(action, { bubbles: true, cancelable: true, composed: true, view: window });
+          else action.click();
           cursorDraw(words, c, { focus: "card" });
         } else {
           action.click();
@@ -267691,7 +274669,7 @@ ${FRAME_TAG_SCRIPT}
   var ADDRESS_MAX = ${FRAME_LINK_HREF_MAX};
   var keys = { known: null, rested: null, quiet: null, lit: null };
   var entries = { known: null };
-  var addresses = { on: false };
+  var addresses = { on: false, trusted: [] };
   var caps = { pictures: false, escape: false, expand: false, sound: false };
   var held = { element: null, start: null, end: null, direction: null };
   var listen = EventTarget.prototype.addEventListener;
@@ -267886,9 +274864,12 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       post(message);
     });
   }
+  // Heard in the capture phase, before any listener of the body's, and read
+  // through what the bridge held from its start: the body shares this window
+  // and can replace \`parent\` or a message's own accessors.
   window.addEventListener("message", function (event) {
-    if (event.source !== parent) return;
-    var data = event.data;
+    if (apply(sourceOf, event, []) !== host) return;
+    var data = apply(dataOf, event, []);
     if (!data || data.fm !== VERSION || typeof data.type !== "string") return;
     if (data.type === "initialize") {
       if (data.document !== documentId) return;
@@ -267980,6 +274961,13 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
         refreshEntries();
         linkWords();
       }
+    } else if (data.type === "trusted") {
+      addresses.trusted = Array.isArray(data.addresses) ? data.addresses : [];
+      // A link made under the old list goes, and a key or reference that split an address is joined to it again.
+      if (addresses.on && document.readyState !== "loading") {
+        unlinkWords();
+        linkWords();
+      }
     } else if (data.type === "keys") {
       caps.pictures = data.pictures === true;
       caps.escape = data.escape === true;
@@ -268019,7 +275007,7 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       else visualEnd(false, true);
     } else if (data.type === "cursor-key") {
       if (data.document !== documentId) return;
-      cursorKey(data);
+      cursorKey(data, event.isTrusted);
     } else if (data.type === "cursor-scroll") {
       if (data.document !== documentId) return;
       cursorScroll(data);
@@ -268117,7 +275105,7 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       }
       themeListeners.slice().forEach(function (listener) { listener(theme); });
     }
-  });
+  }, true);
   var fm = {
     version: VERSION,
     get theme() { return theme; },
@@ -268298,11 +275286,12 @@ ${FRAME_PRESS_SCRIPT}
     }
     var link = target && target.closest ? target.closest("a[href]") : null;
     if (link) {
-      event.preventDefault();
-      var href = link.getAttribute("href") || "";
       // Longer than the bridge's link message: the window would drop it, so the press does nothing here too.
-      if (href.length > ADDRESS_MAX) return;
-      post({ type: "link", href: href });
+      if ((apply(attributeOf, link, ["href"]) || "").length > ADDRESS_MAX) {
+        event.preventDefault();
+        return;
+      }
+      postLink(event, link);
       return;
     }
     if (event.defaultPrevented || !target || !target.closest) return;
@@ -268450,9 +275439,53 @@ ${FRAME_KEYBOARD_SCRIPT}
     host.postMessage({ fm: VERSION, type: "pressed", document: documentId }, "*");
   }
   window.addEventListener("keydown", framePressed, true);
-  post({ type: "ready", reuseReads: true });
+  // A trusted address opens only from a press on its own link
+  // (docs/ui-plugins.md, "Trusted addresses"). The body's scripts share this
+  // window and can post any message, so the one \`link\` message a real press
+  // makes carries a key only the bridge and the host hold. The press is read
+  // in the capture phase, before the body hears it, through what the bridge
+  // held from its start.
+  var pressKey = Array.prototype.join.call(crypto.getRandomValues(new Uint32Array(4)), "-");
+  var closestOf = Element.prototype.closest;
+  var attributeOf = Element.prototype.getAttribute;
+  var preventedOf = Object.getOwnPropertyDescriptor(Event.prototype, "defaultPrevented").get;
+  var dispatchOf = EventTarget.prototype.dispatchEvent;
+  var ClickEvent = MouseEvent;
+  var sourceOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "source").get;
+  var dataOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get;
+  // The click the bridge is making for a real finger or the captain's cursor key, only while it dispatches.
+  var ownClick = null;
+  // The address each real click had on a link when it began, by the click, so another click's does not replace it.
+  var activated = new WeakMap();
+  var activatedSet = WeakMap.prototype.set;
+  var activatedGet = WeakMap.prototype.get;
+  var activatedDelete = WeakMap.prototype.delete;
+  function pressOn(element, init) {
+    ownClick = new ClickEvent("click", init);
+    try {
+      apply(dispatchOf, element, [ownClick]);
+    } finally {
+      ownClick = null;
+    }
+  }
+  window.addEventListener("click", function (event) {
+    var real = event.isTrusted || event === ownClick;
+    var link = real ? apply(closestOf, apply(targetOf, event, []), ["a[href]"]) : null;
+    if (link) apply(activatedSet, activated, [event, apply(attributeOf, link, ["href"])]);
+    else apply(activatedDelete, activated, [event]);
+  }, true);
+  // A click the body cancelled, or whose link it changed on the way, is no press.
+  // Sent as one literal: a property set afterwards could run a script's setter, which would read the key.
+  function postLink(event, link) {
+    var began = apply(activatedGet, activated, [event]);
+    var href = apply(attributeOf, link, ["href"]);
+    var pressed = began === href && !apply(preventedOf, event, []);
+    event.preventDefault();
+    host.postMessage({ fm: VERSION, type: "link", document: documentId, href: href, press: pressed ? pressKey : undefined }, "*");
+  }
+  post({ type: "ready", reuseReads: true, press: pressKey });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-3izK+1mS6RwoJILah23pSzmPb+GGygtACMANSfAz3BE=";
+  const FRAME_BRIDGE_SHA256 = "sha256-OoHEGBf4WPBq3f40ti2twvbpmjPD4rOOz3cFheWT2dk=";
   const APP_FRAME_SCHEME = "app-frame";
   const FILE_VIEW_KEYS = [
     "Escape",
@@ -268522,6 +275555,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   const BUILTIN_FRAME_PANELS = [
     "activity",
     "automation",
+    "bots",
     "knowledge",
     "now",
     "batches-panel"
@@ -268742,6 +275776,66 @@ ${FRAME_KEYBOARD_SCRIPT}
   const panelDraftSchema = string().max(PANEL_DRAFT_MAX).refine((text) => text.trim().length > 0 && !/[\r\n]/.test(text));
   const PANEL_LINE_PEEK_ACTION = "point.peekLine";
   const PANEL_KEPT_FILE_ID = /^[0-9a-f]{32}$/;
+  const saidTimeSchema = strictObject({ time: number() });
+  const leafFillSchema = union([string(), number(), saidTimeSchema]);
+  const saidPartSchema = strictObject({
+    m: string(),
+    a: record(string(), leafFillSchema).optional()
+  });
+  const saidSchema = strictObject({
+    m: string(),
+    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
+  });
+  const SAID_LIST = "[list]";
+  function wordList(fills) {
+    const given = fills ?? {};
+    const items = [];
+    for (let at = 0; at < Object.keys(given).length; at++) {
+      const name = given[String(at)];
+      const item = typeof name === "string" ? wordSaid({ m: name }) : void 0;
+      if (item === void 0) return void 0;
+      items.push(item);
+    }
+    return items.length ? formatList(items) : void 0;
+  }
+  const SAID_WORDS = "[words]";
+  // @__NO_SIDE_EFFECTS__
+  function saidPart(m, ...args) {
+    const [a] = args;
+    return a && Object.keys(a).length ? { m, a } : { m };
+  }
+  function isMessage(name) {
+    return Object.hasOwn(MESSAGES, name);
+  }
+  function fillOf(value) {
+    if (typeof value === "string" || typeof value === "number") return value;
+    if ("time" in value) return formatTime(value.time, { hour: "numeric", minute: "2-digit" });
+    if (value.m === SAID_LIST) return wordList(value.a);
+    return wordSaid(value);
+  }
+  function wordSaid(fact) {
+    if (fact.m === SAID_WORDS) {
+      const words2 = fact.a?.[currentLanguage()] ?? fact.a?.[SOURCE_LANGUAGE];
+      return typeof words2 === "string" ? words2 : void 0;
+    }
+    if (!isMessage(fact.m)) return void 0;
+    const given = fact.a ?? {};
+    const input2 = {};
+    for (const blank of MESSAGE_FILLS[fact.m]) {
+      const value = given[blank];
+      if (value === void 0) return void 0;
+      const filled = fillOf(value);
+      if (filled === void 0) return void 0;
+      input2[blank] = filled;
+    }
+    const word = MESSAGES[fact.m];
+    return word(input2);
+  }
+  function wordedLine(line2) {
+    if (!line2.said) return line2.text;
+    return wordSaid(line2.said) ?? line2.text;
+  }
+  array(strictObject({ text: string(), said: saidSchema }));
   const SETTINGS_SECTION_NAMES = {
     general: "General",
     appearance: "Appearance",
@@ -268769,6 +275863,9 @@ ${FRAME_KEYBOARD_SCRIPT}
     },
     "show-settings": {
       line: `Open Settings in the captain's window on a section when they ask to see it: section is one of ${Object.keys(SETTINGS_SECTION_NAMES).join(", ")} (subscriptions is Intelligence; observe only on a build that has it). A window that does not offer that section opens nothing. item opens one thing there: a project's or repository's id in projects, a computer's id in devices, a page in secrets (decisions, phone, history, copy), an automation's id, or kept:<id> for a kept job, in automation, or reader:<account id> in subscriptions for that account's allowance reader sheet, or a row an open effect's item names, such as inbox in integrations, with its control ringed. It changes nothing; every control there stays the captain's.`
+    },
+    "open-browser": {
+      value: strictObject({ address: string().trim().min(1).max(2048).optional() })
     }
   });
   const CARD_DATA_HOST = "data";
@@ -268796,6 +275893,109 @@ ${FRAME_KEYBOARD_SCRIPT}
     const shown = typeof href === "string" ? href.slice(0, 2048) : JSON.stringify(href ?? null);
     noteFrameLink(shown, `not opened, ${why}`);
   }
+  const BROWSER_IMPORT_CATEGORIES = ["bookmarks", "history", "cookies", "extensions"];
+  const IMPORTABLE = [
+    "bookmarks",
+    "history"
+  ];
+  const importableCategorySchema = _enum(IMPORTABLE);
+  const BROWSER_IMPORT_SOURCES = [
+    "safari",
+    "chrome",
+    "edge",
+    "firefox",
+    "zen",
+    "other"
+  ];
+  const browserImportSourceSchema = _enum(BROWSER_IMPORT_SOURCES);
+  const NEVER_IMPORTED = ["passwords", "payment-cards"];
+  const sampleSchema = strictObject({
+    title: string().max(500),
+    url: string().max(2048)
+  });
+  const previewCategorySchema = strictObject({
+    category: importableCategorySchema,
+    /** Entries this file holds that the import would add. */
+    adds: number().int().nonnegative(),
+    /** Entries already imported, which stay as they are. */
+    already: number().int().nonnegative(),
+    /** Entries that are not web addresses, or that could not be read. */
+    skipped: number().int().nonnegative(),
+    samples: array(sampleSchema).max(5)
+  });
+  const browserImportPreviewSchema = strictObject({
+    id: string().min(1).max(64),
+    source: browserImportSourceSchema,
+    /** The chosen file's own name, without its folder. */
+    file: string().max(255),
+    categories: array(previewCategorySchema),
+    /** Categories the file holds that this build does not import yet. */
+    notYet: array(_enum(BROWSER_IMPORT_CATEGORIES)),
+    /** What the file holds that is never read, such as Safari's saved passwords. */
+    neverImported: array(_enum(NEVER_IMPORTED))
+  });
+  const BROWSER_IMPORT_REFUSALS = [
+    "unreadable",
+    "empty",
+    "too-large",
+    "payment-cards",
+    "not-safari",
+    "held",
+    "cancelled",
+    "gone",
+    "full",
+    "save-failed"
+  ];
+  const refusalSchema = strictObject({
+    ok: literal(false),
+    reason: _enum(BROWSER_IMPORT_REFUSALS)
+  });
+  const browserImportPreviewRequestSchema = strictObject({
+    /** The window's own name for this preview, so Cancel can stop it while the file is read. */
+    id: string().min(1).max(64),
+    source: browserImportSourceSchema,
+    path: string().min(1).max(4096)
+  });
+  union([
+    strictObject({ ok: literal(true), preview: browserImportPreviewSchema }),
+    refusalSchema
+  ]);
+  const browserImportRequestSchema = strictObject({
+    id: string().min(1).max(64),
+    categories: array(importableCategorySchema).min(1).max(IMPORTABLE.length)
+  });
+  const countsSchema = strictObject({
+    added: number().int().nonnegative(),
+    already: number().int().nonnegative(),
+    skipped: number().int().nonnegative()
+  });
+  union([
+    strictObject({
+      ok: literal(true),
+      batch: string().min(1).max(64),
+      counts: partialRecord(importableCategorySchema, countsSchema)
+    }),
+    refusalSchema
+  ]);
+  const batchSchema = strictObject({
+    id: string().min(1).max(64),
+    source: browserImportSourceSchema,
+    file: string().max(255),
+    at: number().int().nonnegative(),
+    added: partialRecord(importableCategorySchema, number().int().nonnegative())
+  });
+  const BROWSER_IMPORT_HOLDS = ["no-key", "shared", "locked"];
+  strictObject({
+    /** False where this computer keeps no task browsers, so nothing could use the entries. */
+    available: boolean(),
+    held: _enum(BROWSER_IMPORT_HOLDS).optional(),
+    batches: array(batchSchema)
+  });
+  strictObject({
+    url: string().max(2048),
+    title: string().max(500),
+    kind: importableCategorySchema
+  });
   en().localeError;
   const planItemStateSchema = _enum(["done", "current", "next", "skipped"]);
   const planItemSchema = strictObject({
@@ -268967,66 +276167,6 @@ ${FRAME_KEYBOARD_SCRIPT}
   ]);
   const USE_ON_MAX = 200;
   const useOnSchema = array(string().min(1).max(128)).min(1).max(USE_ON_MAX);
-  const saidTimeSchema = strictObject({ time: number() });
-  const leafFillSchema = union([string(), number(), saidTimeSchema]);
-  const saidPartSchema = strictObject({
-    m: string(),
-    a: record(string(), leafFillSchema).optional()
-  });
-  const saidSchema = strictObject({
-    m: string(),
-    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
-  });
-  const SAID_LIST = "[list]";
-  function wordList(fills) {
-    const given = fills ?? {};
-    const items = [];
-    for (let at = 0; at < Object.keys(given).length; at++) {
-      const name = given[String(at)];
-      const item = typeof name === "string" ? wordSaid({ m: name }) : void 0;
-      if (item === void 0) return void 0;
-      items.push(item);
-    }
-    return items.length ? formatList(items) : void 0;
-  }
-  const SAID_WORDS = "[words]";
-  // @__NO_SIDE_EFFECTS__
-  function saidPart(m, ...args) {
-    const [a] = args;
-    return a && Object.keys(a).length ? { m, a } : { m };
-  }
-  function isMessage(name) {
-    return Object.hasOwn(MESSAGES, name);
-  }
-  function fillOf(value) {
-    if (typeof value === "string" || typeof value === "number") return value;
-    if ("time" in value) return formatTime(value.time, { hour: "numeric", minute: "2-digit" });
-    if (value.m === SAID_LIST) return wordList(value.a);
-    return wordSaid(value);
-  }
-  function wordSaid(fact) {
-    if (fact.m === SAID_WORDS) {
-      const words2 = fact.a?.[currentLanguage()] ?? fact.a?.[SOURCE_LANGUAGE];
-      return typeof words2 === "string" ? words2 : void 0;
-    }
-    if (!isMessage(fact.m)) return void 0;
-    const given = fact.a ?? {};
-    const input2 = {};
-    for (const blank of MESSAGE_FILLS[fact.m]) {
-      const value = given[blank];
-      if (value === void 0) return void 0;
-      const filled = fillOf(value);
-      if (filled === void 0) return void 0;
-      input2[blank] = filled;
-    }
-    const word = MESSAGES[fact.m];
-    return word(input2);
-  }
-  function wordedLine(line2) {
-    if (!line2.said) return line2.text;
-    return wordSaid(line2.said) ?? line2.text;
-  }
-  array(strictObject({ text: string(), said: saidSchema }));
   const HERE = {
     this: "this computer"
   };
@@ -269367,7 +276507,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     /** The commit the build was made from: a release's source index's, or a source run's. */
     commit: string().regex(/^[a-f0-9]{40,64}$/).optional(),
     /** True for a run from source: absent for an installed release. */
-    source: literal(true).optional()
+    source: literal(true).optional(),
+    /** A packaged fork's dedicated signing team and bundle identity. */
+    forkPublisher: object({
+      teamId: string().regex(/^[A-Z0-9]{10}$/),
+      bundleId: string().regex(/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/)
+    }).optional()
   });
   const hostLabel = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
   const HOST_NAME = new RegExp(`^(?=.{1,253}$)${hostLabel}(?:\\.${hostLabel})*$`, "i");
@@ -269385,6 +276530,110 @@ ${FRAME_KEYBOARD_SCRIPT}
     if (v6 !== void 0) return IPV6.test(v6) && v6.includes(":") ? { host: v6, port } : null;
     return name !== void 0 && HOST_NAME.test(name) ? { host: name, port } : null;
   }
+  const botIdSchema = string().trim().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, "a bot's id is lowercase letters, digits and hyphens");
+  const botMemorySchema = string().trim().min(1).max(200).refine(
+    (path) => path.split("/").every((part) => /^[A-Za-z0-9_][A-Za-z0-9._ -]{0,79}$/.test(part)),
+    // i18n-exempt: a refusal served to the first mate's tool
+    "a memory folder is a folder in the personal workspace, such as insights"
+  );
+  const botComputerSchema = string().trim().min(1).max(64);
+  const botSchema = strictObject({
+    id: botIdSchema,
+    name: string().trim().min(1).max(60),
+    purpose: string().trim().min(1).max(400),
+    /** The runbook whose rules it follows, by its id. */
+    runbook: string().trim().min(1).max(80),
+    memory: botMemorySchema,
+    computer: botComputerSchema,
+    /** A model id its conversations run on; absent, the app's routing picks. */
+    model: string().trim().min(1).max(120).optional()
+  });
+  const botChatFromSchema = _enum(["captain", "firstmate", "bot", "rule"]);
+  const botChatEntrySchema = object({
+    at: number(),
+    from: botChatFromSchema,
+    text: string(),
+    /** The task whose report or run this line is, by its key. */
+    task: string().optional(),
+    /** The rule whose run this line is about, by its name. */
+    rule: string().optional()
+  });
+  const botStatusSchema = _enum(["idle", "working", "waiting"]);
+  const botNeedSchema = object({
+    cardId: string(),
+    taskId: string(),
+    title: string()
+  });
+  const botViewSchema = botSchema.extend({
+    computerName: string(),
+    status: botStatusSchema,
+    needsYou: array(botNeedSchema),
+    /** Its rules, by id and name: the Automation rules whose runs go to it. */
+    rules: array(object({ id: string(), name: string() }))
+  });
+  object({ bots: array(botViewSchema) });
+  const botMemoryFileSchema = object({ path: string(), bytes: number() });
+  object({
+    bot: botViewSchema,
+    /** The newest lines of its chat, oldest first. */
+    chat: array(botChatEntrySchema),
+    memory: object({
+      /** missing: the folder is not in the personal workspace yet. */
+      state: _enum(["ready", "missing"]),
+      files: array(botMemoryFileSchema),
+      /** The file the page asked for, as text, cut past `BOT_MEMORY_SHOWN_BYTES`. */
+      file: object({ path: string(), text: string(), cut: boolean() }).optional()
+    })
+  });
+  object({
+    id: botIdSchema,
+    file: string().max(400).optional()
+  });
+  strictObject({
+    id: botIdSchema,
+    name: string().trim().min(1).max(60).optional(),
+    purpose: string().trim().min(1).max(400).optional(),
+    runbook: string().trim().min(1).max(80).optional(),
+    memory: botMemorySchema.optional(),
+    computer: botComputerSchema.optional(),
+    model: string().trim().min(1).max(120).nullable().optional(),
+    /** The Automation rules whose runs go to this bot, by id; it replaces the list. */
+    rules: array(string().trim().min(1).max(64)).max(40).optional()
+  });
+  strictObject({
+    bot: botIdSchema,
+    text: string().trim().min(1).max(CARD_REPLY_MAX_CHARS),
+    from: _enum(["captain", "firstmate"]).optional()
+  });
+  object({ text: string() });
+  const WEBHOOK_BYTES = 4096;
+  discriminatedUnion("kind", [
+    strictObject({
+      kind: literal("add"),
+      bot: botIdSchema,
+      computer: string(),
+      label: string().trim().max(60)
+    }),
+    strictObject({ kind: literal("copy"), bot: botIdSchema, rule: string() }),
+    strictObject({ kind: literal("revoke"), bot: botIdSchema, rule: string() })
+  ]);
+  strictObject({ rule: string(), url: string().optional() });
+  const address = uuid();
+  const webhookOrder = discriminatedUnion("kind", [
+    strictObject({ kind: literal("open"), address }),
+    strictObject({ kind: literal("copy"), address }),
+    strictObject({ kind: literal("revoke"), address }),
+    strictObject({
+      kind: literal("next"),
+      address,
+      cursor: number().int().nonnegative().nullable()
+    })
+  ]);
+  strictObject({
+    url: string().optional(),
+    cursor: number().int().optional(),
+    call: strictObject({ at: number().int(), body: string().max(WEBHOOK_BYTES) }).optional()
+  });
   const tailscaleStateSchema = _enum(["off", "starting", "needs-login", "running", "error"]);
   strictObject({
     nodeName: string().max(255).optional(),
@@ -269406,6 +276655,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     keyExpiry: string().max(64).optional(),
     magicDnsEnabled: boolean().optional(),
     httpsEnabled: boolean().optional(),
+    funnelAllowed: boolean().optional(),
     certDomains: array(string().max(255)).max(8).optional(),
     error: string().max(500).optional()
   });
@@ -269424,6 +276674,9 @@ ${FRAME_KEYBOARD_SCRIPT}
     privateNetwork: literal(true).optional()
   });
   ({
+    "inf:tailscale:webhook": {
+      request: tuple([webhookOrder])
+    },
     "inf:tailscale:status": {
       request: tuple([])
     },
@@ -269450,7 +276703,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     until: number().optional()
   });
   const updateLetGoSchema = object({ tasks: array(string()) });
-  strictObject({
+  const updateInstallOptionsSchema = strictObject({
     now: literal(true).optional(),
     /**
      * The person ticked "From now on, install updates with no password" beside
@@ -269461,11 +276714,20 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     allowPasswordFree: literal(true).optional()
   });
+  const preparedUpdateSchema = string().regex(/^[a-f0-9]{64}$/);
+  const restartWorkersSchema = array(string());
+  updateInstallOptionsSchema.extend({
+    prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional()
+  });
   object({
     currentVersion: string(),
     /** The subscription the status was read for. */
     channel: updateChannelSchema,
     latestVersion: string().nullable(),
+    /** Binds the verified artifact and displayed restart scope for this window; never a follow target. */
+    prepared: preparedUpdateSchema.optional(),
+    restartWorkers: restartWorkersSchema.optional(),
     updateAvailable: boolean(),
     releaseUrl: string().nullable(),
     /**
@@ -269826,6 +277088,12 @@ ${FRAME_KEYBOARD_SCRIPT}
        * (docs/integrations.md, "X").
        */
       xIntegration: literal(true).optional(),
+      /**
+       * The first mate's computer connects several Google accounts (the
+       * `google-accounts` contract change), so Settings → Integrations offers
+       * another Google account (docs/integrations.md, "Several Google accounts").
+       */
+      googleAccounts: literal(true).optional(),
       homeUsageTaskSort: literal(true).optional(),
       /**
        * What this Mac's cards ask of the first mate there, read from its latest
@@ -270127,6 +277395,10 @@ ${FRAME_KEYBOARD_SCRIPT}
      * it is out of reach, when the home cannot tell.
      */
     otherVersion: deviceOtherVersionSchema.optional(),
+    /** Connected remote Mac needs the fork's own update, not a release Match. */
+    forkBuildMismatch: literal(true).optional(),
+    /** One explicit worker restart against the exact archive the home has already installed. */
+    forkCatchUp: object({ token: string().regex(/^[a-f0-9]{64}$/), version: string() }).optional(),
     /**
      * The version of Infinitary its work runs, while connected on this
      * computer's version; one on another version says it in `otherVersion`.
@@ -270698,6 +277970,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     lineUbuntu: literal(true).optional()
   });
   strictObject({
+    /** Exact fork catch-up shown beside this paired computer, never a stock update option. */
+    forkCatchUp: string().regex(/^[a-f0-9]{64}$/).optional(),
     password: string().min(1).max(1024).optional(),
     address: remoteLoginAddressSchema.optional(),
     confirm: string().min(1).max(160).optional(),
@@ -274584,6 +281858,14 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     object({ type: literal("task_record_shown"), taskId: string() }),
     /**
+     * The first mate asked for a browser the captain opens
+     * (`inf:browser:launch-ask`, docs/task-browser.md, "A browser you open"):
+     * this computer's own window answers the ask by its id with
+     * `inf:browser:launch`, or says why not; any other window ignores it. It
+     * carries no address, and nothing is stored.
+     */
+    object({ type: literal("browser_launch_asked"), ask: string() }),
+    /**
      * The first mate opened Settings in the captain's window on a section and
      * what it shows (`show-settings`, `inf:settings:show`), as a panel's
      * `point.openSettings` does. Nothing is stored.
@@ -276564,6 +283846,8 @@ ${FRAME_KEYBOARD_SCRIPT}
          * sent. Said until the home has heard it.
          */
         failedUpdate: literal(true).optional(),
+        /** A signed fork worker still has an unacknowledged trial and cannot take new work. */
+        forkTrialPending: literal(true).optional(),
         /**
          * A Linux computer that runs work keeping no copy of its own for the
          * update order to replace, such as Ubuntu's system package
@@ -276771,6 +284055,10 @@ ${FRAME_KEYBOARD_SCRIPT}
     width: number().int().min(TASK_BROWSER_PAGE_MIN.width).max(TASK_BROWSER_PAGE_MAX.width),
     height: number().int().min(TASK_BROWSER_PAGE_MIN.height).max(TASK_BROWSER_PAGE_MAX.height)
   });
+  const taskBrowserDisplaySchema = object({
+    width: number().int().positive().max(2 * TASK_BROWSER_PAGE_MAX.width),
+    height: number().int().positive().max(2 * TASK_BROWSER_PAGE_MAX.height)
+  });
   const TASK_BROWSER_PAGES_MAX = 2;
   const TASK_BROWSER_STOPS = ["captain", "crewmate", "idle", "gone", "task-closed"];
   const browserIdentity = {
@@ -276832,6 +284120,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   const taskBrowserFactSchema = discriminatedUnion("state", [
     object({
       state: literal("open"),
+      viewScope: uuid().optional(),
       /** The current page's host and port, as the address names them (`localhost:5173`). */
       site: string(),
       url: string(),
@@ -276856,6 +284145,25 @@ ${FRAME_KEYBOARD_SCRIPT}
        * view closes it rather than handing it to a crewmate.
        */
       own: literal(true).optional(),
+      /**
+       * On a browser the captain opened, the site whose sign-in its Close keeps
+       * on this computer, from their Keep my sign-in; absent until they choose it.
+       */
+      keeping: string().min(1).optional(),
+      /**
+       * On a browser the captain opened, that it can use or keep a sign-in this
+       * computer keeps (docs/task-browser.md, "A browser you open"), as one the
+       * built-in engine draws can; absent where an installed browser draws its
+       * page, which offers neither Use my sign-in nor Keep my sign-in.
+       */
+      carries: literal(true).optional(),
+      /**
+       * On a browser the captain opened, what Give to crewmate offers
+       * (docs/task-browser.md, "Giving a page to a crewmate"): `clean`, the
+       * page's address without its query, fragment, name or password, for a
+       * clean page the captain confirms. Absent before the page shows a website.
+       */
+      give: strictObject({ clean: string().min(1).max(TASK_BROWSER_PASTE_MAX) }).optional(),
       /**
        * The signed-in sites this browser may use (docs/task-browser.md,
        * "Signed-in sites"): one the captain let it use on its request card,
@@ -276967,7 +284275,9 @@ ${FRAME_KEYBOARD_SCRIPT}
     taskId: string().min(1).max(64),
     data: string().max(8e6),
     width: number().int().positive(),
-    height: number().int().positive()
+    height: number().int().positive(),
+    resting: literal(true).optional(),
+    viewScope: uuid().optional()
   });
   const pagePoint = {
     x: number().min(0).max(TASK_BROWSER_PAGE_MAX.width),
@@ -276977,6 +284287,8 @@ ${FRAME_KEYBOARD_SCRIPT}
   const taskBrowserInputSchema = discriminatedUnion("kind", [
     object({
       kind: literal("pointer"),
+      viewScope: uuid().optional(),
+      receipt: uuid().optional(),
       type: _enum(["move", "down", "up"]),
       ...pagePoint,
       button: _enum(["none", "left", "middle", "right"]),
@@ -276985,6 +284297,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     }),
     object({
       kind: literal("wheel"),
+      viewScope: uuid().optional(),
+      receipt: uuid().optional(),
       ...pagePoint,
       deltaX: number().min(-1e4).max(1e4),
       deltaY: number().min(-1e4).max(1e4),
@@ -276992,6 +284306,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     }),
     object({
       kind: literal("key"),
+      viewScope: uuid().optional(),
+      receipt: uuid().optional(),
       type: _enum(["down", "up"]),
       key: string().min(1).max(32),
       code: string().max(32),
@@ -277007,14 +284323,28 @@ ${FRAME_KEYBOARD_SCRIPT}
        */
       clipboard: string().max(TASK_BROWSER_PASTE_MAX).optional()
     }),
-    object({ kind: literal("go"), go: _enum(["back", "forward", "reload"]) }),
+    object({ kind: literal("effects"), viewScope: uuid(), receipt: uuid() }),
+    object({ kind: literal("cancel-pointer"), viewScope: uuid() }),
+    object({
+      kind: literal("go"),
+      viewScope: uuid().optional(),
+      go: _enum(["back", "forward", "reload"])
+    }),
     /** The captain's pick in the page selector: the page his input and the crewmate's next look go to. */
-    object({ kind: literal("page"), page: number().int().min(1).max(TASK_BROWSER_PAGES_MAX) }),
+    object({
+      kind: literal("page"),
+      viewScope: uuid().optional(),
+      page: number().int().min(1).max(TASK_BROWSER_PAGES_MAX)
+    }),
     /**
      * What the captain typed or pasted in the address field, as typed: the
      * page's computer reads it. Like a paste, it fits one connection frame.
      */
-    object({ kind: literal("open"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
+    object({
+      kind: literal("open"),
+      viewScope: uuid().optional(),
+      url: string().min(1).max(TASK_BROWSER_PASTE_MAX)
+    }),
     /**
      * The captain's Open over http on the line under the row
      * (docs/task-browser.md, "Open over http"): what they typed whose https did
@@ -277022,7 +284352,11 @@ ${FRAME_KEYBOARD_SCRIPT}
      * computer reads it again and allows its origin over http until Return
      * control or a stop.
      */
-    object({ kind: literal("http"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
+    object({
+      kind: literal("http"),
+      viewScope: uuid().optional(),
+      url: string().min(1).max(TASK_BROWSER_PASTE_MAX)
+    }),
     /**
      * The captain's OK (`accept`) or Cancel on the page's dialog numbered `id`
      * (docs/task-browser.md, "A page's dialog"); with OK on a prompt, `text` is
@@ -277043,11 +284377,56 @@ ${FRAME_KEYBOARD_SCRIPT}
     object({ ok: literal(true), warning: string().optional() }),
     object({ ok: literal(false), text: string() })
   ]);
+  const BROWSER_LAUNCH_REFUSALS = ["busy", "away"];
+  const browserLaunchAddressSchema = string().trim().min(1).max(TASK_BROWSER_PASTE_MAX);
+  const browserLaunchSchema = strictObject({
+    title: string().trim().min(1).max(120),
+    ask: string().min(1).max(64).optional(),
+    refused: _enum(BROWSER_LAUNCH_REFUSALS).optional()
+  });
+  union([
+    strictObject({
+      ok: literal(true),
+      taskId: string().min(1).max(64),
+      address: browserLaunchAddressSchema.optional()
+    }),
+    strictObject({ ok: literal(false), text: string() })
+  ]);
+  const browserLaunchedSignInSchema = discriminatedUnion("choice", [
+    strictObject({
+      choice: literal("use"),
+      page: string().min(1).max(300),
+      site: string().min(1).max(300),
+      savedAt: number()
+    }),
+    strictObject({ choice: literal("keep"), page: string().min(1).max(300) })
+  ]);
+  const browserGiveSchema = strictObject({
+    handle: taskBrowserHandleSchema,
+    site: string().min(1).max(300),
+    // The captain's words to the crewmate are one message, bounded as a card reply is.
+    words: string().trim().min(1).max(CARD_REPLY_MAX_CHARS),
+    to: discriminatedUnion("kind", [
+      strictObject({ kind: literal("new") }),
+      strictObject({ kind: literal("task"), task: string().min(1).max(64) })
+    ]),
+    clean: browserLaunchAddressSchema
+  });
+  union([
+    strictObject({ ok: literal(true), taskId: string().min(1).max(64) }),
+    strictObject({ ok: literal(false), text: string() })
+  ]);
+  strictObject({
+    taskId: string().min(1).max(64),
+    key: string().max(64),
+    title: string()
+  });
   union([
     object({
       ok: literal(true),
       copied: string().max(TASK_BROWSER_PASTE_MAX).optional(),
-      menu: literal(true).optional()
+      menu: literal(true).optional(),
+      effects: literal(true).optional()
     }),
     /**
      * `http`: a typed address whose https did not answer, so the line may offer
@@ -277268,7 +284647,8 @@ ${FRAME_KEYBOARD_SCRIPT}
         task.requiredAction?.result ?? (task.closedReason === "failed" ? "Failed" : "")
       );
     }
-    if (task.requiredAction) return reading("waiting", stepStatusWords(task.requiredAction));
+    if (task.requiredAction && requiredActionAwaitsCaptain(task.requiredAction))
+      return reading("waiting", stepStatusWords(task.requiredAction));
     if (task.answerNoteId)
       return {
         ...reading(
@@ -277283,6 +284663,8 @@ ${FRAME_KEYBOARD_SCRIPT}
         task.waitingCardMerges ? "Waiting for your merge" : "A decision card is ready"
       );
     }
+    if (task.requiredAction?.state === "blocked")
+      return reading("backlog", stepStatusWords(task.requiredAction));
     if (task.startAttempt?.phase === "preparing" || task.startAttempt?.phase === "checking" || task.status === "active" && task.activity === "starting") {
       return reading("starting", "");
     }
@@ -278546,7 +285928,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     // `inf:browser:frame`, until it unwatches, its window reloads or closes, or
     // its connection goes. False when there is no browser to watch.
     "inf:browser:watch": {
-      request: tuple([string().min(1).max(64)]),
+      request: tuple([string().min(1).max(64), taskBrowserDisplaySchema.optional()]),
       response: object({ watching: boolean() })
     },
     "inf:browser:unwatch": {
@@ -278626,6 +286008,44 @@ ${FRAME_KEYBOARD_SCRIPT}
         taskBrowserReturnSchema.optional()
       ])
     },
+    // The captain's Open browser in this computer's own window, and that
+    // window's answer to the first mate's asked launch (docs/task-browser.md,
+    // "A browser you open"): a task of its own holds a browser the captain
+    // drives from its first page. A paired view never asks.
+    "inf:browser:launch": {
+      request: tuple([browserLaunchSchema])
+    },
+    // The first mate's asked launch: this computer's own window opens the
+    // browser, or says why not, before the answer comes back.
+    "inf:browser:launch-ask": {
+      request: tuple([strictObject({ address: browserLaunchAddressSchema.optional() })]),
+      response: strictObject({ text: string() })
+    },
+    // A browser the captain opened, read only by this computer's window: what
+    // `inf:tasks:detail` leaves out of every other reader.
+    "inf:browser:launched": {
+      request: tuple([string().min(1).max(64)]),
+      response: taskBrowserFactSchema.nullable()
+    },
+    // The captain's Use my sign-in or Keep my sign-in at the site a browser
+    // they opened is on, as their view showed it (docs/task-browser.md, "A
+    // browser you open").
+    "inf:browser:launched-sign-in": {
+      request: tuple([
+        string().min(1).max(64),
+        taskBrowserHandleSchema,
+        browserLaunchedSignInSchema
+      ])
+    },
+    // The captain's Give to crewmate on a browser they opened, as their view
+    // showed it, and the open tasks it may go to (docs/task-browser.md,
+    // "Giving a page to a crewmate").
+    "inf:browser:give": {
+      request: tuple([string().min(1).max(64), browserGiveSchema])
+    },
+    "inf:browser:give-recipients": {
+      request: tuple([string().min(1).max(64)])
+    },
     // The website sign-ins saved on this Mac for task browsers, and the
     // captain's Remove in Settings (docs/task-browser.md, "Signed-in sites").
     // They are this Mac's own, so no paired device asks.
@@ -278658,6 +286078,31 @@ ${FRAME_KEYBOARD_SCRIPT}
     },
     "inf:browser:private-sites:remove": {
       request: tuple([privateSiteSchema])
+    },
+    // The bookmarks and history the captain imports from another browser's
+    // export files (docs/task-browser.md, "Imported bookmarks and history"):
+    // kept at the home and read only by this computer's window, which
+    // suggests them in a browser's address field. A view never asks.
+    "inf:browser:imports": {
+      request: tuple([])
+    },
+    "inf:browser:imports:preview": {
+      request: tuple([browserImportPreviewRequestSchema])
+    },
+    "inf:browser:imports:cancel": {
+      request: tuple([string().min(1).max(64)])
+    },
+    "inf:browser:imports:import": {
+      request: tuple([browserImportRequestSchema])
+    },
+    "inf:browser:imports:remove": {
+      request: tuple([string().min(1).max(64)])
+    },
+    "inf:browser:imports:remove-all": {
+      request: tuple([])
+    },
+    "inf:browser:imports:suggest": {
+      request: tuple([string().max(2048)])
     }
   });
   const PANEL_SETTING_NAMES = [
@@ -278992,6 +286437,34 @@ ${FRAME_KEYBOARD_SCRIPT}
         pollMs: 3e4
       },
       description: "Every automation rule: its name, state, schedule, prompt and next run."
+    }),
+    // Bots (docs/bots.md): an edit's trail is a feed line; a bot's task
+    // moving or reporting is a task event; a chat line from the 15-second
+    // delivery of waiting words is read by the poll.
+    "bots.list": entry({
+      channel: "inf:bots:list",
+      args: noArgs,
+      toRequest: () => [],
+      invalidate: {
+        events: (event) => event.type === "firstmate_note" || event.type === "task_event" || event.type === "task_report" || event.type === "task_finished" || event.type === "personalized",
+        pollMs: 15e3
+      },
+      // i18n-exempt: served only to the first mate, as the read's description
+      description: "Every bot: its name, purpose, runbook, memory folder, computer, state, the rules whose runs go to it and the cards waiting for the captain."
+    }),
+    "bots.page": entry({
+      channel: "inf:bots:page",
+      args: strictObject({
+        id: string().min(1).max(40),
+        file: string().min(1).max(400).optional()
+      }),
+      toRequest: (args) => [args],
+      invalidate: {
+        events: (event) => event.type === "firstmate_note" || event.type === "task_event" || event.type === "task_report" || event.type === "task_finished" || event.type === "personalized",
+        pollMs: 15e3
+      },
+      // i18n-exempt: served only to the first mate, as the read's description
+      description: "One bot whole: its newest chat lines, its memory folder's files and the text of the file asked for."
     }),
     // Kept running (docs/leftover-programs.md, "Kept running"): a close keeps
     // a job and writes its timeline line; a Remove's trail is a feed line.
@@ -280002,6 +287475,19 @@ ${FRAME_KEYBOARD_SCRIPT}
         this.hostUpdated();
       }
     }
+    /** Pushes the trusted addresses a card body writes; a document not yet born gets them on its `ready`. */
+    setTrustedAddresses(addresses) {
+      const before = this.spec.trustedAddresses ?? [];
+      if (before.join(" ") === addresses.join(" ")) return;
+      this.spec = { ...this.spec, trustedAddresses: addresses };
+      if (this.ready) this.port.post({ fm: V, type: "trusted", addresses: [...addresses] });
+    }
+    /**
+     * The key the shown document's bridge puts on a real press, taken from its
+     * first `ready`, which its bridge posts before any script of the body runs:
+     * a later `ready` a script writes cannot replace it.
+     */
+    pressKey;
     /** Pushes the keys a card body links; a document not yet born gets them on its `ready`. */
     setTaskKeys(keys) {
       this.spec = { ...this.spec, taskKeys: keys };
@@ -280065,6 +287551,7 @@ ${FRAME_KEYBOARD_SCRIPT}
           this.storeSeen.forget();
           this.births += 1;
           this.ready = true;
+          this.pressKey ??= { value: message.press };
           this.reuseReads = message.reuseReads === true;
           this.documentId = message.document;
           this.port.post(this.themeMessage());
@@ -280083,6 +287570,8 @@ ${FRAME_KEYBOARD_SCRIPT}
           if (this.spec.inset) this.port.post({ fm: V, type: "inset", ...this.spec.inset });
           if (this.spec.markup !== void 0)
             this.port.post({ fm: V, type: "markup", html: this.spec.markup });
+          if (this.spec.trustedAddresses?.length)
+            this.port.post({ fm: V, type: "trusted", addresses: [...this.spec.trustedAddresses] });
           if (this.spec.onImage || this.spec.onEscape || this.spec.onExpand || this.spec.onSound || this.spec.addresses) {
             this.port.post({
               fm: V,
@@ -280212,7 +287701,10 @@ ${FRAME_KEYBOARD_SCRIPT}
           if (message.document === this.documentId) this.spec.onEscape?.();
           return;
         case "link":
-          this.spec.onLink?.(message.href);
+          this.spec.onLink?.(
+            message.href,
+            message.press !== void 0 && message.press === this.pressKey?.value
+          );
           return;
         case "draft":
           this.spec.onDraft?.(message.text);
@@ -280613,6 +288105,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     expectDocument() {
       if (this.disposed) return;
       this.retireDocument();
+      this.pressKey = void 0;
       this.storeSeen.forget();
       this.documentId = void 0;
       this.spec.form?.onDocumentChange?.();
@@ -281481,7 +288974,7 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
   function presentProjects(projects, tasks) {
     const counts = /* @__PURE__ */ new Map();
     for (const task of tasks) {
-      if (task.answerNoteId || task.waitingCardId || task.minimizedCardId || task.requiredAction && (task.status === "open" || task.status === "active")) {
+      if (task.answerNoteId || task.waitingCardId || task.minimizedCardId || (task.status === "open" || task.status === "active") && requiredActionAwaitsCaptain(task.requiredAction)) {
         counts.set(task.projectId, (counts.get(task.projectId) ?? 0) + 1);
       }
     }

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/subtle"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -56,6 +57,7 @@ type StatusEvent struct {
 	TailscaleIPs    []string `json:"tailscaleIPs,omitempty"`
 	KeyExpiry       string   `json:"keyExpiry,omitempty"`
 	MagicDNSEnabled bool     `json:"magicDnsEnabled"`
+	FunnelAllowed   bool     `json:"funnelAllowed"`
 	HTTPSEnabled    bool     `json:"httpsEnabled"`
 	CertDomains     []string `json:"certDomains,omitempty"`
 }
@@ -65,6 +67,8 @@ type forwardHeader struct {
 	Caller CallerFacts `json:"caller"`
 }
 
+const funnelPort = 8443
+
 // dialRequest is the first line on the local dial proxy: a dial to Target, or,
 // with Listen set, a listen on this device's tailnet port Listen held open
 // while the proxy connection stays open, each connection forwarded to
@@ -73,6 +77,7 @@ type dialRequest struct {
 	Token       string `json:"token"`
 	Target      string `json:"target"`
 	Listen      int    `json:"listen,omitempty"`
+	Funnel      bool   `json:"funnel,omitempty"`
 	ForwardAddr string `json:"forwardAddr,omitempty"`
 }
 
@@ -253,13 +258,12 @@ func (b *Bridge) acceptTailscale() {
 }
 
 func (b *Bridge) forwardIncoming(tsConn net.Conn) {
-	b.forwardTo(tsConn, b.cfg.ForwardAddr)
+	b.forwardTo(tsConn, b.cfg.ForwardAddr, b.lookupCaller(tsConn.RemoteAddr()))
 }
 
-func (b *Bridge) forwardTo(tsConn net.Conn, forwardAddr string) {
+func (b *Bridge) forwardTo(tsConn net.Conn, forwardAddr string, caller CallerFacts) {
 	defer tsConn.Close()
 
-	caller := b.lookupCaller(tsConn.RemoteAddr())
 	dialer := net.Dialer{Timeout: 5 * time.Second}
 	localConn, err := dialer.DialContext(b.ctx, "tcp", forwardAddr)
 	if err != nil {
@@ -352,7 +356,7 @@ func (b *Bridge) handleDialProxy(localConn net.Conn) {
 	if subtle.ConstantTimeCompare([]byte(req.Token), []byte(b.cfg.Token)) != 1 {
 		return
 	}
-	if req.Listen > 0 {
+	if req.Listen > 0 || req.Funnel {
 		b.handleListen(localConn, reader, req)
 		return
 	}
@@ -392,7 +396,22 @@ func (b *Bridge) handleListen(localConn net.Conn, reader *bufio.Reader, req dial
 		writeDialResponse(localConn, dialResponse{OK: false, Error: "listen needs a port and a loopback forwardAddr"})
 		return
 	}
-	ln, err := b.srv.Listen("tcp", fmt.Sprintf(":%d", req.Listen))
+	var ln net.Listener
+	var domain string
+	if req.Funnel {
+		// Use a separate request, never Listen: an older helper must refuse it rather than expose a plaintext tailnet port.
+		ctx, cancel := context.WithTimeout(b.ctx, 5*time.Second)
+		status, readErr := b.readStatus(ctx, "")
+		cancel()
+		if readErr != nil || !status.FunnelAllowed || status.BackendState != "Running" {
+			writeDialResponse(localConn, dialResponse{Error: "Funnel unavailable"})
+			return
+		}
+		domain = status.CertDomains[0]
+		ln, err = b.srv.ListenFunnel("tcp", fmt.Sprintf(":%d", funnelPort), tsnet.FunnelOnly())
+	} else {
+		ln, err = b.srv.Listen("tcp", fmt.Sprintf(":%d", req.Listen))
+	}
 	if err != nil {
 		writeDialResponse(localConn, dialResponse{OK: false, Error: err.Error()})
 		return
@@ -406,6 +425,9 @@ func (b *Bridge) handleListen(localConn net.Conn, reader *bufio.Reader, req dial
 		resp.DNSName = ev.DNSName
 	}
 	cancel()
+	if req.Funnel {
+		resp.DNSName = domain
+	}
 	if !writeDialResponse(localConn, resp) {
 		return
 	}
@@ -433,7 +455,21 @@ func (b *Bridge) handleListen(localConn net.Conn, reader *bufio.Reader, req dial
 		b.wg.Add(1)
 		go func(c net.Conn) {
 			defer b.wg.Done()
-			b.forwardTo(c, req.ForwardAddr)
+			if req.Funnel {
+				// Public clients have no tailnet identity. Terminate TLS before allocating a local forward.
+				ctx, cancel := context.WithTimeout(b.ctx, 10*time.Second)
+				defer cancel()
+				secure, ok := c.(*tls.Conn)
+				if !ok || secure.HandshakeContext(ctx) != nil {
+					c.Close()
+					return
+				}
+				// pipeBoth waits for both halves. Bound a client that holds its side open after the receiver is done.
+				_ = c.SetDeadline(time.Now().Add(30 * time.Second))
+				b.forwardTo(c, req.ForwardAddr, CallerFacts{})
+			} else {
+				b.forwardTo(c, req.ForwardAddr, b.lookupCaller(c.RemoteAddr()))
+			}
 		}(conn)
 	}
 }
@@ -537,6 +573,7 @@ func (b *Bridge) readStatus(ctx context.Context, browseURL string) (StatusEvent,
 		ev.MagicDNSEnabled = st.CurrentTailnet.MagicDNSEnabled
 	}
 	if st.Self != nil {
+		ev.FunnelAllowed = len(st.CertDomains) > 0 && ipn.CheckFunnelAccess(funnelPort, st.Self) == nil
 		ev.SelfName = st.Self.HostName
 		ev.DNSName = strings.TrimSuffix(st.Self.DNSName, ".")
 		for _, ip := range st.Self.TailscaleIPs {

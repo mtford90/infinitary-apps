@@ -6,11 +6,14 @@ import {
   fillScheduleDetails,
   standingStartsKept,
 } from "@shared/automation";
+import { WEBHOOK_SOURCE } from "@shared/botWebhooks";
 import type { FmEvent } from "@shared/events";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
+import * as m from "@shared/i18n/messages.generated";
 import type { DecisionRecord } from "@shared/provenance";
 import { cutText } from "@shared/textCut";
 import { seatWords } from "../axi/appToolWords";
+import type { Webhooks } from "../bots/webhooks";
 import type { InboxRow } from "../storage/inboxStore";
 import type {
   CarriedNotes,
@@ -36,7 +39,9 @@ import {
   normalized,
   resumeFire,
   scheduleText,
+  specKey,
   timeZoneOf,
+  unscreened,
   validate,
 } from "./scheduleTimes";
 import type { Ticker } from "./ticker";
@@ -227,6 +232,7 @@ export type SchedulerOptions = {
  * rule no bot takes.
  */
 export type SchedulerBots = {
+  readonly webhooks?: Pick<Webhooks, "look"> | undefined;
   take(rule: { id: string; name?: string }, run: number, wake: () => TypedWake): string | undefined;
 };
 
@@ -324,6 +330,10 @@ export const automationWords = {
   resynced: (rule: Pick<ScheduleRecord, "name" | "prompt">, integration: string) =>
     `Automation lost its place in ${integration} and listens again from now; nothing was sent for the gap - ${label(rule)}`,
 };
+
+function isWebhook(spec: ScheduleSpec) {
+  return spec.kind === "event" && spec.integration === WEBHOOK_SOURCE;
+}
 
 /**
  * Who says a change's words: absent, the change is its own feed line; a
@@ -536,6 +546,8 @@ export class Scheduler {
       this.options.store.settle(run, { delivery: "handled", at: now, tasks: [bot], cards: [] });
       return null;
     }
+    // A public call belongs only to its bot. Roll back the cursor with the fire if the bot cannot take it.
+    if (isWebhook(record.spec)) throw new Error("Webhook bot unavailable.");
     const queued = this.options.notify(wake(), "scheduled");
     return typeof queued === "number" ? queued : null;
   }
@@ -782,14 +794,23 @@ export class Scheduler {
     };
     let answer: EventLook;
     try {
-      answer = await (reading ?? events).look(
-        found.integration,
-        found.event,
-        record.cursor ?? null,
-        record.spec.filter,
-        found.connection,
-        record.task,
-      );
+      if (found.integration === WEBHOOK_SOURCE) {
+        if (!this.bots?.webhooks || record.task || record.card)
+          throw new Error("Webhook bot unavailable.");
+        answer = await this.bots.webhooks.look(
+          record.id,
+          record.spec.filter?.address,
+          record.cursor ?? null,
+        );
+      } else
+        answer = await (reading ?? events).look(
+          found.integration,
+          found.event,
+          record.cursor ?? null,
+          record.spec.filter,
+          found.connection,
+          record.task,
+        );
     } catch (error: unknown) {
       if (unchanged()) this.lookFailed(record, found, error);
       return;
@@ -832,13 +853,18 @@ export class Scheduler {
         record.card || record.task || found.once ? ("completed" as const) : ("enabled" as const),
       cursor: answer.cursor,
     };
+    // Several queued calls can arrive in one millisecond; schedule_runs keys occurrences by planned time.
+    const plannedAt =
+      found.integration === WEBHOOK_SOURCE
+        ? Math.max(now, (this.options.store.runs(record.id, 1)[0]?.plannedAt ?? 0) + 1)
+        : now;
     if (kept.length === 0) {
       // Nothing for the first mate: one settled run lists what was kept from it.
       this.options.store.recordScreened(
         {
           scheduleId: record.id,
           revision: record.revision,
-          plannedAt: now,
+          plannedAt,
           firedAt: now,
           catchUp: false,
           missed: 0,
@@ -849,6 +875,7 @@ export class Scheduler {
         { ...next, state: "enabled" as const },
         now,
       );
+      if (found.integration === WEBHOOK_SOURCE) this.again.add(record.id);
       return;
     }
     // The rule as it stands now: a move of repositories (INF-5005) changes
@@ -867,7 +894,7 @@ export class Scheduler {
       {
         scheduleId: record.id,
         revision: record.revision,
-        plannedAt: now,
+        plannedAt,
         firedAt: now,
         catchUp: false,
         missed: 0,
@@ -896,6 +923,7 @@ export class Scheduler {
           eventsWords(kept),
         ),
     );
+    if (found.integration === WEBHOOK_SOURCE) this.again.add(record.id);
   }
 
   /** New events join the rule's delivery still waiting unsent; false once a turn holds it. */
@@ -1105,12 +1133,14 @@ export class Scheduler {
     projectId?: string,
     options: {
       draft?: boolean;
+      botAddress?: true;
       card?: string;
       task?: string;
       standingStarts?: AutomationStandingStarts;
     } & SaysChange = {},
   ): ScheduleRecord {
     const { spec, connection } = this.checkEvent(normalized(given));
+    if (isWebhook(spec) && !options.botAddress) throw new Error(m.botsWebhookLocked());
     const trimmed = prompt.trim();
     const now = this.now();
     validate(spec, trimmed, now);
@@ -1164,6 +1194,11 @@ export class Scheduler {
     const now = this.now();
     const checked = changes.spec ? this.checkEvent(normalized(changes.spec)) : undefined;
     const spec = checked?.spec ?? record.spec;
+    if (
+      (isWebhook(record.spec) || isWebhook(spec)) &&
+      specKey(unscreened(record.spec)) !== specKey(unscreened(spec))
+    )
+      throw new Error(m.botsWebhookLocked());
     // The rule keeps its connection unless the person pointed it at an
     // event again, so an edit never moves it onto a replacement unasked.
     const repointed =
@@ -1343,9 +1378,10 @@ export class Scheduler {
    * once. Its deliveries no turn was handed yet are taken back; one a turn
    * holds goes on.
    */
-  cancel(id: string, options: SaysChange = {}): boolean {
+  cancel(id: string, options: SaysChange & { botAddress?: true } = {}): boolean {
     const record = this.options.store.get(id);
     if (!record) return false;
+    if (isWebhook(record.spec) && !options.botAddress) throw new Error(m.botsWebhookLocked());
     if (record.brought) throw new Error(BROUGHT_RULE_REFUSAL);
     if (record.source) throw new Error(fileRuleRefusal(record, { delete: true }) as string);
     return this.remove(record, options);
@@ -1722,23 +1758,4 @@ function wakeOf(
     ...(repository ? { repository } : {}),
   };
   return { facts };
-}
-
-/**
- * A schedule as text that is the same for the same schedule whatever order
- * its keys came in: a saved rule and an edit of it build theirs differently.
- */
-function specKey(spec: ScheduleSpec): string {
-  return JSON.stringify(spec, (_key, value: unknown) =>
-    value && typeof value === "object" && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : value,
-  );
-}
-
-/** A spec without what an event rule waits for: the schedule alone. */
-function unscreened(spec: ScheduleSpec): ScheduleSpec {
-  if (spec.kind !== "event") return spec;
-  const { waitsFor: _waitsFor, ...rest } = spec;
-  return rest;
 }

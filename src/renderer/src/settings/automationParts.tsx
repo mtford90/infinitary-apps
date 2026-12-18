@@ -139,6 +139,7 @@ export function integrationEventLabel(
  * agents (src/core/integrations/appEvents.ts).
  */
 const APP_EVENT_LABELS: Record<string, (() => string) | undefined> = {
+  "infinitary/webhook_call": m.botsWebhookEvent,
   "tasks/task_closed": m.settingsAutomationEventTaskClosed,
   "github/release_published": m.settingsAutomationEventReleasePublished,
   "github/workflow_run_failed": m.settingsAutomationEventWorkflowRunFailed,
@@ -167,6 +168,7 @@ const FILTER_LABELS: Record<string, (() => string) | undefined> = {
   "github/workflow_run_succeeded/repository": m.settingsAutomationFilterRepository,
   "github/workflow_run_succeeded/workflow": m.settingsAutomationFilterRunWorkflow,
   "github/workflow_run_succeeded/branch": m.settingsAutomationFilterRunBranch,
+  "infinitary/webhook_call/address": m.botsWebhookAddress,
   "tasks/task_tagged/tasks": m.settingsAutomationFilterTaggedTasks,
   "tasks/task_tagged/tag": m.settingsAutomationFilterTaggedTag,
   "mcp/thread_replied/thread": m.settingsAutomationFilterSlackThread,

@@ -280,6 +280,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | vote (on a shared card's options) | phiếu, bình chọn | A vote is "phiếu"; voting is "bình chọn". |
 | waiting on others (sub-line under Working) | đang chờ người khác | |
 | web search (Settings > Intelligence list) | tìm kiếm trên web | Exa Free keeps its own name. |
+| Webhook address | Địa chỉ webhook | |
 | where the project lives | nơi lưu trữ dự án | |
 | widget (Home Screen) | tiện ích | iOS's own word; Home Screen is "Màn hình chính". |
 | window wash | lớp phủ cửa sổ | The theme color laid over the blurred background. |

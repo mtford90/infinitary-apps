@@ -156,3 +156,5 @@ Click a bot, or press Enter on it, to open its page.
 **Memory** shows the files in its memory folder, and **Triggers** lists the automations that run it.
 An automation that names a bot runs it straight away on its computer, without your first mate, and posts what it found in its chat.
 A bot hands work it does not do itself to your first mate, so a change to a project still reaches you as a card.
+
+In **Triggers**, add a webhook address and turn it on. Copy it to a service that sends HTTPS POST requests. Keep the address private: anyone who knows it can start this bot. Revoke it to stop calls. Settings → Devices shows whether Tailscale Funnel allows calls on this computer.
