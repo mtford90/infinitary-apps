@@ -429,16 +429,6 @@
   min-width: 0;
   overflow: auto;
 }
-.fm-crew-browser-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: none;
-  padding: var(--space-1) var(--space-3);
-  border-bottom: 1px solid var(--line-1);
-  color: var(--fg-3);
-  font-size: var(--text-sm);
-}
 .fm-crew-browser .fm-crew-log {
   flex-basis: 0;
 }
@@ -461,4 +451,55 @@
 .fm-crew-browser .fm-crew-compose .to {
   flex-basis: 100%;
   text-align: end;
+}
+
+/* The column beside a task's page: its head holds To and the fold (docs/task-browser.md, "To"). */
+.fm-browser-column-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  min-width: 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3) var(--space-2);
+  border-block-end: 1px solid var(--line-1);
+}
+.fm-browser-to {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.fm-browser-firstmate-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+}
+.fm-browser-firstmate-about,
+.fm-browser-firstmate-working {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+.fm-browser-firstmate-round p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--fg-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fm-browser-firstmate-round p + p {
+  margin-block-start: var(--space-2);
+}
+/* The older round reads quieter, as the strip above the message box draws it. */
+.fm-browser-firstmate-round[data-browser-firstmate-round="previous"] p {
+  color: var(--fg-2);
+}
+.fm-browser-firstmate-round .who {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--fg-3);
 }

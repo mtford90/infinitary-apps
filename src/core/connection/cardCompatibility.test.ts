@@ -22,6 +22,7 @@ import {
   ANNOTATION_WORDS,
 } from "../../../tests/fixtures/cardAnnotations";
 import {
+  CARD_BROWSER_CONTROL,
   cardPushFor,
   legacyCardSnapshot,
   pastCardFor,
@@ -389,6 +390,83 @@ describe("crewmate answerer compatibility", () => {
     });
     const pushedCurrent = JSON.parse(cardPushFor(entry, OWN_SPELLING, fullReads)).payload;
     expect(pushedCurrent).toEqual([repliedCard, choseCard]);
+  });
+});
+
+/**
+ * INFI-93's plan, part 1 (`card-browser-control.md`): a card's browser door may open
+ * with the captain in control, and a desktop view without the change decodes the door
+ * strictly, so it gets the same door without `control`, which opens to watch.
+ */
+describe("a card's browser door in control", () => {
+  const door = {
+    kind: "browser" as const,
+    label: "Try it",
+    taskId: "task-1",
+    session: "run-1",
+    generation: 2,
+  };
+  const card = cardSchema.parse({
+    id: "card-try",
+    author: "crewmate",
+    priority: 10,
+    title: "The sign-up page is ready to try",
+    meta: "crewmate",
+    body: "<p>Type a name and press Send.</p>",
+    actions: [],
+    status: "ready",
+    createdAt: 1,
+    attachment: { ...door, control: true },
+  });
+  const olderDoor = z.strictObject({
+    kind: z.literal("browser"),
+    label: z.string(),
+    taskId: z.string(),
+    session: z.string(),
+    generation: z.number(),
+    handoff: z.literal(true).optional(),
+  });
+  const olderCard = cardSchema.extend({ attachment: olderDoor.optional() });
+  const reads = {
+    updates: true,
+    ended: true,
+    annotations: true,
+    files: true,
+    fileOrigins: true,
+    fileKinds: true,
+    through: true,
+    skipped: true,
+    places: true,
+    liveReads: true,
+    answeredByCrewmate: true,
+    sent: true,
+    planSteps: true,
+    fseventsd: true,
+    fseventsdAutomatic: true,
+    askedReplied: true,
+  };
+
+  it("leaves control out of the door for a view without the change, and keeps it for one with it", () => {
+    const older = legacyCardSnapshot([card], { ...reads, browserControl: false }) as unknown[];
+    expect(olderCard.parse(older[0]).attachment).toEqual(door);
+    expect(legacyCardSnapshot([card], { ...reads, browserControl: true })).toEqual([card]);
+
+    const entry = {
+      seq: 1,
+      channel: "inf:cards",
+      frame: JSON.stringify({ t: "push", seq: 1, channel: "inf:cards", payload: [card] }),
+    };
+    const pushed = (browserControl: boolean) =>
+      JSON.parse(cardPushFor(entry, OWN_SPELLING, { ...reads, browserControl })).payload;
+    expect(olderCard.parse(pushed(false)[0]).attachment).toEqual(door);
+    expect(pushed(true)).toEqual([card]);
+  });
+
+  it("leaves control out of a past card's door for a reader without the change", () => {
+    const read = (changes: string[]) =>
+      pastCardFor("inf:cards:past", card, changes) as { attachment?: unknown };
+    expect(read([]).attachment).toEqual(door);
+    expect(read([CARD_BROWSER_CONTROL]).attachment).toEqual({ ...door, control: true });
   });
 });
 

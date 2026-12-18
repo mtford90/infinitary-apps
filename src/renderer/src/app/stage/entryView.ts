@@ -131,7 +131,7 @@ export function entryView(
       windowWidth,
       railsWidth,
       sized,
-      request ? facts.requestColumns?.[request.id] : (facts.requestColumns?.[entry.id] ?? "folded"),
+      facts.requestColumns?.[request ? request.id : entry.id],
       maximized,
     );
     return {

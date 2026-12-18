@@ -267,4 +267,23 @@ describe("a note on a running page (accepted Point at plan)", () => {
       `Pointed at page: “Sign up” (http://localhost:5173/sign-up) (mark 1, box 40,132 47×18 in the 1280×800 picture), on text "Name"\n${said}`,
     );
   });
+
+  // INFI-93's plan, part 1: the first mate beside a page gets the places pointed at and
+  // never a picture, so its lines name no mark or box and claim no marked picture.
+  it("names only the page and what is under each place for a reader no marked picture goes to", () => {
+    const notes = [
+      pageNote(
+        { ...signUp, under: { role: "heading", name: "Sign up" } },
+        { box: { x: 8, y: 21, width: 1264, height: 37 } },
+      ),
+      pageNote(signUp, { box: { x: 700, y: 500, width: 200, height: 120 } }),
+    ];
+    const page = '- page "Sign up" (http://localhost:5173/sign-up)';
+    const said = JSON.stringify("This should say what happens next");
+    expect(pointedAtLines(notes, { pictures: false })).toEqual([
+      "Pointed at:",
+      `${page}, on heading "Sign up", the captain wrote: ${said}`,
+      `${page}, the captain wrote: ${said}`,
+    ]);
+  });
 });

@@ -41,6 +41,7 @@
   "refuseShowAStartedTaskThatCanSwitchModel": "اعرض أولًا معلومات مهمة بدأت ويمكنها تبديل نموذجها",
   "refuseShowAStartedTasksRecordFirst": "اعرض أولًا سجل مهمة بدأت",
   "refuseShowATaggableTasksRecordFirst": "اعرض أولًا سجل مهمة لمشروعها وسوم",
+  "refuseShowATasksBrowserPageFirst": "اعرض أولًا صفحة متصفح لمهمة",
   "refuseTabIsOnComputer": "{tab} على {computer}",
   "refuseThatTabIsAlreadyShown": "علامة التبويب هذه معروضة بالفعل",
   "refuseThereIsNoOtherTabToGo": "لا توجد علامة تبويب أخرى للانتقال إليها",

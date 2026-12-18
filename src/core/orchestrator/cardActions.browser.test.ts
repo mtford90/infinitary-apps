@@ -1042,6 +1042,30 @@ describe("a task's own browser (docs/task-browser.md)", () => {
       expect(saved()?.attachment).toBeUndefined();
     });
 
+    // INFI-93's plan, part 1: a crewmate that wants the captain to try a page
+    // it built may ask that its door open with the captain in control.
+    it("makes the door open in control when the crewmate asks, and refuses that ask without a door", async () => {
+      const fact = { current: OPEN as TaskBrowserFact | undefined };
+      const { emitCard, saved, taskId } = await crewmateWithBrowser(fact);
+      await emitCard.run({
+        ...DECISION,
+        id: "try-sign-up",
+        browser_button: "Try it",
+        browser_control: true,
+      });
+      expect(saved()?.attachment).toEqual({
+        kind: "browser",
+        label: "Try it",
+        taskId,
+        session: "run-1",
+        generation: 2,
+        control: true,
+      });
+      await expect(emitCard.run({ ...DECISION, browser_control: true })).rejects.toThrow(
+        "Card refused: browser_control goes only beside browser_button, the label of the door it opens with the captain in control.",
+      );
+    });
+
     it("tells the task's browser when its crewmate's turn begins and ends, for a build it started", async () => {
       const crewmate = fakeCrewmate();
       const turns: string[] = [];

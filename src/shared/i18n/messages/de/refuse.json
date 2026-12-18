@@ -41,6 +41,7 @@
   "refuseShowAStartedTaskThatCanSwitchModel": "Zeig zuerst die Info einer gestarteten Aufgabe, die ihr Modell wechseln kann",
   "refuseShowAStartedTasksRecordFirst": "Zeig zuerst das Protokoll einer gestarteten Aufgabe",
   "refuseShowATaggableTasksRecordFirst": "Zeig zuerst das Protokoll einer Aufgabe, deren Projekt Tags hat",
+  "refuseShowATasksBrowserPageFirst": "Zeig zuerst die Browserseite einer Aufgabe",
   "refuseTabIsOnComputer": "{tab} ist auf {computer}",
   "refuseThatTabIsAlreadyShown": "Dieser Tab wird schon angezeigt",
   "refuseThereIsNoOtherTabToGo": "Es gibt keinen anderen Tab",

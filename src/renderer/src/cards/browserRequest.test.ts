@@ -1,7 +1,7 @@
 import type { Card } from "@shared/cards";
 import { describe, expect, it } from "vitest";
 import { card, DECIDE } from "../app/storeTestKit";
-import { dockedCardOf, dockedRequestShown } from "./browserRequest";
+import { columnTargets, columnTo, dockedCardOf, dockedRequestShown } from "./browserRequest";
 
 /**
  * The docked request leads with its steps: the captain chose to leave its
@@ -76,6 +76,22 @@ describe("dockedCardOf", () => {
     ).toBe(play);
   });
 
+  // INFI-93's plan, part 1: Show Browser from any open crewmate card about
+  // the task docks that card, though it has no door.
+  it("docks a crewmate's card with no door that Show Browser opened the view from, and no other author's", () => {
+    expect(
+      dockedCardOf([raised], { browserTaskId: "t1", browserFrom: { cardId: "changed" } }),
+    ).toEqual({ card: raised, request: false });
+    const firstmates = card({ id: "changed", status: "ready", author: "firstmate", taskId: "t1" });
+    expect(
+      dockedCardOf([firstmates], { browserTaskId: "t1", browserFrom: { cardId: "changed" } }),
+    ).toBeUndefined();
+    const another = card({ id: "changed", status: "ready", author: "crewmate", taskId: "t2" });
+    expect(
+      dockedCardOf([another], { browserTaskId: "t1", browserFrom: { cardId: "changed" } }),
+    ).toBeUndefined();
+  });
+
   it("docks the newest card raised while the view showed over the door, and the door once it is gone", () => {
     const entry = { browserTaskId: "t1", browserFrom: fromDoor, browserArrived: "changed" };
     expect(dockedCardOf([door(), raised], entry)?.card).toBe(raised);
@@ -106,5 +122,37 @@ describe("dockedCardOf", () => {
     expect(dockedCardOf([door()], { browserTaskId: "t2", browserFrom: fromDoor })).toBeUndefined();
     const closed = door({ ended: ENDED });
     expect(dockedCardOf([closed], { browserTaskId: "t1", browserFrom: fromDoor })).toBeUndefined();
+  });
+});
+
+/**
+ * INFI-93's plan, part 1: the column beside a task's page writes To this card, the
+ * Crewmate tab's lane or the first mate. It opens on This card while a card is
+ * docked, and on Crewmate otherwise; the captain's own browser has no crewmate,
+ * so only a docked card gets a column there.
+ */
+describe("the column's To", () => {
+  it("offers This card only with a docked card, and the crewmate and first mate only on a task's browser", () => {
+    expect(columnTargets(true, false)).toEqual(["card", "crewmate", "firstmate"]);
+    expect(columnTargets(false, false)).toEqual(["crewmate", "firstmate"]);
+    expect(columnTargets(true, true)).toEqual(["card"]);
+    expect(columnTargets(false, true)).toEqual([]);
+  });
+
+  it("opens on This card with a card docked, else on Crewmate", () => {
+    expect(columnTo(["card", "crewmate", "firstmate"], undefined, "try")).toBe("card");
+    expect(columnTo(["crewmate", "firstmate"], undefined, undefined)).toBe("crewmate");
+    expect(columnTo([], undefined, undefined)).toBeUndefined();
+  });
+
+  it("keeps the captain's pick while the same card is docked, and opens on This card for a card docked since", () => {
+    const all = ["card", "crewmate", "firstmate"] as const;
+    expect(columnTo([...all], { to: "firstmate", cardId: "try" }, "try")).toBe("firstmate");
+    expect(columnTo([...all], { to: "firstmate", cardId: "try" }, "changed")).toBe("card");
+    expect(columnTo(["crewmate", "firstmate"], { to: "firstmate", cardId: null }, undefined)).toBe(
+      "firstmate",
+    );
+    // A pick the column no longer offers falls back to its first target.
+    expect(columnTo(["card"], { to: "firstmate", cardId: "try" }, "try")).toBe("card");
   });
 });

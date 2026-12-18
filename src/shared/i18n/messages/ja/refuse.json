@@ -41,6 +41,7 @@
   "refuseShowAStartedTaskThatCanSwitchModel": "先に、モデルを切り替えられる開始済みタスクの情報を表示してください",
   "refuseShowAStartedTasksRecordFirst": "先に開始済みのタスクの記録を表示してください",
   "refuseShowATaggableTasksRecordFirst": "先にタグのあるプロジェクトのタスクの記録を表示してください",
+  "refuseShowATasksBrowserPageFirst": "先にタスクのブラウザのページを表示してください",
   "refuseTabIsOnComputer": "{tab} は {computer} にあります",
   "refuseThatTabIsAlreadyShown": "そのタブはすでに表示されています",
   "refuseThereIsNoOtherTabToGo": "移動できる他のタブがありません",

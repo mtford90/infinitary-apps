@@ -72,6 +72,7 @@ import {
   CARD_ANSWER_SKIPPED,
   CARD_ANSWERED_BY_CREWMATE,
   CARD_ASKED_REPLIED,
+  CARD_BROWSER_CONTROL,
   CARD_DRAFTS_CHANGE,
   CARD_FILE_KIND,
   CARD_LIVE_READS,
@@ -833,6 +834,9 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         modelEffort:
           isPhoneSystem(hello.system) || listsChange(hello.changes, FIRSTMATE_CARD_EFFORT),
         askedReplied: isPhoneSystem(hello.system) || listsChange(hello.changes, CARD_ASKED_REPLIED),
+        // A phone ignores the field and opens the door to watch until it lists the change.
+        browserControl:
+          isPhoneSystem(hello.system) || listsChange(hello.changes, CARD_BROWSER_CONTROL),
       };
       client.sharedCards =
         isPhoneSystem(hello.system) || readsSharedCards(hello.protocolVersion, hello.changes);
@@ -1045,6 +1049,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           sent: false,
           planSteps: false,
           askedReplied: false,
+          browserControl: false,
         },
         sharedCards: false,
         actionReads: {
