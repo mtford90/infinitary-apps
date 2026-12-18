@@ -101,16 +101,22 @@ const arriving = (to: To) => join(to.homeData, "work", HOME_ARRIVING_DIR);
  * A first move that lands part of the record and then is gone with no word,
  * as when the old home's app is quit or crashes in the middle of the copy:
  * once `landing` pack orders went out, no order of any kind answers again.
- * Answers the record paths that landed.
+ * Answers the record paths that landed, once the old home's move has ended.
  */
 async function interruptedMove(old: Old, to: To, landing: number): Promise<Map<string, number>> {
   const landed = new Map<string, number>();
   let packs = 0;
   let atDestination = 0;
+  let quit = false;
+  const unanswered: ((caught: Error) => void)[] = [];
   const { outgoing, progress } = move(old, to, {
     speaksResume: () => true,
     ask: async (_id, channel, args) => {
-      if (packs >= landing) return new Promise(() => {});
+      if (quit) throw new Error("The old home's app quit.");
+      if (packs >= landing)
+        return new Promise((_resolve, reject) => {
+          unanswered.push(reject);
+        });
       if (channel === HOME_PACK_ORDER) packs += 1;
       atDestination += 1;
       try {
@@ -129,6 +135,15 @@ async function interruptedMove(old: Old, to: To, landing: number): Promise<Map<s
   // what was left there.
   await vi.waitFor(() => expect(atDestination).toBe(0));
   await vi.waitFor(() => expect(progress.at(-1)?.done).toBeGreaterThan(0));
+  // A real quit ends the old home's process; in this one process the move
+  // would otherwise wait forever on orders nobody answers, holding the file
+  // it was sending in pieces open until the garbage collector closes it,
+  // which Node 26 throws for (ERR_INVALID_STATE). From here every order
+  // fails without reaching the destination, so the move ends as one that
+  // failed before the stop and leaves what landed there for the next move.
+  quit = true;
+  for (const reject of unanswered.splice(0)) reject(new Error("The old home's app quit."));
+  expect(await finished(progress)).toMatchObject({ stage: "failed" });
   return landed;
 }
 
