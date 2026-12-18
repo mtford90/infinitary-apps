@@ -18,14 +18,22 @@ export const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
 export const JOURNEYS_WORKFLOW_PATH = ".github/workflows/journeys.yml";
 export const PUBLISH_RUN_TITLE = "Publish stable-tag candidate";
 export const PUBLISH_JOB_NAME = "Daily · Publish draft stable-tag candidate";
-const gitHome = scratchDir("fork-stable-sync-git-home-");
-const emptyHooks = join(gitHome, "empty-hooks");
-const emptyTemplates = join(gitHome, "empty-templates");
-mkdirSync(emptyHooks);
-mkdirSync(emptyTemplates);
 const servers: Server[] = [];
 
+// A platform-skipped suite imports the fixture but never runs its scratch cleanup hooks.
+function createGitHome() {
+  const gitHome = scratchDir("fork-stable-sync-git-home-");
+  const emptyHooks = join(gitHome, "empty-hooks");
+  const emptyTemplates = join(gitHome, "empty-templates");
+  mkdirSync(emptyHooks);
+  mkdirSync(emptyTemplates);
+  return { gitHome, emptyHooks, emptyTemplates };
+}
+let folders: ReturnType<typeof createGitHome> | undefined;
+
 export function cleanGitEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  folders ??= createGitHome();
+  const { gitHome, emptyHooks, emptyTemplates } = folders;
   const env = { ...process.env, ...overrides };
   delete env.GIT_AUTHOR_NAME;
   delete env.GIT_AUTHOR_EMAIL;
