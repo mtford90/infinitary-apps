@@ -276,6 +276,7 @@ describe("the kept runbook scan", () => {
       expect(appPanelGates(sources)).toEqual({
         knowledge: false,
         automation: false,
+        bots: false,
         "runbook-batches": false,
       });
       expect(programsWithheld(withheld, { repoId: null })).toBeUndefined();
