@@ -611,6 +611,10 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
   // INF-5387's plan, piece 1: the phone request's chooser takes the journeys' chooser's fast line.
   const gate = ["journeys.yml:choose-journeys", "phone.yml:request"];
   const hostedAlways = [
+    // Candidate creation, result reporting and stable-ref updates hold write-capable workflow tokens.
+    "fork-stable-sync.yml:publish",
+    "fork-stable-sync.yml:candidate-result",
+    "fork-stable-sync.yml:merge",
     "release.yml:resolve",
     "release.yml:notes",
     "release.yml:phone",
