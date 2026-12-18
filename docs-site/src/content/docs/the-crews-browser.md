@@ -19,11 +19,8 @@ If the work computer is disconnected when the home turns task browsing off, it k
 
 The browser runs on the computer where the task runs, and belongs to that one task.
 It starts empty and signed out of everything, kept apart from your own browser, so it never uses your own browser's sign-ins, history or saved passwords.
-When Google Chrome or Microsoft Edge is installed on that computer, the task's browser runs in it, kept apart the same way; otherwise it uses Infinitary's own.
-Google refuses sign-in in a browser built into an app, so a Google sign-in in a task's browser needs Google Chrome on that computer; without it, the line under the address field says so.
+The task uses Infinitary’s built-in browser. It stays off your screen, including when the crewmate takes a picture of the page.
 On a computer your organization manages, its administrator can require Chrome or Edge: then each browser starts with a fresh profile under the organization's browser policy, and with neither usable the browser does not open, and the crewmate and the Browser tab say why.
-Its window stays minimized, and the crewmate's pictures of the page never bring it onto your screen.
-It can appear for an instant when a site opens a second page, and on Linux also when the browser opens.
 Nothing a page asks for opens in your own browser or in another app.
 A sign-in that tries to open an app on your computer, such as an authenticator, is refused too.
 While you have control, the line under the address field says so: sign in another way, such as with a code.

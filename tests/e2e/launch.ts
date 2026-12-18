@@ -558,9 +558,9 @@ export function hermeticEnv(input: {
     // A journey's call waits on the window and the first mate, so a quiet
     // close at the real 30 s could land between its steps; an hour never does.
     INFINITARY_LIVE_VOICE_QUIET_MS: "3600000",
-    // Only an explicit Chrome trial may use an installed browser.
+    // Exercise the app's default unless the journey runner requested a Chrome trial.
     INFINITARY_TASK_BROWSER_ENGINE:
-      process.env.INFINITARY_TASK_BROWSER_ENGINE === "chrome" ? "chrome" : "built-in",
+      process.env.INFINITARY_TASK_BROWSER_ENGINE === "chrome" ? "chrome" : "",
     // Macs nearby listen through a stand-in that finds none unless the spec
     // names its own, so no test listens on this Mac's own network
     // (docs/devices.md, "Macs nearby").

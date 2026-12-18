@@ -6,17 +6,28 @@ import {
   type InstalledBrowser,
 } from "@core/host";
 
-/** Internal launch override: ordinary journeys pin built-in; Chrome trials pin Chrome. */
+/** Installed browsers are opt-in for internal trials only. */
 export const ENGINE_SWITCH = "INFINITARY_TASK_BROWSER_ENGINE";
 
-export function installedEngineOrder(env: NodeJS.ProcessEnv): readonly InstalledBrowser[] {
+/**
+ * The installed browsers a task browser tries, in order. Without the switch
+ * only the built-in engine opens, unless `installedOnly` (the managed key
+ * `disableBuiltInBrowserEngine`) rules it out: then Chrome, then Edge, as
+ * the managed key promises (docs/managed-policy.md).
+ */
+export function installedEngineOrder(
+  env: NodeJS.ProcessEnv,
+  installedOnly = false,
+): readonly InstalledBrowser[] {
   switch (env[ENGINE_SWITCH]) {
-    case "built-in":
-      return [];
     case "chrome":
       return ["chrome"];
+    case "edge":
+      return ["edge"];
+    case "built-in":
+      return [];
     default:
-      return ["chrome", "edge"];
+      return installedOnly ? ["chrome", "edge"] : [];
   }
 }
 
