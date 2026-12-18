@@ -227,6 +227,8 @@ export class RecordCloses {
           ...(typeof input.data?.carriedBy === "string" ? { carriedBy: input.data.carriedBy } : {}),
         };
       }
+      // Close the pending start in the same write so no board read can pair it with a closed row.
+      this.tasks.starts.clearStartAttempt(id);
       // A closed task never runs, so the room its start set aside ends with
       // it, whatever its preparation reached: nothing else may ever free it
       // (INF-3366).

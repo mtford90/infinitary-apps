@@ -1412,20 +1412,6 @@
           "count": 8,
           "rows": [
             {
-              "key": "INF-2903",
-              "depth": 0,
-              "word": "checks",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for checks",
-              "priority": "urgent",
-              "home": "working"
-            },
-            {
               "key": "INF-2902",
               "depth": 0,
               "word": "",
@@ -1491,19 +1477,6 @@
               "home": "working"
             },
             {
-              "key": "INF-2930",
-              "depth": 0,
-              "word": "batch",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for the batch check",
-              "home": "working"
-            },
-            {
               "key": "INF-2933",
               "depth": 0,
               "word": "",
@@ -1514,6 +1487,35 @@
               },
               "mark": "working",
               "reason": "",
+              "home": "working"
+            },
+            {
+              "key": "INF-2903",
+              "depth": 0,
+              "rest": "idle",
+              "word": "checks",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for checks",
+              "priority": "urgent",
+              "home": "working"
+            },
+            {
+              "key": "INF-2930",
+              "depth": 0,
+              "rest": "idle",
+              "word": "batch",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for the batch check",
               "home": "working"
             }
           ]
@@ -3085,20 +3087,6 @@
           "count": 8,
           "rows": [
             {
-              "key": "INF-2903",
-              "depth": 0,
-              "word": "checks",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for checks",
-              "priority": "urgent",
-              "home": "working"
-            },
-            {
               "key": "INF-2902",
               "depth": 0,
               "word": "",
@@ -3164,19 +3152,6 @@
               "home": "working"
             },
             {
-              "key": "INF-2930",
-              "depth": 0,
-              "word": "batch",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for the batch check",
-              "home": "working"
-            },
-            {
               "key": "INF-2933",
               "depth": 0,
               "word": "",
@@ -3187,6 +3162,35 @@
               },
               "mark": "working",
               "reason": "",
+              "home": "working"
+            },
+            {
+              "key": "INF-2903",
+              "depth": 0,
+              "rest": "idle",
+              "word": "checks",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for checks",
+              "priority": "urgent",
+              "home": "working"
+            },
+            {
+              "key": "INF-2930",
+              "depth": 0,
+              "rest": "idle",
+              "word": "batch",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for the batch check",
               "home": "working"
             }
           ]
@@ -3902,19 +3906,6 @@
           "count": 12,
           "rows": [
             {
-              "key": "INF-2953",
-              "depth": 0,
-              "word": "",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "idle",
-              "reason": "Put off until a set time",
-              "home": "working"
-            },
-            {
               "key": "INF-2955",
               "depth": 0,
               "word": "",
@@ -3951,6 +3942,20 @@
               },
               "mark": "working",
               "reason": "",
+              "home": "working"
+            },
+            {
+              "key": "INF-2953",
+              "depth": 0,
+              "rest": "idle",
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Put off until a set time",
               "home": "working"
             },
             {
@@ -7125,20 +7130,6 @@
           "count": 8,
           "rows": [
             {
-              "key": "INF-2903",
-              "depth": 0,
-              "word": "checks",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for checks",
-              "priority": "urgent",
-              "home": "working"
-            },
-            {
               "key": "INF-2902",
               "depth": 0,
               "word": "",
@@ -7204,19 +7195,6 @@
               "home": "working"
             },
             {
-              "key": "INF-2930",
-              "depth": 0,
-              "word": "batch",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for the batch check",
-              "home": "working"
-            },
-            {
               "key": "INF-2933",
               "depth": 0,
               "word": "",
@@ -7227,6 +7205,35 @@
               },
               "mark": "working",
               "reason": "",
+              "home": "working"
+            },
+            {
+              "key": "INF-2903",
+              "depth": 0,
+              "rest": "idle",
+              "word": "checks",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for checks",
+              "priority": "urgent",
+              "home": "working"
+            },
+            {
+              "key": "INF-2930",
+              "depth": 0,
+              "rest": "idle",
+              "word": "batch",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for the batch check",
               "home": "working"
             }
           ]
@@ -10269,20 +10276,6 @@
           "count": 7,
           "rows": [
             {
-              "key": "INF-2903",
-              "depth": 0,
-              "word": "checks",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for checks",
-              "priority": "urgent",
-              "home": "working"
-            },
-            {
               "key": "INF-2904",
               "depth": 0,
               "word": "waiting",
@@ -10335,19 +10328,6 @@
               "home": "working"
             },
             {
-              "key": "INF-2930",
-              "depth": 0,
-              "word": "batch",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for the batch check",
-              "home": "working"
-            },
-            {
               "key": "INF-2933",
               "depth": 0,
               "word": "",
@@ -10358,6 +10338,35 @@
               },
               "mark": "working",
               "reason": "",
+              "home": "working"
+            },
+            {
+              "key": "INF-2903",
+              "depth": 0,
+              "rest": "idle",
+              "word": "checks",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for checks",
+              "priority": "urgent",
+              "home": "working"
+            },
+            {
+              "key": "INF-2930",
+              "depth": 0,
+              "rest": "idle",
+              "word": "batch",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for the batch check",
               "home": "working"
             }
           ]
@@ -13488,20 +13497,6 @@
           "count": 8,
           "rows": [
             {
-              "key": "INF-2903",
-              "depth": 0,
-              "word": "checks",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for checks",
-              "priority": "urgent",
-              "home": "working"
-            },
-            {
               "key": "INF-2902",
               "depth": 0,
               "word": "",
@@ -13567,19 +13562,6 @@
               "home": "working"
             },
             {
-              "key": "INF-2930",
-              "depth": 0,
-              "word": "batch",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "working",
-              "reason": "Waiting for the batch check",
-              "home": "working"
-            },
-            {
               "key": "INF-2933",
               "depth": 0,
               "word": "",
@@ -13590,6 +13572,35 @@
               },
               "mark": "working",
               "reason": "",
+              "home": "working"
+            },
+            {
+              "key": "INF-2903",
+              "depth": 0,
+              "rest": "idle",
+              "word": "checks",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for checks",
+              "priority": "urgent",
+              "home": "working"
+            },
+            {
+              "key": "INF-2930",
+              "depth": 0,
+              "rest": "idle",
+              "word": "batch",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "Waiting for the batch check",
               "home": "working"
             }
           ]
@@ -15019,6 +15030,7 @@
             {
               "key": "INF-2903",
               "depth": 0,
+              "rest": "idle",
               "word": "checks",
               "trailing": {
                 "outOfReach": false,
@@ -15033,6 +15045,7 @@
             {
               "key": "INF-2930",
               "depth": 0,
+              "rest": "idle",
               "word": "batch",
               "trailing": {
                 "outOfReach": false,
@@ -19299,6 +19312,7 @@
             {
               "key": "INF-2903",
               "depth": 0,
+              "rest": "idle",
               "word": "checks",
               "trailing": {
                 "outOfReach": false,
@@ -19313,6 +19327,7 @@
             {
               "key": "INF-2930",
               "depth": 0,
+              "rest": "idle",
               "word": "batch",
               "trailing": {
                 "outOfReach": false,

@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "tasks-working-and-idle",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "See which tasks are working now",
+      "body": "The Tasks panel separates running tasks from idle tasks and waits. Cancelling a task clears its startup indicator, even if its start is still being confirmed.",
+      "picture": {
+        "dark": "tasks-working-and-idle-dark.webp",
+        "light": "tasks-working-and-idle-light.webp",
+        "alt": "The Tasks panel places the running task above the Idle subsection."
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

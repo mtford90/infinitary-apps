@@ -108,6 +108,10 @@
         "shellConversationShow",
         "shellProjectPillWords"
       ]
+    },
+    {
+      "reason": "This fork’s iPhone task list names an idle crewmate; the fork builds and ships no Android app.",
+      "phrases": ["crewmateIdle"]
     }
   ],
   "android": [
