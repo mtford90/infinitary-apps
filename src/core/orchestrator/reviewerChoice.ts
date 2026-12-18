@@ -64,7 +64,7 @@ export type ReviewerPick =
   | { mode: "prefer"; key: string; why?: string; source?: string }
   | { mode: "wait"; key: string; why: string; source?: string };
 
-export const REVIEWER_QUESTION_VERSION = "rv5";
+export const REVIEWER_QUESTION_VERSION = "rv6";
 
 const UNSURE = "unsure";
 
@@ -141,7 +141,7 @@ export function reviewerChoiceOptions(
 }
 
 const WHICH =
-  "A direction calls for a model when it says which model reviews, or independently reviews, work like this, by its name, a shortened name or its provider and line (for example GPT-6.2 Sol, Sol, Opus 5.5 or Claude Opus). Check each condition it sets against the facts: the project against project, plans, answers or code changes against task_delivers, how carefully it ships (Quick, Default or Careful) against care, a press of the Review carefully button against review_started only, never against care, which model or provider built it against built_on_model, and how the review started against review_started. When every condition holds, the direction calls for its model even though the usual pick is another, and even when it says other reviews use the usual model. A direction that keeps a review off the model or provider that built the work never calls for that model.";
+  "A direction calls for a model when it says which model reviews, or independently reviews, work like this, by its name, a shortened name or its provider and line (for example GPT-6.2 Sol, Sol, Opus 5.5 or Claude Opus). Judge the work itself from task_title and task_goal: a direction covering reviews of UI or design changes also covers a repair check of such a change, not unrelated work in the same project. Follow explicit exceptions and more specific directions over general review rules, even when that keeps the builder's provider. Check each condition it sets against the facts: the project against project, plans, answers or code changes against task_delivers, how carefully it ships (Quick, Default or Careful) against care, a press of the Review carefully button against review_started only, never against care, which model or provider built it against built_on_model, and how the review started against review_started. When every condition holds, the direction calls for its model even though the usual pick is another, and even when it says other reviews use the usual model. A direction that keeps a review off the model or provider that built the work never calls for that model.";
 // i18n-exempt: served to the model that answers the reviewer question
 const PRESS_WORDS =
   "4. The person pressed Critique with words (words_sent_with_press). When those words name a listed model, by its name, a shortened name or its provider and line, as the one to critique, review or look at the plan, they call for that model as a direction does, and the answer names it even with no standing direction. Words that only say what to look at, or ask for care or thoroughness, name no model.";

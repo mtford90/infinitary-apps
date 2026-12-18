@@ -13,6 +13,14 @@ There is no global switch for model choice or requested recovery moves.
 
 ### Which model reviews
 
+A model named for one task wins over standing directions for that task alone.
+When a specific standing instruction requires the same model for work and its reviews, the first mate cites its `direction` alongside `override_model_id` and sets `include_reviews` on `spawn_crewmate` or before starting filed work with `update_task`.
+The first mate judges the work itself, such as a layout change or a design deck, not its project's name or which provider built it.
+The builder keeps the model, direction id and revision in `model_direction`, never the private wording.
+While that revision still applies, an independent review or automatic repair check uses the named model ahead of a general review direction and R9, without a second classification.
+A review override attributed to another direction is not a one-off name from the captain.
+A critique with words sent on the press still asks the reviewer question, since those words can name its own model.
+
 An independent review (rule R9, `avoidProvider` in `route()`) ranks among the models of providers other than its builder's at its level, so a second model family reads the change; with none there, it falls back to the builder's provider and says so.
 The exception is allowance (INF-9161, the captain's near-floor answer): while a model of the builder's provider at that level is above the near-floor (10%, `CREW_NEAR_FLOOR_PERCENT`), the review leaves every other provider's model at or below it or on credits.
 It then goes to another provider's model above the floor or with no reading, and stays on the builder's provider only when every other provider's model there is at or below the floor or on credits, ranking only the builder's models above the floor.

@@ -18,6 +18,7 @@ import { captainWordsIn, SCHEDULED_CITES_DIRECTION } from "./captainOverrides";
 import { cardHeldStartRefusal, unreadFirstmateChoices } from "./cardHeldStart";
 import { cardMutationText } from "./cardMutationText";
 import type { FirstmateAgentOptions, FirstmateTurn } from "./firstmateAgent";
+import { directedReviewModel, modelDirectionFor } from "./namedModel";
 import { servedNewestBody, servedResolutionForTask } from "./readerResolution";
 import { startedReply } from "./replyLine";
 import { RepositoryMoves } from "./repositoryMoves";
@@ -263,10 +264,18 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
             typeof input.runsOn === "string"
               ? supervisor.placement.resolveRunsOn(input.runsOn)
               : input.runsOn;
+          // Applying a general direction must not undo a specific choice or block the other edits and start_now.
+          const explicit =
+            shape.override_model_id && shape.model_direction?.model !== shape.override_model_id;
+          const preserveModel =
+            input.direction &&
+            input.model !== undefined &&
+            (explicit || directedReviewModel(host.options.knowledge, record));
+          const model = preserveModel ? undefined : input.model;
           // A model named for started work moves it there between turns,
           // keeping its key, branch and working copy (INF-849).
           const moveTo =
-            record.kind === "work" && record.status === "active" ? input.model?.trim() : undefined;
+            record.kind === "work" && record.status === "active" ? model?.trim() : undefined;
           // An empty model on started work also ends a switch to another
           // model still waiting for its turn to end, as the record's Keep does.
           const keepModel = moveTo === "" && record.shape?.model_switch !== undefined;
@@ -364,7 +373,18 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
             ...(input.momentTag !== undefined ? { momentTag: input.momentTag } : {}),
             ...(input.internalStep !== undefined ? { internalStep: input.internalStep } : {}),
             ...(input.speed !== undefined ? { speed: input.speed } : {}),
-            ...(input.model !== undefined && !moveTo && !keepModel ? { model: input.model } : {}),
+            ...(model !== undefined && !moveTo && !keepModel
+              ? {
+                  model,
+                  modelDirection: modelDirectionFor(
+                    host.options.knowledge,
+                    record.repoId,
+                    model,
+                    input.direction,
+                    input.includeReviews,
+                  ),
+                }
+              : {}),
             ...(input.reasoning !== undefined ? { reasoning: input.reasoning } : {}),
             ...(input.placementRequirements !== undefined
               ? { placementRequirements: input.placementRequirements }

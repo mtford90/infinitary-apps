@@ -433,6 +433,10 @@ const SHAPE_FIELD_RULES = {
     'True only when the user asked for premium or the best model in words, or clicked your "Try a premium model" action. Never your own judgment.',
   override_speed: "As update_task.crew_speed.",
   override_reasoning: "As update_task.reasoning.",
+  direction:
+    "For override_model_id from a standing direction, give its d: id, including on review_of. A model the user names for this task wins: omit direction then. Otherwise follow the most specific applicable instruction, e.g. UI and design work (including decks and reviews) over a general review rule.",
+  include_reviews:
+    "True with direction when it requires that model for this work and its independent reviews, including repair checks. Judge by the actual work, not the project or model alone.",
   override_model_id:
     'The user-named model, as a key from models_by_intelligence_bucket or app_state read models.offered, provider-qualified if the provider matters. Map their everyday name ("Neon") to that key; when no placed model fits, read the off models first. Two names that fit equally: ask on a card. Only when named by the user; it wins when available; otherwise the task waits for a computer serving it. Omit for normal routing.',
   escalate_from:
@@ -482,6 +486,8 @@ const SHAPE_FIELDS = {
   basis: "string",
   premium_ask: "boolean",
   override_model_id: "string",
+  direction: "string",
+  include_reviews: "boolean",
   override_speed: "string",
   override_reasoning: "string",
   escalate_from: "string",
@@ -714,6 +720,8 @@ export function createCrewTools(delegate: CrewDelegate) {
             basis: Type.Optional(Type.String()),
             premium_ask: Type.Optional(Type.Boolean()),
             override_model_id: Type.Optional(Type.String()),
+            direction: Type.Optional(Type.String()),
+            include_reviews: Type.Optional(Type.Boolean()),
             override_speed: Type.Optional(stringEnum(["standard", "fast", "ultrafast"])),
             override_reasoning: Type.Optional(stringEnum(reasoningChoiceSchema.options)),
             escalate_from: Type.Optional(Type.String()),
@@ -1163,6 +1171,8 @@ function shapeAskFrom(params: {
   basis?: string;
   premium_ask?: boolean;
   override_model_id?: string;
+  direction?: string;
+  include_reviews?: boolean;
   override_speed?: import("@shared/crewSpeed").CrewSpeed;
   override_reasoning?: ReasoningChoice;
   escalate_from?: string;
@@ -1195,6 +1205,8 @@ function shapeAskFrom(params: {
     ...(basis ? { basis } : {}),
     ...(params.premium_ask ? { premium_ask: true as const } : {}),
     ...(override ? { override_model_id: override } : {}),
+    ...(params.direction?.trim() ? { direction: params.direction.trim() } : {}),
+    ...(params.include_reviews ? { include_reviews: true } : {}),
     ...(params.override_speed ? { override_speed: params.override_speed } : {}),
     ...(params.override_reasoning ? { override_reasoning: params.override_reasoning } : {}),
     ...(escalateFrom ? { escalate_from: escalateFrom } : {}),

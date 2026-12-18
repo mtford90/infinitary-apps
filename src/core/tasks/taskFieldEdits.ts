@@ -507,13 +507,22 @@ export function updateTaskFields(
     if (patch.model !== undefined) {
       const model = patch.model.trim() || undefined;
       const current = update.shape ?? record.shape;
-      if (model !== current?.override_model_id) {
-        // The rest of the shape stays: only the model the captain named
-        // changes, and with it the tier the record computes from it. A
-        // kind skipped only because a model was named is asked for again
-        // once none is.
+      const before = current?.model_direction;
+      const after = patch.modelDirection;
+      if (
+        model !== current?.override_model_id ||
+        before?.id !== after?.id ||
+        before?.revision !== after?.revision ||
+        before?.includeReviews !== after?.includeReviews
+      ) {
+        // A direct choice of the same model also clears the earlier citation.
+        // A kind skipped for a named model needs classification once the name goes.
         const shape = withShapeKey(
-          withShapeKey(current, "placement_fallback_accepted", undefined),
+          withShapeKey(
+            withShapeKey(current, "placement_fallback_accepted", undefined),
+            "model_direction",
+            after,
+          ),
           "override_model_id",
           model,
         );

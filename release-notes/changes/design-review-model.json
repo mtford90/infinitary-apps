@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "design-review-model",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A standing direction can keep design work, reviews and repair checks on one model",
+      "body": "A specific standing direction can now keep design work, independent reviews and repair checks on the same model. That direction holds even when reviews would normally use another provider. When you name a model for a single task, that task still uses the model you named.",
+      "noPicture": "This changes which model takes the work, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -1,5 +1,8 @@
 import { namesOffering, offeringKey, parseOfferingKey } from "@shared/modelSlots";
+import type { WorkShape } from "@shared/routingPolicy";
+import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { TaskRecord } from "../storage/taskRecords";
+import { TaskGraphRefusal } from "../tasks/taskGraph";
 
 /**
  * The model a task's user named (`override_model_id`) beside the model that
@@ -75,4 +78,42 @@ export function namedModelWords(model: NamedModel): string {
   return servedNamed(model)
     ? `on ${model.took}`
     : `on ${model.took}: ${model.named} was not available`;
+}
+
+/** Only the first mate judges what work a direction covers. Keep the exact revision it applied. */
+export function modelDirectionFor(
+  knowledge: KnowledgeService | undefined,
+  repoId: string | null | undefined,
+  model?: string,
+  direction?: string,
+  includeReviews = false,
+): WorkShape["model_direction"] {
+  if (!model?.trim() || !direction) {
+    if (includeReviews)
+      throw new TaskGraphRefusal(
+        "include_reviews needs override_model_id and its standing direction id.",
+      );
+    return undefined;
+  }
+  const row = knowledge?.directions
+    .applying(repoId ?? "")
+    .find((each) => `d:${each.id}` === direction && each.authority === "instruction");
+  if (!row)
+    throw new TaskGraphRefusal(
+      "For a model from a standing direction, cite the full d: id of a current captain instruction for this work.",
+    );
+  return { id: row.id, revision: row.revision, model: model.trim(), includeReviews };
+}
+
+/** No private words cross into the review. A revision or retirement sends it back to ordinary placement. */
+export function directedReviewModel(
+  knowledge: KnowledgeService | undefined,
+  builder: Pick<TaskRecord, "shape" | "repoId">,
+): string | undefined {
+  const bound = builder.shape?.model_direction;
+  if (!bound?.includeReviews) return undefined;
+  const stands = knowledge?.directions
+    .applying(builder.repoId ?? "")
+    .some((row) => row.id === bound.id && row.revision === bound.revision);
+  return stands ? bound.model : undefined;
 }
