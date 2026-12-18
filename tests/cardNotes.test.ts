@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { cutOf, placeInCut } from "../src/shared/cardNoteMarks";
 import {
   type CardNote,
   cardNotesSchema,
@@ -285,5 +286,100 @@ describe("a note on a running page (accepted Point at plan)", () => {
       `${page}, on heading "Sign up", the captain wrote: ${said}`,
       `${page}, the captain wrote: ${said}`,
     ]);
+  });
+
+  /** Intent: the approved element-grab plan - each pick sends what Orca's grab sends where it is safe. */
+  it("writes what a picked part of the page is under its line, for the crewmate to find it in the page's code", () => {
+    const element = {
+      tag: "button",
+      selector: "#create-account",
+      path: "main > form#sign-up > button#create-account",
+      html: '<button id="create-account" type="submit">Create account</button>',
+      text: "Create account",
+      role: "button",
+      name: "Create account",
+      box: { x: 40, y: 212, width: 132, height: 36 },
+      styles: { display: "inline-flex", "background-color": "rgb(37, 99, 235)" },
+      react: "SignUpForm > SubmitButton",
+      source: "src/pages/SignUp.tsx:58:9",
+    };
+    const note = pageNote(
+      { ...signUp, under: { role: "button", name: "Create account" }, element },
+      { box: { x: 40, y: 212, width: 132, height: 36 } },
+    );
+    expect(cardNotesSchema.parse([note])).toEqual([note]);
+    const said = "This should say what happens next";
+    const lines = [
+      '  element <button>, selector "#create-account", at 40,212 132×36 in the page\'s own pixels',
+      '  path "main > form#sign-up > button#create-account"',
+      '  text "Create account"',
+      '  React SignUpForm > SubmitButton, source "src/pages/SignUp.tsx:58:9"',
+      "  styles display: inline-flex; background-color: rgb(37, 99, 235)",
+      `  HTML ${JSON.stringify(element.html)}`,
+    ];
+    expect(pointedAtLines([note])).toEqual([
+      "Pointed at:",
+      [
+        `- page "Sign up" (http://localhost:5173/sign-up), mark 1, box 40,212 132×36 in the 1280×800 picture, on button "Create account", the captain wrote: ${JSON.stringify(said)}`,
+        ...lines,
+      ].join("\n"),
+      MARKED_PICTURES_LINE,
+    ]);
+    // A part the page drew without React, words or styles names only what it has.
+    const bare = pageNote(
+      {
+        ...signUp,
+        element: {
+          ...element,
+          text: "",
+          styles: {},
+          react: undefined,
+          source: undefined,
+          html: "",
+        },
+      },
+      { box: { x: 40, y: 212, width: 132, height: 36 } },
+    );
+    expect(pointedAtLines([bare])[1]?.split("\n").slice(1)).toEqual(lines.slice(0, 2));
+  });
+});
+
+/** Intent: the approved element-grab plan - each pick sends the cropped picture with numbered marks. */
+describe("the picture a reply carries for picked parts of the page", () => {
+  const picked = (box: { x: number; y: number; width: number; height: number }): NotePlace => ({
+    width: 1280,
+    height: 800,
+    box,
+  });
+
+  it("cuts close round the picked parts with room on every side, never smaller than 320×200", () => {
+    // One button: 96 pixels across with 48 of room each side is 192, so the least width holds.
+    expect(
+      cutOf({ width: 1280, height: 800 }, [picked({ x: 312, y: 189, width: 96, height: 33 })]),
+    ).toEqual({ x: 200, y: 106, width: 320, height: 200 });
+    // Two parts far apart: the cut holds both, with the room round them.
+    expect(
+      cutOf({ width: 1280, height: 800 }, [
+        picked({ x: 100, y: 100, width: 200, height: 40 }),
+        picked({ x: 700, y: 400, width: 160, height: 40 }),
+      ]),
+    ).toEqual({ x: 52, y: 52, width: 856, height: 436 });
+    // A part at the picture's edge keeps the cut inside the picture.
+    expect(
+      cutOf({ width: 1280, height: 800 }, [picked({ x: 1200, y: 0, width: 80, height: 24 })]),
+    ).toEqual({ x: 960, y: 0, width: 320, height: 200 });
+    // Parts that fill the picture send it whole.
+    expect(
+      cutOf({ width: 1280, height: 800 }, [picked({ x: 0, y: 0, width: 1280, height: 800 })]),
+    ).toBeUndefined();
+  });
+
+  it("moves each mark into the cut picture so its number stays on what it marks", () => {
+    const cut = { x: 200, y: 106, width: 320, height: 200 };
+    expect(placeInCut(picked({ x: 312, y: 189, width: 96, height: 33 }), cut)).toEqual({
+      width: 320,
+      height: 200,
+      box: { x: 112, y: 83, width: 96, height: 33 },
+    });
   });
 });

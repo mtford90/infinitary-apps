@@ -166,6 +166,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Overruled (the Wrapped number) | 推奨を変更 | |
 | panel | パネル | Plain loanword. |
 | part (of a program) | パート | A program's sub-task. |
+| part of the page (Point at's pick) | ページの部分 | What Point at lights and picks on a page; plain 部分, never the web word 要素. |
 | pause / paused | 一時停止 / 一時停止中 | Standard; 停止 stays for stop. |
 | phone | スマートフォン | 電話 would read as a call. |
 | pin (a task) | 固定 | 「タスクの先頭に固定」, as for a pinned model. |

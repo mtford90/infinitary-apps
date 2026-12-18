@@ -547,6 +547,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       stop: (taskId) => invoke("inf:browser:stop", taskId),
       reopen: (taskId) => invoke("inf:browser:reopen", taskId),
       places: (taskId) => invoke("inf:browser:places", taskId),
+      element: (taskId, ask) => invoke("inf:browser:element", taskId, ask),
       take: (taskId, handle) => invoke("inf:browser:take", taskId, handle),
       ask: (taskId, handle, id, answer) => invoke("inf:browser:ask", taskId, handle, id, answer),
       return: (taskId, handle, options) =>

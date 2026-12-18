@@ -2,7 +2,7 @@ import { TASK_BROWSER_PLACES_MAX } from "@shared/taskBrowser";
 import { describe, expect, it } from "vitest";
 import { KEY_HIDDEN } from "../keyFormats";
 import type { BrowserNode } from "./outline";
-import { pagePlaces } from "./places";
+import { pageCovers, pagePlaces } from "./places";
 
 /**
  * What Point at reads of a running page (docs/task-browser.md, "Pointing at a
@@ -235,5 +235,172 @@ describe("what a page's outline names on screen", () => {
     expect(places).toHaveLength(TASK_BROWSER_PLACES_MAX);
     expect(places[0]?.name).toBe("Order 1");
     expect(places.at(-1)?.name).toBe(`Order ${TASK_BROWSER_PLACES_MAX}`);
+  });
+});
+
+/**
+ * Intent: the approved element-grab plan - a pick carries no typed value or editable content
+ * and no key, its picture included (docs/task-browser.md, "Picking an element").
+ */
+describe("where a picked part's picture is covered", () => {
+  it("covers each field and choice list whole, whatever it holds, and nothing else of a page without keys", () => {
+    // The name field is covered once, with what is typed inside it; the button and words are not.
+    expect(pageCovers(signUp(), viewport)).toEqual([
+      { x: 40, y: 154, width: 240, height: 28 },
+      { x: 40, y: 204, width: 160, height: 28 },
+    ]);
+  });
+
+  it("covers what a key shows in, and the parts of a field the page lays out inside it", () => {
+    const key = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
+    const made = tree({
+      role: "RootWebArea",
+      name: "New token",
+      children: [
+        { role: "button", name: `Copy ${key}`, ...shown(480, 116, 64, 28) },
+        {
+          // A rich editor whose holder the page does not lay out: what shows inside it is covered.
+          role: "textbox",
+          name: "Notes",
+          properties: { editable: "richtext" },
+          children: [{ role: "paragraph", ...shown(40, 200, 600, 60) }],
+        },
+      ],
+    });
+    expect(pageCovers(made, viewport)).toEqual([
+      { x: 480, y: 116, width: 64, height: 28 },
+      { x: 40, y: 200, width: 600, height: 60 },
+    ]);
+  });
+
+  it("covers the fields and keys a page positions inside boxes of no size the window does not show", () => {
+    // As the React sign-up page reads in the built-in engine: every part is placed absolutely,
+    // so the parts round them are laid out with no size and read as off the screen.
+    const key = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
+    const made = tree({
+      role: "RootWebArea",
+      name: "Sign up",
+      ...shown(0, 0, 1280, 800),
+      children: [
+        {
+          role: "generic",
+          onScreen: false,
+          children: [
+            {
+              role: "main",
+              onScreen: false,
+              children: [
+                { role: "textbox", name: "Name", ...shown(40, 115, 260, 21) },
+                text(key, shown(980, 106, 300, 18)),
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(pageCovers(made, viewport)).toEqual([
+      { x: 40, y: 115, width: 260, height: 21 },
+      { x: 980, y: 106, width: 300, height: 18 },
+    ]);
+  });
+
+  // Intent: no picked part's picture shows what was typed in a frame, or in a part of a field
+  // drawn outside it (review of the element-grab change: redact pick pixels).
+  it("covers a frame whole where it holds a field or could not be read, since nothing inside a frame is placed", () => {
+    const made = tree({
+      role: "RootWebArea",
+      name: "Checkout",
+      ...shown(0, 0, 1280, 800),
+      children: [
+        {
+          // The payment form a frame from the card company's site shows: its document is read
+          // beneath the frame, with no boxes, as the host reads every frame's.
+          role: "Iframe",
+          name: "Card",
+          ...shown(40, 300, 400, 200),
+          children: [
+            {
+              role: "RootWebArea",
+              name: "Card",
+              children: [{ role: "textbox", name: "Card number", value: "4111 1111 1111 1111" }],
+            },
+          ],
+        },
+        // A frame whose document the host could not read may show anything.
+        { role: "Iframe", name: "Chat", ...shown(900, 500, 300, 280) },
+        // A frame that shows only words, and one the window does not show, need no cover.
+        {
+          role: "Iframe",
+          name: "Map",
+          ...shown(500, 40, 300, 200),
+          children: [{ role: "RootWebArea", name: "Map", children: [text("Old Street")] }],
+        },
+        {
+          role: "Iframe",
+          name: "Newsletter",
+          onScreen: false,
+          box: { x: 40, y: 1600, width: 400, height: 120 },
+          children: [
+            {
+              role: "RootWebArea",
+              name: "Newsletter",
+              children: [{ role: "textbox", name: "Email" }],
+            },
+          ],
+        },
+      ],
+    });
+    expect(pageCovers(made, viewport)).toEqual([
+      { x: 40, y: 300, width: 400, height: 200 },
+      { x: 900, y: 500, width: 300, height: 280 },
+    ]);
+  });
+
+  it("covers a part of a field drawn outside the field's own box", () => {
+    const made = tree({
+      role: "RootWebArea",
+      name: "Notes",
+      ...shown(0, 0, 1280, 800),
+      children: [
+        {
+          role: "textbox",
+          name: "Notes",
+          properties: { editable: "richtext" },
+          ...shown(40, 200, 600, 60),
+          children: [
+            // A line inside the box, and a mention list the editor draws below it.
+            {
+              ...text("Gate code 4471", shown(44, 204, 200, 20)),
+              properties: { editable: "richtext" },
+            },
+            { role: "list", properties: { editable: "richtext" }, ...shown(40, 262, 240, 90) },
+          ],
+        },
+      ],
+    });
+    expect(pageCovers(made, viewport)).toEqual([
+      { x: 40, y: 200, width: 600, height: 60 },
+      { x: 40, y: 262, width: 240, height: 90 },
+    ]);
+  });
+
+  it("covers nothing, so the picture goes nowhere, where a shown field has no box to cover", () => {
+    const made = tree({
+      role: "RootWebArea",
+      name: "Sign in",
+      children: [{ role: "textbox", name: "Password", onScreen: true }],
+    });
+    expect(pageCovers(made, viewport)).toBeUndefined();
+  });
+
+  // Intent: review of the element-grab change - where the host could place nothing of the page,
+  // as where its snapshot failed, a field may show anywhere, so the picture goes nowhere.
+  it("covers nothing where the host placed nothing of a page that shows a field", () => {
+    const made = tree({
+      role: "RootWebArea",
+      name: "Sign in",
+      children: [{ role: "textbox", name: "Password", value: "hunter2-correct" }],
+    });
+    expect(pageCovers(made, viewport)).toBeUndefined();
   });
 });

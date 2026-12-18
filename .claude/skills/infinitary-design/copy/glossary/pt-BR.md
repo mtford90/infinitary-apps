@@ -153,6 +153,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | pair / paired (a device) | parear / pareado | "dispositivos pareados", "sem parear de novo". |
 | panel | painel | |
 | part (of a task) | parte | Feminine: "todas as partes". |
+| part of the page (Point at's pick) | parte da página | What Point at lights and picks on a page; feminine, as a task's part, never the web word "elemento". |
 | passcode (iOS) | código | iOS says "Face ID e Código". |
 | personal context (Knowledge) | contexto pessoal | |
 | phone | celular | The Brazilian everyday word. |

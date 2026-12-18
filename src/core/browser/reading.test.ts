@@ -3,10 +3,13 @@ import type { BrowserNode } from "./outline";
 import {
   applyMarks,
   applyScreen,
+  fieldsFromSnapshot,
   fullPageClip,
   isPageNoise,
   marksFromSnapshot,
   screenFromSnapshot,
+  snapshotInPagePixels,
+  snapshotRatio,
 } from "./reading";
 
 const strings = [
@@ -184,5 +187,185 @@ describe("which elements the window shows", () => {
     );
     expect(shown?.box).toEqual({ x: 8, y: 200, width: 600, height: 40 });
     expect(above?.box).toBeUndefined();
+  });
+});
+
+// Intent: a picked part's picture shows no key and no typed value (docs/task-browser.md,
+// "Pointing at a part of the page"), read off the page's own elements as the host's snapshot
+// lays them out.
+/**
+ * Intent: the approved element-grab plan - typed fields are covered in what a pick sends, on a
+ * work computer's browser too. Readings from Google Chrome 158 in a window on a Retina display,
+ * under a 1280 by 800 one-to-one device metrics override: an input at 67,20, 100 by 21.5 in the
+ * page's own pixels, scrolled 30 pixels down.
+ */
+describe("a snapshot taken at a high-density screen's density", () => {
+  const metrics = {
+    layoutViewport: { pageX: 0, pageY: 0, clientWidth: 2560, clientHeight: 1600 },
+    cssLayoutViewport: { pageX: 0, pageY: 0, clientWidth: 1280, clientHeight: 800 },
+  };
+  const taken = {
+    documents: [
+      {
+        nodes: { backendNodeId: [1, 2, 3, 4] },
+        layout: {
+          nodeIndex: [0, 1, 2, 3],
+          bounds: [
+            [0, 0, 2560, 1600],
+            [0, 0, 2560, 1600],
+            [0, 0, 2560, 1600],
+            [134, 100, 200, 43],
+          ],
+        },
+        scrollOffsetY: 60,
+      },
+    ],
+  };
+
+  it("places each box in the page's own pixels, where the page and its picture have it", () => {
+    const ratio = snapshotRatio(metrics);
+    expect(ratio).toBe(2);
+    const screen = screenFromSnapshot(snapshotInPagePixels(taken, ratio), {
+      width: 1280,
+      height: 800,
+    });
+    expect(screen.boxes?.get(4)).toEqual({ x: 67, y: 20, width: 100, height: 21.5 });
+  });
+
+  it("leaves a snapshot from a one-to-one screen as it is", () => {
+    const same = { ...metrics, layoutViewport: metrics.cssLayoutViewport };
+    expect(snapshotInPagePixels(taken, snapshotRatio(same))).toBe(taken);
+  });
+});
+
+describe("where a held page's picture is covered", () => {
+  const viewport = { width: 1280, height: 800 };
+  // Assembled so no scanner reads this file as holding a key.
+  const KEY = ["github", "pat", "11FIXTURE0INVENTED0NOT0A0KEY0000000"].join("_");
+  const START = "github_pat_";
+  const REST = KEY.slice(START.length);
+  /**
+   * A page laying out a heading, a line of three runs and a block after it, the way
+   * `DOMSnapshot.captureSnapshot` lists them: each node's name and parent, each laid-out node's
+   * box, the words it draws and its `display` (a text's is its element's).
+   */
+  const page = (heading: string, runs: [string, string, string], next = "") => {
+    const strings = [
+      "#document",
+      "HTML",
+      "BODY",
+      "H2",
+      "#text",
+      "P",
+      "SPAN",
+      "B",
+      "DIV",
+      "block",
+      "inline",
+      heading,
+      ...runs,
+      next,
+    ];
+    const [block, inline] = [9, 10];
+    return {
+      strings,
+      documents: [
+        {
+          nodes: {
+            // #document HTML BODY H2 text P text SPAN text B text DIV text
+            nodeName: [0, 1, 2, 3, 4, 5, 4, 6, 4, 7, 4, 8, 4],
+            parentIndex: [-1, 0, 1, 2, 3, 2, 5, 5, 7, 5, 9, 2, 11],
+          },
+          layout: {
+            nodeIndex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+            bounds: [
+              [0, 0, 1280, 800],
+              [0, 0, 1280, 800],
+              [8, 8, 400, 24],
+              [8, 8, 96, 24],
+              [8, 40, 600, 20],
+              [8, 40, 72, 20],
+              [80, 40, 96, 20],
+              [80, 40, 96, 20],
+              [176, 40, 280, 20],
+              [176, 40, 280, 20],
+              [8, 60, 600, 20],
+              [8, 60, 40, 20],
+            ],
+            text: [-1, -1, -1, 11, -1, 12, -1, 13, -1, 14, -1, 15],
+            styles: [
+              [block],
+              [block],
+              [block],
+              [block],
+              [block],
+              [block],
+              [inline],
+              [inline],
+              [inline],
+              [inline],
+              [block],
+              [block],
+            ],
+          },
+        },
+      ],
+    };
+  };
+
+  it("covers a key the page draws in styled parts, each part where it shows", () => {
+    const covers = fieldsFromSnapshot(page("Settings", ["Your key ", START, REST]), viewport);
+    expect(covers).toEqual([
+      { x: 80, y: 40, width: 96, height: 20 },
+      { x: 176, y: 40, width: 280, height: 20 },
+    ]);
+  });
+
+  it("covers a key starting a run after another block's last word, and not that word", () => {
+    const covers = fieldsFromSnapshot(page("Signing key", ["", START, REST]), viewport);
+    expect(covers).toEqual([
+      { x: 80, y: 40, width: 96, height: 20 },
+      { x: 176, y: 40, width: 280, height: 20 },
+    ]);
+  });
+
+  it("leaves the words of the block after a key uncovered", () => {
+    const covers = fieldsFromSnapshot(
+      page("Settings", ["Your key ", START, REST], "Copy"),
+      viewport,
+    );
+    expect(covers).toEqual([
+      { x: 80, y: 40, width: 96, height: 20 },
+      { x: 176, y: 40, width: 280, height: 20 },
+    ]);
+  });
+
+  it("covers a whole key a run shows right after a word, with nothing between them", () => {
+    const covers = fieldsFromSnapshot(page("Settings", ["Your key", KEY, ""]), viewport);
+    expect(covers).toEqual([{ x: 80, y: 40, width: 96, height: 20 }]);
+  });
+
+  it("covers a key styled in parts that starts right after a word, with nothing between", () => {
+    const covers = fieldsFromSnapshot(page("Settings", ["Key", START, REST]), viewport);
+    expect(covers).toEqual([
+      { x: 80, y: 40, width: 96, height: 20 },
+      { x: 176, y: 40, width: 280, height: 20 },
+    ]);
+  });
+
+  it("answers no covers when it lays out a field with no box, so the picture goes nowhere", () => {
+    const field = (box: number[]) => ({
+      strings: ["#document", "HTML", "BODY", "INPUT"],
+      documents: [
+        {
+          nodes: { nodeName: [0, 1, 2, 3], parentIndex: [-1, 0, 1, 2] },
+          layout: { nodeIndex: [1, 2, 3], bounds: [[0, 0, 1280, 800], [0, 0, 1280, 800], box] },
+        },
+      ],
+    });
+    expect(fieldsFromSnapshot(field([]), viewport)).toBeNull();
+    expect(fieldsFromSnapshot(field([8, 8, 200, 24]), viewport)).toEqual([
+      { x: 8, y: 8, width: 200, height: 24 },
+    ]);
   });
 });

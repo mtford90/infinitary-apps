@@ -577,6 +577,10 @@ export class ComputerBrowsers {
         const [{ task }] = request as BrowserOrderRequest<"inf:task-browser:places">;
         return browsers.places(task);
       }
+      case "inf:task-browser:element": {
+        const [{ task, ask }] = request as BrowserOrderRequest<"inf:task-browser:element">;
+        return browsers.element(task, ask);
+      }
       case "inf:task-browser:take": {
         const [{ task, handle, here, dialogs }] =
           request as BrowserOrderRequest<"inf:task-browser:take">;

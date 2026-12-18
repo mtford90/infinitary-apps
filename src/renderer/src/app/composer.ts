@@ -1,6 +1,7 @@
 import type { AttachedFile } from "@shared/attachments";
 import { CONVERSE_TEXT_MAX_CHARS } from "@shared/cards";
 import {
+  COMPOSER_NOTICE_WORDS,
   type ComposerNotice,
   composeTurnText,
   type PastedText,
@@ -120,6 +121,18 @@ export type ComposerSlice = {
   clearAttachments: () => void;
   /** Holds a long paste as a chip (`shouldChip`). */
   attachPastedText: (text: string, name?: string) => void;
+  /**
+   * A part of a page picked with Point at, staged whole in the main message
+   * and focused there in one step: its words as a chip naming `task`, and its
+   * pictures. Nothing is staged where any of it would be refused; the answer
+   * is then why, else null.
+   */
+  attachPick: (pick: {
+    text: string;
+    name: string;
+    task?: string;
+    images: ImageAttachment[];
+  }) => string | null;
   removePaste: (id: string) => void;
   /** Takes non-text / >5 MB files that fit `MESSAGE_FILES_MAX_BYTES`; returns any that did not fit. */
   attachFiles: (items: AttachedFile[]) => AttachedFile[];
@@ -353,6 +366,27 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
               ],
             };
       }),
+    attachPick: ({ text, name, task, images }) => {
+      const s = get();
+      const held = mainMessageRefusal(s);
+      if (held !== null) return held;
+      const sets = takesPictureSets(s);
+      const pasted = pasteRefusal(text, s.pastes.length);
+      const { taken, refused } = takePictures(s.attachments, images, sets);
+      const refusal = pasted ?? (refused ? picturesRefusal(sets) : null);
+      if (refusal) return COMPOSER_NOTICE_WORDS[refusal];
+      set((now) => ({
+        pastes: [
+          ...now.pastes,
+          { id: Math.random().toString(36).slice(2), text, name, ...(task ? { task } : {}) },
+        ],
+        attachments: [...now.attachments, ...taken],
+        view: "home",
+        focusRequest: now.focusRequest + 1,
+        focusYields: null,
+      }));
+      return null;
+    },
     removePaste: (id) => set((s) => ({ pastes: s.pastes.filter((p) => p.id !== id) })),
     attachFiles: (items) => {
       const { taken, leftOver } = takeFilesWithinBudget(get().attachedFiles, items);
@@ -506,12 +540,23 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
         // A task's browser view points the turn at its task, as its record
         // does, and a panel's card - the task board among them - at the task
         // its view aims at (docs/task-board.md, its selected tile).
-        const taskId =
+        const shownTask =
           entry?.recordTaskId ??
           entry?.browserTaskId ??
           entry?.crewmateTaskId ??
           entry?.panelCard?.aim ??
           undefined;
+        // A part picked on a task's page names that task, whatever view shows at the send;
+        // parts from more than one task name the view's only where it is one of them.
+        const picked = new Set(pastes.flatMap((paste) => (paste.task ? [paste.task] : [])));
+        const taskId =
+          picked.size === 0
+            ? shownTask
+            : picked.size === 1
+              ? [...picked][0]
+              : shownTask && picked.has(shownTask)
+                ? shownTask
+                : undefined;
         const pastCardId = entry?.pastCardId;
         // The window's project filter (docs/project-focus.md, "The first mate").
         const filter = messageProjectFilter();

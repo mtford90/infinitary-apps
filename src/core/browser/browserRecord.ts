@@ -23,6 +23,7 @@ import type { ConnectionGuardHandle, GuardRefusal } from "./connectionGuard";
 import type { CrewmateCommands } from "./crewmateCommands";
 import { opensAnotherApp, originKey, type pageBlock } from "./destinations";
 import type { PageDiagnostics } from "./diagnostics";
+import type { HeldPage } from "./heldPage";
 import { hidePageKeys } from "./keyShapes";
 import type { OutlineOptions, RefBook } from "./outline";
 import type { PageDialogs } from "./pageDialogs";
@@ -53,6 +54,18 @@ export type PageEntry = {
   lastUrl?: string;
   /** The page's request for a file that its crewmate has not answered yet. */
   chooser?: HostFileChooser;
+  /**
+   * The number this run gave the document the page shows, once Point at's outline read asked
+   * (`TaskBrowsers.places`): a new document, or a move within one, clears it, so an element
+   * ask naming the earlier one reads nothing.
+   */
+  document?: number;
+  /**
+   * The pages Point at holds for Part of the page on this document, one per picture, by the token
+   * that picture was offered with (`TaskBrowsers.places`), with the layout key it was taken at,
+   * newest last: cleared with `document`.
+   */
+  holds?: Map<string, { held: HeldPage; layout: string }>;
 };
 
 /**

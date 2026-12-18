@@ -2814,6 +2814,122 @@
                             "role",
                             "name"
                           ]
+                        },
+                        "element": {
+                          "type": "object",
+                          "properties": {
+                            "tag": {
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "selector": {
+                              "type": "string",
+                              "maxLength": 712
+                            },
+                            "path": {
+                              "type": "string",
+                              "maxLength": 912
+                            },
+                            "html": {
+                              "type": "string",
+                              "maxLength": 4108
+                            },
+                            "text": {
+                              "type": "string",
+                              "maxLength": 212
+                            },
+                            "role": {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 240
+                            },
+                            "box": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "y": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "width": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "height": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "width",
+                                "height"
+                              ]
+                            },
+                            "styles": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "enum": [
+                                  "display",
+                                  "position",
+                                  "width",
+                                  "height",
+                                  "margin",
+                                  "padding",
+                                  "color",
+                                  "background-color",
+                                  "border",
+                                  "border-radius",
+                                  "font-family",
+                                  "font-size",
+                                  "font-weight",
+                                  "line-height",
+                                  "text-align",
+                                  "z-index"
+                                ]
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 212
+                              }
+                            },
+                            "react": {
+                              "type": "string",
+                              "maxLength": 512
+                            },
+                            "source": {
+                              "type": "string",
+                              "maxLength": 512
+                            }
+                          },
+                          "required": [
+                            "tag",
+                            "selector",
+                            "path",
+                            "html",
+                            "text",
+                            "role",
+                            "name",
+                            "box",
+                            "styles"
+                          ]
+                        },
+                        "pick": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
                         }
                       },
                       "required": [
@@ -37787,6 +37903,122 @@
                                 "role",
                                 "name"
                               ]
+                            },
+                            "element": {
+                              "type": "object",
+                              "properties": {
+                                "tag": {
+                                  "type": "string",
+                                  "maxLength": 50
+                                },
+                                "selector": {
+                                  "type": "string",
+                                  "maxLength": 712
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "maxLength": 912
+                                },
+                                "html": {
+                                  "type": "string",
+                                  "maxLength": 4108
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "maxLength": 212
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "maxLength": 240
+                                },
+                                "box": {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "y": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "width",
+                                    "height"
+                                  ]
+                                },
+                                "styles": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string",
+                                    "enum": [
+                                      "display",
+                                      "position",
+                                      "width",
+                                      "height",
+                                      "margin",
+                                      "padding",
+                                      "color",
+                                      "background-color",
+                                      "border",
+                                      "border-radius",
+                                      "font-family",
+                                      "font-size",
+                                      "font-weight",
+                                      "line-height",
+                                      "text-align",
+                                      "z-index"
+                                    ]
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "maxLength": 212
+                                  }
+                                },
+                                "react": {
+                                  "type": "string",
+                                  "maxLength": 512
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "maxLength": 512
+                                }
+                              },
+                              "required": [
+                                "tag",
+                                "selector",
+                                "path",
+                                "html",
+                                "text",
+                                "role",
+                                "name",
+                                "box",
+                                "styles"
+                              ]
+                            },
+                            "pick": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
                             }
                           },
                           "required": [
@@ -38217,6 +38449,122 @@
                                   "role",
                                   "name"
                                 ]
+                              },
+                              "element": {
+                                "type": "object",
+                                "properties": {
+                                  "tag": {
+                                    "type": "string",
+                                    "maxLength": 50
+                                  },
+                                  "selector": {
+                                    "type": "string",
+                                    "maxLength": 712
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "maxLength": 912
+                                  },
+                                  "html": {
+                                    "type": "string",
+                                    "maxLength": 4108
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 212
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 240
+                                  },
+                                  "box": {
+                                    "type": "object",
+                                    "properties": {
+                                      "x": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "y": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "width",
+                                      "height"
+                                    ]
+                                  },
+                                  "styles": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "enum": [
+                                        "display",
+                                        "position",
+                                        "width",
+                                        "height",
+                                        "margin",
+                                        "padding",
+                                        "color",
+                                        "background-color",
+                                        "border",
+                                        "border-radius",
+                                        "font-family",
+                                        "font-size",
+                                        "font-weight",
+                                        "line-height",
+                                        "text-align",
+                                        "z-index"
+                                      ]
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "maxLength": 212
+                                    }
+                                  },
+                                  "react": {
+                                    "type": "string",
+                                    "maxLength": 512
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "maxLength": 512
+                                  }
+                                },
+                                "required": [
+                                  "tag",
+                                  "selector",
+                                  "path",
+                                  "html",
+                                  "text",
+                                  "role",
+                                  "name",
+                                  "box",
+                                  "styles"
+                                ]
+                              },
+                              "pick": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
                               }
                             },
                             "required": [
@@ -39049,6 +39397,122 @@
                               "role",
                               "name"
                             ]
+                          },
+                          "element": {
+                            "type": "object",
+                            "properties": {
+                              "tag": {
+                                "type": "string",
+                                "maxLength": 50
+                              },
+                              "selector": {
+                                "type": "string",
+                                "maxLength": 712
+                              },
+                              "path": {
+                                "type": "string",
+                                "maxLength": 912
+                              },
+                              "html": {
+                                "type": "string",
+                                "maxLength": 4108
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 212
+                              },
+                              "role": {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 240
+                              },
+                              "box": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "width",
+                                  "height"
+                                ]
+                              },
+                              "styles": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "enum": [
+                                    "display",
+                                    "position",
+                                    "width",
+                                    "height",
+                                    "margin",
+                                    "padding",
+                                    "color",
+                                    "background-color",
+                                    "border",
+                                    "border-radius",
+                                    "font-family",
+                                    "font-size",
+                                    "font-weight",
+                                    "line-height",
+                                    "text-align",
+                                    "z-index"
+                                  ]
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 212
+                                }
+                              },
+                              "react": {
+                                "type": "string",
+                                "maxLength": 512
+                              },
+                              "source": {
+                                "type": "string",
+                                "maxLength": 512
+                              }
+                            },
+                            "required": [
+                              "tag",
+                              "selector",
+                              "path",
+                              "html",
+                              "text",
+                              "role",
+                              "name",
+                              "box",
+                              "styles"
+                            ]
+                          },
+                          "pick": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
                           }
                         },
                         "required": [
@@ -39805,6 +40269,122 @@
                           "role",
                           "name"
                         ]
+                      },
+                      "element": {
+                        "type": "object",
+                        "properties": {
+                          "tag": {
+                            "type": "string",
+                            "maxLength": 50
+                          },
+                          "selector": {
+                            "type": "string",
+                            "maxLength": 712
+                          },
+                          "path": {
+                            "type": "string",
+                            "maxLength": 912
+                          },
+                          "html": {
+                            "type": "string",
+                            "maxLength": 4108
+                          },
+                          "text": {
+                            "type": "string",
+                            "maxLength": 212
+                          },
+                          "role": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": "string",
+                            "maxLength": 240
+                          },
+                          "box": {
+                            "type": "object",
+                            "properties": {
+                              "x": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "y": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "x",
+                              "y",
+                              "width",
+                              "height"
+                            ]
+                          },
+                          "styles": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "display",
+                                "position",
+                                "width",
+                                "height",
+                                "margin",
+                                "padding",
+                                "color",
+                                "background-color",
+                                "border",
+                                "border-radius",
+                                "font-family",
+                                "font-size",
+                                "font-weight",
+                                "line-height",
+                                "text-align",
+                                "z-index"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "maxLength": 212
+                            }
+                          },
+                          "react": {
+                            "type": "string",
+                            "maxLength": 512
+                          },
+                          "source": {
+                            "type": "string",
+                            "maxLength": 512
+                          }
+                        },
+                        "required": [
+                          "tag",
+                          "selector",
+                          "path",
+                          "html",
+                          "text",
+                          "role",
+                          "name",
+                          "box",
+                          "styles"
+                        ]
+                      },
+                      "pick": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
                       }
                     },
                     "required": [
@@ -40166,6 +40746,122 @@
                             "role",
                             "name"
                           ]
+                        },
+                        "element": {
+                          "type": "object",
+                          "properties": {
+                            "tag": {
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "selector": {
+                              "type": "string",
+                              "maxLength": 712
+                            },
+                            "path": {
+                              "type": "string",
+                              "maxLength": 912
+                            },
+                            "html": {
+                              "type": "string",
+                              "maxLength": 4108
+                            },
+                            "text": {
+                              "type": "string",
+                              "maxLength": 212
+                            },
+                            "role": {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 240
+                            },
+                            "box": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "y": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "width": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "height": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "width",
+                                "height"
+                              ]
+                            },
+                            "styles": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "enum": [
+                                  "display",
+                                  "position",
+                                  "width",
+                                  "height",
+                                  "margin",
+                                  "padding",
+                                  "color",
+                                  "background-color",
+                                  "border",
+                                  "border-radius",
+                                  "font-family",
+                                  "font-size",
+                                  "font-weight",
+                                  "line-height",
+                                  "text-align",
+                                  "z-index"
+                                ]
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 212
+                              }
+                            },
+                            "react": {
+                              "type": "string",
+                              "maxLength": 512
+                            },
+                            "source": {
+                              "type": "string",
+                              "maxLength": 512
+                            }
+                          },
+                          "required": [
+                            "tag",
+                            "selector",
+                            "path",
+                            "html",
+                            "text",
+                            "role",
+                            "name",
+                            "box",
+                            "styles"
+                          ]
+                        },
+                        "pick": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
                         }
                       },
                       "required": [
@@ -40525,6 +41221,122 @@
                                 "role",
                                 "name"
                               ]
+                            },
+                            "element": {
+                              "type": "object",
+                              "properties": {
+                                "tag": {
+                                  "type": "string",
+                                  "maxLength": 50
+                                },
+                                "selector": {
+                                  "type": "string",
+                                  "maxLength": 712
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "maxLength": 912
+                                },
+                                "html": {
+                                  "type": "string",
+                                  "maxLength": 4108
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "maxLength": 212
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "maxLength": 240
+                                },
+                                "box": {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "y": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "width",
+                                    "height"
+                                  ]
+                                },
+                                "styles": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string",
+                                    "enum": [
+                                      "display",
+                                      "position",
+                                      "width",
+                                      "height",
+                                      "margin",
+                                      "padding",
+                                      "color",
+                                      "background-color",
+                                      "border",
+                                      "border-radius",
+                                      "font-family",
+                                      "font-size",
+                                      "font-weight",
+                                      "line-height",
+                                      "text-align",
+                                      "z-index"
+                                    ]
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "maxLength": 212
+                                  }
+                                },
+                                "react": {
+                                  "type": "string",
+                                  "maxLength": 512
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "maxLength": 512
+                                }
+                              },
+                              "required": [
+                                "tag",
+                                "selector",
+                                "path",
+                                "html",
+                                "text",
+                                "role",
+                                "name",
+                                "box",
+                                "styles"
+                              ]
+                            },
+                            "pick": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
                             }
                           },
                           "required": [
@@ -41933,6 +42745,122 @@
                                 "role",
                                 "name"
                               ]
+                            },
+                            "element": {
+                              "type": "object",
+                              "properties": {
+                                "tag": {
+                                  "type": "string",
+                                  "maxLength": 50
+                                },
+                                "selector": {
+                                  "type": "string",
+                                  "maxLength": 712
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "maxLength": 912
+                                },
+                                "html": {
+                                  "type": "string",
+                                  "maxLength": 4108
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "maxLength": 212
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "maxLength": 240
+                                },
+                                "box": {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "y": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "width",
+                                    "height"
+                                  ]
+                                },
+                                "styles": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string",
+                                    "enum": [
+                                      "display",
+                                      "position",
+                                      "width",
+                                      "height",
+                                      "margin",
+                                      "padding",
+                                      "color",
+                                      "background-color",
+                                      "border",
+                                      "border-radius",
+                                      "font-family",
+                                      "font-size",
+                                      "font-weight",
+                                      "line-height",
+                                      "text-align",
+                                      "z-index"
+                                    ]
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "maxLength": 212
+                                  }
+                                },
+                                "react": {
+                                  "type": "string",
+                                  "maxLength": 512
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "maxLength": 512
+                                }
+                              },
+                              "required": [
+                                "tag",
+                                "selector",
+                                "path",
+                                "html",
+                                "text",
+                                "role",
+                                "name",
+                                "box",
+                                "styles"
+                              ]
+                            },
+                            "pick": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
                             }
                           },
                           "required": [
@@ -42363,6 +43291,122 @@
                                   "role",
                                   "name"
                                 ]
+                              },
+                              "element": {
+                                "type": "object",
+                                "properties": {
+                                  "tag": {
+                                    "type": "string",
+                                    "maxLength": 50
+                                  },
+                                  "selector": {
+                                    "type": "string",
+                                    "maxLength": 712
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "maxLength": 912
+                                  },
+                                  "html": {
+                                    "type": "string",
+                                    "maxLength": 4108
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 212
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 240
+                                  },
+                                  "box": {
+                                    "type": "object",
+                                    "properties": {
+                                      "x": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "y": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "x",
+                                      "y",
+                                      "width",
+                                      "height"
+                                    ]
+                                  },
+                                  "styles": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "enum": [
+                                        "display",
+                                        "position",
+                                        "width",
+                                        "height",
+                                        "margin",
+                                        "padding",
+                                        "color",
+                                        "background-color",
+                                        "border",
+                                        "border-radius",
+                                        "font-family",
+                                        "font-size",
+                                        "font-weight",
+                                        "line-height",
+                                        "text-align",
+                                        "z-index"
+                                      ]
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "maxLength": 212
+                                    }
+                                  },
+                                  "react": {
+                                    "type": "string",
+                                    "maxLength": 512
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "maxLength": 512
+                                  }
+                                },
+                                "required": [
+                                  "tag",
+                                  "selector",
+                                  "path",
+                                  "html",
+                                  "text",
+                                  "role",
+                                  "name",
+                                  "box",
+                                  "styles"
+                                ]
+                              },
+                              "pick": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
                               }
                             },
                             "required": [
@@ -43874,6 +44918,122 @@
                             "role",
                             "name"
                           ]
+                        },
+                        "element": {
+                          "type": "object",
+                          "properties": {
+                            "tag": {
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "selector": {
+                              "type": "string",
+                              "maxLength": 712
+                            },
+                            "path": {
+                              "type": "string",
+                              "maxLength": 912
+                            },
+                            "html": {
+                              "type": "string",
+                              "maxLength": 4108
+                            },
+                            "text": {
+                              "type": "string",
+                              "maxLength": 212
+                            },
+                            "role": {
+                              "type": "string",
+                              "maxLength": 64
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 240
+                            },
+                            "box": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "y": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "width": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "height": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "x",
+                                "y",
+                                "width",
+                                "height"
+                              ]
+                            },
+                            "styles": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "enum": [
+                                  "display",
+                                  "position",
+                                  "width",
+                                  "height",
+                                  "margin",
+                                  "padding",
+                                  "color",
+                                  "background-color",
+                                  "border",
+                                  "border-radius",
+                                  "font-family",
+                                  "font-size",
+                                  "font-weight",
+                                  "line-height",
+                                  "text-align",
+                                  "z-index"
+                                ]
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 212
+                              }
+                            },
+                            "react": {
+                              "type": "string",
+                              "maxLength": 512
+                            },
+                            "source": {
+                              "type": "string",
+                              "maxLength": 512
+                            }
+                          },
+                          "required": [
+                            "tag",
+                            "selector",
+                            "path",
+                            "html",
+                            "text",
+                            "role",
+                            "name",
+                            "box",
+                            "styles"
+                          ]
+                        },
+                        "pick": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
                         }
                       },
                       "required": [
@@ -44304,6 +45464,122 @@
                               "role",
                               "name"
                             ]
+                          },
+                          "element": {
+                            "type": "object",
+                            "properties": {
+                              "tag": {
+                                "type": "string",
+                                "maxLength": 50
+                              },
+                              "selector": {
+                                "type": "string",
+                                "maxLength": 712
+                              },
+                              "path": {
+                                "type": "string",
+                                "maxLength": 912
+                              },
+                              "html": {
+                                "type": "string",
+                                "maxLength": 4108
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 212
+                              },
+                              "role": {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 240
+                              },
+                              "box": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "width",
+                                  "height"
+                                ]
+                              },
+                              "styles": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "enum": [
+                                    "display",
+                                    "position",
+                                    "width",
+                                    "height",
+                                    "margin",
+                                    "padding",
+                                    "color",
+                                    "background-color",
+                                    "border",
+                                    "border-radius",
+                                    "font-family",
+                                    "font-size",
+                                    "font-weight",
+                                    "line-height",
+                                    "text-align",
+                                    "z-index"
+                                  ]
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 212
+                                }
+                              },
+                              "react": {
+                                "type": "string",
+                                "maxLength": 512
+                              },
+                              "source": {
+                                "type": "string",
+                                "maxLength": 512
+                              }
+                            },
+                            "required": [
+                              "tag",
+                              "selector",
+                              "path",
+                              "html",
+                              "text",
+                              "role",
+                              "name",
+                              "box",
+                              "styles"
+                            ]
+                          },
+                          "pick": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
                           }
                         },
                         "required": [
@@ -45211,6 +46487,122 @@
                                 "role",
                                 "name"
                               ]
+                            },
+                            "element": {
+                              "type": "object",
+                              "properties": {
+                                "tag": {
+                                  "type": "string",
+                                  "maxLength": 50
+                                },
+                                "selector": {
+                                  "type": "string",
+                                  "maxLength": 712
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "maxLength": 912
+                                },
+                                "html": {
+                                  "type": "string",
+                                  "maxLength": 4108
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "maxLength": 212
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "maxLength": 64
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "maxLength": 240
+                                },
+                                "box": {
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "y": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "width",
+                                    "height"
+                                  ]
+                                },
+                                "styles": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string",
+                                    "enum": [
+                                      "display",
+                                      "position",
+                                      "width",
+                                      "height",
+                                      "margin",
+                                      "padding",
+                                      "color",
+                                      "background-color",
+                                      "border",
+                                      "border-radius",
+                                      "font-family",
+                                      "font-size",
+                                      "font-weight",
+                                      "line-height",
+                                      "text-align",
+                                      "z-index"
+                                    ]
+                                  },
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "maxLength": 212
+                                  }
+                                },
+                                "react": {
+                                  "type": "string",
+                                  "maxLength": 512
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "maxLength": 512
+                                }
+                              },
+                              "required": [
+                                "tag",
+                                "selector",
+                                "path",
+                                "html",
+                                "text",
+                                "role",
+                                "name",
+                                "box",
+                                "styles"
+                              ]
+                            },
+                            "pick": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
                             }
                           },
                           "required": [
@@ -45514,6 +46906,122 @@
                               "role",
                               "name"
                             ]
+                          },
+                          "element": {
+                            "type": "object",
+                            "properties": {
+                              "tag": {
+                                "type": "string",
+                                "maxLength": 50
+                              },
+                              "selector": {
+                                "type": "string",
+                                "maxLength": 712
+                              },
+                              "path": {
+                                "type": "string",
+                                "maxLength": 912
+                              },
+                              "html": {
+                                "type": "string",
+                                "maxLength": 4108
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 212
+                              },
+                              "role": {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 240
+                              },
+                              "box": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "width",
+                                  "height"
+                                ]
+                              },
+                              "styles": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "enum": [
+                                    "display",
+                                    "position",
+                                    "width",
+                                    "height",
+                                    "margin",
+                                    "padding",
+                                    "color",
+                                    "background-color",
+                                    "border",
+                                    "border-radius",
+                                    "font-family",
+                                    "font-size",
+                                    "font-weight",
+                                    "line-height",
+                                    "text-align",
+                                    "z-index"
+                                  ]
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 212
+                                }
+                              },
+                              "react": {
+                                "type": "string",
+                                "maxLength": 512
+                              },
+                              "source": {
+                                "type": "string",
+                                "maxLength": 512
+                              }
+                            },
+                            "required": [
+                              "tag",
+                              "selector",
+                              "path",
+                              "html",
+                              "text",
+                              "role",
+                              "name",
+                              "box",
+                              "styles"
+                            ]
+                          },
+                          "pick": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
                           }
                         },
                         "required": [
@@ -98155,6 +99663,91 @@
                     "height"
                   ]
                 }
+              },
+              "elements": {
+                "type": "boolean",
+                "const": true
+              },
+              "document": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "covers": {
+                "maxItems": 400,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "y": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "width": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "height": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ]
+                }
+              },
+              "picture": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "string",
+                    "maxLength": 8000000
+                  },
+                  "width": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "height": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "data",
+                  "width",
+                  "height"
+                ]
+              },
+              "elementPage": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 240
+                  }
+                },
+                "required": [
+                  "url",
+                  "title"
+                ]
               }
             },
             "required": [
@@ -98164,6 +99757,344 @@
               "url",
               "title",
               "places"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": false
+              }
+            },
+            "required": [
+              "ok"
+            ]
+          }
+        ]
+      }
+    },
+    "inf:browser:element": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "document": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "at": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10000
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y"
+                    ]
+                  }
+                },
+                "required": [
+                  "document",
+                  "at"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "document": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "from": {
+                    "type": "object",
+                    "properties": {
+                      "node": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "frame": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "node",
+                      "frame"
+                    ]
+                  },
+                  "step": {
+                    "type": "string",
+                    "enum": [
+                      "parent",
+                      "child",
+                      "previous",
+                      "next"
+                    ]
+                  }
+                },
+                "required": [
+                  "document",
+                  "from",
+                  "step"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "document": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "pick": {
+                    "type": "object",
+                    "properties": {
+                      "node": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "frame": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "node",
+                      "frame"
+                    ]
+                  }
+                },
+                "required": [
+                  "document",
+                  "pick"
+                ]
+              }
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "response": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": true
+              },
+              "width": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "height": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "ref": {
+                "type": "object",
+                "properties": {
+                  "node": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "frame": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "node",
+                  "frame"
+                ]
+              },
+              "box": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 172
+              },
+              "element": {
+                "type": "object",
+                "properties": {
+                  "tag": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "selector": {
+                    "type": "string",
+                    "maxLength": 712
+                  },
+                  "path": {
+                    "type": "string",
+                    "maxLength": 912
+                  },
+                  "html": {
+                    "type": "string",
+                    "maxLength": 4108
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 212
+                  },
+                  "role": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 240
+                  },
+                  "box": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "y": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "width": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "width",
+                      "height"
+                    ]
+                  },
+                  "styles": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "display",
+                        "position",
+                        "width",
+                        "height",
+                        "margin",
+                        "padding",
+                        "color",
+                        "background-color",
+                        "border",
+                        "border-radius",
+                        "font-family",
+                        "font-size",
+                        "font-weight",
+                        "line-height",
+                        "text-align",
+                        "z-index"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 212
+                    }
+                  },
+                  "react": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "source": {
+                    "type": "string",
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "tag",
+                  "selector",
+                  "path",
+                  "html",
+                  "text",
+                  "role",
+                  "name",
+                  "box",
+                  "styles"
+                ]
+              }
+            },
+            "required": [
+              "ok",
+              "width",
+              "height",
+              "ref",
+              "box",
+              "label"
             ]
           },
           {
@@ -131319,6 +133250,122 @@
                                     "role",
                                     "name"
                                   ]
+                                },
+                                "element": {
+                                  "type": "object",
+                                  "properties": {
+                                    "tag": {
+                                      "type": "string",
+                                      "maxLength": 50
+                                    },
+                                    "selector": {
+                                      "type": "string",
+                                      "maxLength": 712
+                                    },
+                                    "path": {
+                                      "type": "string",
+                                      "maxLength": 912
+                                    },
+                                    "html": {
+                                      "type": "string",
+                                      "maxLength": 4108
+                                    },
+                                    "text": {
+                                      "type": "string",
+                                      "maxLength": 212
+                                    },
+                                    "role": {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "maxLength": 240
+                                    },
+                                    "box": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "y": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "width": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "height": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "x",
+                                        "y",
+                                        "width",
+                                        "height"
+                                      ]
+                                    },
+                                    "styles": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                          "display",
+                                          "position",
+                                          "width",
+                                          "height",
+                                          "margin",
+                                          "padding",
+                                          "color",
+                                          "background-color",
+                                          "border",
+                                          "border-radius",
+                                          "font-family",
+                                          "font-size",
+                                          "font-weight",
+                                          "line-height",
+                                          "text-align",
+                                          "z-index"
+                                        ]
+                                      },
+                                      "additionalProperties": {
+                                        "type": "string",
+                                        "maxLength": 212
+                                      }
+                                    },
+                                    "react": {
+                                      "type": "string",
+                                      "maxLength": 512
+                                    },
+                                    "source": {
+                                      "type": "string",
+                                      "maxLength": 512
+                                    }
+                                  },
+                                  "required": [
+                                    "tag",
+                                    "selector",
+                                    "path",
+                                    "html",
+                                    "text",
+                                    "role",
+                                    "name",
+                                    "box",
+                                    "styles"
+                                  ]
+                                },
+                                "pick": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
                                 }
                               },
                               "required": [
@@ -168137,6 +170184,122 @@
                               "role",
                               "name"
                             ]
+                          },
+                          "element": {
+                            "type": "object",
+                            "properties": {
+                              "tag": {
+                                "type": "string",
+                                "maxLength": 50
+                              },
+                              "selector": {
+                                "type": "string",
+                                "maxLength": 712
+                              },
+                              "path": {
+                                "type": "string",
+                                "maxLength": 912
+                              },
+                              "html": {
+                                "type": "string",
+                                "maxLength": 4108
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 212
+                              },
+                              "role": {
+                                "type": "string",
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 240
+                              },
+                              "box": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "y": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "width",
+                                  "height"
+                                ]
+                              },
+                              "styles": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "enum": [
+                                    "display",
+                                    "position",
+                                    "width",
+                                    "height",
+                                    "margin",
+                                    "padding",
+                                    "color",
+                                    "background-color",
+                                    "border",
+                                    "border-radius",
+                                    "font-family",
+                                    "font-size",
+                                    "font-weight",
+                                    "line-height",
+                                    "text-align",
+                                    "z-index"
+                                  ]
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 212
+                                }
+                              },
+                              "react": {
+                                "type": "string",
+                                "maxLength": 512
+                              },
+                              "source": {
+                                "type": "string",
+                                "maxLength": 512
+                              }
+                            },
+                            "required": [
+                              "tag",
+                              "selector",
+                              "path",
+                              "html",
+                              "text",
+                              "role",
+                              "name",
+                              "box",
+                              "styles"
+                            ]
+                          },
+                          "pick": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
                           }
                         },
                         "required": [
@@ -168884,6 +171047,122 @@
                         "role",
                         "name"
                       ]
+                    },
+                    "element": {
+                      "type": "object",
+                      "properties": {
+                        "tag": {
+                          "type": "string",
+                          "maxLength": 50
+                        },
+                        "selector": {
+                          "type": "string",
+                          "maxLength": 712
+                        },
+                        "path": {
+                          "type": "string",
+                          "maxLength": 912
+                        },
+                        "html": {
+                          "type": "string",
+                          "maxLength": 4108
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 212
+                        },
+                        "role": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 240
+                        },
+                        "box": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "y": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "height": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "width",
+                            "height"
+                          ]
+                        },
+                        "styles": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": [
+                              "display",
+                              "position",
+                              "width",
+                              "height",
+                              "margin",
+                              "padding",
+                              "color",
+                              "background-color",
+                              "border",
+                              "border-radius",
+                              "font-family",
+                              "font-size",
+                              "font-weight",
+                              "line-height",
+                              "text-align",
+                              "z-index"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "maxLength": 212
+                          }
+                        },
+                        "react": {
+                          "type": "string",
+                          "maxLength": 512
+                        },
+                        "source": {
+                          "type": "string",
+                          "maxLength": 512
+                        }
+                      },
+                      "required": [
+                        "tag",
+                        "selector",
+                        "path",
+                        "html",
+                        "text",
+                        "role",
+                        "name",
+                        "box",
+                        "styles"
+                      ]
+                    },
+                    "pick": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
                     }
                   },
                   "required": [
@@ -198745,6 +201024,91 @@
                       "height"
                     ]
                   }
+                },
+                "elements": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "document": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "covers": {
+                  "maxItems": 400,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "y": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "width": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "height": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "width",
+                      "height"
+                    ]
+                  }
+                },
+                "picture": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "maxLength": 8000000
+                    },
+                    "width": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "height": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "width",
+                    "height"
+                  ]
+                },
+                "elementPage": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2048
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 240
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "title"
+                  ]
                 }
               },
               "required": [
@@ -198754,6 +201118,351 @@
                 "url",
                 "title",
                 "places"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "const": false
+                }
+              },
+              "required": [
+                "ok"
+              ]
+            }
+          ]
+        }
+      },
+      "inf:task-browser:element": {
+        "effect": "read",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "task": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                },
+                "ask": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "at": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "document",
+                        "at"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "from": {
+                          "type": "object",
+                          "properties": {
+                            "node": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "frame": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "node",
+                            "frame"
+                          ]
+                        },
+                        "step": {
+                          "type": "string",
+                          "enum": [
+                            "parent",
+                            "child",
+                            "previous",
+                            "next"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "document",
+                        "from",
+                        "step"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "document": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "pick": {
+                          "type": "object",
+                          "properties": {
+                            "node": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "frame": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "node",
+                            "frame"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "document",
+                        "pick"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "task",
+                "ask"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "width": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "height": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "ref": {
+                  "type": "object",
+                  "properties": {
+                    "node": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "frame": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "required": [
+                    "node",
+                    "frame"
+                  ]
+                },
+                "box": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "y": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ]
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 172
+                },
+                "element": {
+                  "type": "object",
+                  "properties": {
+                    "tag": {
+                      "type": "string",
+                      "maxLength": 50
+                    },
+                    "selector": {
+                      "type": "string",
+                      "maxLength": 712
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 912
+                    },
+                    "html": {
+                      "type": "string",
+                      "maxLength": 4108
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 212
+                    },
+                    "role": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    "box": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "width": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "height": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "y",
+                        "width",
+                        "height"
+                      ]
+                    },
+                    "styles": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "enum": [
+                          "display",
+                          "position",
+                          "width",
+                          "height",
+                          "margin",
+                          "padding",
+                          "color",
+                          "background-color",
+                          "border",
+                          "border-radius",
+                          "font-family",
+                          "font-size",
+                          "font-weight",
+                          "line-height",
+                          "text-align",
+                          "z-index"
+                        ]
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "maxLength": 212
+                      }
+                    },
+                    "react": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "source": {
+                      "type": "string",
+                      "maxLength": 512
+                    }
+                  },
+                  "required": [
+                    "tag",
+                    "selector",
+                    "path",
+                    "html",
+                    "text",
+                    "role",
+                    "name",
+                    "box",
+                    "styles"
+                  ]
+                }
+              },
+              "required": [
+                "ok",
+                "width",
+                "height",
+                "ref",
+                "box",
+                "label"
               ]
             },
             {

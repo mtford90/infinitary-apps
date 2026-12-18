@@ -943,8 +943,13 @@ public enum PhoneMessages {
     public static func `cardNoteMarkedPicture`() -> String { PhoneWords.format("cardNoteMarkedPicture", []) }
     public static func `cardNoteNotSent`() -> String { PhoneWords.format("cardNoteNotSent", []) }
     public static func `cardNotePageHint`() -> String { PhoneWords.format("cardNotePageHint", []) }
+    public static func `cardNotePageNoPicture`() -> String { PhoneWords.format("cardNotePageNoPicture", []) }
     public static func `cardNotePagePicture`() -> String { PhoneWords.format("cardNotePagePicture", []) }
     public static func `cardNotePageShows`() -> String { PhoneWords.format("cardNotePageShows", []) }
+    public static func `cardNotePageWithheld`() -> String { PhoneWords.format("cardNotePageWithheld", []) }
+    public static func `cardNotePartHint`() -> String { PhoneWords.format("cardNotePartHint", []) }
+    public static func `cardNotePickPicture`() -> String { PhoneWords.format("cardNotePickPicture", []) }
+    public static func `cardNotePickedPart`() -> String { PhoneWords.format("cardNotePickedPart", []) }
     public static func `cardNotePicturesFull`(`max`: String) -> String { PhoneWords.format("cardNotePicturesFull", [`max`]) }
     public static func `cardNotePlaceholder`() -> String { PhoneWords.format("cardNotePlaceholder", []) }
     public static func `cardNotePointAt`() -> String { PhoneWords.format("cardNotePointAt", []) }
@@ -954,8 +959,10 @@ public enum PhoneMessages {
     public static func `cardNoteRemove`() -> String { PhoneWords.format("cardNoteRemove", []) }
     public static func `cardNoteSend`(`count`: Int) -> String { PhoneWords.format("cardNoteSend", [`count`]) }
     public static func `cardNoteStale`() -> String { PhoneWords.format("cardNoteStale", []) }
+    public static func `cardNoteTellFirstMate`() -> String { PhoneWords.format("cardNoteTellFirstMate", []) }
     public static func `cardNoteToolBox`() -> String { PhoneWords.format("cardNoteToolBox", []) }
     public static func `cardNoteToolLine`() -> String { PhoneWords.format("cardNoteToolLine", []) }
+    public static func `cardNoteToolPart`() -> String { PhoneWords.format("cardNoteToolPart", []) }
     public static func `cardNoteUnavailable`() -> String { PhoneWords.format("cardNoteUnavailable", []) }
     public static func `cardOverlayHide`() -> String { PhoneWords.format("cardOverlayHide", []) }
     public static func `cardOverlayNothing`() -> String { PhoneWords.format("cardOverlayNothing", []) }
@@ -9007,8 +9014,13 @@ extension PhoneWords {
         "cardNoteMarkedPicture": [],
         "cardNoteNotSent": [],
         "cardNotePageHint": [],
+        "cardNotePageNoPicture": [],
         "cardNotePagePicture": [],
         "cardNotePageShows": [],
+        "cardNotePageWithheld": [],
+        "cardNotePartHint": [],
+        "cardNotePickPicture": [],
+        "cardNotePickedPart": [],
         "cardNotePicturesFull": ["max"],
         "cardNotePlaceholder": [],
         "cardNotePointAt": [],
@@ -9018,8 +9030,10 @@ extension PhoneWords {
         "cardNoteRemove": [],
         "cardNoteSend": ["count"],
         "cardNoteStale": [],
+        "cardNoteTellFirstMate": [],
         "cardNoteToolBox": [],
         "cardNoteToolLine": [],
+        "cardNoteToolPart": [],
         "cardNoteUnavailable": [],
         "cardOverlayHide": [],
         "cardOverlayNothing": [],

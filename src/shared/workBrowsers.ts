@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageElementAnswerSchema, pageElementAskSchema } from "./pageElement";
 import { privateSiteSchema } from "./privateSites";
 import {
   heldSignInSchema,
@@ -93,6 +94,15 @@ export const browserOrders = {
     effect: "read",
     request: aboutBrowser({}),
     response: taskBrowserPlacesSchema,
+  },
+  /**
+   * Point at's Part of the page on the task's page (`browser-element-pick`; docs/task-browser.md,
+   * "Picking an element"): read-only, and nothing is recorded.
+   */
+  "inf:task-browser:element": {
+    effect: "read",
+    request: aboutBrowser({ ask: pageElementAskSchema }),
+    response: pageElementAnswerSchema,
   },
   "inf:task-browser:take": {
     effect: "change",

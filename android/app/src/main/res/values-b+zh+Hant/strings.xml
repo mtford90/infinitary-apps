@@ -1045,8 +1045,13 @@
     <string name="cardNoteMarkedPicture">帶標記的圖片</string>
     <string name="cardNoteNotSent">尚未送出</string>
     <string name="cardNotePageHint">頁面已定格 · 按一下某處、拖出一個框或畫線 · 方向鍵在頁面各部分之間移動，Enter 寫備註</string>
+    <string name="cardNotePageNoPicture">這個選取的部分不附帶圖片：無法繪製它的圖片。</string>
     <string name="cardNotePagePicture">即將送出的圖片</string>
     <string name="cardNotePageShows">送出後，船員會看到這張頁面圖片。</string>
+    <string name="cardNotePageWithheld">這個選取的部分不附帶圖片：找不到圖片上的輸入框來遮住。</string>
+    <string name="cardNotePartHint">頁面已定格 · 按一下頁面的一部分來選取 · 方向鍵移到外層、內層或相鄰部分，Enter 寫備註</string>
+    <string name="cardNotePickPicture">這張圖片會隨佇列中的註記一起送出</string>
+    <string name="cardNotePickedPart">選取的頁面部分</string>
     <string name="cardNotePicturesFull">一則訊息最多帶 %1$s 張圖片。請先送出備註或移除一則。</string>
     <string name="cardNotePlaceholder">加上留言，或直接加入佇列</string>
     <string name="cardNotePointAt">指向</string>
@@ -1060,8 +1065,10 @@
         <item quantity="other">送出 %1$s 則筆記</item>
     </plurals>
     <string name="cardNoteStale">卡片中已沒有這個部分</string>
+    <string name="cardNoteTellFirstMate">告訴你的大副</string>
     <string name="cardNoteToolBox">框或點</string>
     <string name="cardNoteToolLine">手繪線</string>
+    <string name="cardNoteToolPart">頁面的一部分</string>
     <string name="cardNoteUnavailable">這個檢視無法顯示這個部分</string>
     <string name="cardOverlayHide">隱藏卡片</string>
     <string name="cardOverlayNothing">沒有等待中的卡片</string>

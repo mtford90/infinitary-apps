@@ -1149,8 +1149,13 @@
     <string name="cardNoteMarkedPicture">Image avec ses repères</string>
     <string name="cardNoteNotSent">Non envoyée</string>
     <string name="cardNotePageHint">La page est figée · appuyez sur un point, tracez un cadre ou dessinez · les flèches parcourent la page, Enter écrit la note</string>
+    <string name="cardNotePageNoPicture">Aucune image ne part avec cette partie choisie : son image n’a pas pu être dessinée.</string>
     <string name="cardNotePagePicture">L’image qui sera envoyée</string>
     <string name="cardNotePageShows">L’envoi montre cette image de la page à l’équipier.</string>
+    <string name="cardNotePageWithheld">Aucune image ne part avec cette partie choisie : ses champs de saisie n’ont pas pu être trouvés pour être masqués.</string>
+    <string name="cardNotePartHint">La page est figée · appuyez sur une partie de la page pour la choisir · les flèches vont vers l’extérieur, l’intérieur et à côté, Enter écrit la note</string>
+    <string name="cardNotePickPicture">Cette image part avec la note gardée</string>
+    <string name="cardNotePickedPart">Partie de la page choisie</string>
     <string name="cardNotePicturesFull">Un message porte jusqu’à %1$s images. Envoyez d’abord vos notes ou retirez-en une.</string>
     <string name="cardNotePlaceholder">Ajoutez un commentaire, ou gardez la note telle quelle</string>
     <string name="cardNotePointAt">Désigner</string>
@@ -1168,8 +1173,10 @@
         <item quantity="other">Envoyer %1$s notes</item>
     </plurals>
     <string name="cardNoteStale">Cette partie n’est plus dans la carte</string>
+    <string name="cardNoteTellFirstMate">Dites-le à votre second</string>
     <string name="cardNoteToolBox">Cadre ou point</string>
     <string name="cardNoteToolLine">Trait à main levée</string>
+    <string name="cardNoteToolPart">Partie de la page</string>
     <string name="cardNoteUnavailable">Cette partie ne peut pas être affichée dans cette vue</string>
     <string name="cardOverlayHide">Masquer les cartes</string>
     <string name="cardOverlayNothing">Aucune carte en attente</string>

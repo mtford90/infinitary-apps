@@ -11,7 +11,7 @@ source:
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
-    "fde27eb345b0c4e1"
+    "e68207c02e049af8"
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
@@ -135,6 +135,17 @@ Pour parler à l’équipier d’un endroit précis de la page, désignez-le.
 3. Tapez un commentaire, ou laissez-le vide, et appuyez sur **Garder**.
    La note montre l’image exacte qui sera envoyée.
 
+Pour désigner une partie de la page, comme un bouton, un titre ou une ligne, choisissez **Partie de la page**.
+Elle apparaît une fois que la page ne bouge plus et que chacun de ses champs peut être trouvé ; sur toute autre page, désignez plutôt avec un cadre ou une ligne.
+La partie sous le pointeur s’allume avec son nom, et appuyer dessus la choisit.
+Au clavier, les flèches haut et bas sortent vers la partie qui l’entoure et entrent dans la première partie qu’elle contient, les flèches gauche et droite passent aux parties voisines, et Entrée choisit la partie allumée.
+**Désigner** reste actif après chaque choix, pour que vous puissiez choisir plusieurs parties.
+Quand chaque marque d’une image est une partie choisie, l’image envoyée est recadrée au plus près de ces parties ; si elle porte aussi un cadre ou un trait, l’image entière est envoyée.
+En plus de l’image, l’équipier reçoit ce qu’est la partie : sa place dans la page, ses mots, son rôle et son nom, sa taille et son apparence, et, sur une page construite avec React en mode développement, le composant qui l’a dessinée.
+Il ne reçoit jamais ce que vous avez saisi : un champ où vous avez écrit est choisi comme champ, sans ses mots.
+Sur son image, chaque champ est masqué, tout comme un cadre intégré qui contient un champ ou qui ne peut pas être lu ; là où tous les champs ne peuvent pas être trouvés, cette image n’est pas envoyée, avec aucune de ses marques, et la note le dit, comme quand une image ne peut pas être dessinée.
+La note d’une partie choisie propose aussi **Copier**, qui copie ce que dit la note, et **Dites-le à votre second**, qui place la note dans la zone de message de votre second, avec une image de cette seule partie là où elle peut être dessinée, pour que vous la voyiez avant d’envoyer.
+
 Échap quitte **Désigner** sans note.
 
 La note attend au-dessus de la zone qu’affiche **À**, et part avec ce que vous y envoyez.
@@ -142,6 +153,7 @@ Sur **Cette carte**, elle part avec votre réponse à la carte à côté de la p
 Rien n’atteint l’équipier avant que vous n’envoyiez.
 L’équipier reçoit alors l’image avec vos repères, l’adresse et le titre de la page, et le nom de ce que vous avez marqué.
 Sur **Second**, votre second reçoit l’adresse et le titre de la page et le nom de ce que vous avez marqué, jamais l’image.
+Là, la note d’une partie choisie propose **Copier** sans **Dites-le à votre second**, car la note part déjà vers votre second, avec ce qu’est la partie et sans image.
 
 **Désigner** fonctionne pendant que vous regardez et pendant que vous avez le contrôle.
 Pendant que vous avez le contrôle, la note indique « L’envoi montre cette image de la page à l’équipier. »

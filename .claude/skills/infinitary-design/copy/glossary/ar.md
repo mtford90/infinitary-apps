@@ -169,6 +169,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | Overruled (the Wrapped number) | خالفت التوصية | |
 | panel | لوحة | Plural "لوحات"; "لوحة المفاتيح" stays the keyboard. |
 | part (of a task) | جزء | Plural "أجزاء"; the task that holds them is "المهمة الحاوية". |
+| part of the page (Point at's pick) | جزء من الصفحة | What Point at lights and picks on a page; the same "جزء" as a task's part, never the web word "عنصر". |
 | passcode (iOS) | رمز الدخول | Apple's Arabic word. |
 | personal context | السياق الشخصي | |
 | phone | هاتف | |

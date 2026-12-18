@@ -1,4 +1,5 @@
 import { CONVERSE_TEXT_MAX_CHARS, TURN_IMAGES_MAX } from "@shared/cards";
+import { COMPOSER_NOTICE_WORDS } from "@shared/composer";
 import { FRAME_REFUSAL } from "@shared/connection";
 import type { LastTurn } from "@shared/lastTurn";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
@@ -406,6 +407,49 @@ describe("the multi-line composer", () => {
     } finally {
       useIntakeStore.setState({ pending: {} });
     }
+  });
+
+  // Intent: the approved element-grab plan - a pick goes to the first mate's message box with
+  // the task as its hint - and the review's rule that it is staged whole or not at all.
+  // The review's stage-first-mate-pick-together: the hint is the pick's task whatever view shows.
+  it("stages a picked part whole, naming its task as the send's hint, or none of it with the reason", () => {
+    const send = vi.fn(async () => ({ ok: true as const }));
+    vi.stubGlobal("window", { infinitary: { conversation: { send } } });
+    const words = [
+      "The captain picked this on the page in task task-7's browser:",
+      '- page "Sign up" (http://localhost:5173/sign-up), mark 1, box 40,82 132×36 in the 320×200 picture',
+    ].join("\n");
+    const refusal = useShellStore.getState().attachPick({
+      text: words,
+      name: "Picked part of the page",
+      task: "task-7",
+      images: [picture("marked-1")],
+    });
+    expect(refusal).toBeNull();
+    expect(useShellStore.getState()).toMatchObject({
+      view: "home",
+      pastes: [{ text: words, name: "Picked part of the page", task: "task-7" }],
+      attachments: [expect.objectContaining({ id: "marked-1" })],
+    });
+    // The captain opens another task's record before sending: the pick still names its own task.
+    useShellStore.setState({ records: [{ taskId: "task-9" }] });
+    useShellStore.getState().submit();
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        files: [{ text: words, name: "Picked part of the page" }],
+        images: [expect.objectContaining({ data: picture("marked-1").data })],
+        taskId: "task-7",
+      }),
+    );
+
+    // A picture past all a message carries, 25 MB, stages neither itself nor the words.
+    const held = useShellStore.getState();
+    const past = { ...picture("marked-2"), data: "A".repeat((26 * 1024 * 1024 * 4) / 3) };
+    expect(held.attachPick({ text: words, name: "Picked part of the page", images: [past] })).toBe(
+      COMPOSER_NOTICE_WORDS["pictures-budget"],
+    );
+    expect(useShellStore.getState().pastes).toBe(held.pastes);
+    expect(useShellStore.getState().attachments).toBe(held.attachments);
   });
 
   it("refuses oversized and fifth files out loud without changing held files", () => {

@@ -563,6 +563,7 @@ describe("ipc contract", () => {
       "inf:automation:state",
       "inf:batches:list",
       "inf:browser:ask",
+      "inf:browser:element",
       "inf:browser:input",
       "inf:browser:places",
       "inf:browser:private-sites",
@@ -988,6 +989,8 @@ describe("ipc contract", () => {
       "inf:browser:return",
       // Point at's outline read: a view on another computer marks the picture it already has.
       "inf:browser:places",
+      // Point at's element read: a view picks parts of the page it already holds a picture of.
+      "inf:browser:element",
     ])
       expect(views.has(channel), channel).toBe(true);
     // Each signed-in Settings read a view of any first mate opens.

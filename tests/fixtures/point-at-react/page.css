@@ -1,0 +1,61 @@
+body {
+  margin: 0;
+  font:
+    15px / 1.4 system-ui,
+    sans-serif;
+  background: rgb(43, 138, 62);
+  color: white;
+}
+h1 {
+  position: absolute;
+  left: 40px;
+  top: 24px;
+  margin: 0;
+  font-size: 28px;
+}
+.sign-up {
+  position: absolute;
+  left: 40px;
+  top: 90px;
+  width: 260px;
+  display: grid;
+  gap: 10px;
+}
+.sign-up label {
+  display: grid;
+  gap: 4px;
+}
+.sign-up [contenteditable] {
+  min-height: 40px;
+  padding: 4px;
+  background: white;
+  color: black;
+}
+.plans {
+  position: absolute;
+  left: 340px;
+  top: 320px;
+  width: 600px;
+  height: 160px;
+  display: flex;
+  gap: 30px;
+}
+.plan {
+  box-sizing: border-box;
+  width: 180px;
+  height: 160px;
+  padding: 12px;
+  background: rgb(25, 90, 40);
+}
+.plan h2 {
+  margin: 0 0 56px;
+  font-size: 18px;
+}
+.keys {
+  position: absolute;
+  left: 980px;
+  top: 90px;
+  width: 260px;
+  display: grid;
+  gap: 10px;
+}

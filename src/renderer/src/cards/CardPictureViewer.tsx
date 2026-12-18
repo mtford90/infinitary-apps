@@ -24,7 +24,7 @@ import {
   sameNote,
   settleAnnotation,
 } from "./annotationBridge";
-import { markedGroups, rememberMarked } from "./markedPictures";
+import { markedGroups, pictureOf, rememberMarked } from "./markedPictures";
 import { pictureMenu } from "./pictureMenu";
 import { usePlacesHome } from "./useAnnotationHome";
 
@@ -111,7 +111,7 @@ export function CardPictureViewer({
     const groups = markedGroups(noteCardId, notes);
     const full =
       !sets &&
-      !groups.some((group) => group.source.src === picture.src) &&
+      !groups.some((group) => pictureOf(group.source) === picture.src) &&
       groups.length + attached >= TURN_IMAGES_MAX;
     return {
       marks,

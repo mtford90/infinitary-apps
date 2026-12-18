@@ -35794,6 +35794,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The page is held still · press a spot, drag a box or draw · arrows step through the page, Enter writes the note`;
   }
+  function cardNotePageNoPicture() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لن تُرسل صورة مع هذا الجزء المختار: تعذّر رسم صورته.`;
+      case "de":
+        return `Mit diesem gewählten Teil wird kein Bild gesendet: Sein Bild ließ sich nicht zeichnen.`;
+      case "es":
+        return `Con esta parte elegida no se envía ninguna imagen: no se pudo dibujar su imagen.`;
+      case "fr":
+        return `Aucune image ne part avec cette partie choisie : son image n’a pas pu être dessinée.`;
+      case "ja":
+        return `この選んだ部分には画像が付きません。画像を描けませんでした。`;
+      case "ko":
+        return `고른 이 부분에는 사진이 함께 가지 않아요. 사진을 그릴 수 없었어요.`;
+      case "pt-BR":
+        return `Nenhuma imagem vai com esta parte escolhida: não foi possível desenhar a imagem dela.`;
+      case "ru":
+        return `Выбранная часть уйдёт без изображения: его не удалось нарисовать.`;
+      case "vi":
+        return `Phần đã chọn này được gửi không kèm ảnh: không vẽ được ảnh của phần này.`;
+      case "zh-Hans":
+        return `这个选中的部分不附带图片：无法绘制它的图片。`;
+      case "zh-Hant":
+        return `這個選取的部分不附帶圖片：無法繪製它的圖片。`;
+      case "en-XA":
+        return `[Ñö þîçţûŕé ĝöéš ŵîţĥ ţĥîš þîçķéð þáŕţ: îţš þîçţûŕé çöûļð ñöţ ƀé ðŕáŵñ. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No picture goes with this picked part: its picture could not be drawn.‬`;
+    }
+    return `No picture goes with this picked part: its picture could not be drawn.`;
+  }
   function cardNotePagePicture() {
     switch (currentLanguage()) {
       case "ar":
@@ -35859,6 +35890,130 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Sending shows this picture of the page to the crewmate.‬`;
     }
     return `Sending shows this picture of the page to the crewmate.`;
+  }
+  function cardNotePageWithheld() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لن تُرسل صورة مع هذا الجزء المختار: تعذّر العثور على حقول الإدخال فيها لإخفائها.`;
+      case "de":
+        return `Mit diesem gewählten Teil wird kein Bild gesendet: Die Eingabefelder darauf ließen sich nicht finden, um sie zu verdecken.`;
+      case "es":
+        return `Con esta parte elegida no se envía ninguna imagen: no se pudieron encontrar sus campos de texto para ocultarlos.`;
+      case "fr":
+        return `Aucune image ne part avec cette partie choisie : ses champs de saisie n’ont pas pu être trouvés pour être masqués.`;
+      case "ja":
+        return `この選んだ部分には画像が付きません。画像の入力欄を見つけて隠せませんでした。`;
+      case "ko":
+        return `고른 이 부분에는 사진이 함께 가지 않아요. 사진 속 입력란을 찾아 가릴 수 없었어요.`;
+      case "pt-BR":
+        return `Nenhuma imagem vai com esta parte escolhida: não foi possível encontrar os campos de texto nela para ocultá-los.`;
+      case "ru":
+        return `Выбранная часть уйдёт без изображения: на нём не удалось найти поля ввода, чтобы скрыть их.`;
+      case "vi":
+        return `Phần đã chọn này được gửi không kèm ảnh: không tìm được các ô nhập trên ảnh để che đi.`;
+      case "zh-Hans":
+        return `这个选中的部分不附带图片：找不到图片上的输入框来遮住。`;
+      case "zh-Hant":
+        return `這個選取的部分不附帶圖片：找不到圖片上的輸入框來遮住。`;
+      case "en-XA":
+        return `[Ñö þîçţûŕé ĝöéš ŵîţĥ ţĥîš þîçķéð þáŕţ: ţĥé ţýþéð ƒîéļðš öñ îţ çöûļð ñöţ ƀé ƒöûñð ţö ĥîðé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No picture goes with this picked part: the typed fields on it could not be found to hide.‬`;
+    }
+    return `No picture goes with this picked part: the typed fields on it could not be found to hide.`;
+  }
+  function cardNotePartHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصفحة مثبّتة · اضغط على جزء من الصفحة لاختياره · الأسهم تنتقل إلى الخارج والداخل وإلى الجوار، Enter يكتب الملاحظة`;
+      case "de":
+        return `Die Seite steht still · einen Teil der Seite drücken, um ihn zu wählen · Pfeile gehen nach außen, nach innen und daneben, Enter schreibt die Notiz`;
+      case "es":
+        return `La página está detenida · pulsa una parte de la página para elegirla · las flechas van hacia fuera, hacia dentro y al lado, Enter escribe la nota`;
+      case "fr":
+        return `La page est figée · appuyez sur une partie de la page pour la choisir · les flèches vont vers l’extérieur, l’intérieur et à côté, Enter écrit la note`;
+      case "ja":
+        return `ページは静止中 · クリックでページの部分を選ぶ · 矢印キーで外側・内側・隣へ移動、Enter でメモを書く`;
+      case "ko":
+        return `페이지가 멈춰 있어요 · 페이지의 부분을 눌러 고르기 · 화살표로 바깥, 안쪽, 옆으로 이동, Enter로 메모 쓰기`;
+      case "pt-BR":
+        return `A página está parada · pressione uma parte da página para escolhê-la · as setas vão para fora, para dentro e para o lado, Enter escreve a nota`;
+      case "ru":
+        return `Страница остановлена · нажмите на часть страницы, чтобы выбрать её · стрелки ведут наружу, внутрь и в сторону, Enter — написать пометку`;
+      case "vi":
+        return `Trang đang được giữ đứng yên · nhấn vào một phần của trang để chọn · phím mũi tên đi ra ngoài, vào trong hoặc sang bên, Enter viết ghi chú`;
+      case "zh-Hans":
+        return `页面已定格 · 点按页面的一部分来选中 · 方向键移到外层、内层或相邻部分，Enter 写备注`;
+      case "zh-Hant":
+        return `頁面已定格 · 按一下頁面的一部分來選取 · 方向鍵移到外層、內層或相鄰部分，Enter 寫備註`;
+      case "en-XA":
+        return `[Ţĥé þáĝé îš ĥéļð šţîļļ · þŕéšš á þáŕţ öƒ ţĥé þáĝé ţö þîçķ îţ · áŕŕöŵš šţéþ öûţ, îñ áñð áçŕöšš, Éñţéŕ ŵŕîţéš ţĥé ñöţé ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note‬`;
+    }
+    return `The page is held still · press a part of the page to pick it · arrows step out, in and across, Enter writes the note`;
+  }
+  function cardNotePickPicture() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُرسل هذه الصورة مع الملاحظة في القائمة`;
+      case "de":
+        return `Dieses Bild geht mit der vorgemerkten Notiz mit`;
+      case "es":
+        return `Esta imagen va con la nota en cola`;
+      case "fr":
+        return `Cette image part avec la note gardée`;
+      case "ja":
+        return `この画像は保留中のメモと一緒に送られます`;
+      case "ko":
+        return `이 사진은 대기열의 메모와 함께 보내져요`;
+      case "pt-BR":
+        return `Esta imagem vai com a nota na fila`;
+      case "ru":
+        return `Это изображение уйдёт вместе с заметкой из очереди`;
+      case "vi":
+        return `Ảnh này được gửi cùng ghi chú trong hàng`;
+      case "zh-Hans":
+        return `这张图片会随队列中的批注一起发送`;
+      case "zh-Hant":
+        return `這張圖片會隨佇列中的註記一起送出`;
+      case "en-XA":
+        return `[Ţĥîš þîçţûŕé ĝöéš ŵîţĥ ţĥé ǫûéûéð ñöţé ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This picture goes with the queued note‬`;
+    }
+    return `This picture goes with the queued note`;
+  }
+  function cardNotePickedPart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الجزء المختار من الصفحة`;
+      case "de":
+        return `Gewählter Teil der Seite`;
+      case "es":
+        return `Parte de la página elegida`;
+      case "fr":
+        return `Partie de la page choisie`;
+      case "ja":
+        return `選んだページの部分`;
+      case "ko":
+        return `고른 페이지 부분`;
+      case "pt-BR":
+        return `Parte da página escolhida`;
+      case "ru":
+        return `Выбранная часть страницы`;
+      case "vi":
+        return `Phần trang đã chọn`;
+      case "zh-Hans":
+        return `选中的页面部分`;
+      case "zh-Hant":
+        return `選取的頁面部分`;
+      case "en-XA":
+        return `[Þîçķéð þáŕţ öƒ ţĥé þáĝé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Picked part of the page‬`;
+    }
+    return `Picked part of the page`;
   }
   function cardNotePicturesFull(input2) {
     const max = input2.max;
@@ -36334,6 +36489,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This part is no longer in the card`;
   }
+  function cardNoteTellFirstMate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أخبر نائب القبطان`;
+      case "de":
+        return `Sag es deinem ersten Offizier`;
+      case "es":
+        return `Díselo a tu primer oficial`;
+      case "fr":
+        return `Dites-le à votre second`;
+      case "ja":
+        return `一等航海士に伝える`;
+      case "ko":
+        return `일등항해사에게 전하기`;
+      case "pt-BR":
+        return `Conte ao seu imediato`;
+      case "ru":
+        return `Сообщить старпому`;
+      case "vi":
+        return `Báo cho thuyền phó`;
+      case "zh-Hans":
+        return `告诉你的大副`;
+      case "zh-Hant":
+        return `告訴你的大副`;
+      case "en-XA":
+        return `[Ţéļļ ýöûŕ ƒîŕšţ ɱáţé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tell your first mate‬`;
+    }
+    return `Tell your first mate`;
+  }
   function cardNoteToolBox() {
     switch (currentLanguage()) {
       case "ar":
@@ -36399,6 +36585,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Freehand line‬`;
     }
     return `Freehand line`;
+  }
+  function cardNoteToolPart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جزء من الصفحة`;
+      case "de":
+        return `Teil der Seite`;
+      case "es":
+        return `Parte de la página`;
+      case "fr":
+        return `Partie de la page`;
+      case "ja":
+        return `ページの部分`;
+      case "ko":
+        return `페이지의 부분`;
+      case "pt-BR":
+        return `Parte da página`;
+      case "ru":
+        return `Часть страницы`;
+      case "vi":
+        return `Phần của trang`;
+      case "zh-Hans":
+        return `页面的一部分`;
+      case "zh-Hant":
+        return `頁面的一部分`;
+      case "en-XA":
+        return `[Þáŕţ öƒ ţĥé þáĝé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Part of the page‬`;
+    }
+    return `Part of the page`;
   }
   function cardNoteUnavailable() {
     switch (currentLanguage()) {
@@ -246783,8 +247000,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardNoteMarkedPicture,
     cardNoteNotSent,
     cardNotePageHint,
+    cardNotePageNoPicture,
     cardNotePagePicture,
     cardNotePageShows,
+    cardNotePageWithheld,
+    cardNotePartHint,
+    cardNotePickPicture,
+    cardNotePickedPart,
     cardNotePicturesFull,
     cardNotePlaceholder,
     cardNotePointAt,
@@ -246794,8 +247016,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardNoteRemove,
     cardNoteSend,
     cardNoteStale,
+    cardNoteTellFirstMate,
     cardNoteToolBox,
     cardNoteToolLine,
+    cardNoteToolPart,
     cardNoteUnavailable,
     cardOverlayHide,
     cardOverlayNothing,
@@ -253430,8 +253654,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardNoteMarkedPicture": [],
     "cardNoteNotSent": [],
     "cardNotePageHint": [],
+    "cardNotePageNoPicture": [],
     "cardNotePagePicture": [],
     "cardNotePageShows": [],
+    "cardNotePageWithheld": [],
+    "cardNotePartHint": [],
+    "cardNotePickPicture": [],
+    "cardNotePickedPart": [],
     "cardNotePicturesFull": ["max"],
     "cardNotePlaceholder": [],
     "cardNotePointAt": [],
@@ -253441,8 +253670,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardNoteRemove": [],
     "cardNoteSend": ["count"],
     "cardNoteStale": [],
+    "cardNoteTellFirstMate": [],
     "cardNoteToolBox": [],
     "cardNoteToolLine": [],
+    "cardNoteToolPart": [],
     "cardNoteUnavailable": [],
     "cardOverlayHide": [],
     "cardOverlayNothing": [],
@@ -262298,6 +262529,92 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function answerWaitWords(since, now) {
     return `Answer ready · waiting ${formatDurationShort(Math.max(0, now - since))}`;
   }
+  const ELEMENT_BUDGET = {
+    text: 200,
+    html: 4096,
+    selector: 700,
+    path: 900,
+    react: 500,
+    source: 500,
+    label: 160,
+    style: 200
+  };
+  const TRUNCATED = " (truncated)";
+  const ELEMENT_STYLES = [
+    "display",
+    "position",
+    "width",
+    "height",
+    "margin",
+    "padding",
+    "color",
+    "background-color",
+    "border",
+    "border-radius",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "line-height",
+    "text-align",
+    "z-index"
+  ];
+  const cut = (max) => string().max(max + TRUNCATED.length);
+  const pageBoxSchema = object({
+    x: number().int().nonnegative(),
+    y: number().int().nonnegative(),
+    width: number().int().nonnegative(),
+    height: number().int().nonnegative()
+  });
+  const pageElementSchema = object({
+    /** The element's tag, lowercase. */
+    tag: string().max(50),
+    /** A CSS selector that finds it on the page, the shortest the page makes unique. */
+    selector: cut(ELEMENT_BUDGET.selector),
+    /** Its place among its ancestors, by each one's id, label, role or class. */
+    path: cut(ELEMENT_BUDGET.path),
+    /** Its HTML with safe attributes only, and nothing typed into a field or an editable part. */
+    html: cut(ELEMENT_BUDGET.html),
+    /** The words it shows, outside any field or editable part. */
+    text: cut(ELEMENT_BUDGET.text),
+    /** Its role and name as the page's outline reads them. */
+    role: string().max(64),
+    name: string().max(240),
+    box: pageBoxSchema,
+    styles: partialRecord(_enum(ELEMENT_STYLES), cut(ELEMENT_BUDGET.style)),
+    /** The React components around it, outermost first, where the page is a React development build. */
+    react: cut(ELEMENT_BUDGET.react).optional(),
+    /** The source file and line that drew it, where the page's build says. */
+    source: cut(ELEMENT_BUDGET.source).optional()
+  });
+  const pageElementRefSchema = object({
+    node: number().int().positive(),
+    frame: string().min(1).max(64)
+  });
+  const PAGE_ELEMENT_STEPS = ["parent", "child", "previous", "next"];
+  const heldDocument = { document: string().min(1).max(64) };
+  const pageElementAskSchema = union([
+    object({
+      ...heldDocument,
+      at: object({
+        x: number().finite().nonnegative().max(1e4),
+        y: number().finite().nonnegative().max(1e4)
+      })
+    }),
+    object({ ...heldDocument, from: pageElementRefSchema, step: _enum(PAGE_ELEMENT_STEPS) }),
+    object({ ...heldDocument, pick: pageElementRefSchema })
+  ]);
+  union([
+    object({
+      ok: literal(true),
+      width: number().int().positive(),
+      height: number().int().positive(),
+      ref: pageElementRefSchema,
+      box: pageBoxSchema,
+      label: cut(ELEMENT_BUDGET.label),
+      element: pageElementSchema.optional()
+    }),
+    object({ ok: literal(false) })
+  ]);
   const NOTE_LINE_POINTS_MAX = 256;
   const NOTE_PLACE_LINES_MAX = 8;
   const pixel = number().int().nonnegative();
@@ -262318,7 +262635,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const notePageSchema = object({
     url: string().max(2048),
     title: string().max(240),
-    under: object({ role: string().max(64), name: string().max(240) }).optional()
+    under: object({ role: string().max(64), name: string().max(240) }).optional(),
+    /**
+     * The element the captain picked with Point at's Part of the page (docs/task-browser.md,
+     * "Picking an element"; `browser-element-pick.md`), as the core checked it.
+     */
+    element: pageElementSchema.optional(),
+    /**
+     * A picked part's note's own id, made at random when it is first picked: the note's draft
+     * in another window carries it without `element` or `under`, which stay in the window that
+     * read them until the captain sends, and it is how that window finds them again.
+     */
+    pick: string().min(1).max(64).optional()
   });
   const wherePhrase = string().min(1).max(160);
   const noteWhereSchema = discriminatedUnion("found", [
@@ -276737,6 +277065,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     width: number().int().positive(),
     height: number().int().positive()
   });
+  const taskBrowserCoverSchema = object({
+    x: number().int().nonnegative(),
+    y: number().int().nonnegative(),
+    width: number().int().positive(),
+    height: number().int().positive()
+  });
   union([
     object({
       ok: literal(true),
@@ -276744,7 +277078,41 @@ ${FRAME_KEYBOARD_SCRIPT}
       height: number().int().positive(),
       url: string().max(2048),
       title: string().max(240),
-      places: array(taskBrowserPlaceSchema).max(TASK_BROWSER_PLACES_MAX)
+      places: array(taskBrowserPlaceSchema).max(TASK_BROWSER_PLACES_MAX),
+      /**
+       * The page's elements can be picked (docs/task-browser.md, "Picking an element";
+       * `browser-element-pick.md`): its browser, and the computer it runs on, answer
+       * `inf:browser:element`.
+       */
+      elements: literal(true).optional(),
+      /**
+       * The page's document the outline was read on, which each element ask names: a new
+       * document, or a move within it, answers no ask that names an earlier one.
+       */
+      document: string().min(1).max(64).optional(),
+      /**
+       * Where the page shows what a picked part's picture never carries, in the page's own
+       * pixels: each typed field and editable part, whatever it holds, and each thing whose
+       * words show a key. Absent where the outline could not place one of them, so no picture
+       * with a picked part on it goes anywhere.
+       */
+      covers: array(taskBrowserCoverSchema).max(TASK_BROWSER_PLACES_MAX).optional(),
+      /**
+       * The picture Part of the page is offered on: the page photographed, a PNG in base64 at
+       * the page's own pixels, while its layout held still around the outline's read, so the
+       * covers, the elements each ask lights and this picture show one page. Comes with
+       * `elements` and never without it.
+       */
+      picture: object({
+        data: string().max(8e6),
+        width: number().int().positive(),
+        height: number().int().positive()
+      }).optional(),
+      /**
+       * The address and title a picked part's note names the page by: `url` and `title` with
+       * every key hidden, on any page. Comes with `elements` and never without it.
+       */
+      elementPage: object({ url: string().max(2048), title: string().max(240) }).optional()
     }),
     object({ ok: literal(false) })
   ]);
@@ -278220,6 +278588,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     // when the captain's Point at holds the page's picture, from any view. Names only.
     "inf:browser:places": {
       request: tuple([string().min(1).max(64)])
+    },
+    // Point at's Part of the page on a task's page (docs/task-browser.md, "Picking an element";
+    // `browser-element-pick.md`): the element under a point of the page, one a step away,
+    // or a pick's whole read, from any view. Read-only; nothing is recorded.
+    "inf:browser:element": {
+      request: tuple([string().min(1).max(64), pageElementAskSchema])
     },
     // A task's own browser, from the captain's view of it (docs/task-browser.md,
     // "The view"): Stop browser, and Open again on a stopped one, from any

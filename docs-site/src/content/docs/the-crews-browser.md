@@ -107,6 +107,17 @@ To tell the crewmate about one place on the page, point at it.
 3. Type a comment, or leave it empty, and press **Queue**.
    The note shows the exact picture that will be sent.
 
+To point at one part of the page, such as a button, a heading or a row, choose **Part of the page**.
+It appears once the page holds still and every field on it can be found; on any other page, point with a box or a line instead.
+The part under the pointer lights up with its name, and pressing it picks it.
+From the keyboard, the up and down arrows step out to the part around it and in to the first part inside it, the left and right arrows step to the parts beside it, and Enter picks the lit part.
+**Point at** stays on after each pick, so you can pick several parts.
+When every mark on a picture is a part you picked, the picture sent is cut close around them; with a box or a line on it as well, the whole picture is sent.
+Besides the picture, the crewmate gets what the part is: its place in the page, its words, its role and name, its size and look, and, on a page built with React in development mode, the component that drew it.
+It never gets what you typed: a field you typed into picks as a field, without its words.
+In its picture every field is covered, and so is a frame that holds a field or that cannot be read; where the fields cannot all be found, that picture is not sent, with any mark on it, and the note says so, as it does when a picture cannot be drawn.
+A picked part's note also offers **Copy**, which copies what the note says, and **Tell your first mate**, which puts the note in your first mate's message box, with a picture of that part alone where one can be drawn, so you see it before you send.
+
 Escape leaves **Point at** without a note.
 
 The note waits above the box **To** shows, and goes with what you send there.
@@ -114,6 +125,7 @@ On **This card** it goes with your reply to the card beside the page; on **Crewm
 Nothing reaches the crewmate before you send.
 The crewmate then gets the picture with your marks, the page's address and title, and the name of what you marked.
 On **First mate**, your first mate gets the page's address and title and the name of what you marked, never the picture.
+There a picked part's note offers **Copy** without **Tell your first mate**, since the note already goes to your first mate, with what the part is and no picture.
 
 **Point at** works while you watch and while you have control.
 While you have control, the note says "Sending shows this picture of the page to the crewmate."

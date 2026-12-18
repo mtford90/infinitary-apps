@@ -166,6 +166,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | pair / paired (a device) | ghép nối / đã ghép nối | "thiết bị đã ghép nối", "không cần ghép nối lại". |
 | panel | bảng | |
 | part (of a task) | phần | "tất cả các phần". |
+| part of the page (Point at's pick) | phần của trang | What Point at lights and picks on a page; the same "phần" as a task's part, never the web word "phần tử". |
 | passcode (iOS) | mật mã | As Vietnamese iOS says "Face ID & Mật mã". |
 | personal context (Knowledge) | ngữ cảnh cá nhân | |
 | phone | điện thoại | |

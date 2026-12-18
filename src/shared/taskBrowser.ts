@@ -535,6 +535,15 @@ export const taskBrowserPlaceSchema = z.object({
 });
 export type TaskBrowserPlace = z.infer<typeof taskBrowserPlaceSchema>;
 
+/** A box of the page a picked part's picture fills in before it goes anywhere (`covers` below). */
+export const taskBrowserCoverSchema = z.object({
+  x: z.number().int().nonnegative(),
+  y: z.number().int().nonnegative(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+export type TaskBrowserCover = z.infer<typeof taskBrowserCoverSchema>;
+
 /**
  * What the outline of a task's page names on screen now, in the outline's order, with the size
  * the page is laid out at and the page's address and title as its crewmate's own reads give
@@ -549,6 +558,42 @@ export const taskBrowserPlacesSchema = z.union([
     url: z.string().max(2_048),
     title: z.string().max(240),
     places: z.array(taskBrowserPlaceSchema).max(TASK_BROWSER_PLACES_MAX),
+    /**
+     * The page's elements can be picked (docs/task-browser.md, "Picking an element";
+     * `browser-element-pick.md`): its browser, and the computer it runs on, answer
+     * `inf:browser:element`.
+     */
+    elements: z.literal(true).optional(),
+    /**
+     * The page's document the outline was read on, which each element ask names: a new
+     * document, or a move within it, answers no ask that names an earlier one.
+     */
+    document: z.string().min(1).max(64).optional(),
+    /**
+     * Where the page shows what a picked part's picture never carries, in the page's own
+     * pixels: each typed field and editable part, whatever it holds, and each thing whose
+     * words show a key. Absent where the outline could not place one of them, so no picture
+     * with a picked part on it goes anywhere.
+     */
+    covers: z.array(taskBrowserCoverSchema).max(TASK_BROWSER_PLACES_MAX).optional(),
+    /**
+     * The picture Part of the page is offered on: the page photographed, a PNG in base64 at
+     * the page's own pixels, while its layout held still around the outline's read, so the
+     * covers, the elements each ask lights and this picture show one page. Comes with
+     * `elements` and never without it.
+     */
+    picture: z
+      .object({
+        data: z.string().max(8_000_000),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      })
+      .optional(),
+    /**
+     * The address and title a picked part's note names the page by: `url` and `title` with
+     * every key hidden, on any page. Comes with `elements` and never without it.
+     */
+    elementPage: z.object({ url: z.string().max(2_048), title: z.string().max(240) }).optional(),
   }),
   z.object({ ok: z.literal(false) }),
 ]);

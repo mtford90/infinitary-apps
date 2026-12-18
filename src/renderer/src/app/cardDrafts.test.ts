@@ -1,4 +1,5 @@
 import { CARD_DRAFTS, type CardDraft, type CardDraftChange } from "@shared/cardDrafts";
+import { type CardNote, PAGE_NOTE_KEY, PAGE_NOTE_KIND } from "@shared/cardNotes";
 import type { FrameAnswer, FrameAnswers } from "@shared/plugins/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { draftStandIn } from "../../../../tests/helpers/cardDraftStandIn";
@@ -107,7 +108,7 @@ function windowWith(
   /** The card's body on screen reads its answers, as its frame posts them. */
   const read = (reading: FrameAnswers) =>
     change({ cardAnswers: { ...state.cardAnswers, "card-1": reading } });
-  return { drafts, draft, healthcheck, type, back, stack, live, read, state: () => state };
+  return { drafts, draft, healthcheck, type, back, stack, live, read, change, state: () => state };
 }
 
 /** This window's own storage, as a node test has none. */
@@ -217,6 +218,72 @@ describe("startCardDrafts", () => {
     expect(holdsUnsentWords(at.state())).toBe(true);
     // The card leaves, and with it what this window took for it.
     at.stack([]);
+  });
+
+  // Intent (the approved element-grab plan: nothing a pick reads is recorded or
+  // sent before the captain sends): a picked part queued beside a card goes up
+  // in the card's draft as its mark alone, and when another window's draft
+  // comes back the read this window holds is put back on its note.
+  it("keeps a picked part's read in this window while its note waits in the card's draft", async () => {
+    vi.useFakeTimers();
+    const at = windowWith([CARD_DRAFTS]);
+    at.stack([{ id: "card-1" }]);
+    await vi.runAllTimersAsync();
+    const element = {
+      tag: "button",
+      selector: "#create-account",
+      path: "main > form#sign-up > button#create-account",
+      html: '<button id="create-account" type="submit">Create account</button>',
+      text: "Create account",
+      role: "button",
+      name: "Create account",
+      box: { x: 40, y: 212, width: 132, height: 36 },
+      styles: { display: "inline-flex" },
+      react: "SignUpForm > SubmitButton",
+      source: "src/pages/SignUp.tsx:58:9",
+    };
+    // The pick as the card's draft holds it: its mark on the page and its id, without the read
+    // or the name it was read by.
+    const mark = { url: "http://localhost:5173/sign-up", title: "Sign up", pick: "pick-1" };
+    const pick: CardNote = {
+      start: 0,
+      key: PAGE_NOTE_KEY,
+      kind: PAGE_NOTE_KIND,
+      excerpt: "Sign up",
+      comment: "Make this say what happens next",
+      line: 1,
+      place: { width: 1280, height: 800, box: { x: 40, y: 212, width: 132, height: 36 } },
+      page: { ...mark, under: { role: "button", name: "Create account" }, element },
+    };
+    // The button's label, picked over the same box: another part, with a note of its own.
+    const label = { ...element, tag: "span", selector: "#create-account > span", text: "Create" };
+    const second: CardNote = {
+      ...pick,
+      comment: "Shorter",
+      page: { ...mark, pick: "pick-2", under: { role: "generic", name: "" }, element: label },
+    };
+    // The first mate's computer keeps the notes as they were sent.
+    at.draft.mockImplementation(async (cardId, change) => ({
+      draft: { cardId, revision: 1, answers: [], words: "", notes: change.notes ?? [] },
+    }));
+    const queued = { ...at.state(), replyNotes: { "card-1": [pick, second] } };
+    at.change(queued as Partial<ShellState>);
+    await vi.advanceTimersByTimeAsync(DRAFT_QUIET_MS * 2);
+    const sent = at.draft.mock.calls.flatMap(([, change]) => change.notes ?? []);
+    expect(sent).toEqual([
+      { ...pick, page: mark },
+      { ...second, page: { ...mark, pick: "pick-2" } },
+    ]);
+    // Another window took the first note away and changed the second's words: the draft it sends
+    // back lacks the reads, and the note left gets its own back, never the other's.
+    at.live({
+      cardId: "card-1",
+      revision: 2,
+      answers: [],
+      words: "",
+      notes: [{ ...second, comment: "Shorter still", page: { ...mark, pick: "pick-2" } }],
+    });
+    expect(at.state().replyNotes["card-1"]).toEqual([{ ...second, comment: "Shorter still" }]);
   });
 
   // Intent (the captain's wait-for-draft and typed-there choices on INF-5374's
