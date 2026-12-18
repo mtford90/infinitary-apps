@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "held-batch-new-version",
+      "kind": "fix",
+      "area": "projects",
+      "title": "A held batch of one ends when its change is approved again at a new version",
+      "body": "When a batch that holds only one change is held for failed checks and that change is approved again at a newer version, the held version is now sent back and the newer one forms the next batch. Before, the batch stayed held with nothing moving it.",
+      "noPicture": "This changes when a held batch ends, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

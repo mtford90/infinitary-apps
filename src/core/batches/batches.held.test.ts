@@ -1339,6 +1339,30 @@ describe("a held batch", () => {
     ).toBeUndefined();
   });
 
+  // The task TIA-685 found: a held batch of one whose change was approved again at a new
+  // version stayed held with nothing to end it, and no next batch could form.
+  it("sends a held batch of one back when its only member is approved at a new version, and forms the next batch from that version", async () => {
+    const home = setup(EVERY_WAY);
+    home.approve(PARSER);
+    await home.pass();
+    home.host.report([passed("build"), failed("unit-tests")]);
+    await home.pass();
+    const held = home.open();
+    expect(held.hold?.head).toBe(held.head);
+    expect(home.members()).toEqual(["t-parser"]);
+
+    const next: BatchChange = { ...PARSER, head: "d".repeat(40), at: 9_000 };
+    home.approve(next);
+    await home.pass();
+
+    expect(home.batches.sentBack(REPO, PARSER.taskId)).toMatchObject([
+      { head: PARSER.head, reason: expect.stringContaining("newer version") },
+    ]);
+    expect(home.record().open?.hold).toBeUndefined();
+    expect(home.members()).toEqual(["t-parser"]);
+    expect(home.record().open?.members[0]?.head).toBe(next.head);
+  });
+
   // A combine refusal on a still-approved held member is not cleared by
   // withCurrentApprovals and wakes the crewmate and repair only once across repeated passes.
   it("keeps a combine refusal on a still-approved held member across passes without waking again", async () => {
