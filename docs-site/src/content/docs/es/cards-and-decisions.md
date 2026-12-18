@@ -37,7 +37,7 @@ source:
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "025ed1270e1337c3"
+    "42ac5952274821a2"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Tarjetas y decisiones
@@ -327,6 +327,10 @@ En la ventana de Infinitary en un ordenador que nombra el paso, **Ejecutar en Te
 Tu terminal vuelve a mostrar el comando y solo lo ejecuta cuando pulsas Return; cerrar la ventana no ejecuta nada.
 Cómo terminó vuelve al hilo de la tarjeta con el final de su salida, y un paso que se completa cuando su comando tiene éxito se completa solo.
 En una ventana en otro ordenador, o en tu teléfono, la tarjeta dice dónde pulsar **Ejecutar en Terminal**.
+
+Si has pedido a la tripulación que use Rex para los pasos que te necesitan, un tripulante te envía un enlace a la sesión en lugar de **Ejecutar en Terminal**.
+Abre el enlace en un dispositivo donde hayas guardado ese ordenador en Rex a través de Tailscale.
+Cuando termines tu parte, el tripulante continuará en la misma sesión.
 
 ## Tarjetas anteriores {#past-cards}
 

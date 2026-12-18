@@ -37,7 +37,7 @@ source:
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "025ed1270e1337c3"
+    "42ac5952274821a2"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Karten und Entscheidungen
@@ -327,6 +327,10 @@ Im Infinitary-Fenster auf einem Computer, den der Schritt nennt, öffnet **Im Te
 Dein Terminal zeigt den Befehl noch einmal und führt ihn erst aus, wenn du Return drückst; das Fenster zu schließen führt nichts aus.
 Wie er endete, kommt mit dem Ende seiner Ausgabe in den Verlauf der Karte zurück, und ein Schritt, der mit dem Erfolg seines Befehls erledigt ist, wird von selbst erledigt.
 In einem Fenster auf einem anderen Computer oder auf deinem Telefon sagt die Karte, wo du **Im Terminal ausführen** drückst.
+
+Wenn du die Crew gebeten hast, für Schritte, die dich brauchen, Rex zu verwenden, schickt dir ein Crewmitglied einen Sitzungslink statt **Im Terminal ausführen**.
+Öffne den Link auf einem Gerät, auf dem du diesen Computer in Rex über Tailscale gespeichert hast.
+Sobald du deinen Teil erledigt hast, macht das Crewmitglied in derselben Sitzung weiter.
 
 ## Frühere Karten {#past-cards}
 

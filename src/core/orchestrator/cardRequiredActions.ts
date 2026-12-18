@@ -75,6 +75,11 @@ export class CardRequiredActions {
     if (this.stepsAwaitingTurnEnd.has(taskId)) return false;
     if (!this.host.tasks.delivery.captainActionReady(taskId)) return false;
     const current = this.host.tasks.get(taskId)?.delivery?.captainAction;
+    if (current && this.host.tasks.delivery.handOffTerminalSession(taskId)) {
+      if (this.cards.has(current.cardId))
+        this.seams.takeDown(current.cardId, "replaced-by-session");
+      return true;
+    }
     // Reopening an already shown generation must not erase a pending reply.
     if (
       current &&

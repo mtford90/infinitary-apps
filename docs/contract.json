@@ -33801,6 +33801,10 @@
                           "kind": {
                             "type": "string",
                             "const": "terminal"
+                          },
+                          "session": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -35597,6 +35601,10 @@
                             "kind": {
                               "type": "string",
                               "const": "terminal"
+                            },
+                            "session": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": [
@@ -37200,6 +37208,10 @@
                             "kind": {
                               "type": "string",
                               "const": "terminal"
+                            },
+                            "session": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": [
@@ -42038,6 +42050,10 @@
                             "kind": {
                               "type": "string",
                               "const": "terminal"
+                            },
+                            "session": {
+                              "type": "boolean",
+                              "const": true
                             }
                           },
                           "required": [
@@ -44207,6 +44223,10 @@
                         "kind": {
                           "type": "string",
                           "const": "terminal"
+                        },
+                        "session": {
+                          "type": "boolean",
+                          "const": true
                         }
                       },
                       "required": [
@@ -78777,6 +78797,10 @@
                                               "kind": {
                                                 "type": "string",
                                                 "const": "terminal"
+                                              },
+                                              "session": {
+                                                "type": "boolean",
+                                                "const": true
                                               }
                                             },
                                             "required": [
@@ -81099,6 +81123,10 @@
                                         "kind": {
                                           "type": "string",
                                           "const": "terminal"
+                                        },
+                                        "session": {
+                                          "type": "boolean",
+                                          "const": true
                                         }
                                       },
                                       "required": [
@@ -83325,6 +83353,10 @@
                                               "kind": {
                                                 "type": "string",
                                                 "const": "terminal"
+                                              },
+                                              "session": {
+                                                "type": "boolean",
+                                                "const": true
                                               }
                                             },
                                             "required": [
@@ -90735,6 +90767,10 @@
                                           "kind": {
                                             "type": "string",
                                             "const": "terminal"
+                                          },
+                                          "session": {
+                                            "type": "boolean",
+                                            "const": true
                                           }
                                         },
                                         "required": [
@@ -92959,6 +92995,10 @@
                                           "kind": {
                                             "type": "string",
                                             "const": "terminal"
+                                          },
+                                          "session": {
+                                            "type": "boolean",
+                                            "const": true
                                           }
                                         },
                                         "required": [
@@ -144719,6 +144759,10 @@
                                 "kind": {
                                   "type": "string",
                                   "const": "terminal"
+                                },
+                                "session": {
+                                  "type": "boolean",
+                                  "const": true
                                 }
                               },
                               "required": [
@@ -148090,6 +148134,10 @@
                                 "kind": {
                                   "type": "string",
                                   "const": "terminal"
+                                },
+                                "session": {
+                                  "type": "boolean",
+                                  "const": true
                                 }
                               },
                               "required": [
@@ -149516,6 +149564,10 @@
                                     "kind": {
                                       "type": "string",
                                       "const": "terminal"
+                                    },
+                                    "session": {
+                                      "type": "boolean",
+                                      "const": true
                                     }
                                   },
                                   "required": [
@@ -166001,6 +166053,10 @@
                           "kind": {
                             "type": "string",
                             "const": "terminal"
+                          },
+                          "session": {
+                            "type": "boolean",
+                            "const": true
                           }
                         },
                         "required": [
@@ -169953,6 +170009,10 @@
                                               "kind": {
                                                 "type": "string",
                                                 "const": "terminal"
+                                              },
+                                              "session": {
+                                                "type": "boolean",
+                                                "const": true
                                               }
                                             },
                                             "required": [
@@ -172226,6 +172286,10 @@
                                               "kind": {
                                                 "type": "string",
                                                 "const": "terminal"
+                                              },
+                                              "session": {
+                                                "type": "boolean",
+                                                "const": true
                                               }
                                             },
                                             "required": [

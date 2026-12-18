@@ -22169,7 +22169,7 @@ ${events}` : prompt;
         deviceId: string().min(1).max(64),
         minVersion: string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
       }),
-      object({ kind: literal("terminal") })
+      object({ kind: literal("terminal"), session: literal(true).optional() })
     ]
   );
   const requiredActionSchema = object({
@@ -22195,8 +22195,7 @@ ${events}` : prompt;
      */
     waits_for: planEventSchema.optional(),
     /**
-     * The exact command the step runs in the captain's own terminal, on their
-     * press and Return (docs/required-actions.md, "A step that runs in your terminal").
+     * The exact command for a shared session or the captain's own terminal (docs/required-actions.md, "A step that runs in your terminal").
      */
     terminal: requiredActionTerminalSchema.optional(),
     /**

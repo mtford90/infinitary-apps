@@ -287,6 +287,10 @@ Your terminal shows the command again and runs it only when you press Return; cl
 How it ended comes back to the card's thread with the end of its output, and a step that is done when its command succeeds completes on its own.
 In a window on another computer, or on your phone, the card says where to press **Run in Terminal**.
 
+If you asked the crew to use Rex for steps that need you, a crewmate sends a session link instead of **Run in Terminal**.
+Open the link on a device where you saved that computer in Rex over Tailscale.
+Once you finish your part, the crewmate carries on in the same session.
+
 ## Past cards
 
 A card you answered is kept.

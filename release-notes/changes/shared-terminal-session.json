@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "shared-terminal-session",
+      "kind": "improvement",
+      "area": "cards",
+      "title": "Join a crewmate's Rex session for terminal steps that need you",
+      "body": "If you ask the crew to use Rex, a crewmate opens a session on the right computer and handles everything it can first. Your card gives you a link to join that session on a device where you saved the computer in Rex over Tailscale. Once you finish your part, the crewmate carries on in the same session. Commands the crew can run alone stay in their own shells.",
+      "picture": {
+        "dark": "shared-terminal-session-dark.webp",
+        "light": "shared-terminal-session-light.webp",
+        "alt": "A crewmate's card with an Open Rex on Build Mac link to confirm a release checklist and an I finished my part button"
+      },
+      "docsSite": ["cards-and-decisions"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

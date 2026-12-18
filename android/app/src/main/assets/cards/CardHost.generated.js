@@ -961,7 +961,7 @@
   }
   const duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
   const guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
-  const uuid$1 = (version2) => {
+  const uuid$2 = (version2) => {
     if (!version2)
       return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
     return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version2}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
@@ -1576,9 +1576,9 @@ ${content.join("\n")}
       const v = versionMap[def.version];
       if (v === void 0)
         throw new Error(`Invalid UUID version: "${def.version}"`);
-      def.pattern ?? (def.pattern = uuid$1(v));
+      def.pattern ?? (def.pattern = uuid$2(v));
     } else
-      def.pattern ?? (def.pattern = uuid$1());
+      def.pattern ?? (def.pattern = uuid$2());
     $ZodStringFormat.init(inst, def);
   });
   const $ZodEmail = /* @__PURE__ */ $constructor("$ZodEmail", (inst, def) => {
@@ -5741,7 +5741,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     $ZodUUID.init(inst, def);
     ZodStringFormat.init(inst, def);
   });
-  function uuid(params) {
+  function uuid$1(params) {
     return /* @__PURE__ */ _uuid(ZodUUID, params);
   }
   const ZodURL = /* @__PURE__ */ $constructor("ZodURL", (inst, def) => {
@@ -237354,7 +237354,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         deviceId: string().min(1).max(64),
         minVersion: string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
       }),
-      object({ kind: literal("terminal") })
+      object({ kind: literal("terminal"), session: literal(true).optional() })
     ]
   );
   const requiredActionSchema = object({
@@ -237380,8 +237380,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      */
     waits_for: planEventSchema.optional(),
     /**
-     * The exact command the step runs in the captain's own terminal, on their
-     * press and Return (docs/required-actions.md, "A step that runs in your terminal").
+     * The exact command for a shared session or the captain's own terminal (docs/required-actions.md, "A step that runs in your terminal").
      */
     terminal: requiredActionTerminalSchema.optional(),
     /**
@@ -238685,6 +238684,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       trailing = last + trailing;
     }
     return { url, trailing };
+  }
+  const uuid = "[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}";
+  const rexSession = new RegExp(`^rex://session[?]session_id=session%3A${uuid}&instance_id=${uuid}$`);
+  function isRexSessionHref(value) {
+    return rexSession.test(value);
   }
   function isSafeCardHref(value, trusted = []) {
     try {
@@ -251209,7 +251213,7 @@ ${startersHtml()}`;
     strictObject({ kind: literal("revoke"), bot: botIdSchema, rule: string() })
   ]);
   strictObject({ rule: string(), url: string().optional() });
-  const address = uuid();
+  const address = uuid$1();
   const webhookOrder = discriminatedUnion("kind", [
     strictObject({ kind: literal("open"), address }),
     strictObject({ kind: literal("copy"), address }),
@@ -253272,7 +253276,7 @@ ${startersHtml()}`;
     })
   ]);
   const diskPauseSchema = object({
-    id: uuid(),
+    id: uuid$1(),
     taskId,
     program,
     at: number().int().nonnegative(),
@@ -253283,10 +253287,10 @@ ${startersHtml()}`;
     object({ kind: literal("task-root"), taskId, root })
   ]);
   const diskReceiptSchema = object({
-    epoch: uuid(),
+    epoch: uuid$1(),
     through: number().int().positive(),
     volumes: array(number().int().positive()),
-    pauses: array(uuid()).max(32).optional()
+    pauses: array(uuid$1()).max(32).optional()
   });
   const volume = object({
     id: number().int().positive(),
@@ -253306,7 +253310,7 @@ ${startersHtml()}`;
     paused: array(diskPauseSchema).max(32).optional()
   });
   const diskObservationSchema = object({
-    epoch: uuid(),
+    epoch: uuid$1(),
     sequence: number().int().positive(),
     disk: diskResourcesSchema
   });
@@ -258596,7 +258600,7 @@ ${startersHtml()}`;
   const taskBrowserFactSchema = discriminatedUnion("state", [
     object({
       state: literal("open"),
-      viewScope: uuid().optional(),
+      viewScope: uuid$1().optional(),
       /** The current page's host and port, as the address names them (`localhost:5173`). */
       site: string(),
       url: string(),
@@ -258743,7 +258747,7 @@ ${startersHtml()}`;
     width: number().int().positive(),
     height: number().int().positive(),
     resting: literal(true).optional(),
-    viewScope: uuid().optional()
+    viewScope: uuid$1().optional()
   });
   const pagePoint = {
     x: number().min(0).max(TASK_BROWSER_PAGE_MAX.width),
@@ -258753,8 +258757,8 @@ ${startersHtml()}`;
   const taskBrowserInputSchema = discriminatedUnion("kind", [
     object({
       kind: literal("pointer"),
-      viewScope: uuid().optional(),
-      receipt: uuid().optional(),
+      viewScope: uuid$1().optional(),
+      receipt: uuid$1().optional(),
       type: _enum(["move", "down", "up"]),
       ...pagePoint,
       button: _enum(["none", "left", "middle", "right"]),
@@ -258763,8 +258767,8 @@ ${startersHtml()}`;
     }),
     object({
       kind: literal("wheel"),
-      viewScope: uuid().optional(),
-      receipt: uuid().optional(),
+      viewScope: uuid$1().optional(),
+      receipt: uuid$1().optional(),
       ...pagePoint,
       deltaX: number().min(-1e4).max(1e4),
       deltaY: number().min(-1e4).max(1e4),
@@ -258772,8 +258776,8 @@ ${startersHtml()}`;
     }),
     object({
       kind: literal("key"),
-      viewScope: uuid().optional(),
-      receipt: uuid().optional(),
+      viewScope: uuid$1().optional(),
+      receipt: uuid$1().optional(),
       type: _enum(["down", "up"]),
       key: string().min(1).max(32),
       code: string().max(32),
@@ -258789,17 +258793,17 @@ ${startersHtml()}`;
        */
       clipboard: string().max(TASK_BROWSER_PASTE_MAX).optional()
     }),
-    object({ kind: literal("effects"), viewScope: uuid(), receipt: uuid() }),
-    object({ kind: literal("cancel-pointer"), viewScope: uuid() }),
+    object({ kind: literal("effects"), viewScope: uuid$1(), receipt: uuid$1() }),
+    object({ kind: literal("cancel-pointer"), viewScope: uuid$1() }),
     object({
       kind: literal("go"),
-      viewScope: uuid().optional(),
+      viewScope: uuid$1().optional(),
       go: _enum(["back", "forward", "reload"])
     }),
     /** The captain's pick in the page selector: the page his input and the crewmate's next look go to. */
     object({
       kind: literal("page"),
-      viewScope: uuid().optional(),
+      viewScope: uuid$1().optional(),
       page: number().int().min(1).max(TASK_BROWSER_PAGES_MAX)
     }),
     /**
@@ -258808,7 +258812,7 @@ ${startersHtml()}`;
      */
     object({
       kind: literal("open"),
-      viewScope: uuid().optional(),
+      viewScope: uuid$1().optional(),
       url: string().min(1).max(TASK_BROWSER_PASTE_MAX)
     }),
     /**
@@ -258820,7 +258824,7 @@ ${startersHtml()}`;
      */
     object({
       kind: literal("http"),
-      viewScope: uuid().optional(),
+      viewScope: uuid$1().optional(),
       url: string().min(1).max(TASK_BROWSER_PASTE_MAX)
     })
   ]);
@@ -262417,6 +262421,7 @@ svg { ${pinned} }
   const native = (message) => window.webkit.messageHandlers.cardHost.postMessage(message);
   let frame;
   let documentID;
+  let pressKey;
   let input;
   let handedBack;
   let bodyDrawn = false;
@@ -262455,6 +262460,7 @@ svg { ${pinned} }
     if (message.type === "ready") {
       if (documentID || !message.document) return;
       documentID = message.document;
+      pressKey = message.press;
       reuseReads = message.reuseReads === true;
       void native({ type: "ready" }).catch(() => {
       });
@@ -262580,10 +262586,12 @@ svg { ${pinned} }
           void native({ type: "log", src: message.src, name: message.name, bytes: message.bytes }).catch(() => {
           });
         break;
-      // INF-1524: a link opens in the phone's own browser, a draft goes to the message box and a key opens its record.
+      // A body script can reuse an unrelated tap's activation, but only the
+      // bridge can attest to a press on this exact session link.
       case "link":
-        if (pressed() && isSafeCardHref(message.href)) void native({ type: "link", href: message.href }).catch(() => {
-        });
+        if (pressed() && (isSafeCardHref(message.href) || pressKey && message.press === pressKey && isRexSessionHref(message.href)))
+          void native({ type: "link", href: message.href }).catch(() => {
+          });
         break;
       case "draft":
         if (pressed()) void native({ type: "draft", text: message.text }).catch(() => {

@@ -37,7 +37,7 @@ source:
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "025ed1270e1337c3"
+    "42ac5952274821a2"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Thẻ và quyết định
@@ -327,6 +327,10 @@ Trong cửa sổ Infinitary trên một máy tính mà bước đó nêu, **Ch�
 Terminal hiện lại lệnh và chỉ chạy khi bạn nhấn Return; đóng cửa sổ thì không có gì chạy.
 Kết quả quay về luồng của thẻ cùng phần cuối đầu ra, và một bước hoàn tất khi lệnh thành công sẽ tự hoàn tất.
 Trong cửa sổ trên máy tính khác, hoặc trên điện thoại, thẻ cho biết nơi nhấn **Chạy trong Terminal**.
+
+Nếu bạn đã yêu cầu thủy thủ đoàn dùng Rex cho các bước cần bạn, một thủy thủ sẽ gửi liên kết đến phiên làm việc thay cho **Chạy trong Terminal**.
+Mở liên kết trên thiết bị mà bạn đã lưu máy tính đó trong Rex qua Tailscale.
+Khi bạn làm xong phần của mình, thủy thủ sẽ tiếp tục trong cùng phiên đó.
 
 ## Thẻ đã qua {#past-cards}
 

@@ -902,6 +902,12 @@ const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: stri
   },
   {
     intent: "what reaches the captain",
+    rule: "only the captain's part uses their directed terminal session (SCR-940 part 2)",
+    home: "prompt",
+    says: "Crew-only commands stay in crew shells. For steps needing the captain, a standing direction naming their terminal app wins: a crewmate prepares and links the session for their part alone, then continues there.",
+  },
+  {
+    intent: "what reaches the captain",
     rule: "the captain is left only what the fleet cannot do",
     home: "prompt",
     says: "Whatever reaches the captain - a question, option or step - leaves them only what the fleet cannot do: choose what they want, give consent the app holds for their click, sign in, enter a password, approval or signing material, or reach a device the fleet cannot.",
