@@ -71,6 +71,7 @@ export type TaskToolsDelegate = {
     policies?: TaskPolicyEdits;
     /** The standing direction's id behind the model, runs_on and policy edits. */
     direction?: string;
+    includeReviews?: boolean;
     title?: string;
     shortTitle?: string;
     goal?: string;
@@ -558,6 +559,12 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
             "Before start, for task and parts: computer name/id, this-mac, automatic (model preference, then eligible answered basis's current work computer, then room), or project to reset. Name a computer only on captain’s words or reported crew need.",
         }),
       ),
+      include_reviews: Type.Optional(
+        Type.Boolean({
+          description:
+            "As spawn_crewmate.shape.include_reviews: before start, set with override_model_id and direction when the same model instruction covers this work and its reviews. Never replace a model the user named for this task.",
+        }),
+      ),
       direction: Type.Optional(
         Type.String({
           description: "Record the standing direction id (d:...) behind this edit.",
@@ -883,6 +890,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.correct_required_action ? { correctRequiredAction: true } : {}),
         ...(Object.keys(policies).length ? { policies } : {}),
         ...(params.direction?.trim() ? { direction: params.direction.trim() } : {}),
+        ...(params.include_reviews ? { includeReviews: true } : {}),
         ...(params.basis !== undefined ? { basis: params.basis } : {}),
         // An empty object clears the shape, as an empty branch_from clears it.
         ...(params.result_schema !== undefined

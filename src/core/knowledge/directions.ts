@@ -154,8 +154,7 @@ export class StandingDirections {
 
   /**
    * The directions that apply to one project's work, First mate only ones
-   * included: what the computer question reads (`computerChoice.ts`). The
-   * First mate only ones otherwise reach only the first mate.
+   * included: for placement and reviewer decisions, never for a crew brief.
    */
   applying(repoId: string): KnowledgeDirectionRow[] {
     const crew: KnowledgeActor = { kind: "crewmate", taskId: "", repoId };

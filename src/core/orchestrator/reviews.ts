@@ -61,6 +61,7 @@ import {
   parseRepairAssessment,
   standingAuthorization,
 } from "./mergeAuthorization";
+import { directedReviewModel } from "./namedModel";
 import type { ReviewReturn, ReviewVerdictFacts } from "./reportWakes";
 import { readingBasesOf, reviewCoversHead, sameFilesOf } from "./reviewCarry";
 import { earlierHistory, isCaptainAnswer, reviewHistory } from "./reviewHistory";
@@ -437,35 +438,39 @@ export class Reviews {
         brief = keepAppToolMentions(() => renderRepairAssessmentBrief(facts));
         // The host establishes the kind, the way it does a review's: never
         // classified, its basis the builder, delivery machinery under it.
+        const named = directedReviewModel(this.options.knowledge, builder);
         const asked = withBasisVerdict(this.options.tasks, {
+          ...(named ? { override_model_id: named } : {}),
           kind: "review",
           kind_source: REPAIR_ASSESSMENT_SOURCE,
           basis: builder.id,
         });
         // Independent: the ladder prefers a provider other than the builder's.
-        const avoidProvider = this.options.router?.servedProvider(builder.id);
+        const avoidProvider = named ? undefined : this.options.router?.servedProvider(builder.id);
         // The builder's pictures ride its brief (its basis): a model that takes text only is skipped.
         const images = briefCarriesPictures(this.options.tasks, assessorId, asked);
         // A model a standing direction calls for reviews it (INF-5021). It
         // runs on this Mac, and never waits: a wait would end the approval.
         const router = this.options.router;
-        const pick = await reviewPick(
-          this.options,
-          {
-            reviewerModels: async (prompt, shape, _machine, route) =>
-              router
-                ? router.reviewerModels(prompt, shape, await router.prepare(route))
-                : undefined,
-          },
-          {
-            builder,
-            reviewId: assessorId,
-            brief: renderKeptAppToolMentions(brief, "tools"),
-            shape: asked,
-            route: { ...(avoidProvider ? { avoidProvider } : {}), images },
-            started: "repair",
-          },
-        );
+        const pick = named
+          ? undefined
+          : await reviewPick(
+              this.options,
+              {
+                reviewerModels: async (prompt, shape, _machine, route) =>
+                  router
+                    ? router.reviewerModels(prompt, shape, await router.prepare(route))
+                    : undefined,
+              },
+              {
+                builder,
+                reviewId: assessorId,
+                brief: renderKeptAppToolMentions(brief, "tools"),
+                shape: asked,
+                route: { ...(avoidProvider ? { avoidProvider } : {}), images },
+                started: "repair",
+              },
+            );
         // A repair never waits: a model the direction says to wait for is
         // kept as a preference, which routing passes over with its reason.
         preferred = pick && { ...pick, mode: "prefer" };
@@ -495,6 +500,9 @@ export class Reviews {
                   (bucket) => this.host.heldModel(LOCAL_MACHINE_ID, bucket),
                 )
               : undefined;
+          // An assessment cannot wait out a missing model or substitute one the direction excludes.
+          if (named && !routed?.named)
+            throw new Error(`The directed repair model ${named} cannot serve this assessment.`);
           this.options.tasks.create({
             id: assessorId,
             kind: "work",

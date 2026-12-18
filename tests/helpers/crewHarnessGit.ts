@@ -278,6 +278,8 @@ export async function approved(
      * words of the captain's, then started (INF-4072 finding 1).
      */
     filed?: boolean;
+    knowledge?: import("./crewHarness").SetupExtras["knowledge"];
+    builder?: { goal: string; shape: import("@shared/routingPolicy").WorkShapeAsk };
     realRouter?: import("./crewHarness").SetupExtras["realRouter"];
     /** A stand-in router's model, and the reviewer question's chooser and models (INF-5021). */
     routedModel?: import("./crewHarness").SetupExtras["routedModel"];
@@ -381,6 +383,7 @@ export async function approved(
             service().publication.completionPresentation(id, revision),
         }
       : {}),
+    ...(where.knowledge ? { knowledge: where.knowledge } : {}),
     ...(where.realRouter ? { realRouter: where.realRouter } : {}),
     ...(where.routedModel ? { routedModel: where.routedModel } : {}),
     ...(where.reviewerChooser ? { reviewerChooser: where.reviewerChooser } : {}),
@@ -429,9 +432,16 @@ export async function approved(
     : (
         await harness.supervisor.intake.commission({
           title: "Ship the meter",
-          intent: intentOf("Ship the meter fix"),
+          intent: intentOf(where.builder?.goal ?? "Ship the meter fix"),
           repoId: repo.id,
-          ...(where.internalStep ? { shape: { internal_step: true } } : {}),
+          ...(where.builder || where.internalStep
+            ? {
+                shape: {
+                  ...where.builder?.shape,
+                  ...(where.internalStep ? { internal_step: true } : {}),
+                },
+              }
+            : {}),
         })
       ).taskId;
   await tick();

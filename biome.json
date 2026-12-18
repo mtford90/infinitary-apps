@@ -486,6 +486,7 @@
         "!src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
         "!src/core/orchestrator/tagWaits.test.ts",
         "!src/core/program/programRunner.crew.test.ts",
+        "!src/core/orchestrator/directedReviews.test.ts",
         "!src/core/orchestrator/reviews.test.ts",
         "!src/core/orchestrator/reviews.version.test.ts",
         "!src/core/orchestrator/reviews.wakes.test.ts",

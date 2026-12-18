@@ -17,6 +17,7 @@ import { briefCarriesPictures } from "./crewBrief";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { TaskIntakeHost } from "./intake";
 import { renderReviewBrief, type SpawnIntent } from "./intentBrief";
+import { directedReviewModel } from "./namedModel";
 import { critiqueFacts } from "./planCritiqueFacts";
 import {
   nameRunningModel,
@@ -184,23 +185,24 @@ export class IntakeReviews {
     // The host establishes the kind: a review is never classified, and its
     // basis is the builder, whose report it reads. The builder join is the
     // parent edge below, never a shape field.
+    const named = input.named ?? directedReviewModel(this.options.knowledge, builder);
     const asked = withBasisVerdict(this.options.tasks, {
       kind: "review",
       kind_source: "host:review",
       basis: builder.id,
       // The model the captain named is pinned, as for any other start.
-      ...(input.named ? { override_model_id: input.named } : {}),
+      ...(named ? { override_model_id: named } : {}),
     });
     // Prefer another provider on the builder's computer, never move the
     // review to another computer just to get a different provider.
-    const avoidProvider = this.options.router?.servedProvider(builder.id);
+    const avoidProvider = named ? undefined : this.options.router?.servedProvider(builder.id);
     // The builder's pictures ride the review's brief (its basis), so it
     // routes only to a model that reads them.
     const images = briefCarriesPictures(this.options.tasks, taskId, asked);
     const route = { ...(avoidProvider ? { avoidProvider } : {}), images };
     // With no model named, the decision model reads the standing directions
     // and answers usual or a model one calls for (INF-5021).
-    const pick = input.named
+    const pick = named
       ? undefined
       : await reviewPick(this.options, this.host.placement, {
           builder,
@@ -220,7 +222,7 @@ export class IntakeReviews {
     expectTaskProject(this.options.tasks, taskId, builder.projectId ?? null);
     const routed = await this.host.placement
       .routeTask(taskId, told, shape, builder.deviceId ?? null, route, (routed) => {
-        this.refuseUnservedName(builder, handle, input.named, routed);
+        this.refuseUnservedName(builder, handle, named, routed, !input.named);
         // Two asks for the same review at once - the captain's click and the
         // first mate's spawn - open one review: the second finds the first.
         const raced = this.host.openReviewOf(builder.id);
@@ -297,7 +299,7 @@ export class IntakeReviews {
     const review = { head: headSha, uncommitted: await this.uncommitted(builder) };
     // The first mate's spawn answers once the review is recorded (INF-3060).
     if (input.behind) {
-      const started = this.host.startTaskBehind(taskId, title, start, input.named);
+      const started = this.host.startTaskBehind(taskId, title, start, named);
       return { taskId, crewmate: "starting", started, review };
     }
     return { ...(await start()), review };
@@ -353,19 +355,23 @@ export class IntakeReviews {
     const told = renderKeptAppToolMentions(brief, "tools");
     // i18n-exempt: a task title the critic and the record read, like a review's
     const title = shortTaskTitle(`Critique: ${planner.title}`);
+    // The reviewer question reads words sent with the press: they may name a different critic.
+    const named =
+      input.named ??
+      (input.words?.trim() ? undefined : directedReviewModel(this.options.knowledge, planner));
     const asked = withBasisVerdict(this.options.tasks, {
       kind: "review",
       kind_source: PLAN_CRITIQUE_SOURCE,
       basis: planner.id,
       result_schema: PLAN_CRITIQUE_VERDICT_SCHEMA as unknown as Record<string, unknown>,
-      ...(input.named ? { override_model_id: input.named } : {}),
+      ...(named ? { override_model_id: named } : {}),
     });
     // Independent: prefer another provider than the planner's, on its own computer (R9).
-    const avoidProvider = this.options.router?.servedProvider(planner.id);
+    const avoidProvider = named ? undefined : this.options.router?.servedProvider(planner.id);
     const images = briefCarriesPictures(this.options.tasks, taskId, asked);
     const route = { ...(avoidProvider ? { avoidProvider } : {}), images };
     // The reviewer question reads the press's words and the standing directions first.
-    const pick = input.named
+    const pick = named
       ? undefined
       : await reviewPick(this.options, this.host.placement, {
           builder: planner,
@@ -383,7 +389,7 @@ export class IntakeReviews {
     expectTaskProject(this.options.tasks, taskId, planner.projectId ?? null);
     const routed = await this.host.placement
       .routeTask(taskId, told, shape, planner.deviceId ?? null, route, (routed) => {
-        this.refuseUnservedName(planner, handle, input.named, routed);
+        this.refuseUnservedName(planner, handle, named, routed, !input.named);
         if (unserved(routed)) return;
         const raced = this.options.tasks.graph
           .children(planner.id)
@@ -473,7 +479,7 @@ export class IntakeReviews {
       nameRunningModel(this.options.tasks, this.host.cards, planner.id, taskId, label);
     };
     if (input.behind) {
-      const started = this.host.startTaskBehind(taskId, title, start, input.named).then(opened);
+      const started = this.host.startTaskBehind(taskId, title, start, named).then(opened);
       return { taskId, crewmate: "starting", started };
     }
     return start().then((out) => {
@@ -492,10 +498,15 @@ export class IntakeReviews {
     handle: string,
     named: string | undefined,
     routed: RouteResult | undefined,
+    directed: boolean,
   ): void {
     if (!routed || !named) return;
     if (this.host.placement.servesNamed(named, builder.deviceId ?? null, routed)) return;
     const useOn = limitWaitFor({ options: this.options }, builder, routed);
+    if (directed)
+      throw new Error(
+        `${NOTHING_SPAWNED} The model the standing direction requires for this review, ${named}, cannot serve it now.${useOn ? ` ${useOn.words}` : ""} Ask the captain whether to wait or name another model for this review with override_model_id.`,
+      );
     if (useOn)
       throw new Error(
         `${NOTHING_SPAWNED} The account that serves ${named} on ${handle}'s computer leaves its project out of its Use on. ${useOn.words} Ask the captain whether to allow it, or to review on another model: the same call without override_model_id starts it now.`,

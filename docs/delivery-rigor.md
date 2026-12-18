@@ -338,12 +338,13 @@ The host never infers a stop from a wait on the captain and keeps no round count
    The reviewer runs on its builder's recorded computer, in a separate working copy at the assigned commit, with the evidence folder on that computer (`docs/helper.md`, "Independent reviews").
    Its provider is selected from that computer's own subscriptions, preferring a different provider than the builder's when one can serve, except that it leaves another provider's model at 10% or less, or on credits, while a model of the builder's provider at its level is above 10% (`docs/routing.md`, "Which model reviews").
    Its Why this model names the model that choice passed over, and a person steers it through the first mate: a standing direction such as "review my changes with <model>", or "move <task> to <model>" for one running review.
+   A specific standing model instruction the first mate marks as covering this work and its reviews names the review model while that revision applies, unless the captain names another for the review (`docs/routing.md`, "Which model reviews").
    When no model is named for the review, the decision model first reads the standing directions that apply to the builder's project (INF-5021, the `reviewer` use in `docs/decision-models.md`).
    The app works out the usual pick by its ordinary routing and lists the models placed at a level that the builder's computer serves, each marked with whether it can take this review now by the ladder's own checks.
    The question answers usual, or names a model a direction calls for, and, when that model cannot review now, whether a direction says to wait for it.
    A named model is kept on the review's shape as `review_model`, apart from `override_model_id`: routing tries it after any saved pins and ahead of the ladder, only while it passes the ladder's checks (`docs/routing.md`), and otherwise the usual pick reviews and the review's timeline says why.
    A wait starts nothing: the first mate's ask is refused as text naming the model and why it cannot review, so the first mate asks the captain, and a model named with `override_model_id` starts it.
-   A repair's assessment takes only a named model, never a wait, since waiting would end the merge approval it serves.
+   A repair's assessment cannot wait: an unavailable preference from the question falls back to ordinary placement, but an unavailable required model ends the assessment rather than running it on another model.
    The builder's computer supplies the committed head, the checklist and the change reading; an unavailable computer refuses the review rather than falling back to a stale home branch.
    A computer on an older contract supplies no reading, so a pass from it does not carry.
    Before a re-review turn, the host refreshes the clean review copy to the new assigned commit; edits or unexpected commits refuse the refresh without losing work.

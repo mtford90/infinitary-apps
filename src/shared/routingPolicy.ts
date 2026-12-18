@@ -172,6 +172,15 @@ export const workShapeSchema = z.object({
   premium_ask: z.boolean().optional(),
   /** The captain named a specific model (bare id or provider-qualified key). */
   override_model_id: z.string().optional(),
+  /** The first mate's model instruction, not its private wording. A later move changes only the task it names. */
+  model_direction: z
+    .object({
+      id: z.string(),
+      revision: z.number().int().positive(),
+      model: z.string(),
+      includeReviews: z.boolean(),
+    })
+    .optional(),
   /**
    * The Difficulty level a switch of the started task chose, with the app's
    * pick in it (docs/task-record.md, "Switching a started task to another
@@ -542,6 +551,7 @@ export const CAPTAIN_OWNED_SHAPE_FIELDS = [
   "basis",
   "premium_ask",
   "override_model_id",
+  "model_direction",
   "level_ask",
   "override_speed",
   "override_reasoning",
@@ -662,6 +672,8 @@ export const workShapeAskSchema = workShapeSchema
     program: true,
   })
   .extend({
+    direction: z.string().optional(),
+    include_reviews: z.boolean().optional(),
     kind: workKindSchema.exclude(["review"]).optional(),
     /**
      * The task an independent reviewer should read (delivery rigor phase 2).

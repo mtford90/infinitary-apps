@@ -219,6 +219,7 @@ export type UpdateTaskPatch = {
    * Empty clears it.
    */
   model?: string;
+  modelDirection?: WorkShape["model_direction"];
   speed?: import("@shared/crewSpeed").CrewSpeed | null;
   /**
    * The reasoning effort the captain named for open work no crewmate holds

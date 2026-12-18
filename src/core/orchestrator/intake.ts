@@ -45,6 +45,7 @@ import {
   renderIntentBrief,
   type SpawnIntent,
 } from "./intentBrief";
+import { modelDirectionFor } from "./namedModel";
 import type { Reviews } from "./reviews";
 import type { SettleOwners } from "./settleOwners";
 import { describeStatus } from "./settleService";
@@ -290,23 +291,21 @@ export class TaskIntake {
         );
       }
       // A planning task has no branch to read: review_of critiques its plan card.
-      const named = this.resolveTaskRef(input.shape.review_of.trim(), "review_of");
-      if (named.kind === "work" && deliverableOf(named) === "answer")
-        return this.commissionCritique(named.id, {
+      const builder = this.resolveTaskRef(input.shape.review_of.trim(), "review_of");
+      // Only a model named for this particular review bypasses standing instructions.
+      const model = input.shape.direction ? undefined : input.shape.override_model_id?.trim();
+      if (builder.kind === "work" && deliverableOf(builder) === "answer")
+        return this.commissionCritique(builder.id, {
           started: "first-mate",
           behind: true,
-          ...(input.shape.override_model_id?.trim()
-            ? { named: input.shape.override_model_id.trim() }
-            : {}),
+          ...(model ? { named: model } : {}),
         });
       return this.commissionReview(
         {
           ...input,
           behind: true,
           passAnswers: true,
-          ...(input.shape.override_model_id?.trim()
-            ? { named: input.shape.override_model_id.trim() }
-            : {}),
+          ...(model ? { named: model } : {}),
         },
         input.shape.review_of.trim(),
       );
@@ -441,9 +440,17 @@ export class TaskIntake {
     if (input.shape?.unsafe_data_reader && placement.personal)
       throw new Error(`${NOTHING_SPAWNED} ${UNSAFE_DATA_READER_PROJECT}`);
     const crewStarted = this.crewStarted(input.shape, input.origin);
+    const direction = modelDirectionFor(
+      this.options.knowledge,
+      boundRepoId,
+      input.shape?.override_model_id,
+      input.shape?.direction,
+      input.shape?.include_reviews,
+    );
     const shape = withDeliverable(
       {
         ...workShape(this.options.tasks, input.shape, escalation),
+        ...(direction ? { model_direction: direction } : {}),
         ...crewStarted,
         ...handOff,
         ...(runsOnAsk ? { runs_on_ask: runsOnAsk } : {}),
