@@ -49,7 +49,10 @@ export class SecretUsesElsewhere {
   /** Values of approved uses whose programs run on a computer that runs work, each handed once. */
   readonly handoffs = new SecretHandoffs();
   /** The computer each such use runs on, by request: only that computer and task take or end it. */
-  private readonly elsewhereOf = new Map<string, { computer: string; task: string }>();
+  private readonly elsewhereOf = new Map<
+    string,
+    { computer: string; task: string; resultMaxBytes?: number }
+  >();
   /**
    * Uses whose conversation there closed or restarted: only their receipt is
    * still read, by that computer and task, so a status asked there after a
@@ -83,6 +86,8 @@ export class SecretUsesElsewhere {
             state: found.state,
             ...exitOf(found),
             ...(found.filesRemoved !== undefined ? { filesRemoved: found.filesRemoved } : {}),
+            ...(found.result !== undefined ? { result: found.result } : {}),
+            ...(found.resultError ? { resultError: found.resultError } : {}),
             ...(found.reason ? { reason: found.reason } : {}),
           }
         : null;
@@ -130,6 +135,7 @@ export class SecretUsesElsewhere {
           this.elsewhereOf.set(handed.request, {
             computer: context.computer.id,
             task: context.task,
+            ...(input.facts.result ? { resultMaxBytes: input.facts.result.maxBytes } : {}),
           });
         oneOperation(mine(handed.request));
         this.host.track(owner, handed, context.task);
@@ -167,9 +173,16 @@ export class SecretUsesElsewhere {
         this.host.requesters.left(input.request, context.task);
         return { receipt: receipt(await owner.requests.cancel(input.request)) };
       }
-      case "ended":
-        if (mine(input.request)) this.handoffs.ended(input.request, input.result);
+      case "ended": {
+        const placed = this.elsewhereOf.get(input.request);
+        if (placed?.computer === context.computer.id && placed.task === context.task) {
+          this.handoffs.ended(
+            input.request,
+            boundElsewhereResult(input.result, placed.resultMaxBytes),
+          );
+        }
         return { ok: true };
+      }
     }
   }
 
@@ -246,11 +259,31 @@ function exitOf(receipt: UseReceipt): { exitCode?: number } {
  * refusal (`secret-use-confirmation.md`): its strict schema takes only the
  * older problems and receipt fields, and both mean nothing was asked.
  */
+function boundElsewhereResult(
+  result: Extract<PlacedSecretUseInput, { op: "ended" }>["result"],
+  maxBytes: number | undefined,
+): Extract<PlacedSecretUseInput, { op: "ended" }>["result"] {
+  if (!("exitCode" in result)) return result;
+  const { output: _output, outputError: _outputError, ...ended } = result;
+  if (maxBytes === undefined) return ended;
+  if (result.output !== undefined) {
+    if (result.exitCode !== 0) return ended;
+    if (Buffer.byteLength(JSON.stringify(result.output), "utf8") > maxBytes)
+      return { ...ended, outputError: "too-large" };
+  }
+  return result;
+}
+
 export function forOlderComputer(answer: PlacedSecretUseAnswer): PlacedSecretUseAnswer {
   if ("check" in answer && "problem" in answer.check && answer.check.problem === "confirmation")
     return { check: { problem: "unavailable" } };
-  if ("receipt" in answer && answer.receipt?.reason) {
-    const { reason: _reason, ...receipt } = answer.receipt;
+  if ("receipt" in answer && answer.receipt) {
+    const {
+      reason: _reason,
+      result: _result,
+      resultError: _resultError,
+      ...receipt
+    } = answer.receipt;
     return { receipt };
   }
   return answer;

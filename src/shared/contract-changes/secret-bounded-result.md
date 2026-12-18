@@ -1,0 +1,2 @@
+`secretRecipientFactsSchema` adds an optional `result` specification (`{ format: "json", maxBytes }`), `placedSecretUseInputSchema`'s `ended` adds optional `output` and `outputError` fields, and `placedSecretReceiptSchema` adds optional `result` and `resultError` fields so an approved Secrets-protected command can return bounded JSON output from a computer that runs work.
+An older side omits `result` from its facts and never sends or receives `output`, `outputError`, `result` or `resultError`, keeping stdout and stderr private as before.

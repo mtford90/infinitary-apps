@@ -31,6 +31,12 @@ import { hostPlatform } from "../platform";
 import { windowsGit } from "../windowsGit";
 import { readRunOutput, type SourceOutput } from "./bringOutput";
 import { canonical, sha256 } from "./custody";
+import {
+  type JsonValue,
+  type ResultError,
+  type ResultSpec,
+  runWithBoundedJsonResult,
+} from "./result";
 
 /**
  * The only names a recipient keeps from the host environment (docs/secrets.md,
@@ -182,6 +188,8 @@ export type RecipientFacts = {
   /** Recipient variable to secret reference. */
   env: Record<string, string>;
   delivery: "environment";
+  /** Optional approved result channel; absent means stdout and stderr stay private. */
+  result?: ResultSpec;
 };
 
 /**
@@ -239,9 +247,11 @@ export function copiedSlots(facts: RecipientFacts): CopiedSlot[] {
  * How a launched program ended. `filesRemoved` is how many files it left in
  * the run's private folder, which goes when the use ends: a number only, never
  * a name or content, and absent when it left none or they could not be read.
+ * `output` is the parsed JSON an approved result channel returned after exit
+ * 0, and `outputError` why that channel withheld it.
  */
 export type LaunchResult =
-  | { exitCode: number; filesRemoved?: number }
+  | { exitCode: number; filesRemoved?: number; output?: JsonValue; outputError?: ResultError }
   | { signal: string; filesRemoved?: number }
   | "changed"
   | "undeliverable";
@@ -319,6 +329,7 @@ export async function prepareRecipient(
     env: Record<string, string>;
     place?: WorkingCopy;
     commands?: readonly string[];
+    result?: ResultSpec;
   },
   runDir: string,
   searchPath: string,
@@ -451,6 +462,7 @@ export async function prepareRecipient(
     cwd,
     env: { ...input.env },
     delivery: "environment",
+    ...(input.result ? { result: { ...input.result } } : {}),
   };
   const interpreterPath = runs.get("interpreter")?.path;
   const command = interpreterPath
@@ -512,6 +524,28 @@ export async function prepareRecipient(
         return output.failed.exitCode !== undefined
           ? { exitCode: output.failed.exitCode }
           : { signal: output.failed.signal ?? "unknown" };
+      }
+      if (facts.result) {
+        const stderr = await open(join(runDir, "out", "stderr"), "w", 0o600);
+        try {
+          if (!(await check()) || !authorized()) return "changed";
+          const ended = await runWithBoundedJsonResult(
+            command,
+            {
+              cwd,
+              env,
+              stderrFd: stderr.fd,
+              maxBytes: facts.result.maxBytes,
+              secretNames: Object.keys(values),
+              secretValues: Object.values(values),
+            },
+            launched,
+          );
+          const filesRemoved = await filesLeft(runDir, runs.values()).catch(() => 0);
+          return filesRemoved > 0 ? { ...ended, filesRemoved } : ended;
+        } finally {
+          await stderr.close();
+        }
       }
       const stdout = await open(join(runDir, "out", "stdout"), "w", 0o600);
       try {
@@ -672,6 +706,7 @@ export function placedOperation(
     cwd: inside(facts.cwd),
     env: facts.env,
     delivery: facts.delivery,
+    ...(facts.result ? { result: facts.result } : {}),
   };
   return placed ? sha256(canonical({ project: place.project, facts: placedFacts })) : undefined;
 }

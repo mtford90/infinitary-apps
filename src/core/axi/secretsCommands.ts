@@ -15,6 +15,7 @@ import {
   type UseReceipt,
   validInjection,
 } from "../secrets/requests";
+import { DEFAULT_RESULT_MAX_BYTES, type ResultSpec, validResultSpec } from "../secrets/result";
 import type { AxiCommand, TaskAxiCli } from "./cli";
 import type { ChannelReply } from "./protocol";
 
@@ -99,6 +100,26 @@ function mapping(raw: string): Record<string, string> {
   return parsed as Record<string, string>;
 }
 
+function parseResultFlags(
+  flags: Record<string, string | boolean | string[] | undefined>,
+): ResultSpec | undefined {
+  const format = flags["--result"];
+  const rawMax = flags["--max-bytes"];
+  if (format === undefined) {
+    if (rawMax !== undefined) invalid();
+    return undefined;
+  }
+  const maxBytes =
+    rawMax === undefined
+      ? DEFAULT_RESULT_MAX_BYTES
+      : /^\d+$/.test(String(rawMax))
+        ? Number(rawMax)
+        : Number.NaN;
+  const spec = { format: String(format), maxBytes };
+  if (!validResultSpec(spec)) invalid();
+  return spec;
+}
+
 const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
   list: {
     usage: "list",
@@ -117,10 +138,11 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
     },
   },
   check: {
-    usage: "check --env '<JSON references>' -- <program> [args...]",
+    usage:
+      "check --env '<JSON references>' [--result json] [--max-bytes <bytes>] -- <program> [args...]",
     description:
       "Check one exact program operation before asking: the same checks inject makes. Asks no one, records nothing and runs nothing.",
-    flags: { "--env": "value" },
+    flags: { "--env": "value", "--result": "value", "--max-bytes": "value" },
     parse: { programAfterDash: true },
     run: async (args, connection) => {
       let env: unknown;
@@ -129,16 +151,28 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
       } catch {
         invalid();
       }
-      const input = { env, argv: args.positional } as Injection;
+      const result = parseResultFlags(args.flags);
+      const input = {
+        env,
+        argv: args.positional,
+        ...(result ? { result } : {}),
+      } as Injection;
       if (!validInjection({ ...input, id: "check", reason: "Check before asking" })) invalid();
       return call(connection, "check", "secrets.check", input);
     },
   },
   inject: {
-    usage: "inject --env '<JSON references>' --reason '<why>' --id <intent> -- <program> [args...]",
+    usage:
+      "inject --env '<JSON references>' [--result json] [--max-bytes <bytes>] --reason '<why>' --id <intent> -- <program> [args...]",
     description:
-      "Request one exact program operation. Values go only to the approved recipient, not this shell. Approval is separate.",
-    flags: { "--env": "value", "--reason": "value", "--id": "value" },
+      "Request one exact program operation. Values go only to the approved recipient, not this shell. Pass --result json (optional --max-bytes, default 65536, max 262144) to return bounded JSON from standard output after exit 0; error output stays private. Approval is separate.",
+    flags: {
+      "--env": "value",
+      "--result": "value",
+      "--max-bytes": "value",
+      "--reason": "value",
+      "--id": "value",
+    },
     parse: { programAfterDash: true },
     run: async (args, connection) => {
       let env: unknown;
@@ -147,11 +181,13 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
       } catch {
         invalid();
       }
+      const result = parseResultFlags(args.flags);
       const input = {
         id: args.flags["--id"],
         reason: args.flags["--reason"],
         env,
         argv: args.positional,
+        ...(result ? { result } : {}),
       } as Injection;
       if (!validInjection(input)) invalid();
       return call(connection, "inject", "secrets.inject", input);
