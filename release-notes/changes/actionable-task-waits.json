@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "actionable-task-waits",
+      "kind": "fix",
+      "title": "Waiting on you shows steps you can act on",
+      "body": "A step that needs other work to finish stays in Backlog until it's ready for you.",
+      "area": "tasks",
+      "picture": {
+        "dark": "actionable-task-waits-dark.webp",
+        "light": "actionable-task-waits-light.webp",
+        "alt": "The Tasks board shows a ready confirmation under Waiting on you and a blocked approval in Backlog."
+      },
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

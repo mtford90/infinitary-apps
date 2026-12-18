@@ -246,7 +246,7 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     /// The Mac's `nowGroupOf` (src/shared/nowPanel.ts) through its generated table. A note's answer, like a card put
     /// aside, lists under Waiting on you whatever the task's state, as the table's minimized input does.
     public var group: PhoneTaskGroup? {
-        .reading(status: status, work: kind == "work", required: requiredAction != nil,
+        .reading(status: status, work: kind == "work", required: status == "done" ? requiredAction != nil : requiredAction?.awaitsCaptain == true,
                  waiting: waitingCardId != nil,
                  starting: startAttempt?.phase == "preparing" || startAttempt?.phase == "checking" || (status == "active" && activity == "starting"),
                  onRequest: startPolicy == "on-request", minimized: minimizedCardId != nil || answerNoteId != nil,
@@ -259,7 +259,12 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     }
     /// What brings a step's card up (`stepWayBackSchema`, src/shared/requiredActions.ts); absent from an older home.
     public struct WayBack: Decodable, Sendable { public let kind: String; public let event: String?; public let work: [String]?; public let tag: String? }
-    public struct RequiredAction: Decodable, Sendable { public let state: String?; public let result: String?; public let wayBack: WayBack? }
+    public struct RequiredAction: Decodable, Sendable {
+        public let state: String?
+        public let result: String?
+        public let wayBack: WayBack?
+        var awaitsCaptain: Bool { state == "ready" || state == "deferred" }
+    }
     public var state: String {
         if status == "done" { return PhoneMessages.phoneWorkStateDone() }
         if status == "dropped" { return PhoneMessages.phoneWorkStateDropped() }
@@ -507,8 +512,7 @@ public struct PhoneBoard: Decodable, Sendable {
         }
         let waiting = task.waitingCardId != nil && (task.status == "open" || task.status == "active")
             ? stack.first { $0.awaiting == nil && !$0.actions.isEmpty } : nil
-        if waiting == nil, task.status == "open", canChange,
-           let state = task.requiredAction?.state, state == "ready" || state == "deferred" {
+        if waiting == nil, task.status == "open", canChange, task.requiredAction?.awaitsCaptain == true {
             return .showCard
         }
         func created(_ card: PhoneCard) -> Double { card.value["createdAt"].numeric ?? 0 }

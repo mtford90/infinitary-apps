@@ -55,6 +55,26 @@ struct PhoneBoardTests {
         #expect(PhoneBoard.minimized(of: try #require(shown.tasks.first), in: cards).map(\.id) == ["c-chart"])
     }
 
+    // Reported bug: a required step should only ask for attention once its prerequisite finishes.
+    @Test func aRequiredStepWaitingForWorkStaysInBacklog() throws {
+        var prerequisite = task("t-check", key: "INF-21", title: "Check the new Mac can run projects", status: "open")
+        prerequisite["startPolicy"] = "on-request"
+        var approval = task("t-approve", key: "INF-23", title: "Approve the move to the new Mac", status: "open")
+        approval["kind"] = "operation"
+        approval["startPolicy"] = "on-request"
+        approval["requiredAction"] = ["state": "blocked"]
+        approval["blockedBy"] = ["INF-21"]
+        let blocked = try board([prerequisite, approval])
+        #expect(blocked.groups["t-approve"] == .backlog)
+        #expect(PhoneTaskFacts.status(try #require(blocked.tasks.last)).mark == "backlog")
+
+        approval["requiredAction"] = ["state": "deferred"]
+        approval["blockedBy"] = [] as [String]
+        let deferred = try board([approval])
+        #expect(deferred.groups["t-approve"] == .waiting)
+        #expect(PhoneTaskFacts.status(try #require(deferred.tasks.first)).mark == "waiting")
+    }
+
     @Test func aCardWithNoTaskGetsItsOwnRowAndAShownCardNone() throws {
         let raw = try board([])
         let cards = [

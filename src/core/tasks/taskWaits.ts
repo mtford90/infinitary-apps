@@ -156,7 +156,9 @@ export function taskWaitsOf(input: {
     });
   if (
     decision ||
-    (record.status === "open" && gate?.kind === "captain") ||
+    (record.status === "open" &&
+      gate?.kind === "captain" &&
+      delivery?.captainAction?.state !== "blocked") ||
     (posture?.state === "idle" && posture.reason === "captain")
   )
     waits.push({
@@ -168,8 +170,13 @@ export function taskWaitsOf(input: {
   // A parent's parts do its work and it has no Start, so it never waits for
   // one: its record names what its parts do (INF-6805's plan, item 2). A task
   // handed to the first mate is being done and waits for no Start either.
+  // A required action's card appears when it is ready, without a Start.
   if (
-    (record.status === "open" && record.startPolicy === "on-request" && !parts && !handed) ||
+    (record.status === "open" &&
+      record.startPolicy === "on-request" &&
+      !parts &&
+      !handed &&
+      !delivery?.captainAction) ||
     (record.status === "active" && record.backlogSince != null)
   )
     waits.push({

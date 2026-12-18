@@ -1,4 +1,5 @@
 import * as m from "./i18n/messages.generated.ts";
+import { requiredActionAwaitsCaptain } from "./requiredActions";
 import { taskStatusOf } from "./taskPresentation";
 import type { TaskView } from "./tasks";
 
@@ -14,7 +15,7 @@ import type { TaskView } from "./tasks";
  * first. The kanban board (FI3-979) names its row and columns with the same
  * five words.
  *
- * - `waiting` - a live task with a reachable ready decision. Rows shown by default.
+ * - `waiting` - a reachable ready decision, an actionable required step or a kept card. Rows shown by default.
  * - `working` - active, whether still working or idle with unmerged work.
  *               Rows shown by default. A task still starting is not here.
  *               The panel lists a working task's live tree beside it
@@ -92,7 +93,11 @@ export type NowGroupInput = Pick<
 
 export function nowGroupOf(task: NowGroupInput): NowGroup | null {
   if (task.answerNoteId || task.minimizedCardId) return "waiting";
-  if (task.requiredAction && (task.status === "open" || task.status === "active")) return "waiting";
+  if (
+    (task.status === "open" || task.status === "active") &&
+    requiredActionAwaitsCaptain(task.requiredAction)
+  )
+    return "waiting";
   // A task that is starting (a start attempt preparing or checking, or a
   // claimed row whose crewmate has not begun) is queued until it begins; a
   // ready decision still outranks that.
