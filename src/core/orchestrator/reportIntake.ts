@@ -749,7 +749,19 @@ export class ReportIntake {
         "Report refused: check_back is your own next look at work you carry on; pass it without waiting_on_captain or finished.",
       );
     }
-    const ask = declared?.needsFirstmate?.replace(/\s+/g, " ").trim();
+    // Only the last report is sorted at turn end. An omitted request must
+    // not erase one still held behind a card reply, or repeat one sent already.
+    const previous = task.explicitDeclared;
+    const pending =
+      declared?.needsFirstmate === undefined &&
+      previous?.needsFirstmate &&
+      previous.needsFirstmate !== task.relayWoken?.request
+        ? previous
+        : undefined;
+    const ask =
+      declared?.needsFirstmate?.replace(/\s+/g, " ").trim() ??
+      pending?.whole?.needsFirstmate ??
+      pending?.needsFirstmate;
     const record = this.options.tasks.get(task.id);
     const taskKey = record?.key || task.id;
     const whole: WholeAsks = {};
@@ -766,7 +778,8 @@ export class ReportIntake {
         "Report refused: needs_firstmate needs a reason - what the first mate must do.",
       );
     }
-    const captainWords = this.relayedWords(task, declared?.captainWordsFrom);
+    const captainWords =
+      this.relayedWords(task, declared?.captainWordsFrom) ?? pending?.captainWords;
     const workWait = declared?.workWait
       ? parseWithZodRefusal(workWaitSchema, declared.workWait, {
           prefix: "work_wait",
