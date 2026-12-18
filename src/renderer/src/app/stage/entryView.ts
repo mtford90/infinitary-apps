@@ -8,7 +8,7 @@ import {
 } from "@shared/cards";
 import type { DefaultCardSize } from "@shared/preferences";
 import { secretKeepFields } from "@shared/secrets";
-import { dockedCardOf } from "../../cards/browserRequest";
+import { type BrowserReviews, dockedCardOf } from "../../cards/browserRequest";
 import {
   CONVERSATION_WIDTH,
   cardPlacement,
@@ -88,6 +88,8 @@ export type ViewFacts = {
   cards?: readonly Card[];
   /** The captain's open or folded choice for each docked request. */
   requestColumns?: Record<string, "open" | "folded">;
+  /** The card the captain reviews together beside each task's page, which docks first. */
+  browserReviews?: BrowserReviews;
 };
 
 /**
@@ -125,7 +127,9 @@ export function entryView(
     dragged: facts.cardDrags[entry.id] ?? (entry.conversation ? CONVERSATION_WIDTH : undefined),
   };
   const { windowWidth, railsWidth } = facts.layout;
-  const request = facts.cards ? dockedCardOf(facts.cards, entry)?.card : undefined;
+  const request = facts.cards
+    ? dockedCardOf(facts.cards, entry, facts.browserReviews)?.card
+    : undefined;
   if (request || entry.browserTaskId) {
     const at = requestPlacement(
       windowWidth,

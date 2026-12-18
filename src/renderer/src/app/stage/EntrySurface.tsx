@@ -166,12 +166,18 @@ export function EntrySurface({
   // the thread's foot, so a choice plainly carries the field's words.
   const [choicesSlot, setChoicesSlot] = useState<HTMLDivElement | null>(null);
   // The card docked beside a browser view's page: the request it was opened
-  // from, a card the task raised while it showed, or the card whose own
-  // browser button opened it.
+  // from, the card under review there, a card the task raised while it
+  // showed, or the card whose own browser button opened it.
   const docked = {
-    card: useShellStore((s) => dockedCardOf(s.cards, entry)?.card),
-    request: useShellStore((s) => dockedCardOf(s.cards, entry)?.request ?? false),
+    card: useShellStore((s) => dockedCardOf(s.cards, entry, s.browserReviews)?.card),
+    request: useShellStore((s) => dockedCardOf(s.cards, entry, s.browserReviews)?.request ?? false),
   };
+  const reviewing = useShellStore(
+    (s) =>
+      entry.browserTaskId !== undefined &&
+      docked.card !== undefined &&
+      s.browserReviews[entry.browserTaskId] === docked.card.id,
+  );
 
   if (entry.pastCardId) {
     const past = view.past?.state === "ready" ? view.past.card : undefined;
@@ -258,6 +264,8 @@ export function EntrySurface({
     );
   }
   if (entry.browserTaskId) {
+    const taskId = entry.browserTaskId;
+    const cardId = docked.card?.id;
     return (
       <Suspense fallback={null}>
         <TaskBrowserView
@@ -293,6 +301,17 @@ export function EntrySurface({
                       theme={theme}
                       working={working}
                       back={!docked.request}
+                      review={
+                        docked.request
+                          ? undefined
+                          : {
+                              on: reviewing,
+                              onChange: (on) =>
+                                useShellStore
+                                  .getState()
+                                  .setBrowserReview(taskId, on && cardId ? cardId : null),
+                            }
+                      }
                       onAction={onAction}
                       onPicture={onPicture}
                     />

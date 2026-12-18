@@ -21,6 +21,8 @@
   "commandBrowserOpenWords": "متصفح, ويب, موقع, صفحة, خاص, عنوان, url",
   "commandBrowserPage": "الانتقال إلى صفحة المتصفح",
   "commandBrowserPageWords": "صفحة, متصفح, رجوع, تركيز",
+  "commandBrowserReviewTogether": "مراجعة هذه البطاقة معًا بجانب الصفحة",
+  "commandBrowserReviewTogetherWords": "مراجعة, معًا, إبقاء, تثبيت, بطاقة, متصفح",
   "commandBrowserToCard": "اكتب إلى هذه البطاقة",
   "commandBrowserToCardWords": "إلى, بطاقة, رد, متصفح",
   "commandBrowserToCrewmate": "اكتب إلى فرد الطاقم",

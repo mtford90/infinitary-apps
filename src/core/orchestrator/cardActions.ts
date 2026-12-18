@@ -369,7 +369,7 @@ export class CardActions {
           answers,
           notes,
           ...this.captainFrom(),
-          ...(this.browsers.browserHeldFor(card) ? { browserHeld: true as const } : {}),
+          ...this.browsers.replyBrowserFact(card, this.core.cards.get(id) !== undefined),
           ...(card.author === "host" ? { appCard: true as const } : {}),
           ...(this.core.cards.get(id) ? {} : { ended: true as const }),
           // A reply's files reach its crewmate apart from the captain's words.

@@ -42,17 +42,49 @@ export function dockedRequestOf(cards: readonly Card[], entry: BrowserEntry): Ca
 }
 
 /**
+ * The cards the captain reviews together with their crewmates, by task: the
+ * card Review together keeps beside each task's page (docs/task-browser.md,
+ * "Reviewing together"). Window memory in the shell, never saved.
+ */
+export type BrowserReviews = Readonly<Record<string, string>>;
+
+/**
+ * The card the captain chose to review together beside a task's page, while
+ * it is still up: the crewmate's own card about that task, never a request,
+ * which docks with its own rule.
+ */
+export function reviewedCardOf(
+  cards: readonly Card[],
+  taskId: string,
+  reviews: BrowserReviews | undefined,
+): Card | undefined {
+  const id = reviews?.[taskId];
+  if (id === undefined) return undefined;
+  return cards.find(
+    (card) =>
+      card.id === id &&
+      !card.ended &&
+      card.taskId === taskId &&
+      card.author === "crewmate" &&
+      !asksForBrowser(card, taskId),
+  );
+}
+
+/**
  * The card docked beside a task's browser view (docs/task-browser.md, "A
  * card beside the page"), and whether it is the task's request: the request
  * the view came from comes first, with its own rule (`dockedRequestOf`);
- * then the newest card the task raised while the view was shown; then the
- * card the view was opened from - by its own browser button (`Try it`,
- * `View booking`), or by Show Browser from any crewmate card about the
- * task; then the task's open request. Only cards still up dock.
+ * then the card the captain reviews together with its crewmate
+ * (`reviewedCardOf`), which also comes back once that request is done; then
+ * the newest card the task raised while the view was shown; then the card
+ * the view was opened from - by its own browser button (`Try it`, `View
+ * booking`), or by Show Browser from any crewmate card about the task; then
+ * the task's open request. Only cards still up dock.
  */
 export function dockedCardOf(
   cards: readonly Card[],
   entry: BrowserEntry,
+  reviews?: BrowserReviews,
 ): { card: Card; request: boolean } | undefined {
   const taskId = entry.browserTaskId;
   if (!taskId) return undefined;
@@ -60,11 +92,14 @@ export function dockedCardOf(
     id === undefined
       ? undefined
       : cards.find((candidate) => candidate.id === id && !candidate.ended);
+  const reviewed = reviewedCardOf(cards, taskId, reviews);
   const fromCard = cards.find((candidate) => candidate.id === entry.browserFrom?.cardId);
   if (fromCard?.attachment?.kind === "browser" && fromCard.attachment.handoff === true) {
     const request = dockedRequestOf(cards, entry);
-    return request ? { card: request, request: true } : undefined;
+    if (request) return { card: request, request: true };
+    return reviewed ? { card: reviewed, request: false } : undefined;
   }
+  if (reviewed) return { card: reviewed, request: false };
   const from = byId(entry.browserFrom?.cardId);
   const arrived = byId(entry.browserArrived);
   if (arrived && arrived.taskId === taskId) return { card: arrived, request: false };
@@ -82,14 +117,20 @@ export function dockedCardOf(
  * rather than behind it (docs/task-browser.md, "A card beside the page"):
  * the newest of the arrivals its crewmate put up, unless the task has a
  * request standing - the request docks with its own rule, and its page's
- * Return control carries its field - or the arrival is that request.
+ * Return control carries its field - or the arrival is that request. While
+ * the captain reviews a card together with its crewmate, only that card
+ * arrives there; every other card waits on the stack, unread
+ * (docs/task-browser.md, "Reviewing together").
  */
 export function arrivedInBrowser(
   cards: readonly Card[],
   taskId: string,
   arrivedIds: readonly string[],
+  reviews?: BrowserReviews,
 ): Card | undefined {
   if (cards.some((card) => asksForBrowser(card, taskId))) return undefined;
+  const reviewed = reviewedCardOf(cards, taskId, reviews);
+  if (reviewed) return arrivedIds.includes(reviewed.id) ? reviewed : undefined;
   const arrivals = cards.filter(
     (card) =>
       arrivedIds.includes(card.id) &&

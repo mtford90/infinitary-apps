@@ -231,6 +231,13 @@ describe("command search's list", () => {
       { id: "cards.show-cards", label: "Show Cards", keys: undefined, refusal: null },
       // INF-4578's direction A: a card docked beside its browser page goes back to the card.
       { id: "browser.card", label: "Back to the card", keys: undefined, refusal: null },
+      // INFI-177's plan, part pin-review-chat: Review together switches by name too.
+      {
+        id: "browser.review-together",
+        label: "Review this card together beside the page",
+        keys: undefined,
+        refusal: null,
+      },
       // INFI-93's plan, part 1: the column beside a page writes To this card by name too.
       { id: "browser.to-card", label: "Write to this card", keys: undefined, refusal: null },
       // INF-6337: the conversation is where a person finds their recent cards.
@@ -270,6 +277,7 @@ describe("command search's list", () => {
       ["cards.sound", undefined],
       ["cards.show-cards", undefined],
       ["browser.card", undefined],
+      ["browser.review-together", undefined],
       ["browser.to-card", undefined],
       ["firstmate.reply", undefined],
       ["cards.go-to", undefined],

@@ -1513,6 +1513,54 @@ describe("a task's browser view on the card stack (docs/task-browser.md)", () =>
     expect(shell().records).toEqual([]);
   });
 
+  // INFI-177's plan, part pin-review-chat: while the captain reviews a card
+  // together beside its page, a card the task raises is no news there: it
+  // waits on the stack, unread, and the review's own revision is the arrival.
+  it("leaves a card raised during Review together unread on the stack and docks only the review's revision", () => {
+    takeCharacterNotice();
+    const review = card({
+      id: "review",
+      status: "ready",
+      actions: DECIDE,
+      author: "crewmate",
+      taskId: "t1",
+      createdAt: 1,
+      attachment: {
+        kind: "browser",
+        label: "Try it",
+        taskId: "t1",
+        session: "run-1",
+        generation: 2,
+      },
+    });
+    shell().applyCards([review]);
+    shell().openBrowserView("t1", { cardId: "review", session: "run-1", generation: 2 });
+    shell().setBrowserReview("t1", "review");
+    const raised = card({
+      id: "footer",
+      status: "ready",
+      actions: DECIDE,
+      author: "crewmate",
+      taskId: "t1",
+      createdAt: 2,
+    });
+    shell().applyCards([review, raised]);
+    expect(shown()?.id).toBe("browser:t1");
+    expect(shown()?.browserArrived).toBeUndefined();
+    expect(shell().unreadCardIds).toEqual(["footer"]);
+    expect(takeCharacterNotice()).toBe(true);
+    // The crewmate's next round revises the card under review.
+    const revised = { ...review, revision: 2, title: "Round two", updatedAt: 3 };
+    shell().applyCards([revised, raised]);
+    expect(shown()?.id).toBe("browser:t1");
+    expect(shell().unreadCardIds).toEqual(["footer"]);
+    // Review together off, the next card the task raises docks as before.
+    shell().setBrowserReview("t1", null);
+    const newer = { ...raised, id: "newer", createdAt: 4 };
+    shell().applyCards([revised, raised, newer]);
+    expect(shown()).toMatchObject({ id: "browser:t1", browserArrived: "newer" });
+  });
+
   it("leaves a card raised while a request stands, and the request itself, to land as any card does", () => {
     const request = card({
       id: "ask",

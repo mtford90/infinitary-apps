@@ -3,11 +3,11 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "3ee678d55900e96f"
+    "e33b144df71ab1e4"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "c1113991937e3e10"
+    "455a6343663f2418"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -24,6 +24,10 @@ source:
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
     "3c5b77fe6edff70f"
+  "#a-browser-of-your-own":
+    "621fb83374b283c9"
+  "#import-your-bookmarks-and-history":
+    "99c8ce847d586f09"
 title: Trình duyệt của thủy thủ đoàn
 description: Một thủy thủ có thể mở trang web trong trình duyệt riêng cho tác vụ của mình. Hãy theo dõi nó, tiếp quản khi một trang cần bạn, và quyết định những đăng nhập nào của bạn mà các tác vụ sau được dùng.
 ---
@@ -44,11 +48,8 @@ Nếu máy tính làm việc mất kết nối khi máy tính chính tắt trìn
 
 Trình duyệt chạy trên máy tính nơi tác vụ chạy, và thuộc về riêng tác vụ đó.
 Nó bắt đầu trống và chưa đăng nhập vào đâu cả, tách biệt với trình duyệt của bạn, nên không bao giờ dùng các đăng nhập, lịch sử hay mật khẩu đã lưu của trình duyệt của bạn.
-Khi Google Chrome hoặc Microsoft Edge được cài trên máy tính đó, trình duyệt của tác vụ chạy trong đó, cũng tách biệt như vậy; nếu không, nó dùng trình duyệt riêng của Infinitary.
-Google từ chối đăng nhập trong trình duyệt tích hợp vào ứng dụng, nên muốn đăng nhập Google trong trình duyệt của tác vụ thì máy tính đó cần có Google Chrome; nếu không có, dòng bên dưới ô địa chỉ sẽ cho biết.
+Tác vụ dùng trình duyệt tích hợp của Infinitary. Trình duyệt không hiện trên màn hình của bạn, kể cả khi thủy thủ chụp ảnh trang.
 Trên máy tính do tổ chức của bạn quản lý, quản trị viên có thể yêu cầu dùng Chrome hoặc Edge: khi đó mỗi trình duyệt khởi động với một hồ sơ mới theo chính sách trình duyệt của tổ chức, và nếu không dùng được cái nào, trình duyệt không mở, đồng thời thủy thủ và thẻ Trình duyệt cho biết lý do.
-Cửa sổ của nó luôn được thu nhỏ, và việc thủy thủ chụp ảnh trang không bao giờ đưa nó lên màn hình của bạn.
-Nó có thể hiện ra trong chốc lát khi một trang web mở trang thứ hai, và trên Linux cũng vậy khi trình duyệt mở ra.
 Không có gì mà một trang yêu cầu được mở trong trình duyệt của bạn hay trong ứng dụng khác.
 Một lần đăng nhập cố mở ứng dụng trên máy tính của bạn, chẳng hạn ứng dụng xác thực, cũng bị từ chối.
 Khi bạn đang điều khiển, dòng dưới thanh địa chỉ sẽ cho biết: hãy đăng nhập theo cách khác, chẳng hạn bằng mã.
@@ -98,6 +99,8 @@ Trên cửa sổ hẹp, cột thu gọn thành một dòng Thủy thủ dưới 
 **Gửi tới** ở đầu cột chọn nơi lời bạn được gửi đến: **Thẻ này**, thẻ bên cạnh trang, khi có một thẻ ở đó; **Thủy thủ**, cuộc trò chuyện của thủy thủ; hoặc **Thuyền phó**, thuyền phó của bạn, về tác vụ này.
 Thuyền phó đọc lời bạn viết và những chỗ bạn chỉ vào, không bao giờ đọc trang.
 Tab và các phím mũi tên đến được **Gửi tới**, và ⇧⌘L (Ctrl+Shift+L trên Linux và Windows) đưa bạn vào ô mà nó hiển thị.
+Khi thẻ của thủy thủ nằm bên cạnh trang, **Cùng xem lại** bên dưới giữ thẻ đó ở lại trong khi hai bên trao đổi từng lượt: bạn viết, còn thủy thủ sửa trang và sửa lại chính thẻ đó.
+Các thẻ mới của tác vụ chờ trong chồng thẻ cho đến khi bạn mở chúng, và **Quay lại thẻ** hiện các lựa chọn của thẻ khi bạn xong.
 Ẩn hoặc Escape cất khung xem đi, và trình duyệt vẫn tiếp tục chạy.
 
 Một trình duyệt đã dừng cho biết lý do dừng.
@@ -247,3 +250,60 @@ Bạn theo dõi và tiếp quản nó từ bất kỳ cửa sổ nào, như vớ
 Máy tính đó giữ các trang đã đăng nhập riêng, và danh sách [trang riêng tư](#private-sites) cũng áp dụng ở đó.
 Một trang ở đó yêu cầu một tệp khi bạn đang điều khiển sẽ chờ thủy thủ, vì trình chọn tệp của Infinitary không đến được máy tính đó.
 Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
+
+## Trình duyệt chỉ dành cho bạn {#a-browser-of-your-own}
+
+Bạn có thể mở một trình duyệt chỉ dành cho bạn bên cạnh cuộc trò chuyện, cho một trang mà chỉ bạn nên thấy, chẳng hạn trang ngân hàng của bạn hay một liên kết từ email.
+
+1. Mở tìm kiếm lệnh bằng ⌘K (Ctrl+K trên Linux và Windows) và chọn **Mở trình duyệt**.
+   Trình duyệt mở ra bên cạnh cuộc trò chuyện, với ô địa chỉ sẵn sàng để bạn gõ, và tin nhắn chưa gửi của bạn vẫn giữ nguyên.
+2. Gõ hoặc dán một địa chỉ web và nhấn Enter.
+
+Thuyền phó của bạn cũng có thể mở một trình duyệt như vậy cho bạn khi bạn yêu cầu, với địa chỉ bạn đã đưa nằm sẵn trong ô địa chỉ.
+Nó chỉ mở trong cửa sổ Infinitary trên máy tính nơi thuyền phó của bạn sống.
+
+- Chỉ bạn thấy được trang này, và dòng dưới ô địa chỉ cho biết điều đó.
+  Thuyền phó và các thủy thủ của bạn không thể đọc hay dùng trang, không gì từ trang được đưa vào hồ sơ của một tác vụ, và các máy tính, điện thoại khác của bạn không hiển thị trang.
+- Nó mở ở trạng thái chưa đăng nhập vào đâu cả, không mang theo gì từ trình duyệt của bạn.
+- Ở một trang web mà máy tính này giữ đăng nhập, **Dùng đăng nhập của tôi** đăng nhập cho trang đang mở.
+  Việc này không bao giờ tự xảy ra.
+- **Giữ đăng nhập của tôi** giữ trên máy tính này những gì bạn đăng nhập vào ở trang web đó, trong [Trang đã đăng nhập](#signed-in-sites).
+  Các tác vụ sau sẽ hỏi bạn trước khi dùng, trừ khi bạn đã cho phép chúng dùng trang web đó mà không cần hỏi.
+  Nếu bạn gỡ trang web đó khỏi Trang đã đăng nhập khi trình duyệt đang dùng hoặc giữ đăng nhập của trang đó, trình duyệt sẽ đóng.
+- Ẩn hoặc Escape cất nó đi trong khi trang vẫn tiếp tục chạy, và **Mở trình duyệt** đưa nó trở lại.
+- **Đóng trình duyệt** đóng nó, và lịch sử của nó cùng những đăng nhập bạn không giữ cũng mất theo.
+  Đóng cửa sổ Infinitary, thoát ứng dụng hoặc trang của nó bị lỗi cũng đóng nó.
+- Ẩn và **Đóng trình duyệt** đưa bạn trở lại nơi bạn đã mở nó, chẳng hạn một mục trong Cài đặt.
+
+**Giao cho thủy thủ**, trên dòng dưới ô địa chỉ, giao việc trên trang cho một thủy thủ.
+Viết điều thủy thủ cần làm, chọn một thủy thủ mới hoặc một thủy thủ đang làm một tác vụ, rồi nhấn **Giao** hoặc Enter.
+Một tác vụ đã có trình duyệt đang mở, hoặc chạy trên máy tính khác, sẽ không được đề xuất.
+
+- Trang vẫn riêng tư và mở cho bạn: thủy thủ không bao giờ nhận chính trang đó.
+- Thủy thủ mở một trang sạch tại địa chỉ bạn xác nhận, địa chỉ này bỏ phần sau `?` hoặc `#`, và không mang theo lượt đăng nhập hay dữ liệu đã lưu nào của trang này.
+  Thủy thủ đang làm một tác vụ sẽ mở nó trong trình duyệt riêng của tác vụ đó, nơi một lượt đăng nhập bạn đã cho phép tác vụ đó có thể được dùng.
+- Hồ sơ của tác vụ giữ lời của bạn cùng địa chỉ của trang sạch, không bao giờ giữ tiêu đề của trang.
+- Thủy thủ không bao giờ gửi, mua hay chuyển đi điều gì quan trọng trên trang: thủy thủ dừng ở bước cuối và hỏi bạn.
+
+Để cho thuyền phó biết về trang này, hãy tự viết điều đó trong tin nhắn của bạn.
+Mỗi máy tính chỉ chạy một trình duyệt chỉ dành cho bạn tại một thời điểm, và nó được tính vào bốn trình duyệt tác vụ của máy tính đó.
+Một tệp tải xuống sẽ hỏi bạn lưu ở đâu, chỉ được lưu ở đó và vẫn còn sau khi bạn đóng trình duyệt.
+
+## Nhập dấu trang và lịch sử {#import-your-bookmarks-and-history}
+
+Hiện chưa thể nhập trên máy tính nào, và Cài đặt cũng nói vậy.
+Các chương trình khác bạn chạy, kể cả của thủy thủ đoàn, vẫn có thể hỏi Infinitary những gì cửa sổ của nó hỏi, nên những gì bạn đã nhập sẽ không nằm ngoài tầm với của chúng.
+
+Khi có thể dùng, mục này sẽ đưa dấu trang và lịch sử của bạn từ một trình duyệt khác sang, để thanh địa chỉ của trình duyệt ở đây gợi ý chúng khi bạn gõ.
+
+1. Mở [Cài đặt → Chung](/vi/settings/#general) và tìm **Nhập từ trình duyệt khác**.
+2. Chọn trình duyệt mà chúng đến từ.
+   Phần này cho biết cách xuất chúng: Safari xuất dấu trang và lịch sử trong một tệp ZIP, còn Chrome, Edge, Firefox và Zen chỉ xuất dấu trang.
+3. Nhấn **Chọn tệp xuất…** và chọn tệp.
+4. Đánh dấu những gì cần nhập, vì ban đầu không có gì được đánh dấu, rồi nhấn **Nhập**.
+
+- Chúng ở lại trên máy tính này và chỉ hiện trong cửa sổ Infinitary của nó: thuyền phó, thủy thủ, các máy tính và điện thoại khác của bạn không bao giờ đọc chúng.
+- Mật khẩu đã lưu và thẻ thanh toán không bao giờ được nhập, còn cookie và tiện ích mở rộng chưa có.
+- Nhập lại cùng một tệp không thêm gì hai lần.
+- **Xóa** bỏ một lần nhập, còn **Xóa tất cả** xóa mọi thứ đã nhập.
+- Khi bạn gõ trong ô địa chỉ, các phím mũi tên di chuyển giữa các gợi ý, Enter mở gợi ý được đánh dấu, và Escape đóng danh sách.

@@ -482,6 +482,9 @@ const REFUSALS: Readonly<
       : facts.browserCard
         ? null
         : m.refuseShowACardBesideABrowserPageFirst(),
+  // Review together sits beside Back to the card.
+  "browser.review-together": (_s, facts) =>
+    facts.browserCard ? null : m.refuseShowACardBesideABrowserPageFirst(),
   // To's targets (docs/task-browser.md, "To"): This card while one is docked,
   // the crewmate and the first mate beside any page but the captain's own.
   "browser.to-card": (_s, facts) =>

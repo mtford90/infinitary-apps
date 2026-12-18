@@ -841,7 +841,7 @@ export function stackSlice(set: ShellSet, get: ShellGet): StackSlice {
         // crewmate goes aside with the view, as any replied-under card is
         // put aside, so it comes back when the answer lands
         // (docs/card-threads.md, "The waiting line").
-        const docked = dockedCardOf(get().cards, entry)?.card;
+        const docked = dockedCardOf(get().cards, entry, get().browserReviews)?.card;
         if (docked?.awaiting === "answer" && !changesOff(get().thisMac)) {
           void window.infinitary.cards
             .minimize(docked.id, true)

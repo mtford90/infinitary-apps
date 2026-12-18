@@ -296,6 +296,10 @@ const browserAddress = (entryId: string) =>
 const browserCardBack = (entryId: string) =>
   shownPart(entryId, "[data-browser-request] button[data-browser-card-back]");
 
+/** Review together's switch beside the shown browser's page. */
+const browserReview = (entryId: string) =>
+  shownPart(entryId, "[data-browser-request] [data-browser-review] button[role=switch]");
+
 /** The shown entry's body, the one place it scrolls. */
 const cardBody = (entryId: string) => shownPart(entryId, "[data-card-body]");
 
@@ -589,6 +593,7 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
       if (field instanceof HTMLInputElement) field.select();
     }),
   "browser.card": () => toShownPart(browserCardBack, (button) => button.click()),
+  "browser.review-together": () => toShownPart(browserReview, (button) => button.click()),
   "browser.to-card": () => pickBrowserTo("card"),
   "browser.to-crewmate": () => pickBrowserTo("crewmate"),
   "browser.to-firstmate": () => pickBrowserTo("firstmate"),

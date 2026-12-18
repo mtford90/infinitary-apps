@@ -3,11 +3,11 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "3ee678d55900e96f"
+    "e33b144df71ab1e4"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "c1113991937e3e10"
+    "455a6343663f2418"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -24,6 +24,10 @@ source:
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
     "3c5b77fe6edff70f"
+  "#a-browser-of-your-own":
+    "621fb83374b283c9"
+  "#import-your-bookmarks-and-history":
+    "99c8ce847d586f09"
 title: Der Browser der Crew
 description: Ein Crewmitglied kann für seine Aufgabe Websites in einem eigenen Browser öffnen. Sieh ihm zu, übernimm die Steuerung, wenn eine Seite dich braucht, und entscheide, welche deiner Anmeldungen spätere Aufgaben nutzen dürfen.
 ---
@@ -44,11 +48,8 @@ Ist der Arbeitscomputer nicht verbunden, wenn der Heimcomputer die Aufgabenbrows
 
 Der Browser läuft auf dem Computer, auf dem die Aufgabe läuft, und gehört genau zu dieser einen Aufgabe.
 Er startet leer und bei nichts angemeldet und ist von deinem eigenen Browser getrennt, sodass er nie die Anmeldungen, den Verlauf oder die gespeicherten Passwörter deines eigenen Browsers nutzt.
-Ist auf diesem Computer Google Chrome oder Microsoft Edge installiert, läuft der Browser der Aufgabe darin, auf dieselbe Weise getrennt; sonst nutzt er den von Infinitary.
-Google lehnt die Anmeldung in einem Browser ab, der in eine App eingebaut ist; für eine Google-Anmeldung im Browser einer Aufgabe braucht dieser Computer daher Google Chrome, und ohne Chrome sagt das die Zeile unter dem Adressfeld.
+Die Aufgabe nutzt den integrierten Browser von Infinitary. Er erscheint nicht auf deinem Bildschirm, auch wenn das Crewmitglied die Seite aufnimmt.
 Auf einem Computer, den deine Organisation verwaltet, kann ihr Administrator Chrome oder Edge vorschreiben: Dann startet jeder Browser mit einem frischen Profil unter der Browserrichtlinie der Organisation, und ist keiner nutzbar, öffnet sich der Browser nicht, und das Crewmitglied und der Browser-Tab sagen, warum.
-Sein Fenster bleibt minimiert, und die Bilder, die das Crewmitglied von der Seite macht, holen es nie auf deinen Bildschirm.
-Es kann kurz erscheinen, wenn eine Website eine zweite Seite öffnet, und unter Linux auch, wenn der Browser startet.
 Nichts, was eine Seite verlangt, öffnet sich in deinem eigenen Browser oder in einer anderen App.
 Auch eine Anmeldung, die eine App auf deinem Computer öffnen will, etwa einen Authenticator, wird abgelehnt.
 Wenn du die Steuerung hast, sagt es dir die Zeile unter der Adressleiste: Melde dich anders an, etwa mit einem Code.
@@ -98,6 +99,8 @@ In einem schmalen Fenster klappt sie zu einer Zeile „Crewmitglied“ unter der
 **An** oben in der Spalte wählt, an wen deine Worte gehen: **Diese Karte**, die Karte neben der Seite, solange eine da ist; **Crewmitglied**, die Unterhaltung des Crewmitglieds; oder **Erster Offizier**, dein erster Offizier, zu dieser Aufgabe.
 Dein erster Offizier liest deine Worte und die Stellen, auf die du zeigst, nie die Seite.
 Tab und die Pfeiltasten erreichen **An**, und ⇧⌘L (Ctrl+Shift+L unter Linux und Windows) bringt dich in das Feld, das es zeigt.
+Wenn die Karte eines Crewmitglieds neben der Seite steht, hält **Gemeinsam durchgehen** darunter diese Karte dort, während ihr Runde für Runde vorgeht: Du schreibst, und das Crewmitglied ändert die Seite und überarbeitet dieselbe Karte.
+Neue Karten der Aufgabe warten im Stapel, bis du sie öffnest, und **Zurück zur Karte** bringt ihre Auswahl nach vorn, wenn du fertig bist.
 Mit „Ausblenden“ oder Esc legst du die Ansicht weg, und der Browser läuft weiter.
 
 Ein gestoppter Browser nennt den Grund.
@@ -247,3 +250,60 @@ Du siehst ihm zu und übernimmst die Steuerung aus jedem Fenster, wie bei einem 
 Dieser Computer behält seine eigenen angemeldeten Websites, und die Liste der [privaten Websites](#private-sites) gilt auch dort.
 Eine Seite dort, die eine Datei verlangt, während du die Steuerung hast, wartet auf das Crewmitglied, weil die Dateiauswahl von Infinitary diesen Computer nicht erreicht.
 Siehe [Deine anderen Computer](/de/your-other-computers/).
+
+## Ein Browser nur für dich {#a-browser-of-your-own}
+
+Du kannst neben deiner Unterhaltung einen Browser nur für dich öffnen, für eine Seite, die nur du sehen solltest, etwa deine Bank oder einen Link aus deinen E-Mails.
+
+1. Öffne die Befehlssuche mit ⌘K (Ctrl+K unter Linux und Windows) und wähl **Browser öffnen**.
+   Der Browser öffnet sich neben deiner Unterhaltung, sein Adressfeld ist bereit für deine Eingabe, und deine noch nicht gesendete Nachricht bleibt, wie sie war.
+2. Tipp eine Webadresse ein oder füg sie ein und drück Enter.
+
+Auch dein erster Offizier kann dir einen öffnen, wenn du ihn darum bittest, mit der Adresse, die du ihm genannt hast, im Adressfeld.
+Er öffnet sich nur im Fenster von Infinitary auf dem Computer, auf dem dein erster Offizier lebt.
+
+- Nur du siehst die Seite, und die Zeile unter dem Adressfeld sagt es.
+  Dein erster Offizier und deine Crewmitglieder können sie weder lesen noch nutzen, nichts davon kommt ins Protokoll einer Aufgabe, und deine anderen Computer und Telefone zeigen sie nicht.
+- Er öffnet sich bei nichts angemeldet, ohne etwas aus deinem eigenen Browser.
+- Auf einer Website, für die dieser Computer eine Anmeldung behält, meldet **Meine Anmeldung nutzen** die Seite an.
+  Das geschieht nie von selbst.
+- **Meine Anmeldung behalten** behält deine Anmeldung bei dieser Website auf diesem Computer, unter [Angemeldete Websites](#signed-in-sites).
+  Spätere Aufgaben fragen dich, bevor sie sie nutzen, außer du hast ihnen schon erlaubt, diese Website ohne Nachfrage zu nutzen.
+  Entfernst du diese Website unter „Angemeldete Websites“, während der Browser ihre Anmeldung nutzt oder behält, schließt sich der Browser.
+- Mit „Ausblenden“ oder Esc legst du ihn weg, während die Seite weiterläuft, und **Browser öffnen** holt ihn zurück.
+- **Browser schließen** schließt ihn, und sein Verlauf und die Anmeldungen, die du nicht behalten hast, verschwinden mit ihm.
+  Auch wenn du das Fenster von Infinitary schließt, die App beendest oder seine Seite abstürzt, wird er geschlossen.
+- „Ausblenden“ und **Browser schließen** bringen dich dorthin zurück, wo du ihn geöffnet hast, etwa zu einem Bereich der Einstellungen.
+
+**Einem Crewmitglied geben** in der Zeile unter dem Adressfeld übergibt die Arbeit an der Seite einem Crewmitglied.
+Schreib, was das Crewmitglied tun soll, wähl ein neues Crewmitglied oder eines, das schon an einer Aufgabe arbeitet, und drück **Geben** oder Enter.
+Eine Aufgabe, die schon einen offenen Browser hat oder auf einem anderen Computer läuft, wird nicht angeboten.
+
+- Die Seite bleibt privat und für dich offen: Das Crewmitglied bekommt nie die Seite selbst.
+- Das Crewmitglied öffnet eine saubere Seite an der Adresse, die du bestätigst und die den Teil nach `?` oder `#` weglässt; sie trägt keine Anmeldungen und keine gespeicherten Daten dieser Seite mit.
+  Ein Crewmitglied, das schon an einer Aufgabe arbeitet, öffnet sie im eigenen Browser dieser Aufgabe, wo eine Anmeldung gelten kann, die du dieser Aufgabe erlaubt hast.
+- Das Protokoll der Aufgabe behält deine Worte mit der Adresse der sauberen Seite, nie den Titel der Seite.
+- Das Crewmitglied sendet, kauft oder verschickt auf der Seite nie etwas, das zählt: Es hält beim letzten Schritt an und fragt dich.
+
+Um deinem ersten Offizier von der Seite zu erzählen, schreib es selbst in deine Nachricht.
+Auf einem Computer läuft jeweils ein Browser nur für dich, und er zählt zu den vier Aufgabenbrowsern dieses Computers.
+Ein Download fragt dich, wo er gespeichert werden soll, landet nur dort und bleibt, nachdem du den Browser geschlossen hast.
+
+## Lesezeichen und Verlauf importieren {#import-your-bookmarks-and-history}
+
+Vorerst ist der Import auf keinem Computer verfügbar, und die Einstellungen sagen das.
+Andere Programme, die du startest, auch die deiner Crew, können Infinitary noch dasselbe fragen wie sein Fenster, also bliebe Importiertes nicht außerhalb ihrer Reichweite.
+
+Sobald er verfügbar ist, übernimmt er deine Lesezeichen und deinen Verlauf aus einem anderen Browser, damit das Adressfeld eines Browsers hier sie vorschlägt, während du tippst.
+
+1. Öffne [Einstellungen → Allgemein](/de/settings/#general) und such **Aus einem anderen Browser importieren**.
+2. Wähl den Browser, aus dem sie stammen.
+   Der Abschnitt sagt, wie du sie dort exportierst: Safari exportiert Lesezeichen und Verlauf in einer ZIP-Datei, Chrome, Edge, Firefox und Zen nur Lesezeichen.
+3. Drück **Exportdatei wählen …** und wähl die Datei.
+4. Markiere, was importiert werden soll, denn anfangs ist nichts markiert, und drück dann **Importieren**.
+
+- Sie bleiben auf diesem Computer und erscheinen nur in seinem Infinitary-Fenster: Dein erster Offizier, Crewmitglieder, deine anderen Computer und Telefone lesen sie nie.
+- Gespeicherte Passwörter und Zahlungskarten werden nie importiert, und Cookies und Erweiterungen sind noch nicht verfügbar.
+- Importierst du dieselbe Datei noch einmal, kommt nichts doppelt hinzu.
+- **Entfernen** nimmt einen Import weg, und **Alle entfernen** löscht alles Importierte.
+- Während du in ein Adressfeld tippst, bewegen die Pfeiltasten dich durch die Vorschläge, Enter öffnet den markierten, und Escape schließt die Liste.

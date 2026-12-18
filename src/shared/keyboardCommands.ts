@@ -1031,6 +1031,22 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandBrowserCardWords());
     },
   },
+  // Review together beside a browser's page (docs/task-browser.md,
+  // "Reviewing together"): switches it on or off for the card docked there.
+  // Chosen by name.
+  "browser.review-together": {
+    get label() {
+      return m.commandBrowserReviewTogether();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandBrowserReviewTogetherWords());
+    },
+  },
   // The column's To beside a task's page (docs/task-browser.md, "To"): one
   // command per target, with no keys of their own; Tab and the arrows reach
   // the pills, and ⇧⌘L the field of the lane shown.

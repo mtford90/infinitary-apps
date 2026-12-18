@@ -39,8 +39,8 @@ import {
 } from "@shared/pictureSets";
 import type { FrameAnswers, FrameBox } from "@shared/plugins/bridge";
 import { isPreparing } from "../attachments/intake";
-import type { BrowserColumnTo } from "../cards/browserRequest";
-import { forgetMarked, markedPictureCount, markedPictures } from "../cards/markedPictures";
+import type { BrowserColumnTo, BrowserReviews } from "../cards/browserRequest";
+import { forgetMarked, markedPictureCount, markedSend } from "../cards/markedPictures";
 import { clearSecretValues, readSecretValues } from "../cards/SecretAskFields";
 import { readBringPicks } from "../cards/SecretBringPicks";
 import type { ImageAttachment } from "../design";
@@ -135,6 +135,13 @@ export type CardSlice = {
    */
   browserColumnTo: Record<string, { to: BrowserColumnTo; cardId: string | null }>;
   /**
+   * The card the captain reviews together with its crewmate beside each
+   * task's page, by task (docs/task-browser.md, "Reviewing together"): it
+   * keeps the column while it is up. Shell state only, so a restart keeps
+   * none; the card and its thread are the core's.
+   */
+  browserReviews: BrowserReviews;
+  /**
    * The tasks whose card door asked to open with the captain in control
    * (docs/task-browser.md, "From a card"): the view takes control once the
    * browser is open, then forgets the wish; `presses` is the count at the
@@ -187,6 +194,8 @@ export type CardSlice = {
   openThread: (cardId: string) => void;
   setRequestColumn: (cardId: string, choice: "open" | "folded") => void;
   setBrowserColumnTo: (taskId: string, to: BrowserColumnTo, cardId: string | null) => void;
+  /** Keep this card beside the task's page, or let the column follow new cards again (`null`). */
+  setBrowserReview: (taskId: string, cardId: string | null) => void;
   wantBrowserControl: (taskId: string, presses: number | null) => void;
   minimizeCard: (cardId: string) => Promise<void>;
 };
@@ -310,8 +319,11 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     if (!messagePicturesGo(images.length, picturesBytes(images), sets))
       throw new Error(COMPOSER_NOTICE_WORDS[picturesRefusal(sets)]);
   };
-  /** The value's part beside the answers: marked pictures drawn now, before the queue clears. */
-  const carriedOf = async (marked: Promise<TurnImage[]>, held: FieldHeld) => {
+  /**
+   * The value's part beside the answers: the marked pictures and each note as they carry it,
+   * read before the queue cleared (`markedSend`).
+   */
+  const carriedOf = async (marked: ReturnType<typeof markedSend>, held: FieldHeld) => {
     const drawn = await marked;
     const images = [
       ...held.images.map((image) => ({
@@ -319,7 +331,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         data: image.data,
         ...(image.name ? { name: image.name } : {}),
       })),
-      ...drawn,
+      ...drawn.pictures,
     ];
     drawnFit(images);
     const mac = get().thisMac;
@@ -329,7 +341,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     const files = held.pastes.map(({ text, name }) => ({ text, ...(name ? { name } : {}) }));
     const attachedFiles = held.files.map(toTurnFile);
     return {
-      ...(held.notes.length ? { notes: held.notes } : {}),
+      ...(drawn.notes.length ? { notes: drawn.notes } : {}),
       ...(files.length ? { files } : {}),
       ...(attachedFiles.length ? { attachedFiles } : {}),
       ...(images.length ? { images } : {}),
@@ -408,6 +420,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
     openedThreadIds: [],
     requestColumns: {},
     browserColumnTo: {},
+    browserReviews: {},
     browserControlWanted: {},
     actOnCard: async (cardId, actionId, source = "chrome", value, collect, mounted, input) => {
       const offered = get().cards.find((card) => card.id === cardId);
@@ -469,7 +482,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         cardActionErrors: withoutKey(s.cardActionErrors, cardId),
       }));
       if (held && !homeCarries()) held = undefined;
-      const marked = held ? markedPictures(cardId, held.notes) : undefined;
+      // Each picture and note as the reply carries it, read before the queue clears.
+      const marked = held ? markedSend(cardId, held.notes) : undefined;
       if (held) takeHeld(cardId);
       let sentHeld = false;
       try {
@@ -703,7 +717,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         cardActionErrors: withoutKey(s.cardActionErrors, cardId),
       }));
       if (held && !homeCarries()) held = undefined;
-      const marked = held ? markedPictures(cardId, held.notes) : undefined;
+      // Each picture and note as the reply carries it, read before the queue clears.
+      const marked = held ? markedSend(cardId, held.notes) : undefined;
       if (held) takeHeld(cardId);
       try {
         // The words in the card's one field ride the note's own button as they
@@ -880,8 +895,8 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         set((s) => ({ replyNotices: { ...s.replyNotices, [cardId]: "file-other-mac" as const } }));
         return;
       }
-      // Drawn now, from each picture as it was marked, before the queue is cleared.
-      const marked = markedPictures(cardId, notes);
+      // Read now, from each picture as it was marked, before the queue is cleared.
+      const marked = markedSend(cardId, notes);
       set((s) => ({
         // Clear before collecting settings or crossing the core boundary.
         replyDrafts: withoutKey(s.replyDrafts, cardId),
@@ -903,7 +918,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
         }
         // Answers alone leave only once the captain picked one, a Recommended pick included.
         if (empty && (!answers?.length || !reading?.picked)) return;
-        const drawn = await marked;
+        const { notes: sent, pictures: drawn } = await marked;
         drawnFit([...images, ...drawn]);
         // The window's project filter rides a reply too: the first mate hears
         // it under its own card, a crewmate's ignores it (docs/project-focus.md).
@@ -920,7 +935,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
             ? {
                 text: text || undefined,
                 ...filter,
-                ...(notes.length ? { notes } : {}),
+                ...(notes.length ? { notes: sent } : {}),
                 ...(files.length ? { files } : {}),
                 ...(attachedFiles.length ? { attachedFiles: attachedFiles.map(toTurnFile) } : {}),
                 ...(answers?.length ? { answers } : {}),
@@ -986,6 +1001,13 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       ),
     setBrowserColumnTo: (taskId, to, cardId) =>
       set((s) => ({ browserColumnTo: { ...s.browserColumnTo, [taskId]: { to, cardId } } })),
+    setBrowserReview: (taskId, cardId) =>
+      set((s) => ({
+        browserReviews:
+          cardId === null
+            ? withoutKey(s.browserReviews, taskId)
+            : { ...s.browserReviews, [taskId]: cardId },
+      })),
     wantBrowserControl: (taskId, presses) =>
       set((s) => {
         const { [taskId]: _was, ...rest } = s.browserControlWanted;

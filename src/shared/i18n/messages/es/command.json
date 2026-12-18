@@ -21,6 +21,8 @@
   "commandBrowserOpenWords": "navegador, web, sitio, página, privado, dirección, url",
   "commandBrowserPage": "Ir a la página del navegador",
   "commandBrowserPageWords": "página, navegador, volver, foco",
+  "commandBrowserReviewTogether": "Revisar esta tarjeta juntos junto a la página",
+  "commandBrowserReviewTogetherWords": "revisar, juntos, mantener, fijar, tarjeta, navegador",
   "commandBrowserToCard": "Escribir a esta tarjeta",
   "commandBrowserToCardWords": "para, tarjeta, respuesta, navegador",
   "commandBrowserToCrewmate": "Escribir al tripulante",

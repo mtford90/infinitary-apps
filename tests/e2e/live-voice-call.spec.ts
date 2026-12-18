@@ -269,7 +269,7 @@ test("an OpenAI connection's voices are listed, and GPT-Live is picked by keyboa
 });
 
 const HEARD = "What is left for today?";
-const SAID = "Two cards wait for you.";
+const SAID = "Two cards are waiting.";
 const TYPED = "Typed on the call";
 const FIRST = "Pick the launch day";
 const SECOND = "Name the release";

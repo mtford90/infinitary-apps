@@ -49,6 +49,7 @@ import { bindTool } from "../session/tools";
 import { recordValidation } from "../tasks/liveValidation";
 import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
+import { threadBrowserReview } from "./captainWakes";
 import type { CrewmateSpec } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { writeAskStrip } from "./requestStrips";
@@ -198,6 +199,31 @@ describe("a page from the project on a crewmate's card", () => {
       taskId: h.taskId,
       path: "game/index.html",
     });
+  });
+
+  // INFI-177's plan, part pin-review-chat: a page's Play docks its card beside
+  // the page as a browser's door does, so a reply under it keeps the review there.
+  it("tells the crewmate to keep a review on the card whose Play opens the project's page", async () => {
+    const h = await crewmateOn({ browsers: taskBrowser() }, { project: projectWithPage() });
+    await h.emitCard.run({
+      ...PLAY,
+      id: "play",
+      browser_button: "Play",
+      browser_page: "game/index.html",
+      actions: [
+        { id: "drop", label: "Drop these changes", declines: true },
+        { id: "finish", label: "Finish review", default: true },
+      ],
+      continues: true,
+    });
+    h.crewmate.emit({ type: "turn_end", taskId: h.taskId });
+    h.crewmate.finishPrompt();
+    await tick();
+    const card = h.own()[0];
+    h.supervisor.cardActions.replyToCard(card?.id ?? "", "Make the ball faster.");
+    await tick();
+    expect(h.crewmate.promptCalls.at(-1)).toContain("Make the ball faster.");
+    expect(h.crewmate.promptCalls.at(-1)).toContain(threadBrowserReview());
   });
 
   it("refuses a page with no button label, a path that is not a page, a page not there yet, a page beside a hand-off, and a page of a task on another computer", async () => {

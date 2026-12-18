@@ -3,11 +3,11 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "3ee678d55900e96f"
+    "e33b144df71ab1e4"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "c1113991937e3e10"
+    "455a6343663f2418"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -24,6 +24,10 @@ source:
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
     "3c5b77fe6edff70f"
+  "#a-browser-of-your-own":
+    "621fb83374b283c9"
+  "#import-your-bookmarks-and-history":
+    "99c8ce847d586f09"
 title: O navegador da tripulação
 description: Um tripulante pode abrir sites em um navegador próprio para a tarefa dele. Acompanhe o trabalho, assuma o controle quando uma página precisar de você e decida quais dos seus logins as próximas tarefas podem usar.
 ---
@@ -44,11 +48,8 @@ Se o computador de trabalho estiver desconectado quando o computador principal d
 
 O navegador roda no computador onde a tarefa roda e pertence só a essa tarefa.
 Ele começa vazio e sem login em nada, separado do seu próprio navegador, então nunca usa os logins, o histórico ou as senhas salvas do seu navegador.
-Quando o Google Chrome ou o Microsoft Edge está instalado nesse computador, o navegador da tarefa roda nele, separado da mesma forma; caso contrário, usa o do próprio Infinitary.
-O Google recusa o login em um navegador embutido em um app, então entrar no Google no navegador de uma tarefa precisa do Google Chrome nesse computador; sem ele, a linha abaixo do campo de endereço diz isso.
+A tarefa usa o navegador integrado do Infinitary. Ele não aparece na sua tela, nem quando o tripulante tira uma imagem da página.
 Em um computador que sua organização gerencia, o administrador pode exigir o Chrome ou o Edge: então cada navegador começa com um perfil novo sob a política de navegador da organização e, se nenhum puder ser usado, o navegador não abre, e o tripulante e a aba Navegador dizem por quê.
-A janela dele continua minimizada, e as imagens que o tripulante tira da página nunca a trazem para a sua tela.
-Ela pode aparecer por um instante quando um site abre uma segunda página, e no Linux também quando o navegador abre.
 Nada que uma página peça se abre no seu próprio navegador ou em outro app.
 Um login que tenta abrir um app do seu computador, como um autenticador, também é recusado.
 Enquanto você tem o controle, a linha abaixo da barra de endereço avisa: faça login de outro jeito, como com um código.
@@ -98,6 +99,8 @@ Numa janela estreita, ela se recolhe numa linha Tripulante abaixo da página com
 **Para**, no alto da coluna, escolhe para quem vão as suas palavras: **Este cartão**, o cartão ao lado da página, enquanto houver um; **Tripulante**, a conversa do tripulante; ou **Imediato**, o seu imediato, sobre esta tarefa.
 O seu imediato lê as suas palavras e os lugares para onde você aponta, nunca a página.
 Tab e as setas chegam a **Para**, e ⇧⌘L (Ctrl+Shift+L no Linux e no Windows) leva você à caixa que ele mostra.
+Quando o cartão de um tripulante está ao lado da página, **Revisar juntos** abaixo dele o mantém ali enquanto vocês avançam rodada a rodada: você escreve, e o tripulante muda a página e revisa o mesmo cartão.
+Os cartões novos da tarefa esperam na pilha até você abri-los, e **Voltar ao cartão** mostra as escolhas dele quando você terminar.
 Ocultar ou Escape tira a visualização da frente, e o navegador continua rodando.
 
 Um navegador parado diz por que parou.
@@ -247,3 +250,60 @@ Você a acompanha e assume o controle de qualquer janela, como faria com um nave
 Aquele computador guarda os próprios sites com login feito, e a lista de [sites privados](#private-sites) também vale lá.
 Uma página de lá que pede um arquivo enquanto você tem o controle espera pelo tripulante, já que o seletor de arquivos do Infinitary não alcança aquele computador.
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
+
+## Um navegador só seu {#a-browser-of-your-own}
+
+Você pode abrir um navegador só seu ao lado da sua conversa, para uma página que só você deve ver, como a do seu banco ou um link do seu e-mail.
+
+1. Abra a busca de comandos com ⌘K (Ctrl+K no Linux e no Windows) e escolha **Abrir navegador**.
+   O navegador abre ao lado da sua conversa, com o campo de endereço pronto para você digitar, e sua mensagem não enviada continua como estava.
+2. Digite ou cole um endereço da web e aperte Enter.
+
+Seu imediato também pode abrir um para você quando você pede, com o endereço que você deu a ele no campo de endereço.
+Ele só abre na janela do Infinitary no computador onde fica o seu imediato.
+
+- Só você vê a página, e a linha abaixo do campo de endereço avisa isso.
+  Seu imediato e os tripulantes não podem lê-la nem usá-la, nada dela entra no registro de uma tarefa, e seus outros computadores e celulares não a mostram.
+- Ele abre sem login em nada, sem nada do seu próprio navegador.
+- Em um site para o qual este computador guarda um login, **Usar meu login** faz o login na página.
+  Isso nunca acontece sozinho.
+- **Manter meu login** guarda neste computador aquilo em que você faz login nesse site, em [Sites com login](#signed-in-sites).
+  As próximas tarefas perguntam a você antes de usá-lo, a menos que você já tenha deixado que elas usem esse site sem perguntar.
+  Se você remover esse site de Sites com login enquanto o navegador usa ou mantém o login dele, o navegador se fecha.
+- Ocultar ou Escape tira o navegador da frente enquanto a página continua rodando, e **Abrir navegador** o traz de volta.
+- **Fechar o navegador** o fecha, e o histórico dele e os logins que você não manteve vão junto.
+  Fechar a janela do Infinitary, sair do app ou uma falha da página dele também o fecha.
+- Ocultar e **Fechar o navegador** levam você de volta para onde o abriu, como uma seção de Ajustes.
+
+**Dar a um tripulante**, na linha abaixo do campo de endereço, passa o trabalho na página para um tripulante.
+Escreva o que o tripulante deve fazer, escolha um tripulante novo ou um que já trabalha numa tarefa, e pressione **Dar** ou Enter.
+Uma tarefa que já tem um navegador aberto, ou que roda em outro computador, não aparece como opção.
+
+- A página continua privada e aberta para você: o tripulante nunca recebe a própria página.
+- O tripulante abre uma página limpa no endereço que você confirma, que deixa de fora a parte depois de `?` ou `#` e não leva nenhum login nem dado salvo desta página.
+  Um tripulante que já trabalha numa tarefa a abre no navegador próprio dessa tarefa, onde pode valer um login que você permitiu a essa tarefa.
+- O registro da tarefa guarda suas palavras com o endereço da página limpa, nunca o título da página.
+- O tripulante nunca envia, compra ou manda nada que importe na página: ele para no último passo e pergunta a você.
+
+Para contar ao seu imediato sobre a página, escreva isso você mesmo na sua mensagem.
+Um computador roda um navegador só seu por vez, e ele conta entre os quatro navegadores de tarefa desse computador.
+Um download pergunta onde você quer salvá-lo, vai só para lá e continua lá depois que você fecha o navegador.
+
+## Importar seus favoritos e histórico {#import-your-bookmarks-and-history}
+
+Por enquanto a importação não está disponível em nenhum computador, e os Ajustes dizem isso.
+Outros programas que você roda, incluindo os da sua tripulação, ainda podem pedir ao Infinitary o mesmo que a janela dele pede, então o que você importou não ficaria fora do alcance deles.
+
+Quando estiver disponível, ela trará seus favoritos e seu histórico de outro navegador, para que a barra de endereço de um navegador aqui os sugira enquanto você digita.
+
+1. Abra [Ajustes → Geral](/pt-br/settings/#general) e encontre **Importar de outro navegador**.
+2. Escolha o navegador de onde eles vêm.
+   A seção explica como exportá-los dele: o Safari exporta favoritos e histórico em um único arquivo ZIP, enquanto Chrome, Edge, Firefox e Zen exportam só favoritos.
+3. Pressione **Escolher arquivo de exportação…** e escolha o arquivo.
+4. Marque o que importar, já que nada começa marcado, e pressione **Importar**.
+
+- Eles ficam neste computador e aparecem só na janela do Infinitary dele: seu imediato, os tripulantes, seus outros computadores e celulares nunca os leem.
+- Senhas salvas e cartões de pagamento nunca são importados, e cookies e extensões ainda não estão disponíveis.
+- Importar o mesmo arquivo de novo não adiciona nada duas vezes.
+- **Remover** tira uma importação, e **Remover tudo** apaga tudo o que foi importado.
+- Enquanto você digita em um campo de endereço, as setas percorrem as sugestões, Enter abre a marcada e Esc fecha a lista.
