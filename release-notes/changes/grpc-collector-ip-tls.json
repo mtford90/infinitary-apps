@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "grpc-collector-ip-tls",
+      "kind": "fix",
+      "title": "Usage reports reach secure collectors addressed by IP",
+      "body": "Metrics and traces reach a secure collector at an IP address without skipping certificate checks.",
+      "area": "subscriptions",
+      "noPicture": "The change fixes report delivery without changing an app view.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

@@ -32,3 +32,5 @@ resources/axi-bin/*.cmd text eol=crlf
 # line endings, and git apply then reads every line as differing from the LF
 # file pnpm installs.
 patches/*.patch -text
+# The published grpc-js TypeScript is CRLF; the patch needs those bytes to match.
+patches/@grpc__grpc-js@1.14.7.patch -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

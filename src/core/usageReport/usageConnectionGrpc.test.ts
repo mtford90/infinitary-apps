@@ -398,7 +398,7 @@ describe("the reporting connection over OTLP/gRPC", () => {
     expect(untrusted.connection.refusal()).toBe("secure-connection");
   });
 
-  it("checks a named secure collector's certificate against its saved name while connecting to the checked address", async () => {
+  it("checks the certificate against the saved collector identity, not the checked address alone", async () => {
     // The certificate names collector.example.test alone, which resolves only
     // through the connection's own resolver, so a call that arrives was made
     // to the checked address with the name checked and sent as the authority.
@@ -421,6 +421,19 @@ describe("the reporting connection over OTLP/gRPC", () => {
     for (const call of standIn.received)
       expect(call.authority).toBe(`collector.example.test:${port}`);
     expect(ready.connection.refusal()).toBeUndefined();
+
+    // The same private CA and server isolate the change in certificate identity.
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const byAddress = setup();
+    await byAddress.connection.save({
+      endpoint: standIn.origin,
+      format: "standard",
+      protocol: "grpc",
+      headers: [],
+    });
+    await reportAndSend(byAddress);
+    expect(byAddress.connection.refusal()).toBe("secure-connection");
+    expect(standIn.calls).toBe(2);
   });
 
   it("sends nothing to a host the company setup already sends every model's work to", async () => {
