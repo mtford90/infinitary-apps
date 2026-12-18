@@ -257521,6 +257521,13 @@ ${startersHtml()}`;
     premium_ask: boolean().optional(),
     /** The captain named a specific model (bare id or provider-qualified key). */
     override_model_id: string().optional(),
+    /** The first mate's model instruction, not its private wording. A later move changes only the task it names. */
+    model_direction: object({
+      id: string(),
+      revision: number().int().positive(),
+      model: string(),
+      includeReviews: boolean()
+    }).optional(),
     /**
      * The Difficulty level a switch of the started task chose, with the app's
      * pick in it (docs/task-record.md, "Switching a started task to another
@@ -257879,6 +257886,8 @@ ${startersHtml()}`;
     into: true,
     program: true
   }).extend({
+    direction: string().optional(),
+    include_reviews: boolean().optional(),
     kind: workKindSchema.exclude(["review"]).optional(),
     /**
      * The task an independent reviewer should read (delivery rigor phase 2).
