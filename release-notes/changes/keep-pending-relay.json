@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "keep-pending-relay",
+      "kind": "fix",
+      "title": "Your first mate no longer misses a request left under a crewmate's card",
+      "body": "When you reply under a crewmate's card with something only your first mate can do, the request now reaches your first mate. Before, a later update saying the crewmate was waiting for you could drop that request before your first mate heard it.",
+      "area": "firstmate",
+      "noPicture": "The request travels between the crewmate and the first mate without changing the card or its controls.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}
