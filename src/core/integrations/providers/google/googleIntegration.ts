@@ -8,12 +8,19 @@ import {
   GOOGLE_MCP_SERVICES,
   googleMcpEnablePage,
   INTEGRATION_KIND_NAMES,
+  INTEGRATION_NAME_MAX,
   type IntegrationClientView,
 } from "@shared/integrations";
 import { type McpPolicy, NO_MCP_POLICY, serverAllowed, toolDenied } from "@shared/mcpPolicy";
 import { GOOGLE_DATA_FENCE } from "@shared/outsideData";
 import { httpSecretBroker } from "../../../secrets/httpBroker";
-import type { IntegrationAnswer, IntegrationBinding, IntegrationCaller } from "../../binding";
+import type {
+  IntegrationAnswer,
+  IntegrationBinding,
+  IntegrationCaller,
+  IntegrationConfirmed,
+  SignInTarget,
+} from "../../binding";
 import { serverBlockedWords, toolDeniedWords } from "../../heldWords";
 import { type IntegrationKeys, REDACTED } from "../../secrets";
 import {
@@ -60,13 +67,20 @@ import {
   type LoopbackSignInOptions,
   signInOnLoopback,
 } from "./signIn";
-import { type GoogleClientRecord, GoogleClientStore, GoogleSignInStore } from "./store";
+import {
+  addedGoogleAccounts,
+  GOOGLE_ID,
+  type GoogleClientRecord,
+  GoogleClientStore,
+  GoogleSignInStore,
+  isGoogleAccountId,
+} from "./store";
 import { googleWaits } from "./waits";
 
 /**
- * Google as an integration (docs/integrations.md, "Google"): one row that
- * signs in once, in the person's own browser, for every permission Gmail,
- * Calendar and Drive need (Drive's also reaches Docs and Sheets) (the captain's q8 on INF-775), as the person's own
+ * Google as an integration (docs/integrations.md, "Google"): one row per
+ * Google account, each signing in once, in the person's own browser, for
+ * every permission Gmail, Calendar and Drive need (Drive's also reaches Docs and Sheets) (the captain's q8 on INF-775), as the person's own
  * Google client, kept from the file Google gives for it (INF-5549's plan,
  * pieces 2 and 3). A new sign-in takes only an own client, unless the run
  * names a client of its own for development or tests (`googleSetup`); a
@@ -98,8 +112,6 @@ import { googleWaits } from "./waits";
  * a daily limit, or a doubling wait otherwise; a rule's look meanwhile fails
  * with the wait's words and tries again on its next look.
  */
-
-const GOOGLE_ID = "google";
 
 export { GOOGLE_DATA_FENCE } from "@shared/outsideData";
 
@@ -204,6 +216,20 @@ export const GOOGLE_ASKS_ITSELF = {
 /** Which client a renewal speaks as: the person's own, or the run's when none. */
 type RenewingClient = { own?: GoogleClientRecord };
 
+/**
+ * The name of a Google account's row until the person renames it: the
+ * first account's is the kind's own, and one added beside it names its
+ * address, or its id when the address is too long for a name.
+ */
+export function googleAccountName(id: string, account: string): string | undefined {
+  if (id === GOOGLE_ID) return undefined;
+  const named = `${INTEGRATION_KIND_NAMES.google} (${account})`;
+  return named.length <= INTEGRATION_NAME_MAX ? named : `${INTEGRATION_KIND_NAMES.google} (${id})`;
+}
+
+/** Two of Google's account addresses name the same account: Gmail answers them in any case. */
+const sameAccount = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 export function googleIntegration(options: GoogleIntegrationOptions): IntegrationBinding & {
   moveKeys: () => Promise<void>;
   client: NonNullable<IntegrationBinding["client"]>;
@@ -214,8 +240,6 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
    */
   keepClient: (client: GoogleOwnClient) => Promise<void>;
 } {
-  const store = new GoogleSignInStore(options.root);
-  const clients = new GoogleClientStore(options.root);
   const moved = new MovedGoogleKeys(options.root);
   const fetchImpl = options.fetch ?? fetch;
   const gmailRoot = `${options.endpoints.gmail.replace(/\/+$/, "")}/gmail/v1/users/me`;
@@ -225,10 +249,6 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         ...(options.client.secret ? { client_secret: options.client.secret } : {}),
       }
     : undefined;
-  let renewing: Promise<void> | undefined;
-  let moving: Promise<string> | undefined;
-  /** The access key, in memory only: a start renews it once. */
-  let access: { token: string; expiresAt: number } | undefined;
   let registered = false;
   /**
    * Keys of sign-ins just removed, renewed once more only to revoke them at
@@ -237,41 +257,18 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
   const forgetting = new Map<string, RenewingClient>();
   /** Code exchanges of sign-ins in progress with the person's own client, by a one-use id. */
   const exchanges = new Map<string, { own: GoogleClientRecord; form: Record<string, string> }>();
-  /** Until when Google asked each service to wait, on the app's clock. */
-  const waits = googleWaits(options.now);
-  /** What Google's MCP servers last refused, by service, in memory only: the next answer clears it. */
-  const refusals = new Map<
-    GoogleService,
-    Exclude<GoogleHeard, { kind: "answered" | "unavailable" }>
-  >();
-  /**
-   * The access key Google refused just after renewing it: renewing again
-   * cannot help until the captain marks the client, so a request with it
-   * stops there, until the key ends, the captain checks the row, or a
-   * follow-up check renews it once more.
-   */
-  let agentRefused: string | undefined;
   const schedule = options.schedule ?? scheduleByTimer;
-  /** The newest check's follow-ups: a newer check, a sign-out, a removal or the close cancels them. */
-  let followUps: (() => void) | undefined;
-  const stopFollowUps = () => {
-    followUps?.();
-    followUps = undefined;
-  };
-
-  const setHealth = (health: ForgeSignInState) => {
-    const record = store.read();
-    if (!record || record.health === health) return;
-    store.write({ ...record, health });
-    options.changed();
-  };
   const timeout = () => AbortSignal.timeout(GOOGLE_REQUEST_TIMEOUT_MS);
 
   /**
-   * The client the current sign-in renews as: undefined when it was made
-   * with a client the person no longer keeps, which can never renew it.
+   * The client a sign-in renews as, from its account's own `clients`:
+   * undefined when it was made with a client the person no longer keeps,
+   * which can never renew it.
    */
-  const renewingClient = (record: { client?: string }): RenewingClient | undefined => {
+  const renewingClient = (
+    record: { client?: string },
+    clients: GoogleClientStore,
+  ): RenewingClient | undefined => {
     if (!record.client) return runClient ? {} : undefined;
     const own = clients.read();
     return own?.id === record.client ? { own } : undefined;
@@ -294,7 +291,11 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
    * Google refused the person's own client itself: kept on its record, so a
    * client gone reads apart from a sign-in Google ended.
    */
-  const clientRefused = (own: GoogleClientRecord | undefined, body: Record<string, unknown>) => {
+  const clientRefused = (
+    clients: GoogleClientStore,
+    own: GoogleClientRecord | undefined,
+    body: Record<string, unknown>,
+  ) => {
     const error = CLIENT_REFUSALS.find((reason) => errorOf(body).reasons.includes(reason));
     if (!own || !error) return undefined;
     const current = clients.read();
@@ -302,6 +303,66 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       clients.write({ ...current, refused: { error, at: options.now() } });
     return error;
   };
+
+  /** Whether the sign-in granted Drive's permission (the captain's answer 2a on INF-6447). */
+  const hasDrive = (record: { scopes: readonly string[] } | undefined) =>
+    record?.scopes.includes(DRIVE_SCOPE) === true;
+  /**
+   * Whether the home's policy allows none of the services a sign-in reaches
+   * (all five before one is made, Gmail and Calendar for one without Drive):
+   * then Google is not signed in to and its row reads blocked, as an MCP
+   * server the policy leaves out does. A policy allowing some of them leaves
+   * the row as it is and refuses the rest at each request (`policed`).
+   */
+  const everyServiceBlocked = (record?: { scopes: readonly string[] }): boolean => {
+    const lists = options.mcpPolicy?.().allowedMcpServers ?? null;
+    if (lists === null) return false;
+    const { gmailMcp, calendarMcp, driveMcp, docsMcp, sheetsMcp } = options.endpoints;
+    const reached =
+      record && !hasDrive(record)
+        ? [gmailMcp, calendarMcp]
+        : [gmailMcp, calendarMcp, driveMcp, docsMcp, sheetsMcp];
+    return reached.every((url) => !serverAllowed(lists, { url }));
+  };
+  /**
+   * A service held to the administrator's MCP limits: each request reads the
+   * policy as it is sent, so one an action makes after the policy changed
+   * follows the new one. A refused request never reaches Google, so the row's
+   * health says nothing about it.
+   */
+  const policed = (url: string, label: string, server: ReturnType<typeof googleMcp>) => ({
+    tools: (run?: GoogleRun, caller?: IntegrationCaller): GoogleTool => {
+      const inner = server.tools(run);
+      // Reading the tool list connects with the person's token too, so it is checked like a call.
+      const refuse = (name?: string) => {
+        const policy = options.mcpPolicy?.(caller) ?? NO_MCP_POLICY;
+        if (!serverAllowed(policy.allowedMcpServers, { url }))
+          throw new GoogleToolRefused(serverBlockedWords(label));
+        if (name !== undefined && toolDenied(policy.deniedMcpTools, { url }, name))
+          throw new GoogleToolRefused(toolDeniedWords(label, name));
+      };
+      const tool = (async (name, args, change) => {
+        refuse(name);
+        return inner(name, args, change);
+      }) as GoogleTool;
+      tool.lists = async (name) => {
+        refuse();
+        return inner.lists(name);
+      };
+      return tool;
+    },
+    close: server.close,
+  });
+
+  /**
+   * The ids of the accounts whose sign-in files are here: the first
+   * account's, then each added beside it (docs/integrations.md, "Several
+   * Google accounts").
+   */
+  const slots = (): string[] => [
+    ...(new GoogleSignInStore(options.root).present() ? [GOOGLE_ID] : []),
+    ...addedGoogleAccounts(options.root),
+  ];
 
   /**
    * The renewal broker: the lasting key in the form's refresh_token field,
@@ -337,10 +398,14 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
           }
           const ref = given.ref;
           if (typeof ref !== "string") return undefined;
-          // Only the key the current sign-in names; never a reference a caller made up.
-          const record = store.read();
+          // Only a key a current sign-in names; never a reference a caller made up.
+          const signedIn = slots()
+            .map(account)
+            .find((held) => held.store.read()?.key === ref);
+          const record = signedIn?.store.read();
           const renewing =
-            forgetting.get(ref) ?? (record?.key === ref ? renewingClient(record) : undefined);
+            forgetting.get(ref) ??
+            (signedIn && record ? renewingClient(record, signedIn.clients) : undefined);
           if (!renewing) return undefined;
           const { own } = renewing;
           return {
@@ -363,385 +428,6 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         send: (url, init) => fetchImpl(url, { ...init, signal: timeout() }),
       }),
     );
-  };
-
-  /**
-   * The lasting key's reference. A sign-in an earlier version kept in its
-   * own file moves once: the reference is written first, then the key goes
-   * into Secrets, then the file goes, so an interrupted move repeats onto
-   * the same entry and never leaves a second one.
-   */
-  const lastingKey = (): Promise<string> => {
-    moving ??= (async () => {
-      let record = store.read();
-      if (!record) throw new Error(SIGN_IN_AGAIN);
-      if (moved.present()) {
-        const value = moved.lastingKey();
-        if (value) {
-          if (!options.keys.shown()) throw new Error(NO_SECRETS);
-          const ref = record.key ?? (await options.keys.reference(KEY_LABEL));
-          if (!ref) throw new Error(SECRETS_LOCKED);
-          if (!record.key) {
-            record = { ...record, key: ref };
-            store.write(record);
-          }
-          const kept = await options.keys.keepHidden({
-            ref,
-            label: KEY_LABEL,
-            value: Buffer.from(value, "utf8"),
-          });
-          if (kept !== ref) throw new Error(SECRETS_LOCKED);
-        }
-        try {
-          moved.remove();
-        } catch {
-          // Tried again on the next use.
-        }
-      }
-      if (!record.key) {
-        setHealth("needs_reauth");
-        throw new Error(SIGN_IN_AGAIN);
-      }
-      return record.key;
-    })().finally(() => {
-      moving = undefined;
-    });
-    return moving;
-  };
-
-  /** Trade the lasting key for a new access key, inside Secrets; one renewal at a time. */
-  const renew = (): Promise<void> => {
-    renewing ??= (async () => {
-      const ref = await lastingKey();
-      const signedIn = store.read();
-      const renewingAs = signedIn ? renewingClient(signedIn) : undefined;
-      if (!renewingAs) {
-        // Made with a client the person no longer keeps: only a new sign-in serves.
-        setHealth("needs_reauth");
-        throw new Error(SIGN_IN_AGAIN);
-      }
-      register();
-      const used = await options.keys.use({
-        id: randomUUID(),
-        reason: "Infinitary renews your Google sign-in so Gmail, Calendar and Drive keep working.",
-        broker: GOOGLE_BROKER,
-        input: { ref },
-      });
-      if (used.state === "unavailable") {
-        setHealth("unavailable");
-        throw new Error(options.keys.shown() ? SECRETS_LOCKED : NO_SECRETS);
-      }
-      const response = used.state === "completed" ? used.result : undefined;
-      if (!(response instanceof Response)) {
-        setHealth("unavailable");
-        throw new Error("Could not reach Google to renew the sign-in.");
-      }
-      const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-      const issued = response.ok ? issuedFrom(body, options.now()) : undefined;
-      if (!issued) {
-        const refused = clientRefused(renewingAs.own, body);
-        if (refused) {
-          setHealth("needs_reauth");
-          throw new Error(
-            `Google no longer accepts your Google client (${refused}), so Google is signed out.`,
-          );
-        }
-        // Google refused the lasting key itself: signed out there, or revoked.
-        if (errorOf(body).reasons.includes("invalid_grant")) {
-          setHealth("needs_reauth");
-          throw new Error(SIGN_IN_AGAIN);
-        }
-        setHealth("unavailable");
-        throw new Error(`Google did not renew the sign-in (status ${response.status}).`);
-      }
-      access = { token: issued.accessToken, expiresAt: issued.expiresAt };
-      // Google may hand a new lasting key: it replaces the old one in place, under its reference.
-      if (issued.refreshToken)
-        await options.keys.keepHidden({
-          ref,
-          label: KEY_LABEL,
-          value: Buffer.from(issued.refreshToken, "utf8"),
-        });
-      const record = store.read();
-      if (record)
-        store.write({
-          ...record,
-          expiresAt: issued.expiresAt,
-          ...endOf(renewingAs.own, issued.endsAt),
-        });
-    })().finally(() => {
-      renewing = undefined;
-    });
-    return renewing;
-  };
-
-  /** The access key in memory now, read after a renewal has set it. */
-  const accessToken = (): string | undefined => access?.token;
-
-  /** The access key for the next request, renewed first when it is about to end. */
-  const key = async (service: GoogleService, label: string): Promise<string> => {
-    const held = waits.holds(service, label);
-    if (held) throw new Error(held);
-    if (!store.read()) throw new Error(SIGN_IN_AGAIN);
-    if (!access || access.expiresAt - options.now() < GOOGLE_REQUEST_TIMEOUT_MS) await renew();
-    const token = accessToken();
-    if (!token) throw new Error(SIGN_IN_AGAIN);
-    return token;
-  };
-
-  /** A key Google refused: a newer one when there is one, renewed unless renewing cannot help. */
-  const renewed = async (refused: string): Promise<string | undefined> => {
-    if (access && access.token !== refused) return access.token;
-    if (agentRefused === refused) return undefined;
-    access = undefined;
-    await renew();
-    return accessToken();
-  };
-
-  const heard = (service: GoogleService, said: GoogleHeard) => {
-    if (said.kind === "unavailable") {
-      setHealth("unavailable");
-      return;
-    }
-    const before = JSON.stringify(refusals.get(service) ?? null);
-    if (said.kind === "answered") {
-      waits.answered(service);
-      refusals.delete(service);
-      agentRefused = undefined;
-    } else {
-      refusals.set(service, said);
-      if (said.kind === "agent") agentRefused = access?.token;
-    }
-    // A refusal says nothing against the sign-in itself, which Google just took or renewed.
-    setHealth("ok");
-    if (JSON.stringify(refusals.get(service) ?? null) !== before) options.changed();
-  };
-
-  const mcpOf = (service: GoogleService, url: string, label: string) =>
-    policed(
-      url,
-      label,
-      googleMcp({
-        service,
-        url,
-        label,
-        version: options.version ?? "0.0.0",
-        fetch: fetchImpl,
-        timeoutMs: GOOGLE_REQUEST_TIMEOUT_MS,
-        key: () => key(service, label),
-        renewed,
-        slowed: (header, body) => waits.slowed(service, label, header, body),
-        heard,
-      }),
-    );
-  /**
-   * A service held to the administrator's MCP limits: each request reads the
-   * policy as it is sent, so one an action makes after the policy changed
-   * follows the new one. A refused request never reaches Google, so the row's
-   * health says nothing about it.
-   */
-  const policed = (url: string, label: string, server: ReturnType<typeof googleMcp>) => ({
-    tools: (run?: GoogleRun, caller?: IntegrationCaller): GoogleTool => {
-      const inner = server.tools(run);
-      // Reading the tool list connects with the person's token too, so it is checked like a call.
-      const refuse = (name?: string) => {
-        const policy = options.mcpPolicy?.(caller) ?? NO_MCP_POLICY;
-        if (!serverAllowed(policy.allowedMcpServers, { url }))
-          throw new GoogleToolRefused(serverBlockedWords(label));
-        if (name !== undefined && toolDenied(policy.deniedMcpTools, { url }, name))
-          throw new GoogleToolRefused(toolDeniedWords(label, name));
-      };
-      const tool = (async (name, args, change) => {
-        refuse(name);
-        return inner(name, args, change);
-      }) as GoogleTool;
-      tool.lists = async (name) => {
-        refuse();
-        return inner.lists(name);
-      };
-      return tool;
-    },
-    close: server.close,
-  });
-  // i18n-exempt: a product name
-  const gmail = mcpOf("gmail", options.endpoints.gmailMcp, "Gmail");
-  // i18n-exempt: a product name
-  const calendar = mcpOf("calendar", options.endpoints.calendarMcp, "Google Calendar");
-  // i18n-exempt: a product name
-  const drive = mcpOf("drive", options.endpoints.driveMcp, "Google Drive");
-  // i18n-exempt: a product name
-  const docs = mcpOf("docs", options.endpoints.docsMcp, "Google Docs");
-  // i18n-exempt: a product name
-  const sheets = mcpOf("sheets", options.endpoints.sheetsMcp, "Google Sheets");
-  /** Whether the sign-in granted Drive's permission (the captain's answer 2a on INF-6447). */
-  const hasDrive = (record: { scopes: readonly string[] } | undefined) =>
-    record?.scopes.includes(DRIVE_SCOPE) === true;
-  /**
-   * Whether the home's policy allows none of the services a sign-in reaches
-   * (all five before one is made, Gmail and Calendar for one without Drive):
-   * then Google is not signed in to and its row reads blocked, as an MCP
-   * server the policy leaves out does. A policy allowing some of them leaves
-   * the row as it is and refuses the rest at each request (`policed`).
-   */
-  const everyServiceBlocked = (record?: { scopes: readonly string[] }): boolean => {
-    const lists = options.mcpPolicy?.().allowedMcpServers ?? null;
-    if (lists === null) return false;
-    const { gmailMcp, calendarMcp, driveMcp, docsMcp, sheetsMcp } = options.endpoints;
-    const reached =
-      record && !hasDrive(record)
-        ? [gmailMcp, calendarMcp]
-        : [gmailMcp, calendarMcp, driveMcp, docsMcp, sheetsMcp];
-    return reached.every((url) => !serverAllowed(lists, { url }));
-  };
-
-  /**
-   * One attached file from Gmail's own API, the one place that hands its
-   * bytes (`GmailFiles`), with the same access key; a key Gmail refuses is
-   * renewed once. Its refusal or failure is the call's alone: the row's
-   * health follows Gmail's MCP server, which every other call reaches.
-   */
-  const gmailFiles: GmailFiles = {
-    now: options.now,
-    attachment: async (message, attachment) => {
-      const fetchWith = async (token: string) => {
-        try {
-          return await fetchImpl(
-            `${gmailRoot}/messages/${encodeURIComponent(message)}/attachments/${encodeURIComponent(attachment)}`,
-            {
-              redirect: "error",
-              headers: { accept: "application/json", authorization: `Bearer ${token}` },
-              signal: timeout(),
-            },
-          );
-        } catch {
-          throw new Error("Could not reach Gmail.");
-        }
-      };
-      // i18n-exempt: a product name
-      const token = await key("gmail", "Gmail");
-      let response = await fetchWith(token);
-      if (response.status === 401) {
-        const fresh = await renewed(token);
-        if (fresh) response = await fetchWith(fresh);
-      }
-      const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-      if (response.ok && typeof body.data === "string") return Buffer.from(body.data, "base64url");
-      if (response.status === 429)
-        // i18n-exempt: a product name
-        throw new Error(waits.slowed("gmail", "Gmail", response.headers.get("retry-after"), body));
-      // i18n-exempt: words served to the crew, which stay English
-      const said = errorOf(body).message ?? `status ${response.status}`;
-      // i18n-exempt: words served to the crew, which stay English
-      if (response.ok || response.status < 500)
-        throw new GoogleToolRefused(`Gmail refused the file: ${said}`);
-      throw new Error(`Gmail failed (${said}).`);
-    },
-  };
-
-  const kept = new GoogleKeptCalls(options.now);
-
-  /** Let go of both MCP connections and what they were refused: the sign-in they spoke for is gone. */
-  const letGo = async () => {
-    kept.clear();
-    stopFollowUps();
-    refusals.clear();
-    agentRefused = undefined;
-    await Promise.all([gmail, calendar, drive, docs, sheets].map((service) => service.close()));
-  };
-
-  /**
-   * One harmless read from each MCP server the sign-in reaches, so the row
-   * says what Google refuses before the crew or a rule meets it. Drive's
-   * asks for no file's words and keeps nothing of its answer.
-   */
-  const probes: Record<GoogleService, () => Promise<unknown>> = {
-    gmail: () => gmail.tools()("list_labels", {}),
-    calendar: () => calendar.tools()("list_calendars", {}),
-    drive: () => drive.tools()("search_files", { pageSize: 1, excludeContentSnippets: true }),
-    // Docs and Sheets read nothing without a file: an id no file has is answered
-    // "not found" by a service that is on, and refused by one that is off.
-    docs: () => docs.tools()("read_doc", { documentId: PROBE_FILE }),
-    sheets: () =>
-      sheets.tools()("get_spreadsheet", { spreadsheetId: PROBE_FILE, fields: ["spreadsheetId"] }),
-  };
-  const probe = async (only?: readonly GoogleService[]) => {
-    const reached = hasDrive(store.read()) ? GOOGLE_MCP_SERVICES : (["gmail", "calendar"] as const);
-    await Promise.allSettled(
-      reached
-        .filter((service) => !only || only.includes(service))
-        .map((service) => probes[service]()),
-    );
-  };
-
-  /**
-   * While Google still refuses a service, ask the refused ones again on
-   * `GOOGLE_FOLLOW_UP_WAITS_MS`, since Google can take minutes to apply
-   * Enable; it stops once none is refused or the schedule ends.
-   */
-  const followUp = (step = 0) => {
-    // Two checks can overlap (the window's return check beside Check now), so a new schedule ends the older one.
-    if (step === 0) stopFollowUps();
-    const wait = GOOGLE_FOLLOW_UP_WAITS_MS[step];
-    if (wait === undefined || refusals.size === 0) {
-      followUps = undefined;
-      return;
-    }
-    let cancelled = false;
-    const cancel = schedule(() => {
-      if (cancelled || !store.read()) return;
-      // The captain may have marked the client meanwhile: a refused key is renewed once more.
-      agentRefused = undefined;
-      void probe([...refusals.keys()]).then(() => {
-        if (!cancelled) followUp(step + 1);
-      });
-    }, wait);
-    followUps = () => {
-      cancelled = true;
-      cancel();
-    };
-  };
-
-  /** What the row says of Google's MCP refusals: the client's mark first, since it stops both services. */
-  const mcpFact = (): IntegrationClientView["mcp"] => {
-    const record = store.read();
-    // Google's pages open as the sign-in's account, so a browser signed in to several opens its project.
-    const account = record?.account;
-    if ([...refusals.values()].some((refusal) => refusal.kind === "agent")) {
-      // A client id starts with its project's number, which opens the client in its own project.
-      const own = clients.read()?.id;
-      const project = own ? /^(\d+)-/.exec(own)?.[1] : undefined;
-      const page =
-        own && project ? `${GOOGLE_CLIENTS_PAGE}/${encodeURIComponent(own)}` : GOOGLE_CLIENTS_PAGE;
-      const query = new URLSearchParams({
-        ...(own && project ? { project } : {}),
-        ...(account ? { authuser: account } : {}),
-      }).toString();
-      return { refused: "agent", link: query ? `${page}?${query}` : page };
-    }
-    const off = GOOGLE_MCP_SERVICES.flatMap((service) => {
-      const refusal = refusals.get(service);
-      return refusal?.kind === "service" ? [{ service, link: refusal.link }] : [];
-    });
-    const [first] = off;
-    if (!first) return undefined;
-    const services = off.map((entry) => entry.service);
-    // A view from before `off` names only Gmail and Calendar.
-    const older = services.filter(
-      (service): service is "gmail" | "calendar" => service === "gmail" || service === "calendar",
-    );
-    const named = {
-      ...(older.length > 0 ? { services: older } : {}),
-      off: services,
-    };
-    // One page turns every refused service on, in the project Google named, with Drive, Docs and
-    // Sheets too while the sign-in lacks Drive's permission, since nothing has asked those yet:
-    // an older setup then makes one trip to Google rather than two.
-    const project = new URL(first.link).searchParams.get("project") ?? undefined;
-    const unasked = hasDrive(record) ? [] : (["drive", "docs", "sheets"] as const);
-    const turnOn = GOOGLE_MCP_SERVICES.filter(
-      (service) => services.includes(service) || (unasked as readonly string[]).includes(service),
-    );
-    return { refused: "service", ...named, link: googleMcpEnablePage(turnOn, project, account) };
   };
 
   /**
@@ -789,59 +475,582 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
   };
 
   /**
-   * Forget a sign-in: here at once, then at Google and in Secrets. With no
-   * access key in memory, a renewal makes one to revoke with, under the
-   * same sign-in consent as every renewal.
+   * One Google account's sign-in and everything kept in memory for it: its
+   * access key, its MCP connections, what Google refused and asked to wait
+   * for. Each account renews, probes and is refused on its own; only the
+   * person's own client and the renewal broker are shared.
    */
-  const forgetSignIn = (
-    record: { key?: string; client?: string } | undefined,
-    token: string | undefined,
-    renewToRevoke = true,
-    /** Removing the connection: the person's own client goes too, after the revoke. */
-    withClient = false,
-  ) => {
-    const renewingAs = record ? renewingClient(record) : undefined;
-    const own = withClient ? clients.read() : undefined;
-    store.remove();
-    if (withClient) clients.remove();
-    access = undefined;
-    waits.clear();
-    void letGo();
-    const earlier = moved.present() ? moved.lastingKey() : undefined;
-    return (async () => {
-      let bearer = token ?? earlier;
-      if (!bearer && record?.key && renewToRevoke && renewingAs) {
+  const accountOf = (id: string) => {
+    const store = new GoogleSignInStore(options.root, id);
+    /** The person's own client this account signs in as, which only that account can use. */
+    const clients = new GoogleClientStore(options.root, id);
+    /** The file an earlier version kept the sign-in's keys in, which only the first account had. */
+    const earlierKeys = id === GOOGLE_ID ? moved : undefined;
+    let renewing: Promise<void> | undefined;
+    let moving: Promise<string> | undefined;
+    /** The access key, in memory only: a start renews it once. */
+    let access: { token: string; expiresAt: number } | undefined;
+    /** Until when Google asked each service to wait, on the app's clock. */
+    const waits = googleWaits(options.now);
+    /** What Google's MCP servers last refused, by service, in memory only: the next answer clears it. */
+    const refusals = new Map<
+      GoogleService,
+      Exclude<GoogleHeard, { kind: "answered" | "unavailable" }>
+    >();
+    /**
+     * The access key Google refused just after renewing it: renewing again
+     * cannot help until the captain marks the client, so a request with it
+     * stops there, until the key ends, the captain checks the row, or a
+     * follow-up check renews it once more.
+     */
+    let agentRefused: string | undefined;
+    /** The newest check's follow-ups: a newer check, a sign-out, a removal or the close cancels them. */
+    let followUps: (() => void) | undefined;
+    const stopFollowUps = () => {
+      followUps?.();
+      followUps = undefined;
+    };
+
+    const setHealth = (health: ForgeSignInState) => {
+      const record = store.read();
+      if (!record || record.health === health) return;
+      store.write({ ...record, health });
+      options.changed();
+    };
+
+    /**
+     * The lasting key's reference. A sign-in an earlier version kept in its
+     * own file moves once: the reference is written first, then the key goes
+     * into Secrets, then the file goes, so an interrupted move repeats onto
+     * the same entry and never leaves a second one.
+     */
+    const lastingKey = (): Promise<string> => {
+      moving ??= (async () => {
+        let record = store.read();
+        if (!record) throw new Error(SIGN_IN_AGAIN);
+        if (earlierKeys?.present()) {
+          const value = earlierKeys.lastingKey();
+          if (value) {
+            if (!options.keys.shown()) throw new Error(NO_SECRETS);
+            const ref = record.key ?? (await options.keys.reference(KEY_LABEL));
+            if (!ref) throw new Error(SECRETS_LOCKED);
+            if (!record.key) {
+              record = { ...record, key: ref };
+              store.write(record);
+            }
+            const kept = await options.keys.keepHidden({
+              ref,
+              label: KEY_LABEL,
+              value: Buffer.from(value, "utf8"),
+            });
+            if (kept !== ref) throw new Error(SECRETS_LOCKED);
+          }
+          try {
+            earlierKeys.remove();
+          } catch {
+            // Tried again on the next use.
+          }
+        }
+        if (!record.key) {
+          setHealth("needs_reauth");
+          throw new Error(SIGN_IN_AGAIN);
+        }
+        return record.key;
+      })().finally(() => {
+        moving = undefined;
+      });
+      return moving;
+    };
+
+    /** Trade the lasting key for a new access key, inside Secrets; one renewal at a time. */
+    const renew = (): Promise<void> => {
+      renewing ??= (async () => {
+        const ref = await lastingKey();
+        const signedIn = store.read();
+        const renewingAs = signedIn ? renewingClient(signedIn, clients) : undefined;
+        if (!renewingAs) {
+          // Made with a client the person no longer keeps: only a new sign-in serves.
+          setHealth("needs_reauth");
+          throw new Error(SIGN_IN_AGAIN);
+        }
         register();
-        forgetting.set(record.key, renewingAs);
-        const used = await options.keys
-          .use({
-            id: randomUUID(),
-            reason: "Infinitary tells Google to forget the Google sign-in you removed.",
-            broker: GOOGLE_BROKER,
-            input: { ref: record.key },
-          })
-          .catch(() => undefined);
-        const response = used?.result instanceof Response ? used.result : undefined;
-        const body = response?.ok
-          ? ((await response.json().catch(() => ({}))) as Record<string, unknown>)
-          : {};
-        bearer = issuedFrom(body, options.now())?.accessToken;
-        forgetting.delete(record.key);
+        const used = await options.keys.use({
+          id: randomUUID(),
+          reason:
+            "Infinitary renews your Google sign-in so Gmail, Calendar and Drive keep working.",
+          broker: GOOGLE_BROKER,
+          input: { ref },
+        });
+        if (used.state === "unavailable") {
+          setHealth("unavailable");
+          throw new Error(options.keys.shown() ? SECRETS_LOCKED : NO_SECRETS);
+        }
+        const response = used.state === "completed" ? used.result : undefined;
+        if (!(response instanceof Response)) {
+          setHealth("unavailable");
+          throw new Error("Could not reach Google to renew the sign-in.");
+        }
+        const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+        const issued = response.ok ? issuedFrom(body, options.now()) : undefined;
+        if (!issued) {
+          const refused = clientRefused(clients, renewingAs.own, body);
+          if (refused) {
+            setHealth("needs_reauth");
+            throw new Error(
+              `Google no longer accepts your Google client (${refused}), so Google is signed out.`,
+            );
+          }
+          // Google refused the lasting key itself: signed out there, or revoked.
+          if (errorOf(body).reasons.includes("invalid_grant")) {
+            setHealth("needs_reauth");
+            throw new Error(SIGN_IN_AGAIN);
+          }
+          setHealth("unavailable");
+          throw new Error(`Google did not renew the sign-in (status ${response.status}).`);
+        }
+        access = { token: issued.accessToken, expiresAt: issued.expiresAt };
+        // Google may hand a new lasting key: it replaces the old one in place, under its reference.
+        if (issued.refreshToken)
+          await options.keys.keepHidden({
+            ref,
+            label: KEY_LABEL,
+            value: Buffer.from(issued.refreshToken, "utf8"),
+          });
+        const record = store.read();
+        if (record)
+          store.write({
+            ...record,
+            expiresAt: issued.expiresAt,
+            ...endOf(renewingAs.own, issued.endsAt),
+          });
+      })().finally(() => {
+        renewing = undefined;
+      });
+      return renewing;
+    };
+
+    /** The access key in memory now, read after a renewal has set it. */
+    const accessToken = (): string | undefined => access?.token;
+
+    /** The access key for the next request, renewed first when it is about to end. */
+    const key = async (service: GoogleService, label: string): Promise<string> => {
+      const held = waits.holds(service, label);
+      if (held) throw new Error(held);
+      if (!store.read()) throw new Error(SIGN_IN_AGAIN);
+      if (!access || access.expiresAt - options.now() < GOOGLE_REQUEST_TIMEOUT_MS) await renew();
+      const token = accessToken();
+      if (!token) throw new Error(SIGN_IN_AGAIN);
+      return token;
+    };
+
+    /** A key Google refused: a newer one when there is one, renewed unless renewing cannot help. */
+    const renewed = async (refused: string): Promise<string | undefined> => {
+      if (access && access.token !== refused) return access.token;
+      if (agentRefused === refused) return undefined;
+      access = undefined;
+      await renew();
+      return accessToken();
+    };
+
+    const heard = (service: GoogleService, said: GoogleHeard) => {
+      if (said.kind === "unavailable") {
+        setHealth("unavailable");
+        return;
       }
-      await revoke(bearer);
-      if (record?.key) await options.keys.forgetHidden(record.key);
-      if (own) await options.keys.forgetHidden(own.secret);
-      try {
-        moved.remove();
-      } catch {
-        // Its folder could not be removed; nothing reads it again.
+      const before = JSON.stringify(refusals.get(service) ?? null);
+      if (said.kind === "answered") {
+        waits.answered(service);
+        refusals.delete(service);
+        agentRefused = undefined;
+      } else {
+        refusals.set(service, said);
+        if (said.kind === "agent") agentRefused = access?.token;
       }
-    })();
+      // A refusal says nothing against the sign-in itself, which Google just took or renewed.
+      setHealth("ok");
+      if (JSON.stringify(refusals.get(service) ?? null) !== before) options.changed();
+    };
+
+    const mcpOf = (service: GoogleService, url: string, label: string) =>
+      policed(
+        url,
+        label,
+        googleMcp({
+          service,
+          url,
+          label,
+          version: options.version ?? "0.0.0",
+          fetch: fetchImpl,
+          timeoutMs: GOOGLE_REQUEST_TIMEOUT_MS,
+          key: () => key(service, label),
+          renewed,
+          slowed: (header, body) => waits.slowed(service, label, header, body),
+          heard,
+        }),
+      );
+    // i18n-exempt: a product name
+    const gmail = mcpOf("gmail", options.endpoints.gmailMcp, "Gmail");
+    // i18n-exempt: a product name
+    const calendar = mcpOf("calendar", options.endpoints.calendarMcp, "Google Calendar");
+    // i18n-exempt: a product name
+    const drive = mcpOf("drive", options.endpoints.driveMcp, "Google Drive");
+    // i18n-exempt: a product name
+    const docs = mcpOf("docs", options.endpoints.docsMcp, "Google Docs");
+    // i18n-exempt: a product name
+    const sheets = mcpOf("sheets", options.endpoints.sheetsMcp, "Google Sheets");
+
+    /**
+     * One attached file from Gmail's own API, the one place that hands its
+     * bytes (`GmailFiles`), with the same access key; a key Gmail refuses is
+     * renewed once. Its refusal or failure is the call's alone: the row's
+     * health follows Gmail's MCP server, which every other call reaches.
+     */
+    const gmailFiles: GmailFiles = {
+      now: options.now,
+      attachment: async (message, attachment) => {
+        const fetchWith = async (token: string) => {
+          try {
+            return await fetchImpl(
+              `${gmailRoot}/messages/${encodeURIComponent(message)}/attachments/${encodeURIComponent(attachment)}`,
+              {
+                redirect: "error",
+                headers: { accept: "application/json", authorization: `Bearer ${token}` },
+                signal: timeout(),
+              },
+            );
+          } catch {
+            throw new Error("Could not reach Gmail.");
+          }
+        };
+        // i18n-exempt: a product name
+        const token = await key("gmail", "Gmail");
+        let response = await fetchWith(token);
+        if (response.status === 401) {
+          const fresh = await renewed(token);
+          if (fresh) response = await fetchWith(fresh);
+        }
+        const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+        if (response.ok && typeof body.data === "string")
+          return Buffer.from(body.data, "base64url");
+        if (response.status === 429)
+          // i18n-exempt: a product name
+          throw new Error(
+            waits.slowed("gmail", "Gmail", response.headers.get("retry-after"), body),
+          );
+        // i18n-exempt: words served to the crew, which stay English
+        const said = errorOf(body).message ?? `status ${response.status}`;
+        // i18n-exempt: words served to the crew, which stay English
+        if (response.ok || response.status < 500)
+          throw new GoogleToolRefused(`Gmail refused the file: ${said}`);
+        throw new Error(`Gmail failed (${said}).`);
+      },
+    };
+
+    const kept = new GoogleKeptCalls(options.now);
+
+    /** Let go of the MCP connections and what they were refused: the sign-in they spoke for is gone. */
+    const letGo = async () => {
+      kept.clear();
+      stopFollowUps();
+      refusals.clear();
+      agentRefused = undefined;
+      await Promise.all([gmail, calendar, drive, docs, sheets].map((service) => service.close()));
+    };
+
+    /**
+     * One harmless read from each MCP server the sign-in reaches, so the row
+     * says what Google refuses before the crew or a rule meets it. Drive's
+     * asks for no file's words and keeps nothing of its answer.
+     */
+    const probes: Record<GoogleService, () => Promise<unknown>> = {
+      gmail: () => gmail.tools()("list_labels", {}),
+      calendar: () => calendar.tools()("list_calendars", {}),
+      drive: () => drive.tools()("search_files", { pageSize: 1, excludeContentSnippets: true }),
+      // Docs and Sheets read nothing without a file: an id no file has is answered
+      // "not found" by a service that is on, and refused by one that is off.
+      docs: () => docs.tools()("read_doc", { documentId: PROBE_FILE }),
+      sheets: () =>
+        sheets.tools()("get_spreadsheet", { spreadsheetId: PROBE_FILE, fields: ["spreadsheetId"] }),
+    };
+    const probe = async (only?: readonly GoogleService[]) => {
+      const reached = hasDrive(store.read())
+        ? GOOGLE_MCP_SERVICES
+        : (["gmail", "calendar"] as const);
+      await Promise.allSettled(
+        reached
+          .filter((service) => !only || only.includes(service))
+          .map((service) => probes[service]()),
+      );
+    };
+
+    /**
+     * While Google still refuses a service, ask the refused ones again on
+     * `GOOGLE_FOLLOW_UP_WAITS_MS`, since Google can take minutes to apply
+     * Enable; it stops once none is refused or the schedule ends.
+     */
+    const followUp = (step = 0) => {
+      // Two checks can overlap (the window's return check beside Check now), so a new schedule ends the older one.
+      if (step === 0) stopFollowUps();
+      const wait = GOOGLE_FOLLOW_UP_WAITS_MS[step];
+      if (wait === undefined || refusals.size === 0) {
+        followUps = undefined;
+        return;
+      }
+      let cancelled = false;
+      const cancel = schedule(() => {
+        if (cancelled || !store.read()) return;
+        // The captain may have marked the client meanwhile: a refused key is renewed once more.
+        agentRefused = undefined;
+        void probe([...refusals.keys()]).then(() => {
+          if (!cancelled) followUp(step + 1);
+        });
+      }, wait);
+      followUps = () => {
+        cancelled = true;
+        cancel();
+      };
+    };
+
+    /** What the row says of Google's MCP refusals: the client's mark first, since it stops both services. */
+    const mcpFact = (): IntegrationClientView["mcp"] => {
+      const record = store.read();
+      // Google's pages open as the sign-in's account, so a browser signed in to several opens its project.
+      const account = record?.account;
+      if ([...refusals.values()].some((refusal) => refusal.kind === "agent")) {
+        // A client id starts with its project's number, which opens the client in its own project.
+        const own = clients.read()?.id;
+        const project = own ? /^(\d+)-/.exec(own)?.[1] : undefined;
+        const page =
+          own && project
+            ? `${GOOGLE_CLIENTS_PAGE}/${encodeURIComponent(own)}`
+            : GOOGLE_CLIENTS_PAGE;
+        const query = new URLSearchParams({
+          ...(own && project ? { project } : {}),
+          ...(account ? { authuser: account } : {}),
+        }).toString();
+        return { refused: "agent", link: query ? `${page}?${query}` : page };
+      }
+      const off = GOOGLE_MCP_SERVICES.flatMap((service) => {
+        const refusal = refusals.get(service);
+        return refusal?.kind === "service" ? [{ service, link: refusal.link }] : [];
+      });
+      const [first] = off;
+      if (!first) return undefined;
+      const services = off.map((entry) => entry.service);
+      // A view from before `off` names only Gmail and Calendar.
+      const older = services.filter(
+        (service): service is "gmail" | "calendar" => service === "gmail" || service === "calendar",
+      );
+      const named = {
+        ...(older.length > 0 ? { services: older } : {}),
+        off: services,
+      };
+      // One page turns every refused service on, in the project Google named, with Drive, Docs and
+      // Sheets too while the sign-in lacks Drive's permission, since nothing has asked those yet:
+      // an older setup then makes one trip to Google rather than two.
+      const project = new URL(first.link).searchParams.get("project") ?? undefined;
+      const unasked = hasDrive(record) ? [] : (["drive", "docs", "sheets"] as const);
+      const turnOn = GOOGLE_MCP_SERVICES.filter(
+        (service) => services.includes(service) || (unasked as readonly string[]).includes(service),
+      );
+      return { refused: "service", ...named, link: googleMcpEnablePage(turnOn, project, account) };
+    };
+
+    /**
+     * Forget this account's sign-in: here at once, then at Google and in
+     * Secrets. With no access key in memory, a renewal makes one to revoke
+     * with, under the same sign-in consent as every renewal.
+     */
+    const forgetSignIn = (
+      record: { key?: string; client?: string } | undefined,
+      token: string | undefined,
+      renewToRevoke = true,
+      /** Removing the account: its own client goes too, after the revoke. */
+      withClient = false,
+    ) => {
+      const renewingAs = record ? renewingClient(record, clients) : undefined;
+      const own = withClient ? clients.read() : undefined;
+      store.remove();
+      if (withClient) clients.remove();
+      access = undefined;
+      waits.clear();
+      void letGo();
+      const earlier = earlierKeys?.present() ? earlierKeys.lastingKey() : undefined;
+      return (async () => {
+        let bearer = token ?? earlier;
+        if (!bearer && record?.key && renewToRevoke && renewingAs) {
+          register();
+          forgetting.set(record.key, renewingAs);
+          const used = await options.keys
+            .use({
+              id: randomUUID(),
+              reason: "Infinitary tells Google to forget the Google sign-in you removed.",
+              broker: GOOGLE_BROKER,
+              input: { ref: record.key },
+            })
+            .catch(() => undefined);
+          const response = used?.result instanceof Response ? used.result : undefined;
+          const body = response?.ok
+            ? ((await response.json().catch(() => ({}))) as Record<string, unknown>)
+            : {};
+          bearer = issuedFrom(body, options.now())?.accessToken;
+          forgetting.delete(record.key);
+        }
+        await revoke(bearer);
+        if (record?.key) await options.keys.forgetHidden(record.key);
+        if (own) await options.keys.forgetHidden(own.secret);
+        try {
+          earlierKeys?.remove();
+        } catch {
+          // Its folder could not be removed; nothing reads it again.
+        }
+      })();
+    };
+
+    return {
+      id,
+      store,
+      clients,
+      earlierKeys,
+      setHealth,
+      lastingKey,
+      letGo,
+      probe,
+      forgetSignIn,
+      /** A sign-in's new access key, which its first requests use. */
+      accessFrom: (token: string, expiresAt: number) => {
+        access = { token, expiresAt };
+      },
+      clearWaits: () => waits.clear(),
+      token: () => access?.token,
+      connection: () => {
+        const record = store.read();
+        if (!record) return undefined;
+        const name = googleAccountName(id, record.account);
+        return {
+          id,
+          ...(name ? { name } : {}),
+          account: record.account,
+          // A sign-in made with Infinitary's retired client has nothing to renew it.
+          health: !record.client && !runClient ? ("needs_reauth" as const) : record.health,
+          ...(everyServiceBlocked(record) ? { blocked: true as const } : {}),
+          actions: [
+            ...GMAIL_ACTIONS,
+            ...CALENDAR_ACTIONS,
+            ...(hasDrive(record)
+              ? DRIVE_WIDE_ACTIONS
+              : DRIVE_WIDE_ACTIONS.map((spec) => ({ ...spec, unavailable: WITHOUT_DRIVE }))),
+          ],
+          events: [GMAIL_MESSAGE_EVENT, CALENDAR_CHANGED_EVENT],
+        };
+      },
+      /** What this account's row says of its sign-in beside the shared client's facts. */
+      clientFacts: () => {
+        const record = store.read();
+        const mcp = mcpFact();
+        return {
+          ...(record?.endsAt !== undefined ? { endsAt: record.endsAt } : {}),
+          ...(record && mcp ? { mcp } : {}),
+          ...(record && !hasDrive(record) ? { withoutDrive: true as const } : {}),
+        };
+      },
+      check: async () => {
+        if (!store.read()) return;
+        // The captain may have marked the client since: a refused key is renewed once more.
+        agentRefused = undefined;
+        stopFollowUps();
+        // The health and refusals it finds are kept; the row shows them.
+        await probe();
+        followUp();
+      },
+      remove: async () => {
+        const token = access?.token;
+        const forgotten = forgetSignIn(store.read(), token, true, true);
+        // With an access key in memory, Google is told before Settings answers;
+        // a renewal to make one may wait on the captain, so it follows instead.
+        if (token) await forgotten;
+        else void forgotten;
+      },
+      call: async (
+        action: string,
+        input: unknown,
+        caller?: IntegrationCaller,
+        confirmed?: IntegrationConfirmed,
+      ) => {
+        const record = store.read();
+        if (!record) throw new Error(SIGN_IN_AGAIN);
+        // A kept ask the captain clicks can outlive the sign-in it was asked under.
+        if (DRIVE_WIDE_ACTIONS.some((spec) => spec.name === action) && !hasDrive(record))
+          return { text: WITHOUT_DRIVE, refused: "refused" as const };
+        return answered(action, () => {
+          // One run across every service the action calls, so a retry after Google's
+          // question takes the answers of the calls that finished before it, wherever they went.
+          const run = googleRun(kept, confirmed);
+          if (DOCS_ACTIONS.some((spec) => spec.name === action))
+            return runDocsAction(drive.tools(run, caller), docs.tools(run, caller), action, input);
+          if (SHEETS_ACTIONS.some((spec) => spec.name === action))
+            return runSheetsAction(
+              drive.tools(run, caller),
+              sheets.tools(run, caller),
+              action,
+              input,
+            );
+          if (DRIVE_ACTIONS.some((spec) => spec.name === action))
+            return runDriveAction(drive.tools(run, caller), action, input);
+          return CALENDAR_ACTIONS.some((spec) => spec.name === action)
+            ? runCalendarAction(calendar.tools(run, caller), record.account, action, input)
+            : runGmailAction(gmail.tools(run, caller), action, input, gmailFiles);
+        });
+      },
+      look: async (event: string, cursor: string | null, filter?: Record<string, string>) => {
+        const record = store.read();
+        if (!record) throw new Error(SIGN_IN_AGAIN);
+        return event === CALENDAR_CHANGED_EVENT.name
+          ? lookForCalendar(calendar.tools(), record.account, cursor, options.now, filter)
+          : lookForMail(gmail.tools(), record.account, cursor, options.now, filter);
+      },
+    };
+  };
+
+  const accounts = new Map<string, ReturnType<typeof accountOf>>();
+  /** One account's sign-in and state, made the first time its id is named and kept after. */
+  const account = (id: string) => {
+    let held = accounts.get(id);
+    if (!held) {
+      held = accountOf(id);
+      accounts.set(id, held);
+    }
+    return held;
+  };
+  /** The account a call names: only one of the Google accounts' ids. */
+  const named = (id: string) => {
+    if (!isGoogleAccountId(id)) throw new Error(SIGN_IN_AGAIN);
+    return account(id);
+  };
+
+  /**
+   * Where a new account signs in: the first account's place while it is
+   * empty, as before several, then the lowest free number. A client kept for
+   * a place no sign-in took yet stays there for the account that made it.
+   */
+  const nextSlot = (): string => {
+    const taken = new Set(slots());
+    if (!taken.has(GOOGLE_ID)) return GOOGLE_ID;
+    let number = 2;
+    while (taken.has(`google-${number}`)) number++;
+    return `google-${number}`;
+  };
+
+  /** The account a sign-in or a kept client is for: a row's, another account's, or the first's. */
+  const slotFor = (target: SignInTarget | undefined): string => {
+    const slot = target?.id ?? (target?.another ? nextSlot() : GOOGLE_ID);
+    if (!isGoogleAccountId(slot)) throw new Error(SIGN_IN_AGAIN);
+    return slot;
   };
 
   /** The code exchange for the person's own client, run inside Secrets so its secret is added there. */
   const exchangeAs =
-    (own: GoogleClientRecord): GoogleTokenExchange =>
+    (own: GoogleClientRecord, clients: GoogleClientStore): GoogleTokenExchange =>
     async (form, signal) => {
       if (signal.aborted) throw new Error("Could not reach Google to finish signing in.");
       register();
@@ -865,6 +1074,7 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         if (signal.aborted) throw new Error("Could not reach Google to finish signing in.");
         if (!response.ok)
           clientRefused(
+            clients,
             own,
             (await response
               .clone()
@@ -877,9 +1087,12 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       }
     };
 
-  const keep = async ({ id, secret }: GoogleOwnClient) => {
+  /** Keep an account's own client: `slot` is the account's row id. */
+  const keep = async (slot: string, { id, secret }: GoogleOwnClient) => {
     if (!id.trim()) throw new Error("A Google client needs its client id.");
     if (!options.keys.shown()) throw new Error(NO_SECRETS);
+    const here = account(slot);
+    const clients = here.clients;
     const earlier = clients.read();
     // The same client's new secret replaces the old in place; another client gets its own entry.
     const ref = await options.keys.keepHidden({
@@ -890,10 +1103,10 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     if (!ref) throw new Error(SECRETS_LOCKED);
     clients.write({ id, secret: ref });
     if (earlier && earlier.secret !== ref) await options.keys.forgetHidden(earlier.secret);
-    // A sign-in made with the client just replaced can no longer renew: say so
-    // now, as its next renewal would, so the row offers Sign in again.
-    const signedIn = store.read();
-    if (signedIn && !renewingClient(signedIn)) setHealth("needs_reauth");
+    // A sign-in made with the client just replaced can no longer renew: say
+    // so now, as its next renewal would, so the row offers Sign in again.
+    const signedIn = here.store.read();
+    if (signedIn && !renewingClient(signedIn, clients)) here.setHealth("needs_reauth");
     options.changed();
   };
 
@@ -905,7 +1118,8 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
      */
     moveKeys: async () => {
       if (!moved.present()) return;
-      if (!store.read()) {
+      const first = account(GOOGLE_ID);
+      if (!first.store.read()) {
         // No sign-in to move it to: the earlier file only goes.
         try {
           moved.remove();
@@ -914,56 +1128,36 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         }
         return;
       }
-      await lastingKey().catch(() => {});
+      await first.lastingKey().catch(() => {});
     },
     kind: "google",
-    // One Google sign-in: its name stays its own while signed out (INF-946).
+    // The first Google account: its name stays its own while signed out (INF-946).
     identity: { id: GOOGLE_ID, name: INTEGRATION_KIND_NAMES.google },
     fence: GOOGLE_DATA_FENCE,
     kept: GOOGLE_DATA_KEPT,
     asksItself: GOOGLE_ASKS_ITSELF,
-    saved: () => store.present(),
-    connections: () => {
-      const record = store.read();
-      if (!record) return [];
-      return [
-        {
-          id: GOOGLE_ID,
-          account: record.account,
-          // A sign-in made with Infinitary's retired client has nothing to renew it.
-          health: !record.client && !runClient ? "needs_reauth" : record.health,
-          ...(everyServiceBlocked(record) ? { blocked: true as const } : {}),
-          actions: [
-            ...GMAIL_ACTIONS,
-            ...CALENDAR_ACTIONS,
-            ...(hasDrive(record)
-              ? DRIVE_WIDE_ACTIONS
-              : DRIVE_WIDE_ACTIONS.map((spec) => ({ ...spec, unavailable: WITHOUT_DRIVE }))),
-          ],
-          events: [GMAIL_MESSAGE_EVENT, CALENDAR_CHANGED_EVENT],
-        },
-      ];
-    },
-    client: () => {
-      const own = clients.read();
-      const record = store.read();
-      const mcp = mcpFact();
+    saved: () => slots().length > 0,
+    connections: () => slots().flatMap((id) => account(id).connection() ?? []),
+    client: (id) => {
+      // The addable entry, with no row, reads the first account's client, where its sign-in goes.
+      const here = account(id !== undefined && isGoogleAccountId(id) ? id : GOOGLE_ID);
+      const own = here.clients.read();
       return {
         kept: own !== undefined,
         ...(own?.refused ? { refused: own.refused.error } : {}),
-        ...(record?.endsAt !== undefined ? { endsAt: record.endsAt } : {}),
+        ...(id !== undefined ? here.clientFacts() : {}),
         ...(options.client ? { runClient: true as const } : {}),
-        ...(record && mcp ? { mcp } : {}),
-        ...(record && !hasDrive(record) ? { withoutDrive: true as const } : {}),
       };
     },
-    keepClientFile: async (text) => {
+    keepClientFile: async (text, target) => {
       const { id, secret } = readGoogleClientFile(text);
-      await keep({ id, secret: Buffer.from(secret, "utf8") });
+      await keep(slotFor(target), { id, secret: Buffer.from(secret, "utf8") });
     },
-    keepClient: (client) => keep(client),
-    signIn: async (signal, settle, over) => {
-      const own = clients.read();
+    keepClient: (client) => keep(GOOGLE_ID, client),
+    signIn: async (signal, settle, over, target) => {
+      const slot = slotFor(target);
+      const here = account(slot);
+      const own = here.clients.read();
       const signAs = own ? { id: own.id } : options.client;
       // Before the browser opens: a sign-in the policy would leave nothing to reach is not made.
       if (everyServiceBlocked()) throw new Error(m.integrationsGoogleBlocked());
@@ -977,20 +1171,31 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         signal,
         now: options.now,
         ...(options.fetch ? { fetch: options.fetch } : {}),
-        ...(own ? { exchange: exchangeAs(own) } : {}),
+        ...(own ? { exchange: exchangeAs(own, here.clients) } : {}),
       });
-      const earlier = store.read();
+      const earlier = here.store.read();
       // A new sign-in keeps its key under a fresh reference, so the captain is asked again.
       const key = await options.keys.keepHidden({
         label: KEY_LABEL,
         value: Buffer.from(issued.refreshToken, "utf8"),
       });
+      /** Who Gmail says the sign-in is, once it has said. */
+      let who: string | undefined;
+      // Google's revoke ends the whole grant an account gave this client, so Google is told to
+      // forget an attempt only while no other row may stand on it: before Gmail names the
+      // account, any other signed-in account may be this one.
+      const lone = () =>
+        !slots().some((other) => {
+          if (other === slot) return false;
+          const record = account(other).store.read();
+          return record !== undefined && (who === undefined || sameAccount(record.account, who));
+        });
       // A wait that ended (Cancel, another sign-in, the time limit) undoes only
       // this attempt and keeps the sign-in it would have replaced. Google is told
       // to forget the grant only when no earlier sign-in stands on it, since
       // forgetting it can end the earlier one's key too.
       const ended = async (): Promise<never> => {
-        if (!earlier) await revoke(issued.accessToken);
+        if (!earlier && lone()) await revoke(issued.accessToken);
         if (key) await options.keys.forgetHidden(key);
         throw new Error(m.integrationsSignInCancelled());
       };
@@ -999,10 +1204,10 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       // the failure's words are what the person reads.
       const forget = async (words: string): Promise<never> => {
         if (!settle()) return ended();
-        await revoke(issued.accessToken);
+        if (lone()) await revoke(issued.accessToken);
         if (key) await options.keys.forgetHidden(key);
         // A failed sign-in leaves none, as a replaced key always did; nothing is renewed to revoke it.
-        await forgetSignIn(earlier, undefined, false);
+        await here.forgetSignIn(earlier, undefined, false);
         options.changed();
         throw new Error(words);
       };
@@ -1031,19 +1236,27 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       } catch {
         profile = undefined;
       }
-      const account = profile?.status === 200 ? profile.body.emailAddress : undefined;
-      if (typeof account !== "string" || !account)
+      const address = profile?.status === 200 ? profile.body.emailAddress : undefined;
+      if (typeof address !== "string" || !address)
         return forget(
           `Signed in, but Gmail did not say whose account it is${
             profile ? ` (${errorOf(profile.body).message ?? `status ${profile.status}`})` : ""
           }. Try again.`,
         );
-      waits.clear();
-      await letGo();
+      who = address;
+      // An account already connected on another row stays there, and this attempt changes
+      // nothing: its key goes, and Google keeps the grant that row stands on.
+      if (!lone()) {
+        if (key) await options.keys.forgetHidden(key);
+        if (!settle()) throw new Error(m.integrationsSignInCancelled());
+        throw new Error(m.integrationsGoogleAccountConnected({ account: address }));
+      }
+      here.clearWaits();
+      await here.letGo();
       if (!settle()) return ended();
-      access = { token: issued.accessToken, expiresAt: issued.expiresAt };
-      store.write({
-        account,
+      here.accessFrom(issued.accessToken, issued.expiresAt);
+      here.store.write({
+        account: address,
         scopes: issued.scopes,
         expiresAt: issued.expiresAt,
         health: "ok",
@@ -1053,15 +1266,15 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         ...endOf(own, issued.endsAt),
       });
       // Google took the client again, so an earlier refusal no longer stands.
-      const current = clients.read();
+      const current = here.clients.read();
       if (own && current?.id === own.id && current.refused) {
         const { refused: _cleared, ...kept } = current;
-        clients.write(kept);
+        here.clients.write(kept);
       }
       // The sign-in this one replaces: its key goes, and an earlier version's file with it.
       if (earlier?.key && earlier.key !== key) await options.keys.forgetHidden(earlier.key);
       try {
-        moved.remove();
+        here.earlierKeys?.remove();
       } catch {
         // Nothing reads it again.
       }
@@ -1069,64 +1282,29 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
       // reading already says what Google refuses; later answers reach the row on their own (`heard`).
       await new Promise<void>((resolve) => {
         const cancel = schedule(resolve, GOOGLE_SIGN_IN_PROBE_WAIT_MS);
-        void probe().finally(() => {
+        void here.probe().finally(() => {
           cancel();
           resolve();
         });
       });
-      return GOOGLE_ID;
+      return slot;
     },
-    check: async () => {
-      if (!store.read()) return;
-      // The captain may have marked the client since: a refused key is renewed once more.
-      agentRefused = undefined;
-      stopFollowUps();
-      // The health and refusals it finds are kept; the row shows them.
-      await probe();
-      followUp();
+    check: async (id) => {
+      await named(id).check();
     },
-    remove: async () => {
-      const token = access?.token;
-      const forgotten = forgetSignIn(store.read(), token, true, true);
-      // With an access key in memory, Google is told before Settings answers;
-      // a renewal to make one may wait on the captain, so it follows instead.
-      if (token) await forgotten;
-      else void forgotten;
+    remove: async (id) => {
+      await named(id).remove();
     },
-    redact: (text) => (access ? text.split(access.token).join(REDACTED) : text),
-    call: async (_id, action, input, caller, confirmed) => {
-      const record = store.read();
-      if (!record) throw new Error(SIGN_IN_AGAIN);
-      // A kept ask the captain clicks can outlive the sign-in it was asked under.
-      if (DRIVE_WIDE_ACTIONS.some((spec) => spec.name === action) && !hasDrive(record))
-        return { text: WITHOUT_DRIVE, refused: "refused" };
-      return answered(action, () => {
-        // One run across every service the action calls, so a retry after Google's
-        // question takes the answers of the calls that finished before it, wherever they went.
-        const run = googleRun(kept, confirmed);
-        if (DOCS_ACTIONS.some((spec) => spec.name === action))
-          return runDocsAction(drive.tools(run, caller), docs.tools(run, caller), action, input);
-        if (SHEETS_ACTIONS.some((spec) => spec.name === action))
-          return runSheetsAction(
-            drive.tools(run, caller),
-            sheets.tools(run, caller),
-            action,
-            input,
-          );
-        if (DRIVE_ACTIONS.some((spec) => spec.name === action))
-          return runDriveAction(drive.tools(run, caller), action, input);
-        return CALENDAR_ACTIONS.some((spec) => spec.name === action)
-          ? runCalendarAction(calendar.tools(run, caller), record.account, action, input)
-          : runGmailAction(gmail.tools(run, caller), action, input, gmailFiles);
-      });
+    redact: (text) =>
+      [...accounts.values()].reduce((said, held) => {
+        const token = held.token();
+        return token ? said.split(token).join(REDACTED) : said;
+      }, text),
+    call: async (id, action, input, caller, confirmed) =>
+      named(id).call(action, input, caller, confirmed),
+    look: async (id, event, cursor, filter) => named(id).look(event, cursor, filter),
+    close: async () => {
+      await Promise.all([...accounts.values()].map((held) => held.letGo()));
     },
-    look: async (_id, event, cursor, filter) => {
-      const record = store.read();
-      if (!record) throw new Error(SIGN_IN_AGAIN);
-      return event === CALENDAR_CHANGED_EVENT.name
-        ? lookForCalendar(calendar.tools(), record.account, cursor, options.now, filter)
-        : lookForMail(gmail.tools(), record.account, cursor, options.now, filter);
-    },
-    close: letGo,
   };
 }

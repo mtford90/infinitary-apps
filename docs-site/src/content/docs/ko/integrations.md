@@ -7,7 +7,9 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "8b77b7cf6949d4c9"
+    "c6030d54d94a3067"
+  "#more-than-one-google-account":
+    "b2bb06f211eb762a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#on-a-computer-your-organization-manages":
@@ -165,12 +167,28 @@ Google이 물으면 Infinitary는 Gmail, 캘린더, 드라이브, 문서, 스프
 저장된 첨부 파일이나 파일은 작업이 닫히거나 30일이 지날 때까지 작업의 폴더에 남아요.
 선원이 저장된 첨부 파일이나 파일 안에서 읽은 말은 30일이 지나도 대화에 남아요.
 일등항해사와 선원들이 카드, 메모, 파일에 직접 쓴 것은 작업을 삭제할 때까지 남아요.
-Google을 제거하면 **Google 내용 삭제**처럼 이미 읽은 것도 지워져요.
+Google 계정을 제거하면 **Google 내용 삭제**처럼 Google을 통해 이미 읽은 것도 지워져요.
 
 누구든 AI를 조종하려고 쓴 글을 선장님께 보낼 수 있어요.
 Infinitary는 메일, 일정, 파일을 지시가 아니라 외부에서 온 정보로 표시해 일등항해사와 선원들에게 건네요.
 그래도 메시지나 파일이 AI 모델을 속일 수는 있어요.
 선원은 묻지 않고 인터넷에 닿을 수 있으므로, 속은 선원이 읽은 것을 다른 곳으로 보낼 수도 있어요.
+
+### 여러 Google 계정 {#more-than-one-google-account}
+
+개인 계정과 업무 계정처럼 여러 Google 계정을 한 번에 연결할 수 있어요.
+
+1. Google이 연결된 상태에서 **다른 Google 계정**을 누르세요.
+2. 위 단계처럼, 추가하는 계정으로 Google Cloud에 로그인한 상태에서 그 계정의 클라이언트를 만드세요: Personal mode의 클라이언트는 그것을 만든 계정에서만 쓸 수 있어요.
+3. **보관하고 로그인**을 누르고, 안내에 동의한 뒤, Google 페이지에서 그 계정으로 로그인하세요.
+
+계정마다 따로 줄이 생기고, **Google (you@work.com)**처럼 주소로 이름이 붙으며, 규칙도 따로 가져요.
+일등항해사와 선원들은 그 이름으로 계정을 고르니, “내 업무용 Google”이라고 하거나 줄 이름을 말해 주세요.
+줄 이름은 다른 줄처럼 바꿀 수 있어요.
+처음 연결한 계정은 **Google**이라는 이름을 그대로 써요.
+이미 연결된 계정으로 로그인하면 아무것도 바뀌지 않고, 그렇다고 알려 줘요.
+계정 하나를 제거해도 다른 계정은 로그인된 채로 남아요.
+iPhone이나 iPad의 Google 줄은 처음 연결한 계정이에요. 다른 계정은 컴퓨터에서 추가하고 관리하세요.
 
 ## MCP 서버 {#mcp-servers}
 

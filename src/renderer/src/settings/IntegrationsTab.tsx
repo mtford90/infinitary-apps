@@ -13,6 +13,7 @@ import {
   INTEGRATIONS_MCP_WORDS,
   INTEGRATIONS_SIGN_IN_HOST,
   INTEGRATIONS_WORDS,
+  type IntegrationClientView,
   type IntegrationDoorView,
   type IntegrationKind,
   type IntegrationMcpAdd,
@@ -20,6 +21,7 @@ import {
   type IntegrationPlacesView,
   type IntegrationSettingsPatch,
   type IntegrationSignInConsent,
+  type IntegrationSignInTarget,
   type IntegrationsView,
   type IntegrationView,
   integrationRenameWords,
@@ -70,6 +72,13 @@ import {
 import { XSetup } from "./XSetup";
 import "../accounts/connectChips.css";
 import "./forges.css";
+
+/** Whether a Google account must set up its client before it signs in: none kept, or Google refused it. */
+function needsSetup(client: IntegrationClientView | undefined): boolean {
+  return (
+    client !== undefined && ((!client.kept && !client.runClient) || client.refused !== undefined)
+  );
+}
 
 /**
  * Settings -> Integrations (docs/integrations.md; design skill
@@ -156,6 +165,14 @@ export function IntegrationsTab() {
   const noticeFrom = useRef<HTMLElement | null>(null);
   /** Google's own-client setup is open (docs/integrations.md, "Google"). */
   const [setup, setSetup] = useState(false);
+  /**
+   * Which Google account the open setup, notice or sign-in is for: one row's,
+   * another account's, or none, the first account's on a home that connects
+   * only one (docs/integrations.md, "Several Google accounts").
+   */
+  const [googleTarget, setGoogleTarget] = useState<IntegrationSignInTarget | undefined>();
+  /** The Google row whose Google Cloud step the return check watches. */
+  const [returnRow, setReturnRow] = useState<string | null>(null);
   const hostSignIn = useForgeHostSignIn();
   const pending = useShellStore((s) => s.pendingForgeSignIn);
   // The words from outside this build keeps for a while, deleted in the Data section below.
@@ -254,12 +271,16 @@ export function IntegrationsTab() {
   // A sign-in in the browser: a second one ends the first, whose answer is
   // then nobody's, and so does Cancel.
   const signInInBrowser = useCallback(
-    (kind: IntegrationKind, consent?: IntegrationSignInConsent) => {
+    (
+      kind: IntegrationKind,
+      consent?: IntegrationSignInConsent,
+      target?: IntegrationSignInTarget,
+    ) => {
       const run = ++browserRun.current;
       setError(null);
       setBrowser(kind);
       window.infinitary.integrations
-        .signIn(kind, consent)
+        .signIn(kind, consent, target)
         .then(({ id, view: next }) => {
           if (browserRun.current !== run) return;
           setBrowser(null);
@@ -280,9 +301,10 @@ export function IntegrationsTab() {
   // `fromSetup` keeps the control that opened Google's setup as the one
   // Cancel returns to, since what has the focus by then is the setup's own.
   const startBrowserSignIn = useCallback(
-    (kind: IntegrationKind, fromSetup = false) => {
+    (kind: IntegrationKind, fromSetup = false, target?: IntegrationSignInTarget) => {
+      if (kind === "google") setGoogleTarget(target);
       if (!INTEGRATION_NOTICES[kind]) {
-        signInInBrowser(kind);
+        signInInBrowser(kind, undefined, target);
         return;
       }
       setError(null);
@@ -295,13 +317,16 @@ export function IntegrationsTab() {
   );
   const acceptNotice = (kind: IntegrationKind) => {
     setNotice(null);
-    signInInBrowser(kind, NOTICE_ACCEPTED);
+    signInInBrowser(kind, NOTICE_ACCEPTED, kind === "google" ? googleTarget : undefined);
   };
   const cancelNotice = () => {
     setNotice(null);
     // Keeping a client replaces the control that opened its setup: the Set up
     // Google chip by the sign-in chip, a row's Set up again by its next step.
-    const row = view.integrations.find((integration) => integration.kind === notice);
+    const row = view.integrations.find(
+      (integration) =>
+        integration.kind === notice && (notice !== "google" || integration.id === googleAsideAt),
+    );
     const back = noticeFrom.current?.isConnected
       ? noticeFrom.current
       : row
@@ -312,28 +337,49 @@ export function IntegrationsTab() {
         : document.querySelector<HTMLElement>(`[data-forge-chip="${notice}"]`);
     back?.focus();
   };
-  // Google signs in only as the person's own client: with none kept, or one
-  // Google refused, its sign-in is the setup, which goes on to the notice.
+  // Each Google account is its own row; the setup, notice and sign-in show
+  // under the row they are for, or at the foot for another account's.
+  const googleRows = view.integrations.filter((row) => row.kind === "google");
+  const googleAsideAt =
+    googleTarget && "another" in googleTarget
+      ? null
+      : googleTarget && "id" in googleTarget
+        ? googleTarget.id
+        : (googleRows[0]?.id ?? null);
+  // A home that connects several Google accounts takes which one each sign-in is for.
+  const severalGoogle = !isView(thisMac) || thisMac.googleAccounts === true;
+  const rowTarget = (id: string): IntegrationSignInTarget | undefined =>
+    severalGoogle ? { id } : undefined;
+  // Google signs in only as the person's own client, one per account: with
+  // none kept, or one Google refused, its sign-in is the setup, which goes on
+  // to the notice. Another account always sets up its own, unless the run
+  // names a client.
   const googleClient =
-    view.integrations.find((row) => row.kind === "google")?.client ??
+    googleRows.find((row) => row.id === googleAsideAt)?.client ??
     view.addable.find((entry) => entry.kind === "google")?.client;
-  const googleNeedsSetup =
-    googleClient !== undefined &&
-    ((!googleClient.kept && !googleClient.runClient) || googleClient.refused !== undefined);
-  const openSetup = useCallback(() => {
+  const googleNeedsSetup = needsSetup(googleClient);
+  const runsOwnClient = googleRows.some((row) => row.client?.runClient);
+  const openSetup = useCallback((target?: IntegrationSignInTarget) => {
     setError(null);
     setNotice(null);
+    setGoogleTarget(target);
     noticeFrom.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setSetup(true);
   }, []);
   const beginSignIn = useCallback(
-    (kind: IntegrationKind) => {
-      if (kind === "google" && googleNeedsSetup) openSetup();
-      else startBrowserSignIn(kind);
+    (kind: IntegrationKind, row?: IntegrationView) => {
+      const target = row?.kind === "google" && severalGoogle ? { id: row.id } : undefined;
+      if (kind === "google" && needsSetup(row ? row.client : googleClient)) openSetup(target);
+      else startBrowserSignIn(kind, false, target);
     },
-    [googleNeedsSetup, openSetup, startBrowserSignIn],
+    [googleClient, openSetup, startBrowserSignIn, severalGoogle],
   );
+  const addGoogleAccount = () => {
+    const another = { another: true } as const;
+    if (runsOwnClient) startBrowserSignIn("google", false, another);
+    else openSetup(another);
+  };
   const cancelSetup = () => {
     setSetup(false);
     noticeFrom.current?.focus();
@@ -341,12 +387,16 @@ export function IntegrationsTab() {
   const setupKept = (next: IntegrationsView) => {
     setView(next);
     setSetup(false);
-    startBrowserSignIn("google", true);
+    startBrowserSignIn("google", true, googleTarget);
   };
   // The page again, for the sign-in waiting now: a kind with a notice waits
   // only once its notice was accepted, so the accept still stands.
   const signInAgain = (kind: IntegrationKind) =>
-    signInInBrowser(kind, INTEGRATION_NOTICES[kind] ? NOTICE_ACCEPTED : undefined);
+    signInInBrowser(
+      kind,
+      INTEGRATION_NOTICES[kind] ? NOTICE_ACCEPTED : undefined,
+      kind === "google" ? googleTarget : undefined,
+    );
   const cancelBrowser = () => {
     browserRun.current++;
     setBrowser(null);
@@ -520,7 +570,8 @@ export function IntegrationsTab() {
   };
   const configure = (id: string, patch: IntegrationSettingsPatch) =>
     change(() => window.infinitary.integrations.configure(id, patch));
-  const googleRow = view.integrations.find((integration) => integration.kind === "google");
+  // One return check, for the Google row whose Google Cloud step was pressed last.
+  const googleRow = googleRows.find((row) => row.id === returnRow) ?? googleRows[0];
   const googleState = googleRow && googleClientState(googleRow.client, googleRow.health);
   const googleReturn = useGoogleReturnCheck(googleState, async () => {
     if (googleRow) setView(await window.infinitary.integrations.check(googleRow.id));
@@ -550,14 +601,15 @@ export function IntegrationsTab() {
       <div style={{ fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
         {INTEGRATIONS_BROWSER_SIGN_IN_WORDS.waiting(INTEGRATION_KIND_NAMES[browser])}
       </div>
-      {browser === "google" && googleClient?.kept && (
-        <div
-          data-integration-sign-in-hint=""
-          style={{ fontSize: "var(--text-sm)", color: "var(--fg-3)" }}
-        >
-          {m.integrationsGoogleSignInHint()}
-        </div>
-      )}
+      {browser === "google" &&
+        (googleClient?.kept || (googleAsideAt === null && !runsOwnClient)) && (
+          <div
+            data-integration-sign-in-hint=""
+            style={{ fontSize: "var(--text-sm)", color: "var(--fg-3)" }}
+          >
+            {m.integrationsGoogleSignInHint()}
+          </div>
+        )}
       {uncaught && (
         <ReturnPaste
           key={uncaught.id}
@@ -591,7 +643,9 @@ export function IntegrationsTab() {
 
   const setupAside = setup && (
     <GoogleClientSetup
-      refused={googleClient?.refused !== undefined}
+      key={JSON.stringify(googleTarget ?? null)}
+      refused={googleAsideAt !== null && googleClient?.refused !== undefined}
+      {...(googleTarget ? { target: googleTarget } : {})}
       onKept={setupKept}
       onCancel={cancelSetup}
     />
@@ -605,7 +659,13 @@ export function IntegrationsTab() {
   const githubAddable = view.addable.find((entry) => entry.kind === "github");
 
   const connectionBlock = (integration: IntegrationView, place: IntegrationRowPlace) => {
-    const client = integration.kind === "google" ? googleState : undefined;
+    const client =
+      integration.kind === "google"
+        ? googleClientState(integration.client, integration.health)
+        : undefined;
+    const watched = integration.id === googleRow?.id;
+    // Google's asides show under the one account they are for.
+    const asideHere = integration.kind !== "google" || integration.id === googleAsideAt;
     const forge =
       integration.host || integration.kind === "github"
         ? forges.signIns.find((row) => row.host === (integration.host ?? INTEGRATIONS_SIGN_IN_HOST))
@@ -619,22 +679,23 @@ export function IntegrationsTab() {
           onClient={
             (client?.next === "open" || client?.next === "turn-on") && client.link
               ? () => {
-                  googleReturn.pressed();
+                  setReturnRow(integration.id);
+                  googleReturn.pressed(client);
                   void window.infinitary.app.openExternal(client.link ?? "");
                 }
               : client?.next === "sign-in-again"
-                ? () => beginSignIn(integration.kind)
-                : openSetup
+                ? () => beginSignIn(integration.kind, integration)
+                : () => openSetup(rowTarget(integration.id))
           }
           way={forge?.way}
-          clientChecking={client !== undefined && googleReturn.checking}
+          clientChecking={client !== undefined && watched && googleReturn.checking}
           open={open === integration.id}
           busy={
             integration.kind === "github"
               ? starting
               : integration.kind === "mcp"
                 ? mcpWait === integration.id
-                : browser === integration.kind
+                : browser === integration.kind && asideHere
           }
           onToggle={() => {
             setEditing(null);
@@ -655,7 +716,7 @@ export function IntegrationsTab() {
                 ? () => mcpSignInAgain(integration.id)
                 : integration.host
                   ? () => hostSignIn.connect(integration.host ?? "")
-                  : () => beginSignIn(integration.kind)
+                  : () => beginSignIn(integration.kind, integration)
           }
           onCheck={() => change(() => window.infinitary.integrations.check(integration.id))}
           onPause={(paused) => configure(integration.id, { paused })}
@@ -694,7 +755,7 @@ export function IntegrationsTab() {
         )}
         {client && (
           <p className="fm-integrations-renamed" data-integration-client-detail={integration.id}>
-            {googleReturn.detail ?? client.detail}
+            {(watched ? googleReturn.detail : undefined) ?? client.detail}
           </p>
         )}
         {integration.kind === "google" && (
@@ -704,7 +765,7 @@ export function IntegrationsTab() {
             aria-live="polite"
             data-integration-client-cleared={integration.id}
           >
-            {googleReturn.cleared}
+            {watched ? googleReturn.cleared : ""}
           </p>
         )}
         {open === integration.id &&
@@ -776,9 +837,9 @@ export function IntegrationsTab() {
         {forge && <CommitsAs connection={forge} hostName={integration.name} where={homeWhere} />}
         {integration.host && hostSignIn.asideFor(integration.host)}
         {integration.kind === "github" && aside}
-        {integration.kind === "google" && setupAside}
-        {notice === integration.kind && noticeAside}
-        {browser === integration.kind && browserAside}
+        {integration.kind === "google" && asideHere && setupAside}
+        {notice === integration.kind && asideHere && noticeAside}
+        {browser === integration.kind && asideHere && browserAside}
         {mcpWait === integration.id && mcpSignInWait && (
           <div className="fm-connect-aside fm-forges-aside">{mcpSignInWait}</div>
         )}
@@ -816,12 +877,21 @@ export function IntegrationsTab() {
   );
   const mcpAddable = view.addable.some((entry) => entry.kind === "mcp");
   const xOffered = !isView(thisMac) || thisMac.xIntegration === true;
+  // A home that connects several Google accounts adds another beside the ones there.
+  const anotherGoogle = googleRows.length > 0 && severalGoogle;
   const connectionsFootOpen =
     connectionKinds.length > 0 ||
+    anotherGoogle ||
     adding ||
-    (setup && !googleRow) ||
-    (notice !== null && !view.integrations.some((row) => row.kind === notice)) ||
-    (browser !== null && !view.integrations.some((row) => row.kind === browser));
+    (setup && googleAsideAt === null) ||
+    (notice !== null &&
+      (notice === "google"
+        ? googleAsideAt === null
+        : !view.integrations.some((row) => row.kind === notice))) ||
+    (browser !== null &&
+      (browser === "google"
+        ? googleAsideAt === null
+        : !view.integrations.some((row) => row.kind === browser)));
 
   return (
     <section
@@ -901,7 +971,7 @@ export function IntegrationsTab() {
         )}
         {connectionsFootOpen && (
           <div className="fm-forges-add">
-            {connectionKinds.length > 0 && (
+            {(connectionKinds.length > 0 || anotherGoogle) && (
               <div className="fm-connect-chips" data-connect-chips="connections">
                 {connectionKinds.map((kind) => (
                   <span
@@ -928,7 +998,7 @@ export function IntegrationsTab() {
                         data-forge-chip={kind.kind}
                         aria-expanded={setup}
                         disabled={browser === kind.kind}
-                        onClick={openSetup}
+                        onClick={() => openSetup()}
                       >
                         {plusIcon}
                         <span>{kind.name}</span>
@@ -991,6 +1061,20 @@ export function IntegrationsTab() {
                     <span>{X_NAME}</span>
                   </button>
                 )}
+                {/* Each Google account is a row of its own; another signs in beside them. */}
+                {anotherGoogle && (
+                  <button
+                    type="button"
+                    className="fm-connect-chip"
+                    data-integration-google-another=""
+                    aria-expanded={googleAsideAt === null && (setup || notice === "google")}
+                    disabled={browser === "google"}
+                    onClick={addGoogleAccount}
+                  >
+                    {plusIcon}
+                    <span>{m.integrationsGoogleAnotherAccount()}</span>
+                  </button>
+                )}
               </div>
             )}
             {adding && slackSetup && (
@@ -1030,9 +1114,17 @@ export function IntegrationsTab() {
                 onCancel={formCancel}
               />
             )}
-            {!googleRow && setupAside}
-            {notice && !view.integrations.some((row) => row.kind === notice) && noticeAside}
-            {browser && !view.integrations.some((row) => row.kind === browser) && browserAside}
+            {googleAsideAt === null && setupAside}
+            {notice &&
+              (notice === "google"
+                ? googleAsideAt === null
+                : !view.integrations.some((row) => row.kind === notice)) &&
+              noticeAside}
+            {browser &&
+              (browser === "google"
+                ? googleAsideAt === null
+                : !view.integrations.some((row) => row.kind === browser)) &&
+              browserAside}
           </div>
         )}
       </section>

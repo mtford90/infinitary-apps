@@ -305,4 +305,80 @@ describe("the person's own Google client", () => {
       }),
     ]);
   });
+
+  // The fork's ask: "add multiple google accounts (e.g. personal + work)". A
+  // client in Personal mode signs in only the account that made it, so each
+  // account keeps a client of its own (docs/integrations.md, "Several Google accounts").
+  it("signs each account in and renews it as that account's own client", async () => {
+    const WORK = "ada@studio-park.com";
+    const WORK_CLIENT = "771204958311-w0rk5tud10cl13nt.apps.googleusercontent.com";
+    const WORK_SECRET = "GOCSPX-work-desktop-secret-9Kp1";
+    const workFile = JSON.stringify({
+      installed: {
+        client_id: WORK_CLIENT,
+        project_id: "studio-park-mail",
+        auth_uri: "https://accounts.google.com/o/oauth2/auth",
+        token_uri: "https://oauth2.googleapis.com/token",
+        client_secret: WORK_SECRET,
+        redirect_uris: ["http://localhost"],
+      },
+    });
+    const { google, dir, clock, opened, integrations, binding } = await fixture(
+      undefined,
+      false,
+      undefined,
+      undefined,
+      false,
+    );
+    google.knobs.clients.set(WORK_CLIENT, WORK_SECRET);
+    await binding.keepClient(ownClient());
+    await integrations.signIn("google", NOTICE_ACCEPTED);
+
+    // A released build names no client of its own, so another account sets up its own first.
+    google.knobs.account = WORK;
+    await expect(integrations.signIn("google", NOTICE_ACCEPTED, { another: true })).rejects.toThrow(
+      "Set up",
+    );
+    await integrations.keepClient("google", workFile, { another: true });
+    await integrations.signIn("google", NOTICE_ACCEPTED, { another: true });
+    allowIntegrationReads(integrations);
+
+    expect(opened.map((page) => new URL(page).searchParams.get("client_id"))).toEqual([
+      OWN_CLIENT_ID,
+      WORK_CLIENT,
+    ]);
+    expect(new GoogleClientStore(dir).read()).toMatchObject({ id: OWN_CLIENT_ID });
+    expect(new GoogleClientStore(dir, "google-2").read()).toMatchObject({ id: WORK_CLIENT });
+    expect(readFileSync(join(dir, "google-2-client.json"), "utf8")).not.toContain(WORK_SECRET);
+    expect(integrations.view().integrations).toEqual([
+      expect.objectContaining({ id: "google", client: expect.objectContaining({ kept: true }) }),
+      expect.objectContaining({ id: "google-2", client: expect.objectContaining({ kept: true }) }),
+    ]);
+
+    clock.now += 3_600_000;
+    const call = (name: string) =>
+      integrations
+        .forTask("task-1")
+        .call(
+          name,
+          "search_mail",
+          { max: 1 },
+          undefined,
+          "To perform the task’s requested action.",
+        );
+    expect((await call(`Google (${WORK})`)).refused).toBeUndefined();
+    expect(tokenForms(google, "refresh_token").map((form) => form.client_id)).toEqual([
+      WORK_CLIENT,
+    ]);
+    expect((await call("Google")).refused).toBeUndefined();
+    expect(tokenForms(google, "refresh_token").map((form) => form.client_id)).toEqual([
+      WORK_CLIENT,
+      OWN_CLIENT_ID,
+    ]);
+
+    // Removing the added account takes its client with it and leaves the first one's.
+    await integrations.remove("google-2");
+    expect(existsSync(join(dir, "google-2-client.json"))).toBe(false);
+    expect(new GoogleClientStore(dir).read()).toMatchObject({ id: OWN_CLIENT_ID });
+  });
 });

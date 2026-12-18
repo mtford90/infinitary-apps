@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "several-google-accounts",
+      "kind": "feature",
+      "area": "settings",
+      "title": "Connect more than one Google account, such as personal and work",
+      "body": "Settings → Integrations now offers Another Google account once Google is connected. Each account signs in on its own, with a Google client made by that account, and shows as its own row named for its address, such as Google (you@work.com), with its own rules. Your first mate and crew pick the account by that name. The account you connected first stays as it was, and removing one account leaves the others signed in.",
+      "picture": {
+        "dark": "several-google-accounts-dark.webp",
+        "light": "several-google-accounts-light.webp",
+        "alt": "Settings, Integrations: two Google rows, Google signed in as ada.park@gmail.com and Google (ada@park-studio.com) signed in as that address, above the add chips with Another Google account among them"
+      },
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

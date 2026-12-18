@@ -6,6 +6,7 @@ import {
   GOOGLE_MCP_SERVICES,
   type GoogleMcpService,
   type IntegrationClientView,
+  type IntegrationSignInTarget,
   type IntegrationsView,
 } from "@shared/integrations";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -24,11 +25,18 @@ import { messageOf } from "./automationParts";
  */
 export function GoogleClientSetup({
   refused,
+  target,
   onKept,
   onCancel,
 }: {
   /** Google refused the client kept now: the setup says so first. */
   refused: boolean;
+  /**
+   * The Google account the client is for, when it is not the first's: each
+   * account keeps a client of its own, since Google's Personal mode client
+   * signs in only the account that made it.
+   */
+  target?: IntegrationSignInTarget;
   onKept: (view: IntegrationsView) => void;
   onCancel: () => void;
 }) {
@@ -75,7 +83,7 @@ export function GoogleClientSetup({
     setKeeping(true);
     setProblem("");
     try {
-      const view = await window.infinitary.integrations.keepClient("google", file);
+      const view = await window.infinitary.integrations.keepClient("google", file, target);
       onKept(view);
     } catch (caught) {
       setProblem(messageOf(caught));
@@ -108,6 +116,11 @@ export function GoogleClientSetup({
           </p>
         )}
         <p className="fm-integrations-notice-lead">{m.integrationsGoogleSetupLead()}</p>
+        {target && "another" in target && (
+          <p className="fm-integrations-notice-lead" data-integration-setup-another="">
+            {m.integrationsGoogleSetupAnother()}
+          </p>
+        )}
         <ol className="fm-integrations-setup-steps">
           <li>
             <p>{m.integrationsGoogleSetupStepPage()}</p>
@@ -364,8 +377,11 @@ export function useGoogleReturnCheck(
   state: GoogleClientState | undefined,
   check: () => Promise<void>,
 ): {
-  /** Call when the row's `open` or `turn-on` step was pressed. */
-  pressed: () => void;
+  /**
+   * Call when a row's `open` or `turn-on` step was pressed, with that row's
+   * state when it is not the one the check now watches.
+   */
+  pressed: (state?: GoogleClientState) => void;
   checking: boolean;
   /** The line under the row in place of the state's own, while Google still refuses. */
   detail: string | undefined;
@@ -415,8 +431,9 @@ export function useGoogleReturnCheck(
   }, [refused, checkedAt]);
 
   return {
-    pressed: () => {
-      watched.current = refused;
+    pressed: (pressedOn) => {
+      watched.current =
+        pressedOn?.next === "open" || pressedOn?.next === "turn-on" ? pressedOn : refused;
       setCleared("");
       setAway(true);
     },

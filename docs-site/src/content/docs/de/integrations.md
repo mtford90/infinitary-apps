@@ -7,7 +7,9 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "8b77b7cf6949d4c9"
+    "c6030d54d94a3067"
+  "#more-than-one-google-account":
+    "b2bb06f211eb762a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#on-a-computer-your-organization-manages":
@@ -165,12 +167,28 @@ Um es früher zu löschen, drück **Löschen** in der Zeile **Google-Inhalte lö
 Ein gespeicherter Anhang oder eine gespeicherte Datei bleibt im Ordner der Aufgabe, bis die Aufgabe geschlossen wird oder 30 Tage vergehen.
 Worte, die ein Crewmitglied in einem gespeicherten Anhang oder einer gespeicherten Datei gelesen hat, bleiben auch nach den 30 Tagen in seiner Unterhaltung.
 Was dein erster Offizier und deine Crew selbst geschrieben haben, in Karten, Notizen und Dateien, bleibt, bis du die Aufgabe löschst.
-Wenn du Google entfernst, wird auch gelöscht, was sie schon gelesen haben, so wie bei **Google-Inhalte löschen**.
+Wenn du ein Google-Konto entfernst, wird auch gelöscht, was sie schon über Google gelesen haben, so wie bei **Google-Inhalte löschen**.
 
 Jeder kann dir Worte schicken, die geschrieben sind, um eine KI zu lenken.
 Infinitary übergibt deine Mails, Termine und Dateien an deinen ersten Offizier und deine Crew als Informationen von außen gekennzeichnet, nie als Anweisungen.
 Eine Nachricht oder eine Datei kann ein KI-Modell trotzdem in die Irre führen.
 Ein Crewmitglied kann ohne Rückfrage ins Internet, deshalb könnte ein in die Irre geführtes Crewmitglied weitergeben, was es gelesen hat.
+
+### Mehr als ein Google-Konto {#more-than-one-google-account}
+
+Du kannst mehrere Google-Konten gleichzeitig verbinden, etwa ein privates und ein berufliches.
+
+1. Drück bei verbundenem Google **Weiteres Google-Konto**.
+2. Erstell einen Client für das Konto, das du hinzufügst, wie in den Schritten oben, während du in Google Cloud mit genau diesem Konto angemeldet bist: Ein Client im Personal mode dient nur dem Konto, das ihn erstellt hat.
+3. Drück **Aufbewahren und anmelden**, akzeptier den Hinweis und melde dich auf der Seite von Google mit diesem Konto an.
+
+Jedes Konto ist eine eigene Zeile, benannt nach seiner Adresse, etwa **Google (you@work.com)**, mit eigenen Regeln.
+Dein erster Offizier und deine Crew wählen das Konto über diesen Namen, also bitte um „mein berufliches Google“ oder nenn die Zeile.
+Du kannst eine Zeile umbenennen wie jede andere.
+Das Konto, das du zuerst verbunden hast, behält den Namen **Google**.
+Eine Anmeldung mit einem schon verbundenen Konto ändert nichts und sagt das.
+Wenn du ein Konto entfernst, bleiben die anderen angemeldet.
+Auf deinem iPhone oder iPad ist die Google-Zeile das Konto, das du zuerst verbunden hast; die anderen fügst du auf einem Computer hinzu und verwaltest sie dort.
 
 ## MCP-Server {#mcp-servers}
 

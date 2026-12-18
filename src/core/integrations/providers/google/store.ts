@@ -1,4 +1,12 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { forgeSignInStateSchema } from "@shared/forges";
 import { z } from "zod";
@@ -12,11 +20,42 @@ import { z } from "zod";
  * the access key it renews lives only in the app's memory. The person's own
  * Google client, when they set one up, is a second file beside it,
  * `google-client.json`, so a build that knows no own client never reads it.
- * The Google binding is the one writer of both.
+ * Each Google account added beside the first keeps the same two files named
+ * for its row's id, `google-2.json` and `google-2-client.json` and on, which
+ * a build that knows one account never reads, so the first account's files
+ * stay as they were.
+ * The Google binding is the one writer of all of them.
  */
 
+/** The first Google account's row id, and the id a build with one account gave it. */
+export const GOOGLE_ID = "google";
 const GOOGLE_FILE = "google.json";
 const CLIENT_FILE = "google-client.json";
+const ADDED_ACCOUNT = /^google-(\d+)$/;
+
+/** Whether an id names one of the Google accounts' rows: the first's, or one added beside it. */
+export function isGoogleAccountId(id: string): boolean {
+  if (id === GOOGLE_ID) return true;
+  const number = Number(ADDED_ACCOUNT.exec(id)?.[1]);
+  return Number.isSafeInteger(number) && number >= 2 && `google-${number}` === id;
+}
+
+/**
+ * The ids of the Google accounts added beside the first whose files are
+ * here, in their numbers' order; a folder that cannot be read lists none.
+ */
+export function addedGoogleAccounts(root: string): string[] {
+  let names: string[];
+  try {
+    names = readdirSync(root);
+  } catch {
+    return [];
+  }
+  return names
+    .flatMap((name) => (name.endsWith(".json") ? [name.slice(0, -".json".length)] : []))
+    .filter((id) => id !== GOOGLE_ID && isGoogleAccountId(id))
+    .sort((a, b) => Number(a.slice("google-".length)) - Number(b.slice("google-".length)));
+}
 
 const recordSchema = z
   .object({
@@ -67,13 +106,21 @@ const clientSchema = z
 export type GoogleClientRecord = z.infer<typeof clientSchema>;
 
 export class GoogleSignInStore {
-  constructor(readonly root: string) {}
+  private readonly file: string;
+
+  /** One account's sign-in: the first account's unless `id` names one added beside it. */
+  constructor(
+    readonly root: string,
+    id: string = GOOGLE_ID,
+  ) {
+    this.file = id === GOOGLE_ID ? GOOGLE_FILE : `${id}.json`;
+  }
 
   /** The sign-in, or nothing; an unreadable file reads as none, with a warning. */
   read(): GoogleSignInRecord | undefined {
     let raw: string;
     try {
-      raw = readFileSync(join(this.root, GOOGLE_FILE), "utf8");
+      raw = readFileSync(join(this.root, this.file), "utf8");
     } catch {
       return undefined;
     }
@@ -87,32 +134,44 @@ export class GoogleSignInStore {
 
   /** Whether a sign-in file is here, readable or not, without reading what it holds. */
   present(): boolean {
-    return filePresent(join(this.root, GOOGLE_FILE));
+    return filePresent(join(this.root, this.file));
   }
 
   /** Write the one file whole, never readable by anyone else even mid-write. */
   write(record: GoogleSignInRecord): void {
     mkdirSync(this.root, { recursive: true, mode: 0o700 });
-    const file = join(this.root, GOOGLE_FILE);
+    const file = join(this.root, this.file);
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, `${JSON.stringify(record)}\n`, { mode: 0o600 });
     renameSync(temp, file);
   }
 
   remove(): void {
-    rmSync(join(this.root, GOOGLE_FILE), { force: true });
+    rmSync(join(this.root, this.file), { force: true });
   }
 }
 
-/** The person's own Google client: its id and its secret's reference, never the secret. */
+/**
+ * The person's own Google client: its id and its secret's reference, never
+ * the secret. Google's Personal mode client signs in only the account that
+ * made it, so each account added beside the first keeps its own, in a file
+ * named for its row's id, `google-2-client.json` and on.
+ */
 export class GoogleClientStore {
-  constructor(readonly root: string) {}
+  private readonly file: string;
+
+  constructor(
+    readonly root: string,
+    id: string = GOOGLE_ID,
+  ) {
+    this.file = id === GOOGLE_ID ? CLIENT_FILE : `${id}-client.json`;
+  }
 
   /** The client, or none; an unreadable file reads as none, with a warning. */
   read(): GoogleClientRecord | undefined {
     let raw: string;
     try {
-      raw = readFileSync(join(this.root, CLIENT_FILE), "utf8");
+      raw = readFileSync(join(this.root, this.file), "utf8");
     } catch {
       return undefined;
     }
@@ -126,14 +185,14 @@ export class GoogleClientStore {
 
   write(record: GoogleClientRecord): void {
     mkdirSync(this.root, { recursive: true, mode: 0o700 });
-    const file = join(this.root, CLIENT_FILE);
+    const file = join(this.root, this.file);
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, `${JSON.stringify(record)}\n`, { mode: 0o600 });
     renameSync(temp, file);
   }
 
   remove(): void {
-    rmSync(join(this.root, CLIENT_FILE), { force: true });
+    rmSync(join(this.root, this.file), { force: true });
   }
 }
 

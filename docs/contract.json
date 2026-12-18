@@ -59896,11 +59896,41 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 16384
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,47}$"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "another": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "another"
+                ],
+                "additionalProperties": false
+              }
+            ]
           }
         ],
         "items": false,
         "minItems": 2,
-        "maxItems": 2
+        "maxItems": 3
       },
       "response": {
         "type": "object",
@@ -62770,11 +62800,41 @@
               "noticeAccepted"
             ],
             "additionalProperties": false
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,47}$"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "another": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "another"
+                ],
+                "additionalProperties": false
+              }
+            ]
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 2
+        "maxItems": 3
       },
       "response": {
         "type": "object",

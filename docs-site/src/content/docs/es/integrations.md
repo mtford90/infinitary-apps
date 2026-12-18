@@ -7,7 +7,9 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "8b77b7cf6949d4c9"
+    "c6030d54d94a3067"
+  "#more-than-one-google-account":
+    "b2bb06f211eb762a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#on-a-computer-your-organization-manages":
@@ -165,12 +167,28 @@ Para eliminarlo antes, presiona **Eliminar** en la fila **Eliminar el contenido 
 Un adjunto o archivo guardado se queda en la carpeta de su tarea hasta que la tarea se cierra o pasan 30 días.
 Las palabras que un tripulante leyó dentro de un adjunto o archivo guardado se quedan en su conversación después de los 30 días.
 Lo que tu primer oficial y tu tripulación escribieron ellos mismos, en tarjetas, notas y archivos, se queda hasta que eliminas la tarea.
-Quitar Google también elimina lo que ya leyeron, como hace **Eliminar el contenido de Google**.
+Quitar una cuenta de Google también elimina lo que ya leyeron a través de Google, como hace **Eliminar el contenido de Google**.
 
 Cualquiera puede enviarte palabras escritas para manipular a una IA.
 Infinitary entrega tu correo, tus eventos y tus archivos a tu primer oficial y a tu tripulación marcados como información de fuera, nunca como instrucciones.
 Aun así, un mensaje o un archivo puede engañar a un modelo de IA.
 Un tripulante puede llegar a internet sin preguntarte, así que un tripulante engañado podría enviar a otro lugar lo que leyó.
+
+### Más de una cuenta de Google {#more-than-one-google-account}
+
+Puedes conectar varias cuentas de Google a la vez, como una personal y una del trabajo.
+
+1. Con Google conectado, presiona **Otra cuenta de Google**.
+2. Crea un cliente para la cuenta que agregas, como en los pasos de arriba, con la sesión de Google Cloud iniciada en esa cuenta: un cliente en Personal mode solo sirve para la cuenta que lo creó.
+3. Presiona **Guardar e iniciar sesión**, acepta el aviso e inicia sesión en la página de Google con esa cuenta.
+
+Cada cuenta es su propia fila, con el nombre de su dirección, como **Google (you@work.com)**, y sus propias reglas.
+Tu primer oficial y tu tripulación eligen la cuenta por ese nombre, así que pide “mi Google del trabajo” o nombra la fila.
+Puedes renombrar una fila, como cualquier otra.
+La cuenta que conectaste primero conserva el nombre **Google**.
+Iniciar sesión con una cuenta ya conectada no cambia nada y lo dice.
+Quitar una cuenta deja las demás con la sesión iniciada.
+En tu iPhone o iPad, la fila de Google es la cuenta que conectaste primero; agrega y administra las demás en una computadora.
 
 ## Servidores MCP {#mcp-servers}
 

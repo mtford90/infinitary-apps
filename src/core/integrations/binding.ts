@@ -300,6 +300,9 @@ export type IntegrationConfirmed = { state: string; choice: string };
  */
 export class IntegrationOutcomeUnknown extends Error {}
 
+/** Which row a browser sign-in is for, as `IntegrationSignInTarget` names it, read field by field. */
+export type SignInTarget = { id?: string; another?: true };
+
 /**
  * A sign-in page opened in the person's browser: its address, the host the
  * person's own app's code and secret go to when it is not the page's, and a
@@ -405,20 +408,29 @@ export type IntegrationBinding = {
    * already ended. `over` aborts once the sign-in is kept and its view
    * pushed, or once it failed: a computer that caught the browser's return
    * hears the sign-in end only then (`SignInReturnTo.ended`), since a phone
-   * reads the connections as it hears it.
+   * reads the connections as it hears it. `target` names the row to sign in
+   * again, or asks for another account's row beside those there; without
+   * one, the kind's own row signs in.
    */
-  signIn?: (signal: AbortSignal, settle: () => boolean, over: AbortSignal) => Promise<string>;
+  signIn?: (
+    signal: AbortSignal,
+    settle: () => boolean,
+    over: AbortSignal,
+    target?: SignInTarget,
+  ) => Promise<string>;
   /**
    * The client a kind signs in as, when it signs in as the person's own
    * (Google's): whether one is kept, and what the place said of it and of
-   * the sign-in made with it (`IntegrationView.client`).
+   * the sign-in `id` names, made with it (`IntegrationView.client`); without
+   * an id, only the client's own facts, for the kind's addable entry.
    */
-  client?: () => IntegrationClientView;
+  client?: (id?: string) => IntegrationClientView;
   /**
    * Keep the person's own client from the file its place gave them, as they
-   * dropped or pasted it; throws words when it is not such a file.
+   * dropped or pasted it, for the account `target` names (the kind's own
+   * without one); throws words when it is not such a file.
    */
-  keepClientFile?: (text: string) => Promise<void>;
+  keepClientFile?: (text: string, target?: SignInTarget) => Promise<void>;
   /** Ask the place who the person is now, and keep its answer as the health. */
   check: (id: string) => Promise<void>;
   /** Discover the replacement before handing its synchronous publish to the service. */
