@@ -203,6 +203,9 @@ export const PHONE_PARTS = [
   { name: "sent-rows", test: "testSentPicturesAndFiles", photos: false },
   // INF-9620 part 2: Tailscale in this app on Settings' computer page with a stand-in Tailscale backend.
   { name: "tailscale", test: "testTailscaleInApp", photos: false, keys: true },
+  // INFI-93's plan, part 2: a task's page beside its card's thread, as pictures of the computer's page and as the phone's
+  // own copy of a trusted http address, reached through the test home's stand-in browser and its loopback proxy.
+  { name: "browser", test: "testBrowserView", photos: false, devices: ["ipad"], why: "the iPad lays the page beside the card's column, where the iPhone puts the column in a sheet over the page" },
   // The Crewmate tab's steer box takes a library photo (the plan to hand a whole set of pictures to a running task,
   // part 4), so the part that steers a task runs with the parts that choose one.
   { name: "talk-tasks", test: "testTasksAndSteer", photos: true, keys: true, devices: ["ipad"], why: "turned, Home's stage and Tasks sit beside the wide layout's sidebar, and the strip comes back from nowhere upright" },

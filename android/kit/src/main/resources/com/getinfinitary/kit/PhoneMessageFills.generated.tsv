@@ -3252,6 +3252,35 @@ phoneAskedPicture
 phoneAskedReplied		
 phoneAskedRepliedOn	card	
 phoneAskedSaid		
+phoneBrowserCrewmateAbout		
+phoneBrowserDownloadRefused		
+phoneBrowserFieldCard		
+phoneBrowserFieldCrewmate		
+phoneBrowserFieldFirstmate		
+phoneBrowserFirstmateAbout		
+phoneBrowserKeyboard		
+phoneBrowserLeftTrusted	site	
+phoneBrowserNone	computer	
+phoneBrowserNotSent		
+phoneBrowserNoteAdd		
+phoneBrowserNoteComment		
+phoneBrowserNoteRemove		
+phoneBrowserOnPhone		
+phoneBrowserPictures	computer	
+phoneBrowserPointAt		
+phoneBrowserPointHint		
+phoneBrowserReturnControl		
+phoneBrowserShowComputer	computer	
+phoneBrowserShowPhone		
+phoneBrowserSignInOn	computer	
+phoneBrowserStopped		
+phoneBrowserTakeControl		
+phoneBrowserTo		
+phoneBrowserToCard		
+phoneBrowserToCrewmate		
+phoneBrowserToFirstmate		
+phoneBrowserWaiting		
+phoneBrowserWatching		
 phoneCardBrowser		
 phoneCardFileMismatch		
 phoneCardFileProgress	received,total	
@@ -3504,6 +3533,7 @@ phoneRecordAttentionPaused
 phoneRecordAttentionPausedGuidance		
 phoneRecordAttentionStartTime		
 phoneRecordAttentionWaitingOn	keys	
+phoneRecordBrowserOpen		
 phoneRecordCardAside		
 phoneRecordCardClosed		
 phoneRecordCardDecision		
@@ -3820,6 +3850,14 @@ phoneSettingsThisIpad
 phoneSettingsThisIpadInline		
 phoneSettingsThisPhone		
 phoneSettingsThisPhoneInline		
+phoneSettingsTrustedAbout		
+phoneSettingsTrustedAdd		
+phoneSettingsTrustedField		
+phoneSettingsTrustedNone		
+phoneSettingsTrustedRefused		
+phoneSettingsTrustedRemove		
+phoneSettingsTrustedRemoveOne	address	
+phoneSettingsTrustedTitle		
 phoneSettingsVersion	version	
 phoneShortcutCardType		
 phoneShortcutCards	cards	

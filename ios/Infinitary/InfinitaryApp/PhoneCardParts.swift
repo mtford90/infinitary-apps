@@ -180,25 +180,42 @@ struct PhoneAfterMerge: View {
 }
 
 /// INF-1524 piece 4: a crewmate's browser on its card, as the Mac's strip names it: Browser, the page's site and who is
-/// driving, read from its task's record. The browser itself stays on the computer. INF-4578 piece 2: a request stays up
-/// while the captain holds its page there, so the line reads the record again as the take and the return land, and each
-/// time the computer comes in reach (INF-14068).
+/// driving, read from its task's record. INF-4578 piece 2: a request stays up while the captain holds its page there, so
+/// the line reads the record again as the take and the return land, and each time the computer comes in reach
+/// (INF-14068). INFI-93's part 2: its button opens the Browser view on a computer that answers this phone's watch
+/// (`phone-browser-view`); an older one keeps the browser on the computer.
 struct PhoneBrowserStrip: View {
     let attachment: PhoneJSON
     let session: ReadOnlySession
+    var card: PhoneCard? = nil
     let open: () -> Void
     @State private var line: (site: String?, words: String)?
+    @State private var viewing = false
 
     var body: some View {
         PhoneBrowserRow(site: line?.site, words: line?.words ?? "",
-                        button: attachment["handoff"].flag ? nil : attachment["label"].text ?? PhoneMessages.phoneCardOpenBrowser(),
-                        open: open)
+                        button: attachment["handoff"].flag ? nil : attachment["label"].text ?? PhoneMessages.phoneCardOpenBrowser()) {
+            if session.homeShowsBrowsers, attachment["kind"].text == "browser", attachment["taskId"].text != nil {
+                viewing = true
+            } else { open() }
+        }
         .accessibilityElement(children: .contain).accessibilityIdentifier("card-browser-strip")
         // Home draws the strip from the first cards read, and a record's read is refused until contact is in reach and
         // cut off by a reconnect. The board can land before that reach, or come back unchanged, so it alone does not say
         // when to ask again.
         .task(id: Reading(row: PhoneRecord.browserLineRead(session.board?.tasks.first { $0.id == attachment["taskId"].text }),
                           inReach: session.contact == "in-reach")) { await read() }
+        .fullScreenCover(isPresented: $viewing) {
+            if let id = attachment["taskId"].text { PhoneBrowserView(session: session, taskId: id, card: card, takes: takes) }
+        }
+    }
+
+    /// The browser a door in control (`browser_control`) names, which the view takes once it reads it open; an
+    /// ordinary door opens to watch.
+    private var takes: (session: String, generation: Int)? {
+        guard attachment["control"].flag, let session = attachment["session"].text,
+              let generation = attachment["generation"].numeric else { return nil }
+        return (session, Int(generation))
     }
 
     private struct Reading: Equatable { let row: String; let inReach: Bool }
@@ -211,9 +228,15 @@ struct PhoneBrowserStrip: View {
         guard fact != .null, fact["session"] == attachment["session"], fact["generation"] == attachment["generation"] else {
             line = (nil, PhoneCardWords.staleBrowser); return
         }
+        line = Self.line(detail)
+    }
+
+    /// The Browser line's site and who is driving, from a task's record, as the card's strip and the record's line read it.
+    static func line(_ detail: PhoneJSON) -> (site: String?, words: String) {
+        let fact = detail["browser"]
         let site = fact["site"].text
         if fact["state"].text == "stopped" {
-            line = (site, PhoneCardWords.stopLineWords[fact["stopped"].text ?? ""] ?? ""); return
+            return (site, PhoneCardWords.stopLineWords[fact["stopped"].text ?? ""] ?? "")
         }
         // The Mac's browserDriverOf: who holds it, else the crewmate while its turn runs, else nobody.
         let driver: String
@@ -221,7 +244,7 @@ struct PhoneBrowserStrip: View {
         else if detail["workPosture"] != .null {
             driver = detail["workPosture"]["state"].text == "active" && detail["workPosture"]["reason"].text == "turn" ? "crewmate" : "nobody"
         } else { driver = ["running", "starting"].contains(detail["activity"].text ?? "") ? "crewmate" : "nobody" }
-        line = (site, PhoneCardWords.driverWords[driver] ?? "")
+        return (site, PhoneCardWords.driverWords[driver] ?? "")
     }
 }
 

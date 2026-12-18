@@ -32,6 +32,9 @@ struct PhoneSettingsSheet: View {
     @FocusState private var groupingFocused: Bool
     /// Which About link the keyboard rings; none until Tab is pressed.
     @State private var aboutRing: String?
+    /// INFI-93's part 2: the phone's own Trusted web addresses, and its field holding the keys.
+    @State private var trustedAddresses = PhoneTrustedOrigins.saved(in: .standard)
+    @FocusState private var trustedFocused: Bool
     @Environment(\.openURL) private var openURL
     @State private var section: Section?
     /// The pages opened inside a section, outermost first: an automation, its review, a project.
@@ -211,24 +214,42 @@ struct PhoneSettingsSheet: View {
                         .pressedByKeys { openURL(store) }
                         .phoneStop("app-store", PhoneStopRing(at: aboutRing), outset: 4)
                         .accessibilityAddTraits(aboutRing == "app-store" ? .isSelected : [])
-                        // The two links are the page's only controls.
+                        // The two links are the page's controls, with the Trusted web addresses below them.
                         // SwiftUI focus set as the page appears inside this sheet can fail to land, as it did on the
                         // sample's Your computer, and never takes Tab, so the scene's native keyboard owner walks them as
                         // a Settings page walks its stops: Return or Space with nothing ringed opens the privacy policy,
                         // Tab or the arrows ring a link and Return or Space opens the ringed one. Esc stays the sheet's.
+                        // The Trusted web addresses' field and each row's Remove are stops too: Return or Space on the
+                        // field gives it the keys, which go back to the page once it lets them go.
                         .background {
-                            PhoneBrowsingKeys(active: true, returnOpens: true, keys: [.up, .down, .next, .open]) { key in
-                                let stops = ["privacy-policy", "app-store"]
+                            PhoneBrowsingKeys(active: !trustedFocused, returnOpens: true,
+                                              keys: [.up, .down, .next, .open], yieldsToTextInput: true) { key in
+                                let stops = ["privacy-policy", "app-store", PhoneTrustedAddressesSection.fieldStop]
+                                    + trustedAddresses.map(PhoneTrustedAddressesSection.removeStop)
                                 let at = aboutRing.flatMap { stops.firstIndex(of: $0) }
                                 switch key {
                                 case .up: aboutRing = stops[max((at ?? 1) - 1, 0)]
                                 case .down: aboutRing = stops[at.map { min($0 + 1, stops.count - 1) } ?? 0]
                                 case .next: aboutRing = stops[at.map { ($0 + 1) % stops.count } ?? 0]
-                                case .open: openURL(aboutRing == "app-store" ? store : privacy)
+                                case .open:
+                                    switch aboutRing {
+                                    case "app-store": openURL(store)
+                                    case PhoneTrustedAddressesSection.fieldStop: trustedFocused = true
+                                    case let stop? where stop.hasPrefix("trusted-address-remove-"):
+                                        let origin = String(stop.dropFirst("trusted-address-remove-".count))
+                                        PhoneTrustedOrigins.remove(origin, in: .standard)
+                                        trustedAddresses = PhoneTrustedOrigins.saved(in: .standard)
+                                        aboutRing = PhoneTrustedAddressesSection.fieldStop
+                                    default: openURL(privacy)
+                                    }
                                 case .left, .right, .stop: break
                                 }
                             }.frame(width: 0, height: 0).accessibilityHidden(true)
                         }
+                }
+                if !session.isSample {
+                    PhoneTrustedAddressesSection(ring: aboutRing, focused: $trustedFocused, saved: $trustedAddresses)
+                        .padding(.top, PhoneTheme.space4)
                 }
             }
             .onDisappear { aboutRing = nil }

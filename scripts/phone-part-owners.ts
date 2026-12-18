@@ -195,6 +195,18 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/PhoneTailscaleTests.swift",
     "scripts/build-phone-tailscale.sh",
   ] },
+  // INFI-93's plan, part 2: a task's Browser view, the phone's own copy of a trusted page, the rule that picks it, and
+  // the test home's stand-in browser.
+  { parts: ["browser"], files: [
+    "ios/Infinitary/InfinitaryApp/PhoneBrowserView.swift",
+    "ios/Infinitary/InfinitaryApp/PhoneDirectPage.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneBrowserPage.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneBrowserSource.swift",
+    "tests/helpers/phoneBrowser.ts",
+    "tests/helpers/taskBrowserStandIn.ts",
+  ] },
+  // Settings, General's Trusted web addresses: the browser part fills it, and the settings parts open General.
+  { parts: ["browser", ...family("settings")], files: ["ios/Infinitary/InfinitaryApp/PhoneTrustedAddresses.swift"] },
   // INF-7521's plan, parts 2 and 3: the sent-rows part's pictures and pastes on the test home.
   { parts: ["sent-rows"], files: ["tests/helpers/phoneSentRows.ts"] },
   // INF-2820 pieces 2 and 3: the project-filter parts' three projects on the test home, and south-pier's later cards.

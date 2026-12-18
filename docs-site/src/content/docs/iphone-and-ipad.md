@@ -101,6 +101,16 @@ In a task's record, **Files** comes after **Cards** and gathers every file, pict
 They sit under the card they came from, newest card first; tap a card's title to show that card.
 **Open** a file as on its card, tap a picture to step through every picture of the task, tap a recording to play it, and press **Listen** to hear a sound clip.
 
+## A crewmate's browser on your phone
+
+When a crewmate's card has a browser, its **Open browser** shows the task's page with the card's thread beside it: on an iPad the page is on the left, and on an iPhone the thread sits in a sheet under the page.
+A task's record shows the same browser from **Browser** under **Info**.
+Most pages show as pictures of the page on your computer; press **Take control** to tap, scroll or type there, and **Return control** to hand it back.
+A sign-in still happens on your computer.
+A page over https, or over http at an address you added to **Settings → General → Trusted web addresses**, opens on your phone itself, with nothing of your computer's browser in it, and keeps no downloads.
+**Point at** lets you tap a place on the page and write a comment about it.
+**To** picks who reads your words and the places you point at: **This card**, the **Crewmate**, or the **First mate**, who never sees the page itself.
+
 ## Where a task's time went
 
 In a task's record, **Timeline** comes after **Info** and shows where the task's time went, from when it was created to when it closed, or to now.

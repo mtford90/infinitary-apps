@@ -28,6 +28,7 @@ public enum PhoneContract {
     public static let phonePush = "phone-push"
     public static let phonePushWithdraw = "phone-push-withdraw"
     public static let phoneTailscale = "phone-tailscale"
+    public static let phoneBrowserView = "phone-browser-view"
     public static let pushRelay = "https://push.getinfinitary.com/v1/push"
     public static let privacyPolicyPage = "https://getinfinitary.com/privacy/"
     public static let downloadsPage = "https://getinfinitary.com/downloads/"
@@ -171,12 +172,18 @@ public enum PhoneRequest: String, Sendable {
     case ownThemes = "inf:settings:own-themes:get"
     case sentPicture = "inf:pictures:sent"
     case firstRun = "inf:app:first-run"
+    case browserWatch = "inf:browser:watch"
+    case browserUnwatch = "inf:browser:unwatch"
+    case browserSize = "inf:browser:size"
+    case browserTake = "inf:browser:take"
+    case browserReturn = "inf:browser:return"
+    case browserInput = "inf:browser:input"
     case viewAnswer = "inf:view:answer"
     case devicesAddedAddressAdd = "inf:devices:added-address:add"
     case reportPreview = "inf:settings:sharing:report-preview"
     case report = "inf:settings:sharing:report"
     public var changes: Bool {
-        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .viewAnswer, .devicesAddedAddressAdd, .report: true; default: false }
+        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .browserSize, .browserTake, .browserReturn, .browserInput, .viewAnswer, .devicesAddedAddressAdd, .report: true; default: false }
     }
 }
 
@@ -585,7 +592,7 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     public static let appPanelsChange = "app-panels-on-the-phone"
     public static let settingsChange = "panel-settings-from-a-view"
     /// The settings a panel may be granted that a phone may change: those that live with the first mate.
-    public static let sharedChanges: Set<String> = ["account-pause", "account-prefer", "account-rename", "account-use-on", "automation-edit", "automation-pause-all", "automation-state", "copy-stop", "cost-limit", "crew-reasoning", "crew-slots", "crew-slots-reset", "crew-speed", "custom-connection-file", "decision-model", "decision-use-off", "device-fix-work", "device-keep", "device-rename", "device-try-again", "firstmate-account", "firstmate-model", "home-move-cancel", "inbox-link", "integration-check", "integration-settings", "kept-job-check", "model-pins", "models-check", "notifications", "personal-resources", "private-site-remove", "project-batch-answer", "project-batch-control", "project-move", "project-name", "project-runs-on", "project-settings", "projects-folder", "refresh-usage", "runbook", "runbook-copy", "summary-point"]
+    public static let sharedChanges: Set<String> = ["account-pause", "account-prefer", "account-rename", "account-use-on", "automation-edit", "automation-pause-all", "automation-state", "away-mode", "bot-message", "copy-stop", "cost-limit", "crew-reasoning", "crew-slots", "crew-slots-reset", "crew-speed", "custom-connection-file", "decision-model", "decision-use-off", "device-fix-work", "device-keep", "device-rename", "device-try-again", "firstmate-account", "firstmate-model", "home-move-cancel", "inbox-link", "integration-check", "integration-settings", "kept-job-check", "model-pins", "models-check", "notifications", "personal-resources", "private-site-remove", "project-batch-answer", "project-batch-control", "project-move", "project-name", "project-runs-on", "project-settings", "projects-folder", "refresh-usage", "runbook", "runbook-copy", "summary-point"]
 }
 
 public enum PhonePanelWords {

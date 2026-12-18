@@ -944,6 +944,12 @@ A crewmate whose redelivered wake finds its browser gone reads the outcome as un
 A request card from before a quit still stands; the captain's click on it tells its crewmate that its browser was gone, and the steer says an unknown outcome still is unknown, so the crewmate checks again on a fresh browser and asks anew.
 Open again, after a stop within one run, starts a fresh browser, signed in only where the task may still use a kept sign-in, at a plain visit to the last address, never sending what the page last sent.
 
+## On a phone
+
+The iPhone and iPad open a task's browser in a Browser view of their own, with the page beside its card's thread and the same To switch (`docs/ios.md`, "A task's page on the phone").
+The phone watches, sizes, takes and returns the page and sends the captain's input over its own connection, as a view does (`phone-browser-view`, `src/shared/contract-changes/`), and its marks reach the crewmate as page notes with their marked pictures and the first mate as their lines alone.
+An https page, or an http page whose exact origin is on the phone's own Trusted web addresses, opens as the phone's own copy instead of pictures; that copy is the phone's, with its own website data in memory, and nothing the computer's browser holds goes with it.
+
 ## On another computer
 
 A task that runs on a computer that runs work (`docs/helper.md`) has its browser there, beside its crewmate's shell.

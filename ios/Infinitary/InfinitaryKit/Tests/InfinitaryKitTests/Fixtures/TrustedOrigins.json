@@ -1,0 +1,18 @@
+{
+  "about": "What a Trusted web addresses entry names, typed once for the Mac's trustedOriginOf (src/shared/trustedOrigins.test.ts) and the phone's PhoneTrustedOrigins (PhoneBrowserSourceTests): an exact http origin, or null.",
+  "cases": [
+    { "entry": " http://Deck.Example.test:8473/picks.html?board=Demo#top ", "origin": "http://deck.example.test:8473" },
+    { "entry": "http://deck.example.test:80/", "origin": "http://deck.example.test" },
+    { "entry": "deck.example.test:8473", "origin": null },
+    { "entry": "https://deck.example.test:8473", "origin": null },
+    { "entry": "ftp://deck.example.test", "origin": null },
+    { "entry": "file:///etc/passwd", "origin": null },
+    { "entry": "javascript:alert(1)", "origin": null },
+    { "entry": "http://*.example.test", "origin": null },
+    { "entry": "http://.example.test", "origin": null },
+    { "entry": "http://someone@deck.example.test:8473", "origin": null },
+    { "entry": "http://someone:secret@deck.example.test:8473", "origin": null },
+    { "entry": "not an address", "origin": null },
+    { "entry": "", "origin": null }
+  ]
+}

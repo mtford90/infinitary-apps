@@ -10,6 +10,13 @@ import * as m from "./i18n/messages.generated.ts";
  */
 export const TASK_BROWSER_PAGE = { width: 1280, height: 800 } as const;
 
+/**
+ * A home that lists it answers a paired phone's watch, size, take, return and
+ * input on a task's browser (`phone-browser-view.md`; docs/ios.md, "A task's
+ * page on the phone"), so the phone opens its Browser view there.
+ */
+export const PHONE_BROWSER_VIEW_CHANGE = "phone-browser-view";
+
 /** The smallest and largest size a maximized view may give the page. */
 export const TASK_BROWSER_PAGE_MIN = { width: 320, height: 240 } as const;
 export const TASK_BROWSER_PAGE_MAX = { width: 3840, height: 2400 } as const;

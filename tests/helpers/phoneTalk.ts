@@ -14,6 +14,24 @@ export const TALK_WRITES: readonly string[] = [
   "inf:task:interrupt",
 ];
 
+/** A talk write as the test home keeps it: each picture's bytes counted, never kept. */
+export function talkWrite(channel: string, actor: unknown, args: unknown) {
+  const safe = (Array.isArray(args) ? args : []).map((arg: unknown) =>
+    typeof arg === "object" && arg !== null && "images" in arg
+      ? {
+          ...arg,
+          images: (arg as { images?: { mimeType: string; data: string }[] }).images?.map(
+            (image) => ({
+              mimeType: image.mimeType,
+              bytes: Buffer.from(image.data, "base64").length,
+            }),
+          ),
+        }
+      : arg,
+  );
+  return { channel, actor, args: safe };
+}
+
 /**
  * The computer's side of the talk-compose part's messages
  * (ios/Infinitary/InfinitaryUITests/PhoneJourney+TalkCompose.swift): each waits, on the core's own events, for the

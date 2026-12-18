@@ -795,6 +795,8 @@ A drop ends every watch there, so each welcome watches again, with that room.
   The take-over buttons send nothing and the card says so (`browserNotHereWords`, through `doneThereWords`), on the button's rest, the pointer's or the keyboard's focus, and, once clicked, as its inline line: "Update Infinitary on MacBook Pro to show this task's browser here."
   The card's door and the record's Open still open the task's browser view, which shows the stopped panel's shape in place of a page (`browserShownThereWords`), with that line over "Until then, only a window on MacBook Pro can show it.", and no Open again.
 
+A paired phone watches a task's browser the same way over its own connection, as a view (`phone-browser-view`; `docs/ios.md`, "A task's page on the phone"): the first mate's computer lets it watch, size, take, return and send input, and sends its pictures to that phone alone.
+
 ## Leave, and Remove at the other Mac
 
 **Leave** asks once in place, with Stay focused: "Leave MacBook Pro?

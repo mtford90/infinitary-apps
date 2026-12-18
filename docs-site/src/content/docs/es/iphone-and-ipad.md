@@ -18,6 +18,8 @@ source:
     "97fd70c6ffe7b5f2"
   "#a-tasks-files-in-one-place":
     "d9a763349f0e0c7a"
+  "#a-crewmates-browser-on-your-phone":
+    "60fe2b60b724ce1b"
   "#where-a-tasks-time-went":
     "f7785ecd38503d70"
   "#your-phones-own-theme":
@@ -141,6 +143,16 @@ Un panel que te muestra un archivo, como un informe que obtuvo, hace lo mismo: p
 En el registro de una tarea, **Archivos** va después de **Tarjetas** y reúne cada archivo, imagen, grabación y clip de sonido de las tarjetas de la tarea, una vez cada uno, con cuántos hay al lado.
 Aparecen bajo la tarjeta de la que vienen, la más reciente primero; toca el título de una tarjeta para mostrarla.
 Usa **Abrir** con un archivo como en su tarjeta, toca una imagen para recorrer todas las imágenes de la tarea, toca una grabación para reproducirla y pulsa **Escuchar** para oír un clip de sonido.
+
+## El navegador de un tripulante en tu teléfono {#a-crewmates-browser-on-your-phone}
+
+Cuando la tarjeta de un tripulante tiene un navegador, su **Abrir navegador** muestra la página de la tarea con el hilo de la tarjeta al lado: en un iPad la página queda a la izquierda, y en un iPhone el hilo aparece en una hoja bajo la página.
+El registro de una tarea muestra el mismo navegador desde **Navegador** en **Info**.
+La mayoría de las páginas se muestran como imágenes de la página en tu computadora; pulsa **Tomar el control** para tocar, desplazarte o escribir allí, y **Devolver el control** para devolverlo.
+Un inicio de sesión sigue ocurriendo en tu computadora.
+Una página por https, o por http en una dirección que añadiste en **Configuración → General → Direcciones web de confianza**, se abre en tu propio teléfono, sin nada del navegador de tu computadora, y no guarda descargas.
+**Señalar** te deja tocar un lugar de la página y escribir un comentario sobre él.
+**Para** elige quién lee tus palabras y los lugares que señalas: **Esta tarjeta**, el **Tripulante** o el **Primer oficial**, que nunca ve la página en sí.
 
 ## Adónde fue el tiempo de una tarea {#where-a-tasks-time-went}
 
