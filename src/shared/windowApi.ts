@@ -11,6 +11,14 @@ import type {
   AutomationSpec,
 } from "./automation";
 import type { BatchAnswer } from "./batches";
+import type {
+  BrowserImportAnswer,
+  BrowserImportPreviewAnswer,
+  BrowserImportPreviewRequest,
+  BrowserImportRequest,
+  BrowserImportSuggestion,
+  BrowserImportsView,
+} from "./browserImports";
 import type { AccountBudget } from "./budget";
 import type { CardDraft, CardDraftChange, CardDraftChanged } from "./cardDrafts";
 import type {
@@ -1034,6 +1042,23 @@ export type FirstmateApi = {
     /** Add a name or suffix the captain typed or allowed on the app's card. */
     addPrivateSite: (site: string) => Promise<PrivateSiteChange>;
     removePrivateSite: (site: string) => Promise<PrivateSiteChange>;
+    /**
+     * The bookmarks and history the captain imports from another browser's
+     * export files (docs/task-browser.md, "Imported bookmarks and history"),
+     * answered only for this computer's own window: a paired view is refused.
+     */
+    imports: {
+      list: () => Promise<BrowserImportsView>;
+      /** Read the chosen file and say what an import would do, writing nothing. */
+      preview: (request: BrowserImportPreviewRequest) => Promise<BrowserImportPreviewAnswer>;
+      /** Stop a preview still being read, or let a finished one go. */
+      cancel: (id: string) => Promise<null>;
+      import: (request: BrowserImportRequest) => Promise<BrowserImportAnswer>;
+      remove: (id: string) => Promise<BrowserImportsView>;
+      removeAll: () => Promise<BrowserImportsView>;
+      /** The imported addresses that answer what the captain typed in an address field. */
+      suggest: (typed: string) => Promise<BrowserImportSuggestion[]>;
+    };
     /** The captain's own pointer, keys and pasted text, while he has control; recorded nowhere. */
     input: (taskId: string, input: TaskBrowserInput) => Promise<TaskBrowserInputResult>;
     /** The room the maximized view gives the watched page, or null to give it back its own size. */

@@ -3983,6 +3983,106 @@
       <string>Каждый раз, когда приходят новые события. Infinitary проверяет их раз в %1$ld минуты.</string>
     </dict>
   </dict>
+  <key>settingsBrowserImportAdded</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld добавлена</string>
+      <key>few</key>
+      <string>%1$ld добавлены</string>
+      <key>many</key>
+      <string>%1$ld добавлено</string>
+      <key>other</key>
+      <string>%1$ld добавлено</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportAlready</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld уже есть</string>
+      <key>few</key>
+      <string>%1$ld уже есть</string>
+      <key>many</key>
+      <string>%1$ld уже есть</string>
+      <key>other</key>
+      <string>%1$ld уже есть</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportBatch</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ · %3$@ · %1$ld запись</string>
+      <key>few</key>
+      <string>%2$@ · %3$@ · %1$ld записи</string>
+      <key>many</key>
+      <string>%2$@ · %3$@ · %1$ld записей</string>
+      <key>other</key>
+      <string>%2$@ · %3$@ · %1$ld записи</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportNew</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld новая</string>
+      <key>few</key>
+      <string>%1$ld новые</string>
+      <key>many</key>
+      <string>%1$ld новых</string>
+      <key>other</key>
+      <string>%1$ld новой</string>
+    </dict>
+  </dict>
+  <key>settingsBrowserImportSkipped</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld пропущена</string>
+      <key>few</key>
+      <string>%1$ld пропущены</string>
+      <key>many</key>
+      <string>%1$ld пропущено</string>
+      <key>other</key>
+      <string>%1$ld пропущено</string>
+    </dict>
+  </dict>
   <key>settingsDecisionsAnswerTagsFit</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

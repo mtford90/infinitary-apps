@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "4d08e39a17869528"
+    "cacde0f26e719a1a"
   "#appearance":
     "0e9152023509c7f5"
   "#fonts":
@@ -64,6 +64,8 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 - **Mostrar en el Dock**, en una Mac, oculta el icono del Dock cuando está desactivado, mientras la ventana se queda.
 - **Avisarme cuando mi primer oficial me necesite** envía una notificación discreta para decisiones e informes mientras la ventana está en segundo plano.
   Solo cubre tus computadoras: los teléfonos y las tabletas siguen su propia configuración de notificaciones.
+- **Modo ausente** permite que esta computadora ejecute hasta tres compilaciones o conjuntos de pruebas a la vez mientras no estás, aunque sus procesadores estén ocupados, y se apaga solo cuando regresas.
+  Si lo activas aquí, empieza cuando bloqueas la pantalla o dejas la computadora sin tocar cinco minutos; desde tu teléfono, pídele a tu primer oficial que lo active.
 - **Hooks** ejecuta tus propios hooks de Claude Code antes y después de cada llamada de un tripulante, igual con modelos de Claude, Pi y Antigravity.
   Al principio está desactivado; activado, muestra cada hook de tu configuración de usuario de Claude Code, de la configuración `.claude` de tus proyectos y los que agregas allí, con su comando exacto y los archivos que ejecuta.
   Ninguno se ejecuta hasta que presionas su **Activar**, y un hook puede detener una llamada o dar su resultado por fallido.
@@ -90,6 +92,12 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
   Elimina todo lo que Infinitary guarda allí, incluidas las tareas, los inicios de sesión, los Secretos, la configuración y los dispositivos vinculados, mientras que los proyectos en tus propias carpetas conservan todos sus archivos y commits.
   Presiona **Restablecer**, luego **Restablecer Infinitary**, y confirma que eres tú como te lo pida tu computadora.
   Consulta [Restablecer Infinitary](/es/update-and-remove/#reset-infinitary).
+- **Direcciones web de confianza** reúne las direcciones http:// que los enlaces de las tarjetas pueden abrir en el navegador de esta computadora, como una página que sirve otra computadora de tu red.
+  Pulsa **Dirección**, escribe la dirección y pulsa **Añadir**.
+  Solo se abren ese nombre y puerto exactos, nunca un comodín; la lista empieza vacía y se queda en esta computadora.
+- **Importar desde otro navegador**: aún no está disponible, porque otros programas que ejecutas, incluidos los de tu tripulación, podrían llegar a lo que guarda.
+  Cuando esté disponible, traerá tus marcadores y tu historial desde otro navegador, para que la barra de direcciones de un navegador aquí te los sugiera mientras escribes.
+  Consulta [El navegador de la tripulación](/es/the-crews-browser/#import-your-bookmarks-and-history).
 - **Compartir** contiene el interruptor **Diagnósticos**, una línea sobre lo que nos dice la búsqueda de actualizaciones diga lo que diga ese interruptor, y **Lo que saldría de esta computadora**.
   **Política de privacidad** abre nuestra política de privacidad, que está en inglés, en tu navegador; la Configuración del teléfono → **Este teléfono** → **Acerca de** también la tiene.
   Consulta [Lo que sale de tu computadora](/es/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

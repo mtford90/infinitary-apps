@@ -1,5 +1,13 @@
 import { z } from "zod";
 import {
+  browserImportAnswerSchema,
+  browserImportPreviewAnswerSchema,
+  browserImportPreviewRequestSchema,
+  browserImportRequestSchema,
+  browserImportSuggestionSchema,
+  browserImportsViewSchema,
+} from "../browserImports";
+import {
   crewLiveSchema,
   crewPictureSchema,
   crewResultTextSchema,
@@ -415,5 +423,58 @@ export const taskChannels = {
     reach: "views",
     request: z.tuple([privateSiteSchema]),
     response: privateSiteChangeSchema,
+  },
+  // The bookmarks and history the captain imports from another browser's
+  // export files (docs/task-browser.md, "Imported bookmarks and history"):
+  // kept at the home and read only by this computer's window, which
+  // suggests them in a browser's address field. A view never asks.
+  "inf:browser:imports": {
+    effect: "read",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([]),
+    response: browserImportsViewSchema,
+  },
+  "inf:browser:imports:preview": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([browserImportPreviewRequestSchema]),
+    response: browserImportPreviewAnswerSchema,
+  },
+  "inf:browser:imports:cancel": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: z.null(),
+  },
+  "inf:browser:imports:import": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([browserImportRequestSchema]),
+    response: browserImportAnswerSchema,
+  },
+  "inf:browser:imports:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: browserImportsViewSchema,
+  },
+  "inf:browser:imports:remove-all": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([]),
+    response: browserImportsViewSchema,
+  },
+  "inf:browser:imports:suggest": {
+    effect: "read",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([z.string().max(2_048)]),
+    response: z.array(browserImportSuggestionSchema),
   },
 } as const satisfies Record<string, ChannelDeclaration>;

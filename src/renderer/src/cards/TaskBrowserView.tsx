@@ -1,3 +1,4 @@
+import type { BrowserImportSuggestion } from "@shared/browserImports";
 import * as m from "@shared/i18n/messages.generated";
 import {
   ALLOW_ONCE_LABEL,
@@ -70,22 +71,24 @@ import {
   isView,
 } from "../devices/viewWords";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
+import { BrowserColumnHead, FirstmateLane } from "./BrowserColumn";
 import {
   type HeldFrame,
   PagePointAtButton,
   PagePointAtHint,
   PagePointAtLayer,
   usePagePointAt,
-  type WatchedPage,
 } from "./BrowserPointAt";
+import { columnTargets, columnTo } from "./browserRequest";
 import { CrewmateView } from "./CrewmateView";
-import { pageQueue } from "./markedPictures";
+import { firstmateQueue, pageQueue } from "./markedPictures";
 import { RecordPaneChrome } from "./RecordPaneChrome";
 import { recordPillToneOf } from "./recordFooter";
 import { returnWordsOf } from "./returnWords";
 import { useStageFocusable } from "./SurfaceReveal";
 import { type AddressRefusal, TaskBrowserAddress } from "./TaskBrowserAddress";
 import { TaskBrowserDialog } from "./TaskBrowserDialog";
+import { TaskBrowserGive } from "./TaskBrowserGive";
 import { TaskBrowserHttpOffer } from "./TaskBrowserHttpOffer";
 import { TaskBrowserLaunchedSignIns } from "./TaskBrowserLaunchedSignIns";
 import { TaskTabStrip } from "./TaskTabStrip";
@@ -153,6 +156,19 @@ const DOT_TONE: Record<TaskBrowserDriver, "busy" | "idle" | "warn" | "captain"> 
  * cannot take focus; a press begun since the click decides where focus goes
  * instead. Once, and only for the browser the click named.
  */
+/**
+ * The address field's suggestions from the captain's imported bookmarks and
+ * history (docs/task-browser.md, "Imported bookmarks and history"): only in
+ * this computer's own window, whose core answers them; a paired view or a
+ * phone, which the core refuses, offers none.
+ */
+function importedSuggestions(
+  thisMac: Parameters<typeof isView>[0],
+): ((typed: string) => Promise<BrowserImportSuggestion[]>) | undefined {
+  if (isView(thisMac)) return undefined;
+  return window.infinitary.browser.imports?.suggest;
+}
+
 function useHandedOverFocus(
   taskId: string,
   fact: TaskBrowserFact | undefined,
@@ -173,6 +189,50 @@ function useHandedOverFocus(
     if (same && ready && pressesSoFar() === handed.presses)
       page.current?.focus({ preventScroll: true });
   }, [handed, taskId, session, generation, open, takesKeys, focusable, page]);
+}
+
+/**
+ * A card door in control (docs/task-browser.md, "From a card") takes the
+ * page once its browser is open, as Take control does, then hands the page
+ * the window's focus as a request card's click does. Once: the wish goes
+ * with the attempt, with a browser the captain holds or is taking already,
+ * and with one stopped for good.
+ */
+function useWantedControl(
+  taskId: string,
+  fact: TaskBrowserFact | undefined,
+  driver: TaskBrowserDriver,
+  refuse: (why: string | null) => void,
+  failed: string,
+): void {
+  const wanted = useShellStore((s) => s.browserControlWanted[taskId]);
+  const session = fact?.session;
+  const generation = fact?.generation;
+  const state = fact?.state;
+  const own = fact?.state === "open" && fact.own === true;
+  const reopens = fact !== undefined && canOpenAgain(fact);
+  useEffect(() => {
+    if (!wanted || state === undefined) return;
+    const forget = () => useShellStore.getState().wantBrowserControl(taskId, null);
+    // A stopped browser the press opens again comes back open; wait for it.
+    if (state !== "open") {
+      if (!reopens) forget();
+      return;
+    }
+    if (session === undefined || generation === undefined) return;
+    forget();
+    if (own || driver === "captain" || driver === "taking") return;
+    void window.infinitary.browser.take(taskId, { session, generation }).then(
+      (result) => {
+        if (!result.ok) refuse(result.text);
+        else
+          useShellStore.setState({
+            browserPageFocus: { taskId, session, generation, presses: wanted.presses },
+          });
+      },
+      () => refuse(failed),
+    );
+  }, [wanted, state, reopens, session, generation, own, driver, taskId, refuse, failed]);
 }
 
 const SURFACE: React.CSSProperties = {
@@ -283,14 +343,19 @@ function bitmapOf(
  * (the hold's `show`) takes the streamed one's place, so the captain points at what is picked
  * and sent.
  */
-function useWatchedPage(taskId: string): WatchedPage {
+function useWatchedPage(taskId: string) {
+  const scope = useRef<string | undefined>(undefined);
+  const [paintedScope, setPaintedScope] = useState<string | undefined>(undefined);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const latest = useRef<TaskBrowserFrame | null>(null);
   const waiting = useRef<TaskBrowserFrame | null>(null);
+  const offered = useRef<TaskBrowserFrame | null>(null);
   const shown = useRef<TaskBrowserFrame | null>(null);
   const held = useRef(false);
   const painting = useRef(false);
   const painted = useRef(0);
+  const watchEpoch = useRef(0);
+  const clearDisplayWatch = useRef<(() => void) | undefined>(undefined);
 
   const paint = useCallback(async () => {
     if (painting.current) return;
@@ -300,8 +365,17 @@ function useWatchedPage(taskId: string): WatchedPage {
         waiting.current = null;
         const target = canvas.current;
         if (!target) break;
+        const epoch = watchEpoch.current;
         try {
           const bitmap = await bitmapOf(next);
+          if (
+            canvas.current !== target ||
+            watchEpoch.current !== epoch ||
+            next.viewScope !== scope.current
+          ) {
+            bitmap.close();
+            continue;
+          }
           // Held while it decoded: it waits, unless a newer one already does.
           if (held.current) {
             bitmap.close();
@@ -309,11 +383,18 @@ function useWatchedPage(taskId: string): WatchedPage {
             break;
           }
           shown.current = next;
+          setPaintedScope(next.viewScope);
           if (target.width !== bitmap.width) target.width = bitmap.width;
           if (target.height !== bitmap.height) target.height = bitmap.height;
           target.getContext("2d")?.drawImage(bitmap, 0, 0);
           bitmap.close();
-          pageSizes.set(target, { width: next.width, height: next.height });
+          const layout = { width: next.width, height: next.height };
+          const previous = pageSizes.get(target);
+          if (previous?.width !== layout.width || previous.height !== layout.height) {
+            pageSizes.set(target, layout);
+            target.style.setProperty("--browser-page-width", `${layout.width}px`);
+            target.style.setProperty("--browser-page-aspect", String(layout.width / layout.height));
+          }
           painted.current += 1;
           // Typed hooks a check reads: how many pictures, at what size.
           target.dataset.browserFrames = String(painted.current);
@@ -330,6 +411,10 @@ function useWatchedPage(taskId: string): WatchedPage {
   useEffect(() => {
     const off = window.infinitary.browser.onFrame((frame) => {
       if (frame.taskId !== taskId) return;
+      if (frame.viewScope !== scope.current) {
+        offered.current = frame;
+        return;
+      }
       latest.current = frame;
       waiting.current = frame;
       void paint();
@@ -337,23 +422,72 @@ function useWatchedPage(taskId: string): WatchedPage {
     void window.infinitary.browser.watch(taskId).catch(() => undefined);
     return () => {
       off();
+      watchEpoch.current++;
+      latest.current = null;
+      offered.current = null;
+      waiting.current = null;
+      shown.current = null;
       void window.infinitary.browser.unwatch(taskId).catch(() => undefined);
     };
   }, [taskId, paint]);
 
+  const holds = useRef(0);
+  const setScope = useCallback(
+    (next: string | undefined) => {
+      if (scope.current === next) return;
+      scope.current = next;
+      watchEpoch.current++;
+      holds.current++;
+      if (!held.current) {
+        shown.current = null;
+        const node = canvas.current;
+        node?.getContext("2d")?.clearRect(0, 0, node.width, node.height);
+      }
+      latest.current = offered.current?.viewScope === next ? offered.current : null;
+      offered.current = null;
+      waiting.current = latest.current;
+      void paint();
+    },
+    [paint],
+  );
+
   const mount = useCallback(
     (node: HTMLCanvasElement | null) => {
+      clearDisplayWatch.current?.();
       canvas.current = node;
       painted.current = 0;
-      if (node && latest.current) {
+      if (!node) return;
+      let sent = "";
+      const display = () => {
+        const bounds = node.getBoundingClientRect();
+        if (!(bounds.width > 0 && bounds.height > 0)) return;
+        const width = Math.min(
+          2 * TASK_BROWSER_PAGE_MAX.width,
+          Math.ceil(bounds.width * devicePixelRatio),
+        );
+        const height = Math.min(
+          2 * TASK_BROWSER_PAGE_MAX.height,
+          Math.ceil(bounds.height * devicePixelRatio),
+        );
+        const key = `${width}x${height}`;
+        if (key === sent) return;
+        sent = key;
+        void window.infinitary.browser.watch(taskId, { width, height }).catch(() => undefined);
+      };
+      const observer = new ResizeObserver(display);
+      observer.observe(node);
+      window.addEventListener("resize", display);
+      clearDisplayWatch.current = () => {
+        observer.disconnect();
+        window.removeEventListener("resize", display);
+      };
+      if (latest.current && latest.current.viewScope === scope.current) {
         waiting.current = latest.current;
         void paint();
       }
     },
-    [paint],
+    [paint, taskId],
   );
-  // Each hold is numbered: a picture shown for one hold never paints over a later one.
-  const holds = useRef(0);
   const show = useCallback(async (png: string, hold: number): Promise<boolean> => {
     const target = canvas.current;
     const current = () => held.current && holds.current === hold && canvas.current === target;
@@ -376,20 +510,38 @@ function useWatchedPage(taskId: string): WatchedPage {
   }, []);
   const hold = useCallback(
     (on: boolean): HeldFrame | null => {
+      const wasHeld = held.current;
       held.current = on;
       holds.current += 1;
       const hold = holds.current;
       if (!on) {
-        if (canvas.current) delete canvas.current.dataset.browserHeld;
+        const node = canvas.current;
+        if (node) {
+          delete node.dataset.browserHeld;
+          if (shown.current?.viewScope !== scope.current) {
+            shown.current = null;
+            node.getContext("2d")?.clearRect(0, 0, node.width, node.height);
+          }
+        }
+        if (wasHeld) waiting.current ??= latest.current;
         void paint();
         return null;
       }
       const frame = shown.current;
-      return frame ? { frame, show: (png) => show(png, hold) } : null;
+      return frame
+        ? {
+            frame,
+            current: () => held.current && holds.current === hold,
+            show: (png) => show(png, hold),
+          }
+        : null;
     },
     [paint, show],
   );
-  return useMemo(() => ({ canvas: mount, hold }), [mount, hold]);
+  return useMemo(
+    () => ({ canvas: mount, hold, setScope, paintedScope }),
+    [mount, hold, setScope, paintedScope],
+  );
 }
 
 /** How long the view's room holds still before the page lays out at it again. */
@@ -474,6 +626,11 @@ export function TaskBrowserView({
    */
   from?: { cardId: string; session?: string; generation?: number };
   onDrawn: () => void;
+  /**
+   * The column's place beside the page, whichever lane its To shows
+   * (docs/task-browser.md, "To"): open at the thread column's width, or
+   * folded to its latest line under the page, and its fold.
+   */
   crew?:
     | { open: boolean; width: number; onToggle: (open: boolean, byKey: boolean) => void }
     | undefined;
@@ -518,6 +675,16 @@ export function TaskBrowserView({
   const [answering, setAnswering] = useState<TaskBrowserAskAnswer | null>(null);
   /** The captain's Use my sign-in or Keep my sign-in is on its way, on a browser they opened. */
   const [signingIn, setSigningIn] = useState<"use" | "keep" | null>(null);
+  // Give to crewmate's panel, open under the private line (docs/task-browser.md, "Giving a page to a crewmate").
+  const [giving, setGiving] = useState(false);
+  // Give, Escape or Cancel in the give panel puts focus back on the button that opened it.
+  const giveOpen = useRef<HTMLButtonElement>(null);
+  const [refocusGive, setRefocusGive] = useState(false);
+  useEffect(() => {
+    if (!refocusGive || giving) return;
+    giveOpen.current?.focus();
+    setRefocusGive(false);
+  }, [refocusGive, giving]);
   const watch = useWatchedPage(taskId);
   // Point at holds the page's picture still and marks a place on it
   // (docs/task-browser.md, "Pointing at a page").
@@ -584,6 +751,9 @@ export function TaskBrowserView({
     if (browserDisabled && !launchedHere) returnToRecord(taskId, from);
   }, [browserDisabled, launchedHere, returnToRecord, taskId, from]);
   const fact = launched ? launched.fact : detail?.browser;
+  const viewScope = fact?.state === "open" ? fact.viewScope : undefined;
+  const setScope = watch.setScope;
+  useLayoutEffect(() => setScope(viewScope), [setScope, viewScope]);
   const pendingDone = useCallback(() => launchPendingDone(taskId), [taskId]);
   // No crewmate reads a browser the captain opened at the check's own size,
   // so its page always lays out at the room its view gives it.
@@ -592,9 +762,25 @@ export function TaskBrowserView({
   const who = VIEW_DRIVER_WORDS[driver];
   const captain = fact?.state === "open" && driver === "captain";
   // With Point at on the pointer and the keys mark, and none reaches the page.
-  const takesKeys = captain && offWords === null && !point.on;
-  const input = useCaptainInput(taskId, takesKeys);
+  const takesKeys =
+    captain &&
+    offWords === null &&
+    !point.on &&
+    moving === null &&
+    (viewScope === undefined || viewScope === watch.paintedScope);
+  const pageKey =
+    fact?.state === "open"
+      ? JSON.stringify([fact.session, fact.generation, fact.page ?? 1, fact.url, captain])
+      : "";
+  const input = useCaptainInput(taskId, takesKeys, pageKey, viewScope, point.on);
   useHandedOverFocus(taskId, fact, takesKeys, input.ref);
+  useWantedControl(
+    taskId,
+    fact,
+    driver,
+    setRefusal,
+    m.cardBrowserHandFailed({ place: place.This }),
+  );
   // A refusal belongs to the state it answered.
   const factState = fact?.state;
   useEffect(() => {
@@ -653,6 +839,7 @@ export function TaskBrowserView({
     blocked ??
     googleRefused ??
     (standing === "same" ? undefined : STALE_ATTACHMENT_WORDS[standing]);
+  const inputWarning = input.overloaded ? m.cardBrowserInputOverloaded() : undefined;
   // A request docks beside the page it asked about, never beside another,
   // and only while that page is the captain's; any other card docks beside
   // the page the task's browser shows, whoever drives it.
@@ -666,13 +853,34 @@ export function TaskBrowserView({
         attachmentStanding(handoff, fact) === "same"))
       ? request
       : undefined;
-  const talk = !docked && fact?.state === "open" && !fact.own ? crew : undefined;
-  const column = docked ?? talk;
+  // The column's To (docs/task-browser.md, "To"): the docked card's thread,
+  // the crewmate or the first mate, and beside the captain's own page only
+  // the card that opened it.
+  const picked = useShellStore((s) => s.browserColumnTo[taskId]);
+  const targets =
+    fact?.state === "open" ? columnTargets(docked !== undefined, fact.own === true) : [];
+  const to = columnTo(targets, picked, docked?.cardId);
+  const column =
+    to === undefined
+      ? undefined
+      : (crew ??
+        (docked && {
+          open: docked.open,
+          width: docked.width,
+          onToggle: (open: boolean) => {
+            if (open) docked.onOpen?.();
+          },
+        }));
   const folded = column !== undefined && !column.open;
-  // A note on the page leaves from the card beside it, or from the crewmate's
-  // message box: Point at is offered where one of them is there to take it.
+  // A note on the page leaves with the words of the lane beside it: Point at
+  // is offered where one is there to take it.
   const pointOffered = placesHome && fact?.state === "open" && column !== undefined;
-  const noteOwner = docked?.cardId ?? pageQueue(taskId);
+  const noteOwner =
+    to === "card" && docked
+      ? docked.cardId
+      : to === "firstmate"
+        ? firstmateQueue(taskId)
+        : pageQueue(taskId);
   const endPoint = point.end;
   useEffect(() => {
     if (!pointOffered) endPoint();
@@ -728,6 +936,7 @@ export function TaskBrowserView({
             </span>
             <TaskBrowserHttpOffer
               taskId={taskId}
+              viewScope={viewScope}
               url={httpUrl}
               off={offWords ?? undefined}
               onRefusal={(text) => setAddressRefusal({ text })}
@@ -954,7 +1163,7 @@ export function TaskBrowserView({
           setRefusal(null);
           // A move the browser refused - one that would send a form again - says why.
           void window.infinitary.browser
-            .input(taskId, { kind: "go", go })
+            .input(taskId, { kind: "go", go, viewScope })
             .then((result) => {
               if (!result.ok) setRefusal(result.text);
             })
@@ -1165,6 +1374,8 @@ export function TaskBrowserView({
       ref={room}
       data-task-browser={taskId}
       data-browser-state={driver === "crewmate" ? "watching" : driver}
+      // The column's To targets, read by its commands while it is folded too.
+      data-browser-targets={targets.join(" ") || undefined}
       aria-label={m.cardBrowserSurface()}
       style={SURFACE}
     >
@@ -1215,6 +1426,7 @@ export function TaskBrowserView({
               </span>
               <TaskBrowserAddress
                 taskId={taskId}
+                viewScope={viewScope}
                 url={blankPage ? "" : fact.url}
                 site={blankPage ? "" : fact.site}
                 notSecure={fact.blocked === undefined && notSecureAddress(fact.url)}
@@ -1225,6 +1437,7 @@ export function TaskBrowserView({
                 onRefusal={setAddressRefusal}
                 pending={launched?.pending}
                 onPendingDone={pendingDone}
+                suggest={importedSuggestions(thisMac)}
               />
             </div>
             {pointOffered && (
@@ -1367,7 +1580,30 @@ export function TaskBrowserView({
                 signingIn={signingIn}
                 onSignIn={(choice) => void signIn(choice)}
               />
+              {fact.give && !giving && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  ref={giveOpen}
+                  data-browser-give-open=""
+                  onClick={() => setGiving(true)}
+                  style={{ flexShrink: 0 }}
+                >
+                  {m.cardBrowserGive()}
+                </Button>
+              )}
             </div>
+          )}
+          {launched && giving && fact.give && handle && (
+            <TaskBrowserGive
+              taskId={taskId}
+              fact={fact}
+              handle={handle}
+              onClose={() => {
+                setGiving(false);
+                setRefocusGive(true);
+              }}
+            />
           )}
           {notice}
           {asks}
@@ -1376,7 +1612,8 @@ export function TaskBrowserView({
             style={{
               position: "relative",
               display: "flex",
-              flex: "1 1 auto",
+              // While the give panel is open the page takes only the room it leaves.
+              flex: giving ? "1 1 0" : "1 1 auto",
               minHeight: 0,
               minWidth: 0,
               maxHeight: pageMaxHeight(
@@ -1395,6 +1632,7 @@ export function TaskBrowserView({
               // Under the captain's control the page takes the keyboard and pointer
               // as they come, unless changes are off or Point at holds its picture.
               role={captain && offWords === null && !point.on ? "application" : undefined}
+              tabIndex={captain && offWords === null && !point.on ? 0 : undefined}
               {...input.handlers}
               style={{
                 // Point at's marks sit over the picture wherever it is drawn.
@@ -1430,23 +1668,23 @@ export function TaskBrowserView({
                     : m.cardBrowserPageWatching({ site: fact.site })
                 }
                 role="img"
-                style={
-                  fit
+                style={{
+                  display: "block",
+                  flex: "none",
+                  width: `var(--browser-page-width, ${TASK_BROWSER_PAGE.width}px)`,
+                  height: "auto",
+                  aspectRatio: `var(--browser-page-aspect, ${TASK_BROWSER_PAGE.width / TASK_BROWSER_PAGE.height})`,
+                  ...(fit
                     ? {
-                        display: "block",
-                        width: "auto",
-                        height: "auto",
-                        maxWidth: "100%",
-                        maxHeight: pageMaxHeight(
+                        maxWidth: `min(100%, calc(${pageMaxHeight(
                           notice !== null,
                           sharingHeight,
                           topHeight,
                           (folded ? lineHeight + 1 : 0) + asksHeight,
-                        ),
+                        )} * var(--browser-page-aspect, ${TASK_BROWSER_PAGE.width / TASK_BROWSER_PAGE.height})))`,
                       }
-                    : // At its own size: one pixel of the picture per point.
-                      { display: "block", flex: "none" }
-                }
+                    : {}),
+                }}
               />
               {point.on && (
                 <PagePointAtLayer
@@ -1454,10 +1692,9 @@ export function TaskBrowserView({
                   owner={noteOwner}
                   canvas={canvasNode}
                   shows={captain}
+                  pictures={to !== "firstmate"}
                   openColumn={() => {
-                    if (!folded) return;
-                    if (docked) docked.onOpen?.();
-                    else talk?.onToggle(true, false);
+                    if (folded) column?.onToggle(true, false);
                   }}
                 />
               )}
@@ -1480,9 +1717,19 @@ export function TaskBrowserView({
               ref={lineRef}
               style={{ borderTop: "1px solid var(--line-1)", flexShrink: 0, minWidth: 0 }}
             >
-              {docked?.line ??
-                (talk && (
-                  <CrewmateView taskId={taskId} dock={{ folded: true, onToggle: talk.onToggle }} />
+              {column &&
+                (to === "card" ? (
+                  docked?.line
+                ) : to === "firstmate" ? (
+                  <FirstmateLane
+                    taskId={taskId}
+                    dock={{ folded: true, onToggle: column.onToggle }}
+                  />
+                ) : (
+                  <CrewmateView
+                    taskId={taskId}
+                    dock={{ folded: true, onToggle: column.onToggle }}
+                  />
                 ))}
             </div>
           )}
@@ -1514,7 +1761,13 @@ export function TaskBrowserView({
               // While the picture is held, the line says how to mark it.
               <PagePointAtHint point={point} owner={noteOwner} />
             ) : (
-              <span style={{ ...LINE, flex: 1, color: "var(--fg-2)" }}>{detail?.title}</span>
+              <span
+                role={inputWarning ? "status" : undefined}
+                title={inputWarning}
+                style={{ ...LINE, flex: 1, color: inputWarning ? "var(--warn)" : "var(--fg-2)" }}
+              >
+                {inputWarning ?? detail?.title}
+              </span>
             )}
             <button type="button" style={LINK} data-browser-record="" onClick={openRecord}>
               {m.cardBrowserRecord()}
@@ -1553,10 +1806,36 @@ export function TaskBrowserView({
             <div
               style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column" }}
             >
-              {docked?.column ??
-                (talk && (
-                  <CrewmateView taskId={taskId} dock={{ folded: false, onToggle: talk.onToggle }} />
-                ))}
+              {to && (
+                <BrowserColumnHead
+                  taskId={taskId}
+                  targets={targets}
+                  to={to}
+                  onTo={(next) =>
+                    useShellStore
+                      .getState()
+                      .setBrowserColumnTo(taskId, next, docked?.cardId ?? null)
+                  }
+                  onFold={(byKey) => column.onToggle(false, byKey)}
+                />
+              )}
+              <div
+                style={{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" }}
+              >
+                {to === "card" ? (
+                  docked?.column
+                ) : to === "firstmate" ? (
+                  <FirstmateLane
+                    taskId={taskId}
+                    dock={{ folded: false, onToggle: column.onToggle }}
+                  />
+                ) : (
+                  <CrewmateView
+                    taskId={taskId}
+                    dock={{ folded: false, onToggle: column.onToggle }}
+                  />
+                )}
+              </div>
             </div>
           </aside>
         )}

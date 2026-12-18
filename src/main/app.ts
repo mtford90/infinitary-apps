@@ -91,9 +91,11 @@ import {
   startAtLoginFor,
 } from "./host/electronHost";
 import { createElectronKeychainFile } from "./host/electronKeychain";
+import { installedForkUpdateDriver } from "./host/forkStaging";
 import {
   approverCustodyForMoves,
   nativeApproverForView,
+  nativeBrowserImportKey,
   nativeSecrets,
   nativeStandbyLock,
 } from "./host/nativeSecrets";
@@ -104,10 +106,12 @@ import { KeyReminderStore } from "./keyReminders";
 import { launchMarks } from "./launchMarks";
 import { deferCoreDisposal } from "./lifecycle";
 import { answerStartupAsks, STARTUP_ASK_BUTTONS, startupAsks } from "./linuxStartup";
+import { startLivePages, type WindowProgramLivePages } from "./livePages/windowProgram";
 import { WorkLocalYes } from "./localYesWork";
 import { openMainWindow } from "./mainWindow";
 import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { choosePresenceReading, presenceWatch } from "./presence";
+import { endForGood } from "./programEnd";
 import { followSecondLaunches, watchRefusedLaunch } from "./refusedLaunch";
 import { resetsFor } from "./reset/wiring";
 import {
@@ -143,6 +147,7 @@ import {
   chooseUserDataDir,
   folderSpellingFor,
   packagedFlavor,
+  packagedForkPublisher,
   readPackageJsonAt,
 } from "./userDataDir";
 import { createVoiceHelper, speechPlace } from "./voice/voiceHelper";
@@ -254,7 +259,14 @@ const RUN_START_STOPPED = "stop asked before start";
 export async function startApp(
   mainDir: string,
   run: RunStart | null = null,
-  capabilities: Pick<ElectronHostOptions, "secrets"> & { started?: (core: Core) => void } = {},
+  capabilities: Pick<
+    ElectronHostOptions,
+    "secrets" | "forkUpdates" | "browserImportKey" | "browserImportWindowOnly"
+  > & {
+    started?: (core: Core) => void;
+    /** The trial launcher verifies the package and profile before handing over this gate. */
+    forkTrial?: () => Promise<void>;
+  } = {},
 ): Promise<void> {
   const windowless = run !== null;
   const options = run ? runOptions(run.args) : {};
@@ -325,6 +337,7 @@ export async function startApp(
   // A run hands over in its terminal before Chromium opens either folder,
   // taking over from an older copy with no window that still holds the
   // older one, and then goes on from its own (./runHandOver.ts).
+  if (capabilities.forkTrial && (move || windowless)) throw new Error("fork-trial-profile-move");
   if (move && windowless) {
     const moving = move;
     let handed: RunHandOver;
@@ -360,6 +373,7 @@ export async function startApp(
   const relaunchNote =
     isDev && isolatedUserDataDir ? settingFrom(process.env, "RELAUNCH_NOTE") : undefined;
   const relaunchWith = (args: string[], execPath?: string) => {
+    endForGood("restart");
     if (isolatedUserDataDir) {
       if (relaunchNote) writeFileSync(relaunchNote, JSON.stringify(args));
       return;
@@ -424,6 +438,9 @@ export async function startApp(
   const keepsWorkingClosed = hostPlatform() === "darwin" || desktop.closeToIcon;
   // Opens the window again where closing it left Firstmate working with none.
   let reopen: () => void = () => {};
+  // The window beside a command's live pages (./livePages/windowProgram.ts), once it started.
+  let livePages: WindowProgramLivePages | null = null;
+  let releasingForkOwner = false;
 
   // The data folder: the record and everything a first mate keeps. Beside a
   // run the window joins it as a view of its first mate (docs/run.md, "The
@@ -462,7 +479,8 @@ export async function startApp(
       : undefined;
   // Start it here: the person chose this window's own first mate over waiting
   // for the command that ended, which no later launch waits for again.
-  const startsHere = !windowless && process.argv.includes(START_HERE_ARG);
+  const startsHere =
+    !capabilities.forkTrial && !windowless && process.argv.includes(START_HERE_ARG);
   if (startsHere) noteStartedHere(dataDir, readRunStatus(dataDir));
   // This user's work: a computer that joins here runs its home's work
   // there, and a computer a command or its address added controls its
@@ -477,6 +495,7 @@ export async function startApp(
   // Start it here. A Mac's login agent `start-at-boot` writes is the window's
   // own, so the window starts the run with it as it does on Linux.
   const joinedHere = new JoinedHome(join(dataDir, "joined"));
+  if (capabilities.forkTrial && joinedHere.read()) throw new Error("fork-trial-not-home");
   // A grant an address add left in the work folder takes the window's
   // starter away while no command runs, so the window opens as that home's
   // view as it always has; beside the command this app's own agent started it
@@ -499,12 +518,14 @@ export async function startApp(
   // so the window never opens beside an owned run with no starter, nor keeps a starter for none.
   // The same reading decides whether a grant waiting keeps the starter (`keepsStarterBesideGrant`).
   const holding = commandHolding(dataDir);
+  if (capabilities.forkTrial && holding.running) throw new Error("fork-trial-profile-in-use");
   // A command holds the folder that is not known to be the noted run, as where Windows cannot read
   // its birth: it may be a window's lock beside a stale note. The window keeps its starter, opens
   // beside nothing yet and asks whoever holds the lock to answer (`lockHolderKind`), starting again
   // once a run is known to hold it.
   const unknownHolder = holding.running && !holding.known;
   const starter =
+    capabilities.forkTrial ||
     windowless ||
     move ||
     (startsHere && holding.owned === null && !unknownHolder) ||
@@ -546,7 +567,7 @@ export async function startApp(
       besideRun = true;
       commandStart = starter.start();
     }
-  } else if (!besideRun && !windowless && !startsHere)
+  } else if (!capabilities.forkTrial && !besideRun && !windowless && !startsHere)
     besideRun = betweenStops(readRunStatus(dataDir), ownStartEntry(dataDir), {
       now: Date.now(),
       waitMs: entryWaitMs(restartWaitMs),
@@ -558,7 +579,10 @@ export async function startApp(
   // there before it quits: a run may hold the lock before it notes itself, or with a note this
   // launch cannot tell, and ignores a second launch. Never during a folder move, whose lock is a
   // throwaway profile's.
-  const answerAsk = !windowless && !move && !besideRun ? randomBytes(8).toString("hex") : null;
+  const answerAsk =
+    !capabilities.forkTrial && !windowless && !move && !besideRun
+      ? randomBytes(8).toString("hex")
+      : null;
   const lockAsk = answerAsk ? { windowAnswers: answerAsk, asker: process.pid } : undefined;
   /** The live program the folder's lock names, by its link: null for none, undefined unnamed. */
   const lockHolderNow = () => {
@@ -573,6 +597,7 @@ export async function startApp(
   // or, where closing kept Firstmate working with no window, opens it again.
   // A second run says so and exits.
   if (!app.requestSingleInstanceLock(lockAsk)) {
+    if (capabilities.forkTrial) throw new Error("fork-trial-profile-in-use");
     if (windowless) endRun(1, RUN_WORDS.alreadyOpen);
     // A run took the folder after this window read it, as the agent's job starting its run again
     // after Start it here's force stop: a run ignores a second launch, so this window starts again
@@ -625,7 +650,10 @@ export async function startApp(
       ...{ dataDir, choice: userDataChoice, starter, work, isolated: Boolean(isolatedUserDataDir) },
       countsStarts: !windowless && !move && !besideRun && app.getPath("userData") === dataDir,
       relaunch: (args) => relaunchWith(args, besideRun ? process.env.APPIMAGE : undefined),
-      quit: () => app.quit(),
+      quit: () => {
+        endForGood("reset");
+        app.quit();
+      },
       ...(windowless ? { endRun: () => life.endForGood(RUN_WORDS.reset()) } : {}),
     });
     if (resets.couldNotStart(hideWindow, confirmationWindow)) return;
@@ -887,13 +915,81 @@ export async function startApp(
           ...(standbyLock ? { standbyLock: standbyLock.custody } : {}),
           ...(approver ? { approver } : {}),
         });
+      const publisher =
+        app.isPackaged && hostPlatform() === "darwin" && !windowless && !move
+          ? packagedForkPublisher(readPackageJsonAt(app.getAppPath()))
+          : undefined;
+      const stopForkStaging = new AbortController();
+      let forkReleaseBegan = false;
+      let forkQuitScheduled = false;
+      const installedFork =
+        publisher && !capabilities.forkUpdates
+          ? installedForkUpdateDriver({
+              publisher,
+              dataDir,
+              executable: process.execPath,
+              switchProfile: userDataChoice.kind === "switch",
+              currentVersion: app.getVersion(),
+              signal: stopForkStaging.signal,
+              restoreOwner: async () => {
+                if (!forkReleaseBegan) return;
+                if (besideRun && (!starter || !(await starter.start())))
+                  throw new Error("fork-trial-prior-command-could-not-restart");
+                relaunchWith(process.argv.slice(1), process.execPath);
+                forkQuitScheduled = true;
+                setImmediate(() => app.quit());
+              },
+            })
+          : undefined;
+      if (installedFork) app.once("will-quit", () => stopForkStaging.abort());
+      const forkUpdates = capabilities.forkUpdates ?? installedFork;
+      const browserImportKey =
+        capabilities.browserImportKey ??
+        nativeBrowserImportKey({ platform: hostPlatform(), choice: userDataChoice });
       const host = createElectronHost({
         resetForController: resets.forController,
+        ...(installedFork ? { forkWorkerSource: installedFork.workerSource } : {}),
+        ...(forkUpdates && {
+          forkUpdates: {
+            prepare: () => forkUpdates.prepare(),
+            activate: async (candidate, _releaseOwner, workers) => {
+              if (forkQuitScheduled) throw new Error("fork-trial-owner-already-quitting");
+              if (installedFork && besideRun && (!starter || !commandHolding(dataDir).owned))
+                throw new Error("fork-trial-command-owner-cannot-be-restored");
+              forkReleaseBegan = false;
+              releasingForkOwner = true;
+              try {
+                await forkUpdates.activate(
+                  candidate,
+                  besideRun || installedFork
+                    ? async () => {
+                        forkReleaseBegan = true;
+                        if (besideRun) await shell.updateReplacing(true);
+                        await shell.dispose();
+                      }
+                    : undefined,
+                  workers,
+                );
+                if (installedFork) {
+                  endForGood("update");
+                  forkQuitScheduled = true;
+                  setImmediate(() => app.quit());
+                }
+              } finally {
+                if (!forkQuitScheduled) releasingForkOwner = false;
+              }
+            },
+          },
+        }),
         // Beside a command's first mate, that first mate ends first, with its
         // crew's work saved, before this window's update replaces the copy.
         prepareUpdateRestart: async () => {
           await shell.updateReplacing();
-          await shell.dispose();
+          try {
+            await livePages?.pages.dispose();
+          } finally {
+            await shell.dispose();
+          }
         },
         // A run has no window to reopen: it ends for its starter to start the new copy.
         ...(windowless ? { relaunch: life.endUpdated } : {}),
@@ -922,6 +1018,10 @@ export async function startApp(
         // one), else this platform's native custody on the person's own data
         // folder only (./host/nativeSecrets.ts, docs/secrets.md).
         ...(secrets ? { secrets } : {}),
+        // The browser import's key: a Mac's Keychain on the person's own data
+        // folder, or a journey's stand-in; elsewhere import is held.
+        ...(browserImportKey ? { browserImportKey } : {}),
+        ...(capabilities.browserImportWindowOnly ? { browserImportWindowOnly: true as const } : {}),
         isolatedUserDataDir,
         ...(userDataChoice.kind === "flavor"
           ? { autostartName: basename(userDataChoice.dir) }
@@ -937,6 +1037,7 @@ export async function startApp(
         programProcessPath: join(mainDir, "programProcess.js"),
         panelProcessPath: join(mainDir, "panelProcess.js"),
         setAsideProcessPath: join(mainDir, "setAsideProcess.js"),
+        importReaderProcessPath: join(mainDir, "importReaderProcess.js"),
         ...(desktop.closeToIcon ? { openWindow: () => reopen() } : {}),
       });
       // Voice models live in the data folder, which the window beside a run reads too.
@@ -1052,7 +1153,16 @@ export async function startApp(
         const now = programIdentity(programPath);
         return programAtStart !== null && now !== null && now !== programAtStart;
       };
+      let releaseForkWork: (() => void) | undefined;
       const shell: Shell = new Shell({
+        ...(capabilities.forkTrial && {
+          beforeHomeRecovery: async () => {
+            const release = releaseForkWork;
+            if (!release) throw new Error("fork-trial-recovery-not-held");
+            await capabilities.forkTrial?.();
+            release();
+          },
+        }),
         keyReminders: () => keyReminders,
         keySystem: desktop.keys,
         policy,
@@ -1086,7 +1196,7 @@ export async function startApp(
                 chooseFiles: async (choice) => (await host.browser?.chooseFiles?.(choice)) ?? [],
                 ...(host.capture ? { capturePanel: host.capture.capturePanel } : {}),
                 // Only a window installs an update on a Mac that updates itself.
-                installsUpdates: Boolean(host.macUpdates),
+                installsUpdates: Boolean(host.macUpdates || host.forkUpdates),
                 programReplaced,
                 ...(starter ? { starter } : {}),
                 ...(startedAt === undefined ? {} : { startedAt }),
@@ -1161,6 +1271,11 @@ export async function startApp(
           const core = await startCore(voiceHost, {
             policy,
             startedByCommand: windowless,
+            ...(capabilities.forkTrial && {
+              holdBootWork: (release: () => void) => {
+                releaseForkWork = release;
+              },
+            }),
             // A run reads the stops asked of it once its saved data is accepted, before its first
             // mate starts; one a stop already reached starts nothing.
             ...(windowless
@@ -1200,6 +1315,11 @@ export async function startApp(
         startConnection: (core) =>
           openHomeConnection(core, () => nameNow, {
             ...(life.ownRun ? { localDoorRun: life.ownRun } : {}),
+            ...(host.forkWorkerSource
+              ? {
+                  forkArchive: (id, offer) => core.services.computers.forkArchiveFor(id, offer),
+                }
+              : {}),
             ...(standInContract ? { protocolVersion: standInContract } : {}),
             ...(Number.isInteger(standInViewFloor) ? { viewFloor: standInViewFloor } : {}),
             ...(changes ? { changes } : {}),
@@ -1255,6 +1375,7 @@ export async function startApp(
         // Its update channel is kept in the data folder, beside a run too.
         updates: createInstalledUpdateChecker({
           app: { ...host.app, userDataDir: dataDir },
+          ...(host.forkUpdates ? { forkDriver: host.forkUpdates } : {}),
           ...(host.macUpdates ? { macDriver: host.macUpdates } : {}),
           openExternal: (url) => host.openExternal(url),
           ...(host.relaunch ? { relaunch: host.relaunch } : {}),
@@ -1273,9 +1394,9 @@ export async function startApp(
             : {}),
           // Beside a command's first mate, an update this window installs waits for
           // that first mate to save its crew's work, and holds it saved meanwhile.
-          ...(besideRun && host.macUpdates
+          ...(besideRun && (host.macUpdates || host.forkUpdates)
             ? {
-                work: crewWorkHeldThere((step) => shell.dispatch("inf:update:hold", [step])),
+                work: crewWorkHeldThere((...args) => shell.dispatch("inf:update:hold", args)),
               }
             : {}),
           // This computer's own policy locks the channel this copy reads
@@ -1329,9 +1450,11 @@ export async function startApp(
       }
       try {
         await shell.start();
+        if (capabilities.forkTrial && !shell.core()) throw new Error("fork-trial-no-profile-owner");
         resets.started();
       } catch (error) {
         if (windowless && life.stopping) return;
+        if (capabilities.forkTrial) throw error;
         if (error instanceof JoinHeldError) {
           if (windowless) endRun(1, RUN_WORDS.refusal(error.refusal));
           else await showDataRefusal(hideWindow, error.refusal);
@@ -1484,12 +1607,38 @@ export async function startApp(
       reopen = opened.reopen;
       if (desktop.closeToIcon && !quitsWithWindow) showTrayIcon(reopen);
 
-      deferCoreDisposal(app, () => shell.dispose());
+      // The window beside a command keeps live pages, which a quit of only the window outlasts
+      // (./livePages/windowProgram.ts); a source build's journey alone opens one yet.
+      const pages = besideRun
+        ? startLivePages({
+            unseenRun: hideWindow,
+            reopen: () => reopen(),
+            trial: !app.isPackaged && settingFrom(process.env, "LIVE_PAGES_TRIAL") === "1",
+          })
+        : null;
+      livePages = pages;
+      // A quit that goes on ends every live page, and its relay client hears it, before the core goes.
+      deferCoreDisposal(
+        app,
+        async () => {
+          try {
+            await pages?.pages.dispose();
+          } finally {
+            await shell.dispose();
+          }
+        },
+        pages ? { held: () => pages.lifetime.holdsQuit() } : {},
+      );
     });
     // The window's start leaves a failure to the process's own handlers
     // (./processErrors.ts); a run that could not start ends with its reason,
     // never as a process with no core.
-    if (windowless)
+    if (capabilities.forkTrial)
+      void starting.catch((error: unknown) => {
+        console.error("[fork-update] trial startup failed", error);
+        app.exit(1);
+      });
+    else if (windowless)
       starting.catch((error: unknown) => {
         endRun(1, RUN_WORDS.couldNotStart(error instanceof Error ? error.message : String(error)));
       });
@@ -1497,7 +1646,7 @@ export async function startApp(
 
     app.on("window-all-closed", () => {
       // A run's only windows are hidden pages: the last of them closing is no reason to quit.
-      if (windowless) return;
+      if (windowless || releasingForkOwner) return;
       if (quitsWithWindow || !keepsWorkingClosed) {
         app.quit();
       }
@@ -1506,7 +1655,7 @@ export async function startApp(
     // app's own closing is told apart from "all closed" (./windows.ts).
     app.on("browser-window-created", (_event, created) => {
       created.once("closed", () => {
-        if (windowless) return;
+        if (windowless || releasingForkOwner) return;
         if (appWindows().length > 0 || BrowserWindow.getAllWindows().length === 0) return;
         if (quitsWithWindow || !keepsWorkingClosed) app.quit();
       });

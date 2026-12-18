@@ -1,15 +1,22 @@
+import { randomUUID } from "node:crypto";
+import { copyFile, rename, rm } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
+import { IMPORT_READER_SERVICE } from "@core/browser/importReaders";
 import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
 import { hostEnv } from "@core/hostEnv";
 import type { SecretClipboard } from "@core/secrets/clipboard";
+import { readSelfSourceIdentity } from "@core/selfSource/resolve";
 import * as m from "@shared/i18n/messages.generated";
 import { type BuildFlavor, userDataFolderFor } from "@shared/userDataFolders";
 import { app, clipboard, dialog, Notification, shell } from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
 import { relaunchInstalledCopy } from "../appImageRestart";
+import { markDownload } from "../ipc/downloadMark";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { followProcessesGone } from "../processesGone";
-import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
+import { endForGood } from "../programEnd";
+import { packagedFlavor, packagedForkPublisher, readPackageJsonAt } from "../userDataDir";
 import { appWindows, frontWindows } from "../windows";
 import { askNotification } from "./askNotification";
 import { type AutostartEntry, readAutostart, writeAutostart } from "./autostartEntry";
@@ -30,6 +37,7 @@ import {
 import { captureDockedPanel } from "./panelCapture";
 import { createPanelProcessSpawner } from "./panelProcess";
 import { createProgramProcessSpawner } from "./programProcess";
+import { createQuietUtilitySpawner } from "./quietUtilityProcess";
 import { createSecretRecoveryDialogs } from "./secretRecoveryDialogs";
 import { createSetAsideProcessSpawner } from "./setAsideProcess";
 import { createSqlProcessSpawner } from "./sqlProcess";
@@ -49,6 +57,9 @@ export type ElectronHostOptions = {
   frameLib?: HostCapabilities["frameLib"];
   /** Settle running work before Squirrel replaces and restarts this app. */
   prepareUpdateRestart?: () => Promise<void>;
+  /** A configured fork owns its update route instead of Squirrel. */
+  forkUpdates?: HostCapabilities["forkUpdates"];
+  forkWorkerSource?: HostCapabilities["forkWorkerSource"];
   /**
    * What starts this program again once its own update replaced it, in
    * place of quitting and reopening it: Infinitary started by a command
@@ -63,6 +74,10 @@ export type ElectronHostOptions = {
   installedKeys?: HostCapabilities["installedKeys"];
   /** Explicit protected capability, also the isolated launcher's injection seam; absent means off. */
   secrets?: HostCapabilities["secrets"];
+  /** The browser import's key custody (`HostCapabilities.browserImportKey`); absent, import is held. */
+  browserImportKey?: HostCapabilities["browserImportKey"];
+  /** `HostCapabilities.browserImportWindowOnly`; a journey's alone, so absent the import is held. */
+  browserImportWindowOnly?: HostCapabilities["browserImportWindowOnly"];
   /**
    * Set for dev/e2e runs against an isolated userData dir. Those windows
    * stay hidden and unfocused, so notifications are suppressed entirely
@@ -83,6 +98,8 @@ export type ElectronHostOptions = {
   panelProcessPath?: string | undefined;
   /** The built `setAsideProcess` entry: the process one file the files command copies is set aside in. */
   setAsideProcessPath?: string | undefined;
+  /** The built `importReaderProcess` entry: the process one browser export file is read in. */
+  importReaderProcessPath?: string | undefined;
   /** The Linux autostart entry's name: this run's data folder's name (`startAtLoginFor`). */
   autostartName?: string | undefined;
   /** The flavor of this run's folders (../workContext.ts `ownRunFlavor`), when the window knows it. */
@@ -167,12 +184,47 @@ export function forgetAutostart(name: string): void {
 
 /** Presence (D-17): dock on by default; off keeps the window-only presence. */
 export function applyDockVisibility(showInDock: boolean): void {
+  dockWanted = showInDock;
+  showDock();
+}
+
+/** The person's own choice, which a hold for live pages after a quit sets aside until it lets go. */
+let dockWanted = true;
+let dockHeld = false;
+
+/** Keeps the Dock icon hidden while live pages outlast a quit (../livePages/lifetime.ts). */
+export function holdDockHidden(held: boolean): void {
+  dockHeld = held;
+  showDock();
+}
+
+/**
+ * Electron ignores a Dock hide asked within a second of its last show
+ * (`Browser::DockHide`, against a macOS fault that leaves two icons), and
+ * each welcome applies Show in Dock again, so a hide asked that soon is asked
+ * again once the second is past; Electron notes its show a moment after this
+ * program does, hence the margin.
+ */
+const DOCK_SHOW_SETTLES_MS = 1_100;
+let dockShownAt = Number.NEGATIVE_INFINITY;
+let dockHideAgain: ReturnType<typeof setTimeout> | null = null;
+
+function showDock(): void {
   if (hostPlatform() !== "darwin" || !app.dock) return;
-  if (showInDock) {
+  if (dockHideAgain) clearTimeout(dockHideAgain);
+  dockHideAgain = null;
+  if (dockWanted && !dockHeld) {
+    dockShownAt = Date.now();
     void app.dock.show();
-  } else {
-    app.dock.hide();
+    return;
   }
+  app.dock.hide();
+  const settles = dockShownAt + DOCK_SHOW_SETTLES_MS - Date.now();
+  if (settles > 0)
+    dockHideAgain = setTimeout(() => {
+      dockHideAgain = null;
+      showDock();
+    }, settles);
 }
 
 /** Copy value's private clipboard writer on this platform; none where it cannot load. */
@@ -198,8 +250,22 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     programProcessPath,
     panelProcessPath,
     setAsideProcessPath,
+    importReaderProcessPath,
     openWindow,
   } = options;
+  const readPackage = readPackageJsonAt(app.getAppPath());
+  const packaged = app.isPackaged;
+  const onMac = hostPlatform() === "darwin";
+  const forkPublisher = packaged && onMac ? packagedForkPublisher(readPackage) : undefined;
+  const forkCommit = forkPublisher
+    ? readSelfSourceIdentity({
+        isPackaged: true,
+        resourcesPath: process.resourcesPath,
+        appPath: app.getAppPath(),
+        version: app.getVersion(),
+        computer: "",
+      }).commit
+    : null;
   const startAtLogin = startAtLoginFor(options.autostartName ?? ownAutostartName());
   // A development or test run may stand in the Notification Center (notificationCenterStandIn.ts).
   const notificationCenter = notificationCenterStandIn(process.env, app.isPackaged);
@@ -232,6 +298,9 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
         options.flavor ??
         (app.isPackaged ? packagedFlavor(readPackageJsonAt(app.getAppPath())) : "dev"),
       ...(options.sourceOnOwnData ? { sourceOnOwnData: true } : {}),
+      ...(forkPublisher
+        ? { forkBuild: { forkPublisher, ...(forkCommit ? { commit: forkCommit } : {}) } }
+        : {}),
     },
     ...(options.frameLib ? { frameLib: options.frameLib } : {}),
     // Electron's Linux shell.openExternal resolves even when xdg-open fails or
@@ -244,16 +313,33 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     processesGone: (hear) => {
       followProcessesGone(app, hear);
     },
-    ...(hostPlatform() === "darwin" &&
-    app.isPackaged &&
-    !isolatedUserDataDir &&
-    packagedFlavor(readPackageJsonAt(app.getAppPath())) === "release" &&
-    options.prepareUpdateRestart
-      ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
+    ...(onMac && packaged && !isolatedUserDataDir
+      ? forkPublisher
+        ? options.forkUpdates && forkCommit
+          ? {
+              forkUpdates: options.forkUpdates,
+              ...(options.forkWorkerSource ? { forkWorkerSource: options.forkWorkerSource } : {}),
+            }
+          : {}
+        : packagedFlavor(readPackage) === "release" && options.prepareUpdateRestart
+          ? { macUpdates: createMacUpdateDriver(options.prepareUpdateRestart) }
+          : {}
       : {}),
-    // A development or test run may stand in a direct copy's update (macUpdateStandIn.ts).
+    // A development or test run may stand in a direct copy's update (macUpdateStandIn.ts),
+    // which may end the program as a release's install does, past the same preparation.
     ...(() => {
-      const standIn = macUpdateStandIn(process.env, app.isPackaged);
+      const standIn = macUpdateStandIn(
+        process.env,
+        app.isPackaged,
+        options.prepareUpdateRestart && {
+          prepare: options.prepareUpdateRestart,
+          // As the release driver ends after it: for good, then Squirrel's quit.
+          end: () => {
+            endForGood("update");
+            app.quit();
+          },
+        },
+      );
       return standIn ? { macUpdates: standIn } : {};
     })(),
     ...(options.openOwnWindow ? { openOwnWindow: options.openOwnWindow } : {}),
@@ -264,6 +350,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     relaunch:
       options.relaunch ??
       ((execPath) => {
+        endForGood("restart");
         // An AppImage path starts from this process. Electron's relaunch
         // helper would start it with no_new_privs, and the new file could
         // not mount (#697).
@@ -283,6 +370,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     // A Windows installer's hand-over opens the new copy: a window only quits,
     // and a command ends as its own update ends it, for its starter.
     endForInstaller: () => {
+      endForGood("update");
       if (options.relaunch) options.relaunch();
       else app.quit();
     },
@@ -370,15 +458,47 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     // A page the captain holds that asks for a file gets it from the app's own
     // picker, a sheet over the app's window, never one on the page's hidden
     // window (docs/task-browser.md, "A page that asks for a file").
-    browser: createTaskBrowserHost(async ({ multiple }) => {
-      const owner = frontWindows().find((win) => win.isFocused()) ?? frontWindows()[0];
-      if (!owner) return [];
-      const picked = await dialog.showOpenDialog(owner, {
-        properties: multiple ? ["openFile", "multiSelections"] : ["openFile"],
-        buttonLabel: m.dialogAttach(),
-      });
-      return picked.canceled ? [] : picked.filePaths;
-    }),
+    browser: createTaskBrowserHost(
+      async ({ multiple }) => {
+        const owner = frontWindows().find((win) => win.isFocused()) ?? frontWindows()[0];
+        if (!owner) return [];
+        const picked = await dialog.showOpenDialog(owner, {
+          properties: multiple ? ["openFile", "multiSelections"] : ["openFile"],
+          buttonLabel: m.dialogAttach(),
+        });
+        return picked.canceled ? [] : picked.filePaths;
+      },
+      // A download from a browser the captain opened goes only where they
+      // choose, in the same sheet over the app's window, as Save picture's does.
+      async (name) => {
+        const owner = frontWindows().find((win) => win.isFocused()) ?? frontWindows()[0];
+        if (!owner) return undefined;
+        const picked = await dialog.showSaveDialog(owner, {
+          defaultPath: join(app.getPath("downloads"), name),
+        });
+        if (picked.canceled || !picked.filePath) return undefined;
+        const to = picked.filePath;
+        return async (file) => {
+          // A file already there stays whole until the new one is complete beside it.
+          const partial = join(
+            dirname(to),
+            `.${basename(to)}.${randomUUID().slice(0, 8)}.download`,
+          );
+          try {
+            if (file === undefined) throw new Error("The download did not finish.");
+            await copyFile(file, partial);
+            await rename(partial, to);
+          } catch {
+            await rm(partial, { force: true }).catch(() => undefined);
+            const front = frontWindows().find((win) => win.isFocused()) ?? frontWindows()[0];
+            const words = { type: "warning" as const, message: m.cardBrowserLaunchSaveFailed() };
+            await (front ? dialog.showMessageBox(front, words) : dialog.showMessageBox(words));
+            return;
+          }
+          await markDownload(to).catch(() => undefined);
+        };
+      },
+    ),
     ...(diskVolumeProcessPath ? { diskDiscovery: diskDiscovery(diskVolumeProcessPath) } : {}),
     ...(recordProcessPath ? { recordProcess: createSqlProcessSpawner(recordProcessPath) } : {}),
     ...(sqlProcessPath ? { sqlProcess: createSqlProcessSpawner(sqlProcessPath) } : {}),
@@ -389,6 +509,17 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     ...(panelProcessPath ? { panelProcess: createPanelProcessSpawner(panelProcessPath) } : {}),
     ...(setAsideProcessPath
       ? { setAsideProcess: createSetAsideProcessSpawner(setAsideProcessPath) }
+      : {}),
+    ...(options.browserImportKey ? { browserImportKey: options.browserImportKey } : {}),
+    ...(options.browserImportWindowOnly ? { browserImportWindowOnly: true as const } : {}),
+    // Its output goes nowhere: an export holds the person's own history.
+    ...(importReaderProcessPath
+      ? {
+          importReaderProcess: createQuietUtilitySpawner(
+            importReaderProcessPath,
+            IMPORT_READER_SERVICE,
+          ),
+        }
       : {}),
   };
 }

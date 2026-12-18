@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "4d08e39a17869528"
+    "cacde0f26e719a1a"
   "#appearance":
     "0e9152023509c7f5"
   "#fonts":
@@ -64,6 +64,8 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 - **Hiện trên Dock**, trên máy Mac, ẩn biểu tượng trên Dock khi tắt, còn cửa sổ vẫn giữ nguyên.
 - **Thông báo khi thuyền phó cần tôi** gửi một thông báo nhẹ nhàng cho các quyết định và báo cáo khi cửa sổ đang ở chế độ nền.
   Tùy chọn này chỉ áp dụng cho máy tính của bạn: điện thoại và máy tính bảng theo cài đặt thông báo của riêng chúng.
+- **Chế độ vắng mặt** cho máy tính này chạy tối đa ba bản dựng hoặc bộ kiểm thử cùng lúc khi bạn vắng mặt, kể cả khi bộ xử lý đang bận, và tự tắt khi bạn quay lại.
+  Bật ở đây thì chế độ bắt đầu khi bạn khóa màn hình hoặc không chạm vào máy tính trong năm phút; từ điện thoại, hãy nhờ thuyền phó bật nó.
 - **Hook** chạy hook Claude Code của riêng bạn trước và sau mỗi lệnh gọi của thủy thủ, như nhau trên các mô hình Claude, Pi và Antigravity.
   Ban đầu mục này tắt; khi bật, nó liệt kê từng hook trong cài đặt người dùng Claude Code của bạn, trong cài đặt `.claude` của các dự án và những hook bạn thêm ở đó, kèm lệnh chính xác và các tệp mà hook chạy.
   Không hook nào chạy cho đến khi bạn nhấn **Bật** của nó, và một hook có thể dừng lệnh gọi hoặc đánh dấu kết quả của nó là thất bại.
@@ -91,6 +93,12 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
   Nó xóa mọi thứ Infinitary giữ ở đó, bao gồm tác vụ, thông tin đăng nhập, Bí mật, cài đặt và thiết bị đã ghép nối, còn các dự án trong thư mục của riêng bạn vẫn giữ mọi tệp và commit.
   Nhấn **Đặt lại**, rồi **Đặt lại Infinitary**, và xác nhận đó là bạn theo cách máy tính của bạn yêu cầu.
   Xem [Đặt lại Infinitary](/vi/update-and-remove/#reset-infinitary).
+- **Địa chỉ web tin cậy** liệt kê các địa chỉ http:// mà liên kết trên thẻ được mở trong trình duyệt của máy tính này, chẳng hạn một trang do máy tính khác trong mạng của bạn cung cấp.
+  Nhấn **Địa chỉ**, nhập địa chỉ rồi nhấn **Thêm**.
+  Chỉ đúng tên và cổng đó được mở, không dùng ký tự đại diện; danh sách ban đầu trống và chỉ lưu trên máy tính này.
+- **Nhập từ trình duyệt khác**: chưa thể dùng, vì các chương trình khác bạn chạy, kể cả của thủy thủ đoàn, có thể chạm tới những gì nó lưu.
+  Khi có thể dùng, mục này sẽ đưa dấu trang và lịch sử của bạn từ một trình duyệt khác sang, để thanh địa chỉ của trình duyệt ở đây gợi ý chúng khi bạn gõ.
+  Xem [Trình duyệt của thủy thủ đoàn](/vi/the-crews-browser/#import-your-bookmarks-and-history).
 - **Chia sẻ** chứa công tắc **Chẩn đoán**, một dòng về những gì lần kiểm tra cập nhật cho chúng tôi biết bất kể công tắc đó ở trạng thái nào, và **Những gì sẽ rời khỏi máy tính này**.
   **Chính sách quyền riêng tư** mở chính sách quyền riêng tư của chúng tôi, bằng tiếng Anh, trong trình duyệt của bạn; Cài đặt → **Điện thoại này** → **Giới thiệu** trên điện thoại cũng có mục này.
   Xem [Những gì rời khỏi máy tính của bạn](/vi/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

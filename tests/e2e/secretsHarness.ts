@@ -70,6 +70,8 @@ export type SecretsJourney = {
   finishForgetReply?: () => void;
   /** GNOME Keyring's password methods' stand-in, where the launch named a keyring password. */
   keyring?: StandInKeyring;
+  /** The Mac Keychain item's stand-in for the browser import's key, where the launch asked for one. */
+  browserImportKey?: DisposableCustody;
 };
 export type SecretsJourneyGlobal = typeof globalThis & { secretsJourney: SecretsJourney };
 
@@ -86,6 +88,8 @@ export async function launchSecrets({
   standbyLock,
   approver,
   keyringPassword,
+  browserImportKey,
+  browserImportWindowOnly,
   ...options
 }: Omit<LaunchOptions, "entry" | "packaged"> & {
   leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
@@ -109,12 +113,28 @@ export async function launchSecrets({
    * another computer").
    */
   keyringPassword?: string;
+  /**
+   * The browser import's key custody, the Mac Keychain item only the app
+   * reads (`HostCapabilities.browserImportKey`), stood in for so the import
+   * has a key (docs/task-browser.md, "Imported bookmarks and history"): empty,
+   * or holding the key an earlier launch made, as the Keychain keeps it
+   * across a relaunch.
+   */
+  browserImportKey?: true | Buffer;
+  /**
+   * The home answers the import to the window alone
+   * (`HostCapabilities.browserImportWindowOnly`), as no app does yet: without
+   * it the import is held even with a key.
+   */
+  browserImportWindowOnly?: boolean;
 } = {}) {
   const entry = await secretsEntry({
     leftCustody,
     ...(standbyLock ? { standbyLock } : {}),
     ...(approver ? { approver } : {}),
     ...(keyringPassword ? { keyringPassword } : {}),
+    ...(browserImportKey ? { browserImportKey } : {}),
+    ...(browserImportWindowOnly ? { browserImportWindowOnly } : {}),
   });
   return launchApp({ ...options, entry, withMockProvider: options.withMockProvider ?? true });
 }
@@ -134,6 +154,8 @@ export async function secretsEntry(
     standbyLock?: ReadonlyMap<CustodySlot, Buffer>;
     approver?: Buffer;
     keyringPassword?: string;
+    browserImportKey?: true | Buffer;
+    browserImportWindowOnly?: boolean;
   } = {},
 ): Promise<string> {
   const left = [...(options.leftCustody ?? [])].map(([slot, bytes]) => [
@@ -185,6 +207,9 @@ export async function secretsEntry(
         if (approver) approver.slots.set('root', Buffer.from(approverKey, 'base64'));
         const keyringPassword = ${JSON.stringify(options.keyringPassword ?? null)};
         if (keyringPassword) fixture.keyring = standInKeyring(fixture.custody, keyringPassword);
+        const importKey = ${JSON.stringify(options.browserImportKey === undefined ? null : options.browserImportKey === true ? "" : options.browserImportKey.toString("base64"))};
+        if (importKey !== null) fixture.browserImportKey = disposableCustody();
+        if (importKey) fixture.browserImportKey.slots.set('root', Buffer.from(importKey, 'base64'));
         globalThis.secretsJourney = fixture;
         await startApp(${JSON.stringify(resolve(root, "out/main"))}, ${options.run ? "{ args: [] }" : "null"}, {
           secrets: {
@@ -211,6 +236,8 @@ export async function secretsEntry(
             ...(approver ? { approver } : {}),
             ...(fixture.keyring ? { keyringPassword: fixture.keyring } : {})
           },
+          ...(fixture.browserImportKey ? { browserImportKey: fixture.browserImportKey } : {}),
+          ...(${options.browserImportWindowOnly === true} ? { browserImportWindowOnly: true } : {}),
           started: core => { fixture.core = core; }
         });
       `,

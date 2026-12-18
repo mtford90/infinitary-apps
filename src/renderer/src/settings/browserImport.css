@@ -1,0 +1,177 @@
+/* Import from another browser in Settings -> General (design skill
+   components/cards/TaskBrowser, "Imported bookmarks and history"): one box holds the current step, the
+   imported list sits under it in the private sites list's rows. The layout
+   rules inline styles cannot express live here. */
+
+.fm-browser-import-lead {
+  margin: -4px 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+}
+
+.fm-browser-import-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.fm-browser-import-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 14px var(--space-4);
+}
+
+.fm-browser-import-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fm-browser-import-legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--fg-1);
+}
+
+.fm-browser-import-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.fm-browser-import-choice {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--fg-1);
+  min-width: 0;
+}
+
+.fm-browser-import-choice input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.fm-browser-import-support {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fm-browser-import-how,
+.fm-browser-import-line,
+.fm-browser-import-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+}
+
+/* The held line stands in the box in place of a step, so it keeps a step's inset. */
+.fm-browser-import-box.fm-browser-import-line {
+  padding: 14px var(--space-4);
+}
+
+.fm-browser-import-categories,
+.fm-browser-import-counts,
+.fm-browser-import-samples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+/* One grid for every row, so each reason starts at the same place after the longest name. */
+.fm-browser-import-categories {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+}
+
+.fm-browser-import-categories li {
+  display: contents;
+}
+
+.fm-browser-import-category {
+  color: var(--fg-1);
+}
+
+.fm-browser-import-quiet {
+  color: var(--fg-3);
+  font-size: var(--text-sm);
+}
+
+.fm-browser-import-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.fm-browser-import-samples {
+  padding-inline-start: calc(var(--space-2) + 14px);
+  color: var(--fg-2);
+}
+
+.fm-browser-import-samples li {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.fm-browser-import-sample-title {
+  flex-shrink: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fm-browser-import-url {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fm-browser-import-imported {
+  margin-top: var(--space-4);
+}
+
+.fm-browser-import-imported .fm-private-sites-row:first-child {
+  border-top: 0;
+}
+
+.fm-browser-import-batch {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fm-browser-import-remove-all {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.fm-browser-import-remove-all > span {
+  flex: 1;
+  font-size: var(--text-xs);
+}

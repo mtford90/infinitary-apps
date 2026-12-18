@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "4d08e39a17869528"
+    "cacde0f26e719a1a"
   "#appearance":
     "0e9152023509c7f5"
   "#fonts":
@@ -64,6 +64,8 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 - **Mostrar no Dock**, no Mac, esconde o ícone do Dock quando está desligado, e a janela continua.
 - **Avisar quando meu imediato precisar de mim** manda um aviso discreto para decisões e relatórios enquanto a janela está em segundo plano.
   Vale só para seus computadores: celulares e tablets seguem os próprios ajustes de notificação.
+- **Modo ausente** deixa este computador executar até três builds ou conjuntos de testes ao mesmo tempo enquanto você está fora, mesmo com os processadores ocupados, e desliga sozinho quando você volta.
+  Ligado aqui, ele começa quando você bloqueia a tela ou deixa o computador sem tocar por cinco minutos; pelo telefone, peça ao seu imediato para ligá-lo.
 - **Hooks** executa seus próprios hooks do Claude Code antes e depois de cada chamada de um tripulante, da mesma forma em modelos Claude, Pi e Antigravity.
   Ele começa desativado; ativado, lista cada hook das suas configurações de usuário do Claude Code, das configurações `.claude` dos seus projetos e os que você adiciona ali, com o comando exato e os arquivos que ele executa.
   Nenhum é executado até você pressionar o **Ativar** dele, e um hook pode parar uma chamada ou marcar o resultado dela como falha.
@@ -90,6 +92,12 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
   Ele apaga tudo o que o Infinitary guarda lá, incluindo tarefas, logins, Segredos, ajustes e dispositivos pareados, enquanto os projetos nas suas próprias pastas mantêm todos os arquivos e commits.
   Pressione **Redefinir**, depois **Redefinir o Infinitary**, e confirme que é você do jeito que seu computador pedir.
   Veja [Redefinir o Infinitary](/pt-br/update-and-remove/#reset-infinitary).
+- **Endereços web confiáveis** lista os endereços http:// que os links dos cartões podem abrir no navegador deste computador, como uma página servida por outro computador da sua rede.
+  Pressione **Endereço**, informe o endereço e pressione **Adicionar**.
+  Só esse nome e essa porta exatos abrem, nunca um curinga; a lista começa vazia e fica neste computador.
+- **Importar de outro navegador**: ainda não está disponível, porque outros programas que você roda, incluindo os da sua tripulação, poderiam chegar ao que ela guarda.
+  Quando estiver disponível, ela trará seus favoritos e seu histórico de outro navegador, para que a barra de endereço de um navegador aqui os sugira enquanto você digita.
+  Veja [O navegador da tripulação](/pt-br/the-crews-browser/#import-your-bookmarks-and-history).
 - **Compartilhamento** contém o interruptor **Diagnóstico**, uma linha sobre o que a verificação de atualizações nos informa seja qual for a posição desse interruptor, e **O que sairia deste computador**.
   **Política de privacidade** abre nossa política de privacidade, que está em inglês, no seu navegador; os Ajustes do celular → **Este celular** → **Sobre** também a têm.
   Veja [O que sai do seu computador](/pt-br/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

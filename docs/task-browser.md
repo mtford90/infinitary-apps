@@ -736,7 +736,7 @@ While the captain holds it:
 The address field (`TaskBrowserAddress`, `src/renderer/src/cards/`) is read-only while the captain watches, marked off with its reason as Back is, and a click selects the whole address for copying.
 While the captain holds the page, a click, Tab or Go to the browser's address (⌥⌘L on a Mac, `browser.address`) focuses it with the address selected, so typing or pasting replaces it. ⌘L stays Go to the main message, so a browser's ⌘L, ⌘V, Enter never sends a sign-in link to the first mate.
 Enter opens what the field holds; Escape puts the page's address back and hands the keys back to the page.
-The field offers no suggestions and no history, and nothing but the page's computer sees what is typed.
+In this computer's own window the field suggests the bookmarks and history the captain imported, where the import is not held ("Imported bookmarks and history" below), as they type; it keeps no history of its own, and nothing but the page's computer sees what is typed.
 
 Enter sends `{ kind: "open", url }` on `inf:browser:input`, answered only for the captain's own browser (`CaptainInput`, `src/core/browser/captainInput.ts`) and recorded nowhere, as every other input of the captain's is.
 For a page another computer runs, the home sends it on only to a computer with the change `browser-typed-address`, and otherwise answers that the computer needs an update.
@@ -1227,6 +1227,56 @@ An older computer that runs work never asks, so its browsers keep the built-in e
 - A download goes through the browser's own download handling (`Browser.setDownloadBehavior` `default`, with events), so the organization's download rules apply, and lands where the core says once it completes.
 - The refusal names the organization and the reason: the crewmate's tool answer says it in English (`src/core/browser/engineRefusal.ts`), and the browser view says it in the captain's language when they open the page again or open a project page.
 - A journey or test sets the browser's policy through `installed-browsers/<chrome|edge>/*.json` in its stand-in policy folder; a packaged app never reads it.
+
+## Imported bookmarks and history
+
+Settings, General, Import from another browser brings the captain's bookmarks and history over from another browser's own export file, so the address field can suggest them (`BrowserImportSection`, `src/renderer/src/settings/`).
+The captain names the browser first, with nothing picked, and the section says for each category where it comes from or why it does not (`categorySupport`, `src/shared/browserImports.ts`):
+
+- bookmarks come from every browser's bookmarks HTML export, Chrome's, Edge's, Firefox's, Zen's or Safari's;
+- history comes only from Safari's export (File, Export Browsing Data to File), a ZIP whose History.json lists each visit; Chrome, Edge, Firefox and Zen write no history export, and the import never opens a browser's profile or lists its profiles;
+- cookies and extensions say they are not available yet, and are never offered to tick, until a verified way to bring each over joins `IMPORTABLE`;
+- saved passwords and payment cards are never imported.
+
+Choose export file opens the system's file chooser, and the core reads the one file chosen (`readExport`, `src/core/browser/importReaders.ts`): it knows a file by its contents, never its name, since Safari names the files in the ZIP in the person's language.
+The read runs in a process of its own, started for that one file and ended once it answers or the captain cancels (`src/core/browser/importReaderProcess.ts`): an Electron utility process through `HostCapabilities.importReaderProcess` in the app, a plain `fork` in tests, so a large or hostile export never holds up the app's own process.
+Bookmarks HTML is read by a streaming HTML parser, so an attribute or a title holding `>` or an entity reads as a browser reads it.
+It reads a bookmarks HTML file, a Safari History.json, or a Safari export ZIP's bookmarks and history; it never inflates the ZIP's passwords file, and inflates the payment cards and extensions files no further than their first kilobyte, which names what they hold.
+Only http and https addresses are kept, without any user name or password written into them; a `javascript:`, `place:`, `file:` or broken address is skipped and counted.
+A file that holds nothing usable, is not an export, is Safari's payment cards file alone or is too large gives a plain reason and writes nothing, and so does a Safari history file chosen under another browser, which says to pick Safari.
+A history entry keeps its address and title when its visit count or latest visit is not a number from 1 to the largest safe whole number: only that number is left out, and a fraction is rounded down.
+
+The preview lists each category the file holds with what an import would add, what is already imported and what it skips, and a few entries; nothing is ticked, and Import is off until the captain ticks one.
+It also says when the file lists extensions, which are not imported yet, and that the passwords and payment cards in it are never imported.
+Cancel, during the read or at the preview, stops the read and writes nothing.
+The import writes the entries of the ticked categories once, merging repeats inside the file and keeping each address once per category however many imports bring it; a second import of the same file adds nothing.
+The store is one file under the app home (`paths.browserImportsFile`), written whole to a temporary file then renamed, with only the captain able to read it (`BrowserImports`, `src/core/browser/browserImports.ts`, its one writer).
+A crewmate runs as the captain, so the file alone would not keep the captain's history from the crew: the store is sealed with AES-256-GCM under a key kept in the Mac's login keychain, in an item only the app that made it reads without the Keychain asking (`nativeBrowserImportKey`, `src/main/host/nativeSecrets.ts`, named `Infinitary Browser Imports`, or its development name).
+The key is made on the first import, and a store whose key is gone is started again empty.
+The managed file tools refuse the store's folder too (`docs/files.md`, "What is refused").
+
+Where no such key can be kept, the import is held: on Linux and Windows, where any program the person runs reads the system's key store, on a data folder other than the person's own, and in tests that give none.
+Settings then says the import is not available on this computer and why, and the core reads no export and writes no store, with no fallback to a plain file.
+
+The import is held on every computer too while the home answers its channels to other programs of the person as it answers the window.
+The local door admits any program the person runs that reads its key, a crewmate's shell included, as the captain (`docs/connection.md`, "The local door"), so a sealed store would still hand its entries to the crew.
+No app sets `HostCapabilities.browserImportWindowOnly`, the fact that only the window reaches these channels, so a Mac holds the import too: the core asks the Keychain nothing, reads no export, opens no store and suggests nothing, and Settings says import is not available yet and why.
+A journey sets it to reach the store.
+While held, the section shows only its title and that line, without the introduction that describes the import.
+The core asks the Keychain for the key when it first opens the store in a run and keeps it in memory until the app quits, so locking the Keychain later leaves an open store open.
+When the Keychain is locked or does not answer at that first ask, Settings says to unlock it, and the store stays closed until a later ask gets the key.
+A save that fails changes nothing and says so, and Try again imports the same preview once.
+Each import keeps at most 100,000 entries, the newest first, and the store at most 200,000.
+It belongs to this computer: a move of the first mate's home leaves it behind, as it does the browser profiles.
+
+Each import is listed with what it alone added and Remove, which takes away the entries no other import also brought; Remove all deletes the store, held or not.
+Reset removes the key with the rest of the flavor's password store (`docs/reset.md`, "Outside the folder").
+
+The channels (`inf:browser:imports` and its `preview`, `cancel`, `import`, `remove`, `remove-all` and `suggest`) reach the home's own window and the local door's clients: a paired view or a phone is refused them, and the section shows only where this computer keeps task browsers.
+Nothing imported reaches a crewmate, a browser's fact, a task's record or a card.
+While the captain types in an address field they may type in, the field asks `suggest` for what they typed and lists at most six entries under it, ranked by how the address or title begins, bookmarks before history, then by visits and the latest visit.
+The list answers only the words it was asked for, so an edit drops it at once, and the field turning read-only, as when control goes back to the crewmate, drops it too.
+ArrowDown and ArrowUp mark an entry, Enter opens the marked one as if it were typed, a click on one opens it, and Escape closes the list before it hands the keys back to the page.
 
 ## The record and the evidence
 

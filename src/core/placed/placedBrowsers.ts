@@ -4,6 +4,7 @@ import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import type { InvokeRequest, InvokeResponse } from "@shared/ipc";
 import { type BrowserRuleValues, browserRuleValues, NO_POLICY } from "@shared/managedPolicy";
+import type { PageElementAnswer, PageElementAsk } from "@shared/pageElement";
 import type {
   BrowserLaunchedSignIn,
   ComputerSignIns,
@@ -29,6 +30,7 @@ import {
   browserOrders,
 } from "@shared/workBrowsers";
 import { askedFromAView, askingView, askingViewLists } from "../askedFromAView";
+import type { BrowserImports } from "../browser/browserImports";
 import { browserPolicyRefusal, browserPolicyResult } from "../browser/browserPolicy";
 import { siteNamed } from "../browser/browserRecord";
 import type { BrowserAnswer } from "../browser/crewmateCommands";
@@ -86,6 +88,8 @@ const KEPT_SIGN_INS = contractChange("kept-sign-ins");
 const BROWSER_ASKS = contractChange("browser-asks");
 /** A page's named places, for the captain's Point at (`card-note-places.md`). */
 const CARD_NOTE_PLACES = contractChange("card-note-places");
+/** Point at's Part of the page on a page there (`browser-element-pick.md`). */
+const ELEMENT_PICK = contractChange("browser-element-pick");
 /** A page's saved start there, which lives through its crewmate's turn (`page-start.md`). */
 const PAGE_START = contractChange("page-start");
 /** An address the captain typed in the view's address field (`browser-typed-address.md`). */
@@ -874,7 +878,29 @@ export class PlacedBrowsers implements PlacedBrowserSink {
     ) {
       return { ok: false };
     }
-    return this.order(taskId, "inf:task-browser:places", {});
+    const places = await this.order(taskId, "inf:task-browser:places", {});
+    if (!places.ok) return { ok: false };
+    // A computer that lists no element read is never asked for one, whatever its answer says.
+    if (listsChange(this.options.devices.version(deviceId)?.changes, ELEMENT_PICK)) return places;
+    const {
+      elements: _elements,
+      document: _document,
+      covers: _covers,
+      picture: _picture,
+      elementPage: _elementPage,
+      ...rest
+    } = places;
+    return rest;
+  }
+
+  /** Point at's Part of the page on the page there; a computer not yet updated answers that it cannot. */
+  async element(taskId: string, ask: PageElementAsk): Promise<PageElementAnswer> {
+    const deviceId = this.options.deviceOf(taskId);
+    if (!deviceId || !listsChange(this.options.devices.version(deviceId)?.changes, ELEMENT_PICK)) {
+      return { ok: false };
+    }
+    const answer = await this.order(taskId, "inf:task-browser:element", { ask });
+    return answer.ok ? answer : { ok: false };
   }
 
   /** The captain's answer to what a page there asks; a computer not yet updated never asks. */
@@ -1342,6 +1368,8 @@ export class HomeBrowsers {
     readonly there: PlacedBrowsers,
     /** The captain's private sites list, which every computer's task browsers read. */
     readonly privateSites: PrivateSites,
+    /** The bookmarks and history the captain imported, read only by this computer's window. */
+    readonly imports: BrowserImports,
   ) {}
 
   isOpen(taskId: string): boolean {
@@ -1521,6 +1549,13 @@ export class HomeBrowsers {
   /** What the task's page names on screen now (docs/task-browser.md, "Pointing at a page"). */
   places(taskId: string): Promise<TaskBrowserPlaces> {
     return this.there.holds(taskId) ? this.there.places(taskId) : this.local.places(taskId);
+  }
+
+  /** Point at's Part of the page on the task's page (docs/task-browser.md, "Picking an element"). */
+  element(taskId: string, ask: PageElementAsk): Promise<PageElementAnswer> {
+    return this.there.holds(taskId)
+      ? this.there.element(taskId, ask)
+      : this.local.element(taskId, ask);
   }
 
   /** The captain's answer to what the task's page asks (docs/task-browser.md, "A site's asks"). */

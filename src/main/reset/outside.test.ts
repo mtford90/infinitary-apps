@@ -17,6 +17,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { DarwinCustodyApi } from "../host/darwinSecretCustody";
 import type { LibsecretApi } from "../host/linuxSecretCustody";
 import {
+  BROWSER_IMPORT_KEY_NAMES,
   SECRET_APPROVER_NAMES,
   SECRET_STANDBY_NAMES,
   SECRETS_CUSTODY_NAMES,
@@ -50,11 +51,12 @@ function custody(answers: Record<string, CustodyRemove | Error>) {
 }
 
 describe("the password store a reset clears", () => {
-  it("names the flavor's Secrets and standby lock, and its approval key only on a Mac", () => {
+  it("names the flavor's Secrets and standby lock, and its approval key and browser import key only on a Mac", () => {
     expect(passwordStoreNames("darwin", "release")).toEqual([
       SECRETS_CUSTODY_NAMES.release,
       SECRET_STANDBY_NAMES.release,
       SECRET_APPROVER_NAMES.release,
+      BROWSER_IMPORT_KEY_NAMES.release,
     ]);
     expect(passwordStoreNames("win32", "dev")).toEqual([
       SECRETS_CUSTODY_NAMES.dev,

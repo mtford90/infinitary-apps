@@ -257,3 +257,22 @@ A task that already has a browser open, or runs on another computer, is not offe
 To tell your first mate about the page, write it in your message yourself.
 A computer runs one browser of your own at a time, and it counts toward that computer's four task browsers.
 A download asks you where to save it, goes only there, and stays after you close the browser.
+
+## Import your bookmarks and history
+
+For now import is not available on any computer, and Settings says so.
+Other programs you run, your crew's included, can still ask Infinitary what its window asks, so what you imported would not stay out of their reach.
+
+Once it is available, it brings your bookmarks and history over from another browser, so a browser's address field here suggests them as you type.
+
+1. Open [Settings → General](/settings/#general) and find **Import from another browser**.
+2. Choose the browser they come from.
+   The section says how to export them from it: Safari exports bookmarks and history in one ZIP file, while Chrome, Edge, Firefox and Zen export bookmarks only.
+3. Press **Choose export file…** and pick the file.
+4. Tick what to import, since nothing starts ticked, then press **Import**.
+
+- They stay on this computer and show only in its Infinitary window: your first mate, crewmates, your other computers and phones never read them.
+- Saved passwords and payment cards are never imported, and cookies and extensions are not available yet.
+- Importing the same file again adds nothing twice.
+- **Remove** takes one import away, and **Remove all** deletes everything imported.
+- While you type in an address field, the arrow keys move through the suggestions, Enter opens the one marked, and Escape closes the list.

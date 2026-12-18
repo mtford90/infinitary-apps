@@ -775,6 +775,9 @@ cardBrowserReload
 cardBrowserReport		
 cardBrowserReturnWordsTooLong		
 cardBrowserStop		
+cardBrowserSuggestionBookmark		
+cardBrowserSuggestionHistory		
+cardBrowserSuggestions		
 cardBrowserSurface		
 cardBrowserToldApp	site	
 cardBrowserUnansweredAsked	site	
@@ -4997,6 +5000,63 @@ settingsAutomationWritePrompt
 settingsAutomationZoneNote		
 settingsAutomationZoneNoteThere	where	
 settingsAutomationZoneThisComputer	zone	
+settingsBrowserImportAdded	count	count
+settingsBrowserImportAlready	count	count
+settingsBrowserImportBatch	count,source,when	count
+settingsBrowserImportBookmarks		
+settingsBrowserImportCancel		
+settingsBrowserImportChoose		
+settingsBrowserImportCookies		
+settingsBrowserImportCookiesNotYet		
+settingsBrowserImportDone	file	
+settingsBrowserImportEmpty		
+settingsBrowserImportExtensions		
+settingsBrowserImportFailed		
+settingsBrowserImportFinish		
+settingsBrowserImportFoundCookies		
+settingsBrowserImportFoundExtensions		
+settingsBrowserImportFromExport		
+settingsBrowserImportFull		
+settingsBrowserImportGone		
+settingsBrowserImportHeldLocked		
+settingsBrowserImportHeldNoKey		
+settingsBrowserImportHeldShared		
+settingsBrowserImportHistory		
+settingsBrowserImportHowChrome		
+settingsBrowserImportHowEdge		
+settingsBrowserImportHowFirefox		
+settingsBrowserImportHowOther		
+settingsBrowserImportHowSafari		
+settingsBrowserImportHowZen		
+settingsBrowserImportImport		
+settingsBrowserImportImported		
+settingsBrowserImportLead		
+settingsBrowserImportNever		
+settingsBrowserImportNeverImported		
+settingsBrowserImportNew	count	count
+settingsBrowserImportNoExport	browser	
+settingsBrowserImportNotSafari		
+settingsBrowserImportNotYet		
+settingsBrowserImportPasswords		
+settingsBrowserImportPaymentCards		
+settingsBrowserImportPickSource		
+settingsBrowserImportReading	file	
+settingsBrowserImportRemove		
+settingsBrowserImportRemoveAll		
+settingsBrowserImportRemoveAllHint		
+settingsBrowserImportRemoveLabel	file	
+settingsBrowserImportResult	category,counts	
+settingsBrowserImportSamples		
+settingsBrowserImportSaveFailed		
+settingsBrowserImportSkipped	count	count
+settingsBrowserImportSource		
+settingsBrowserImportSourceOther		
+settingsBrowserImportTickOne		
+settingsBrowserImportTitle		
+settingsBrowserImportTooLarge		
+settingsBrowserImportTryAgain		
+settingsBrowserImportUnreadable		
+settingsBrowserImportWhat	file	
 settingsBudgetAllFree		
 settingsBudgetAmount		
 settingsBudgetAmountWrong		

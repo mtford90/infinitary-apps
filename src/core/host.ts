@@ -236,8 +236,8 @@ export type HostBrowserNetwork =
  * each second page's that a page opened.
  */
 export type HostPageEvents = {
-  /** The top frame committed a new document (a link, a redirect, a script). */
-  onNavigated: (url: string) => void;
+  /** A top-frame document commit or a move within the current document. */
+  onNavigated: (url: string, sameDocument?: boolean) => void;
   /**
    * The top frame's load of `url` failed, and the page now shows the
    * browser's own error page at that address, such as its refusal of an
@@ -563,7 +563,7 @@ export type HostBrowserPage = {
    * each time it changes, until the answered stop is called. Watching sends
    * the page nothing.
    */
-  watch: (onFrame: (frame: HostBrowserFrame) => void) => () => void;
+  watch: (onFrame: (frame: HostBrowserFrame) => void, rest?: HostBrowserRest) => () => void;
   /**
    * The captain's own input while he has control (docs/task-browser.md,
    * "Taking control"): a pointer, a wheel or a key, sent to the page as it
@@ -573,9 +573,11 @@ export type HostBrowserPage = {
    * back as `copied` (docs/task-browser.md, "Copy"). `menu` says a right
    * click was left to the browser, which shows no menu of its own.
    */
+  refreshDisplay?: () => void;
+  cancelPointer?: (current?: () => boolean) => Promise<void>;
   input: (
     input: HostBrowserInput,
-    options?: { carry?: boolean },
+    options?: { carry?: boolean; current?: () => boolean; dispatched?: (effects: boolean) => void },
   ) => Promise<HostBrowserInputAnswer>;
   /**
    * The captain holds the browser (docs/task-browser.md, "Copy"): from now
@@ -703,14 +705,26 @@ export type HostPageStorage = {
 /** The captain's input as the host sends it to a page: the shared shape, less navigation, page picks and dialog answers. */
 export type HostBrowserInput = Exclude<
   TaskBrowserInput,
-  { kind: "go" } | { kind: "page" } | { kind: "open" } | { kind: "http" } | { kind: "dialog" }
+  { kind: "go" | "page" | "open" | "http" | "dialog" | "effects" | "cancel-pointer" }
 >;
 
 /** What the captain's input did that his view acts on (`HostBrowserPage.input`). */
 export type HostBrowserInputAnswer = { copied?: string; menu?: true };
 
 /** One picture of a watched page: a JPEG as base64, at the page's own size. */
-export type HostBrowserFrame = { data: string; width: number; height: number };
+export type HostBrowserFrame = {
+  data: string;
+  width: number;
+  height: number;
+  resting?: true;
+  viewScope?: string;
+};
+
+/** The viewers that can draw a sharper JPEG at its page's unchanged CSS size. */
+export type HostBrowserRest = {
+  scale: () => number;
+  show: (frame: HostBrowserFrame) => void;
+};
 
 /** The host's task browser: absent on a host with no browser engine. */
 export type HostTaskBrowser = {
@@ -979,6 +993,33 @@ export type HostCapabilities = {
    * Node. Absent, a file is set aside in the core's own process.
    */
   readonly setAsideProcess?: HostChildSpawner;
+  /**
+   * Starts the process one browser export file is read in
+   * (src/core/browser/importReaderProcess.ts, docs/task-browser.md): a file
+   * of up to 512 MB is parsed apart, so the core's own thread never stalls,
+   * and a cancel ends the read by ending the process. Electron spawns a
+   * utility process; a test forks the same entry with Node. Absent, the
+   * file is read in the core's own process.
+   */
+  readonly importReaderProcess?: HostChildSpawner;
+  /**
+   * Where the key that seals the browser import's bookmarks and history is
+   * kept (docs/task-browser.md, "Imported bookmarks and history"): custody
+   * that only this app reads, so an agent's shell running as the same person
+   * cannot open the imports. A Mac's Keychain on the person's own data
+   * folder supplies it, and a journey a disposable stand-in. Absent, the
+   * import is held: nothing is read or kept.
+   */
+  readonly browserImportKey?: SecretCustody;
+  /**
+   * The home answers the browser import's channels to this computer's window
+   * alone (docs/task-browser.md, "Imported bookmarks and history"). No app
+   * sets it yet: the local door admits any program of the same person by its
+   * key, as it admits the window (docs/connection.md, "The local door"), so
+   * an agent's shell could ask for imported history. A journey sets it to
+   * reach the store. Absent, the import is held before custody is asked.
+   */
+  readonly browserImportWindowOnly?: true;
 };
 
 /** A child process the core talks to by messages and may kill at any moment. */

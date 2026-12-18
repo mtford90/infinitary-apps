@@ -47,6 +47,8 @@ See [Your other computers](/your-other-computers/).
 - **Show in dock**, on a Mac, hides the dock icon when it is off, while the window stays.
 - **Notify me when my first mate needs me** sends a quiet notification for decisions and reports while the window is in the background.
   It covers only your computers: phones and tablets follow their own notification settings.
+- **Away mode** lets this computer run up to three builds or test suites at once while you're away, even when its processors are busy, and turns off by itself when you're back.
+  Turned on here, it starts once you lock the screen or leave the computer untouched for five minutes; from your phone, ask your first mate to turn it on.
 - **Hooks** runs your own Claude Code hooks before and after each crewmate call, on Claude, Pi and Antigravity models alike.
   It is off at first; turned on, it lists each hook from your Claude Code user settings, your projects' `.claude` settings and the ones you add there, with its exact command and the files it runs.
   None runs until you press its **Turn on**, and a hook can stop a call or fail its result.
@@ -77,6 +79,9 @@ See [Your other computers](/your-other-computers/).
 - **Trusted web addresses** lists plain http:// addresses that card links may open in this computer's browser, such as a page another computer on your network serves.
   Press **Address**, give the address and press **Add**.
   Only that exact name and port open, never a wildcard, and the list starts empty and stays on this computer.
+- **Import from another browser** is not available yet: other programs you run, your crew's included, could still reach what it keeps.
+  Once it is available, it brings your bookmarks and history over from another browser, so a browser's address field here suggests them as you type.
+  See [The crew's browser](/the-crews-browser/#import-your-bookmarks-and-history).
 - **Sharing** holds the **Diagnostics** switch, a line on what the update check tells us whatever that switch says, and **What would leave this computer**.
   **Privacy policy** opens our privacy policy, which is in English, in your browser; the phone's Settings → **This phone** → **About** has it too.
   See [What leaves your computer](/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "4d08e39a17869528"
+    "cacde0f26e719a1a"
   "#appearance":
     "0e9152023509c7f5"
   "#fonts":
@@ -64,6 +64,8 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 - **Afficher dans le Dock**, sur un Mac, masque l’icône du Dock quand il est désactivé, tandis que la fenêtre reste.
 - **M’avertir quand mon second a besoin de moi** envoie une notification discrète pour les décisions et les rapports pendant que la fenêtre est à l’arrière-plan.
   Il ne concerne que vos ordinateurs : les téléphones et les tablettes suivent leurs propres réglages de notifications.
+- **Mode absence** permet à cet ordinateur d’exécuter jusqu’à trois compilations ou suites de tests à la fois en votre absence, même quand ses processeurs sont occupés, et se désactive tout seul à votre retour.
+  Activé ici, il commence quand vous verrouillez l’écran ou laissez l’ordinateur intact pendant cinq minutes ; depuis votre téléphone, demandez à votre second de l’activer.
 - **Hooks** exécute vos propres hooks Claude Code avant et après chaque appel d’un équipier, sur les modèles Claude, Pi et Antigravity sans distinction.
   Il est désactivé au départ ; une fois activé, il liste chaque hook de vos réglages utilisateur Claude Code, des réglages `.claude` de vos projets et ceux que vous y ajoutez, avec sa commande exacte et les fichiers qu’il exécute.
   Aucun ne s’exécute tant que vous n’appuyez pas sur son **Activer**, et un hook peut arrêter un appel ou faire échouer son résultat.
@@ -90,6 +92,12 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
   Il supprime tout ce qu’Infinitary y garde, y compris les tâches, les connexions, les Secrets, les réglages et les appareils jumelés, tandis que les projets dans vos propres dossiers gardent tous leurs fichiers et commits.
   Appuyez sur **Réinitialiser**, puis sur **Réinitialiser Infinitary**, et confirmez que c’est bien vous, comme votre ordinateur le demande.
   Voir [Réinitialiser Infinitary](/fr/update-and-remove/#reset-infinitary).
+- **Adresses web de confiance** répertorie les adresses http:// que les liens des cartes peuvent ouvrir dans le navigateur de cet ordinateur, comme une page servie par un autre ordinateur de votre réseau.
+  Appuyez sur **Adresse**, saisissez l’adresse, puis appuyez sur **Ajouter**.
+  Seuls ce nom et ce port exacts s’ouvrent, jamais un caractère générique ; la liste est vide au départ et reste sur cet ordinateur.
+- **Importer depuis un autre navigateur** : pas encore disponible, car d’autres programmes que vous lancez, ceux de votre équipage compris, pourraient atteindre ce qu’il garde.
+  Une fois disponible, il reprendra vos signets et votre historique depuis un autre navigateur, pour que la barre d’adresse d’un navigateur ici vous les suggère pendant la saisie.
+  Voir [Le navigateur de l’équipage](/fr/the-crews-browser/#import-your-bookmarks-and-history).
 - **Partage** contient l’interrupteur **Diagnostics**, une ligne sur ce que nous apprend la recherche de mises à jour quel que soit cet interrupteur, et **Ce qui quitterait cet ordinateur**.
   **Politique de confidentialité** ouvre notre politique de confidentialité, rédigée en anglais, dans votre navigateur ; les Réglages du téléphone → **Ce téléphone** → **À propos** l’ont aussi.
   Voir [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

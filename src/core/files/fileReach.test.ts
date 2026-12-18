@@ -176,6 +176,21 @@ describe("one computer's files", () => {
     expect(existsSync(stagingDir) ? readdirSync(stagingDir) : []).toEqual([]);
   });
 
+  it("never copies the bookmarks and history the person imported, nor the store's write in progress", async () => {
+    // The guided browser import's plan: imported history never reaches a task (docs/task-browser.md).
+    const { userData, reach, stagingDir } = computer();
+    mkdirSync(join(userData, "browser-imports"));
+    writeFileSync(join(userData, "browser-imports", "imports.json"), '{"version":1}\n');
+    writeFileSync(join(userData, "browser-imports", "imports.json.4242.tmp"), '{"version":1}\n');
+    for (const name of ["imports.json", "imports.json.4242.tmp"])
+      await expect(
+        reach.answer("inf:files:snapshot", [{ path: join(userData, "browser-imports", name) }]),
+      ).rejects.toThrow("which the files command never copies.");
+    const app = await reach.answer("inf:files:list", [{ path: userData }]);
+    expect(app.entries).toContainEqual({ name: "browser-imports", kind: "protected" });
+    expect(existsSync(stagingDir) ? readdirSync(stagingDir) : []).toEqual([]);
+  });
+
   it("refuses the sign-ins in every app folder the app has had, and in one made after the first look", async () => {
     const { home, userData, reach, stagingDir } = computer();
     // The one-time move leaves the Firstmate 3000 folder in place, its sign-ins still in it.

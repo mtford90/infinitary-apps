@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "4d08e39a17869528"
+    "cacde0f26e719a1a"
   "#appearance":
     "0e9152023509c7f5"
   "#fonts":
@@ -64,6 +64,8 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
 - **Im Dock anzeigen** blendet auf einem Mac das Dock-Symbol aus, wenn es aus ist, während das Fenster bleibt.
 - **Benachrichtigen, wenn mein erster Offizier mich braucht** sendet eine leise Benachrichtigung bei Entscheidungen und Berichten, solange das Fenster im Hintergrund ist.
   Er gilt nur für deine Computer: Telefone und Tablets folgen ihren eigenen Mitteilungseinstellungen.
+- **Abwesenheitsmodus** lässt diesen Computer bis zu drei Builds oder Testläufe gleichzeitig ausführen, solange du weg bist, auch wenn seine Prozessoren ausgelastet sind, und schaltet sich von selbst ab, sobald du zurück bist.
+  Hier eingeschaltet, beginnt er, sobald du den Bildschirm sperrst oder den Computer fünf Minuten nicht berührst; vom Telefon aus bittest du deinen ersten Offizier, ihn einzuschalten.
 - **Hooks** führt deine eigenen Claude-Code-Hooks vor und nach jedem Aufruf eines Crewmitglieds aus, auf Claude-, Pi- und Antigravity-Modellen gleichermaßen.
   Anfangs ist es aus; eingeschaltet listet es jeden Hook aus deinen Claude-Code-Benutzereinstellungen, den `.claude`-Einstellungen deiner Projekte und denen, die du dort hinzufügst, mit seinem genauen Befehl und den Dateien, die er ausführt.
   Keiner läuft, bevor du sein **Einschalten** drückst, und ein Hook kann einen Aufruf stoppen oder sein Ergebnis als fehlgeschlagen werten.
@@ -90,6 +92,12 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
   Es löscht alles, was Infinitary dort aufbewahrt, darunter Aufgaben, Anmeldungen, Geheimnisse, Einstellungen und gekoppelte Geräte, während Projekte in deinen eigenen Ordnern jede Datei und jeden Commit behalten.
   Drück auf **Zurücksetzen**, dann auf **Infinitary zurücksetzen**, und bestätige, dass du es bist, so wie dein Computer es verlangt.
   Siehe [Infinitary zurücksetzen](/de/update-and-remove/#reset-infinitary).
+- **Vertrauenswürdige Webadressen** listet einfache http://-Adressen, die Links auf Karten im Browser dieses Computers öffnen dürfen, etwa eine Seite, die ein anderer Computer in deinem Netz bereitstellt.
+  Drücke **Adresse**, gib die Adresse ein und drücke **Hinzufügen**.
+  Nur genau dieser Name und Port werden geöffnet, nie ein Platzhalter; die Liste ist anfangs leer und bleibt auf diesem Computer.
+- **Aus einem anderen Browser importieren**: noch nicht verfügbar, weil andere Programme, die du startest, auch die deiner Crew, an das Gespeicherte kämen.
+  Sobald er verfügbar ist, übernimmt er deine Lesezeichen und deinen Verlauf aus einem anderen Browser, damit das Adressfeld eines Browsers hier sie vorschlägt, während du tippst.
+  Siehe [Der Browser der Crew](/de/the-crews-browser/#import-your-bookmarks-and-history).
 - **Teilen** enthält den Schalter **Diagnose**, eine Zeile dazu, was die Update-Prüfung uns unabhängig von diesem Schalter mitteilt, und **Was diesen Computer verlassen würde**.
   **Datenschutzerklärung** öffnet unsere Datenschutzerklärung, die auf Englisch ist, in deinem Browser; die Einstellungen des Telefons → **Dieses Telefon** → **Über** haben sie auch.
   Siehe [Was deinen Computer verlässt](/de/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).

@@ -35,7 +35,10 @@ export function startHomeBrowsers({
   launchedEnded,
   audit,
 }: {
-  host: Pick<HostCapabilities, "app" | "browser">;
+  host: Pick<
+    HostCapabilities,
+    "app" | "browser" | "importReaderProcess" | "browserImportKey" | "browserImportWindowOnly"
+  >;
   paths: AppPaths;
   tasks: Pick<TaskService, "get" | "note" | "listActive" | "onChange">;
   workDevices: HomeDevices["work"];

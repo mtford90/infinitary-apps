@@ -5,6 +5,7 @@ import { type FakePage, flush, harness } from "../../../tests/helpers/taskBrowse
 import { asAView } from "../askedFromAView";
 import type { HostDialogAnswer } from "../host";
 import { HomeBrowsers, PlacedBrowsers } from "../placed/placedBrowsers";
+import { BrowserImports } from "./browserImports";
 import { PrivateSites } from "./privateSites";
 
 /**
@@ -133,6 +134,7 @@ describe("a page's dialog for a paired view of the home", () => {
       h.browsers,
       there,
       new PrivateSites(join(scratchDir("infinitary-private-sites-"), "sites.json")),
+      new BrowserImports(join(scratchDir("infinitary-browser-imports-"), "imports.json")),
     );
     const handle = { session: h.browsers.session, generation: 1 };
     return { browsers, page: h.pages[0] as FakePage, handle };

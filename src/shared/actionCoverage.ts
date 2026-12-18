@@ -351,6 +351,26 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "window",
     "The captain's Open browser in this computer's window, or that window's answer to the first mate's open-browser; nothing is set",
   ],
+  "inf:browser:imports:preview": [
+    "window",
+    "The captain's own file, chosen in this computer's window, read for their preview; the first mate never reads another browser's data",
+  ],
+  "inf:browser:imports:cancel": [
+    "window",
+    "The captain's Cancel on an import preview; nothing is set",
+  ],
+  "inf:browser:imports:import": [
+    "window",
+    "The captain's Import of the categories they ticked in a preview only this computer's window shows",
+  ],
+  "inf:browser:imports:remove": [
+    "window",
+    "The captain's Remove of one import in this computer's window, where the imports are listed",
+  ],
+  "inf:browser:imports:remove-all": [
+    "window",
+    "The captain's Remove all imports in this computer's window, where the imports are listed",
+  ],
   "inf:browser:launched-sign-in": [
     "consent",
     "The captain's Use my sign-in or Keep my sign-in in a browser they opened, at the site it names; the kept site is removed in Settings",

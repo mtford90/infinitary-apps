@@ -34,6 +34,7 @@ import {
   loadLibsecretApi,
 } from "../host/linuxSecretCustody";
 import {
+  BROWSER_IMPORT_KEY_NAMES,
   SECRET_APPROVER_NAMES,
   SECRET_STANDBY_NAMES,
   SECRETS_CUSTODY_NAMES,
@@ -60,7 +61,8 @@ const MAC_FOLDERS = {
 
 /**
  * The names a flavor's items carry in the system's password store: its
- * Secrets, its standby lock and, on a Mac, its approval key. Each is the
+ * Secrets, its standby lock and, on a Mac, its approval key and the key of
+ * its browser imports. Each is the
  * same name the app writes them under, so a reset never reaches another
  * flavor's items or anything else in the store.
  */
@@ -68,7 +70,9 @@ export function passwordStoreNames(platform: NodeJS.Platform, flavor: BuildFlavo
   return [
     SECRETS_CUSTODY_NAMES[flavor],
     SECRET_STANDBY_NAMES[flavor],
-    ...(platform === "darwin" ? [SECRET_APPROVER_NAMES[flavor]] : []),
+    ...(platform === "darwin"
+      ? [SECRET_APPROVER_NAMES[flavor], BROWSER_IMPORT_KEY_NAMES[flavor]]
+      : []),
   ];
 }
 

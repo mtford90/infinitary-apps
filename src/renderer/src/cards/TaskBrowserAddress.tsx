@@ -1,6 +1,7 @@
+import type { BrowserImportSuggestion } from "@shared/browserImports";
 import * as m from "@shared/i18n/messages.generated";
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { LaunchPending } from "../app/browserLaunch";
 import { useRestLabelWith } from "../design/core/restLabel";
 
@@ -14,10 +15,20 @@ import { useRestLabelWith } from "../design/core/restLabel";
  *
  * The field is one input over the drawn address. At rest its own text is
  * clear and the drawing shows; focused, the drawing hides and the input
- * shows the whole address, selected, so typing or pasting replaces it. No
- * suggestions or history: what they type stays in the field until Enter
- * sends it once, and nothing here keeps it.
+ * shows the whole address, selected, so typing or pasting replaces it. What
+ * they type stays in the field until Enter sends it once, and nothing here
+ * keeps it. In this computer's own window, the bookmarks and history the
+ * captain imported (docs/task-browser.md, "Imported bookmarks and history")
+ * list under the field as they type: the arrow keys move through them, Enter
+ * opens the one marked as if it were typed, and Escape closes the list
+ * before it hands the keys back.
  */
+
+type SuggestionList = { typed: string; rows: BrowserImportSuggestion[]; marked: number };
+const NO_LIST: SuggestionList = { typed: "", rows: [], marked: -1 };
+
+/** How long typing rests before the field asks for suggestions, in milliseconds. */
+const SUGGEST_AFTER = 120;
 
 const MONO: React.CSSProperties = {
   fontFamily: "var(--font-mono)",
@@ -60,6 +71,7 @@ export function TaskBrowserAddress({
   onRefusal,
   pending,
   onPendingDone,
+  suggest,
 }: {
   taskId: string;
   viewScope?: string;
@@ -84,6 +96,11 @@ export function TaskBrowserAddress({
    */
   pending?: LaunchPending | undefined;
   onPendingDone?: () => void;
+  /**
+   * The captain's imported entries that answer what they typed, given only
+   * in this computer's own window: a paired view or phone passes none.
+   */
+  suggest?: ((typed: string) => Promise<BrowserImportSuggestion[]>) | undefined;
 }) {
   /** What the field holds while it has focus; null at rest, when it draws the page's address. */
   const [draft, setDraft] = useState<string | null>(null);
@@ -95,8 +112,40 @@ export function TaskBrowserAddress({
   const field = useRef<HTMLInputElement | null>(null);
   const editing = draft !== null;
   const rest = addressRest(url);
+  const listId = useId();
+  const typing = draft !== null && draft !== url ? draft.trim() : "";
+  /**
+   * The suggestions and the one the arrow keys marked (-1 for what the
+   * captain typed), for the typing they answer. Any other typing lists none
+   * in the same render, so Enter or a press never opens a row an edit made stale.
+   */
+  const [answer, setAnswer] = useState<SuggestionList>(NO_LIST);
+  const { rows: suggestions, marked } = answer.typed === typing ? answer : NO_LIST;
+  const setMarked = (to: (now: number) => number) =>
+    setAnswer((now) => (now.typed === typing ? { ...now, marked: to(now.marked) } : now));
+  /** Each ask's turn, so an answer for older typing never lists over newer. */
+  const asked = useRef(0);
+  const listed = suggestions.length > 0 && editing && typable;
+  const closeList = () => {
+    asked.current += 1;
+    setAnswer(NO_LIST);
+  };
+  useEffect(() => {
+    const turn = ++asked.current;
+    if (!suggest || !typable || typing === "") return;
+    const timer = setTimeout(() => {
+      void suggest(typing)
+        .catch(() => [])
+        .then((found) => {
+          if (turn !== asked.current) return;
+          setAnswer({ typed: typing, rows: found, marked: -1 });
+        });
+    }, SUGGEST_AFTER);
+    return () => clearTimeout(timer);
+  }, [suggest, typable, typing]);
 
   const handBack = () => {
+    closeList();
     setDraft(null);
     page()?.focus();
   };
@@ -147,19 +196,35 @@ export function TaskBrowserAddress({
         setDraft(url);
         event.currentTarget.select();
       },
-      onBlur: () => setDraft(null),
+      onBlur: () => {
+        closeList();
+        setDraft(null);
+      },
       onKeyDown: (event) => {
         if (event.key === "Escape") {
-          // The page's own address comes back and the page takes the keys.
           event.preventDefault();
           event.stopPropagation();
-          handBack();
+          // An open list closes first; the next Escape brings the page's own address back.
+          if (listed) closeList();
+          else handBack();
+          return;
+        }
+        if (listed && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+          event.preventDefault();
+          const step = event.key === "ArrowDown" ? 1 : -1;
+          setMarked((now) => {
+            const next = now + step;
+            return next < -1 ? suggestions.length - 1 : next >= suggestions.length ? -1 : next;
+          });
           return;
         }
         if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
         event.preventDefault();
-        const typed = (draft ?? "").trim();
+        const chosen = listed && marked >= 0 ? suggestions[marked]?.url : undefined;
+        const typed = chosen ?? (draft ?? "").trim();
         if (!typable || !typed) return;
+        if (chosen) setDraft(chosen);
+        closeList();
         void open(typed, viewScope);
       },
     },
@@ -229,6 +294,15 @@ export function TaskBrowserAddress({
       <input
         {...label}
         type="text"
+        {...(suggest && typable
+          ? {
+              // A textbox may list suggestions (aria-autocomplete), so the field keeps
+              // the role screen readers already know it by.
+              "aria-autocomplete": "list" as const,
+              ...(listed ? { "aria-controls": listId } : {}),
+              ...(listed && marked >= 0 ? { "aria-activedescendant": `${listId}-${marked}` } : {}),
+            }
+          : {})}
         aria-label={m.cardBrowserAddress()}
         aria-description={
           [notSecure ? m.cardBrowserNotSecure() : undefined, did, readOnlyWhy]
@@ -271,6 +345,77 @@ export function TaskBrowserAddress({
           cursor: typable ? "text" : "default",
         }}
       />
+      {listed && (
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={m.cardBrowserSuggestions()}
+          data-browser-suggestions=""
+          style={{
+            position: "absolute",
+            top: "calc(100% + var(--space-1))",
+            insetInlineStart: 0,
+            insetInlineEnd: 0,
+            zIndex: 5,
+            padding: "var(--space-1) 0",
+            background: "var(--bg-2)",
+            border: "1px solid var(--line-2)",
+            borderRadius: "var(--radius-m)",
+            boxShadow: "var(--shadow-2)",
+          }}
+        >
+          {suggestions.map((one, index) => (
+            <div
+              key={one.url}
+              id={`${listId}-${index}`}
+              role="option"
+              tabIndex={-1}
+              aria-selected={index === marked}
+              data-browser-suggestion={one.url}
+              // The field keeps focus: a press picks the entry as Enter does.
+              onMouseDown={(event) => {
+                event.preventDefault();
+                setDraft(one.url);
+                closeList();
+                void open(one.url, viewScope);
+              }}
+              onMouseEnter={() => setMarked(() => index)}
+              style={{
+                display: "flex",
+                alignItems: "baseline",
+                gap: "var(--space-2)",
+                padding: "6px var(--space-3)",
+                cursor: "pointer",
+                minWidth: 0,
+                background: index === marked ? "var(--bg-3)" : undefined,
+              }}
+            >
+              {one.title && (
+                <span
+                  style={{
+                    ...CUT,
+                    whiteSpace: "nowrap",
+                    fontSize: "var(--text-sm)",
+                    color: "var(--fg-1)",
+                    flexShrink: 0,
+                    maxWidth: "45%",
+                  }}
+                >
+                  {one.title}
+                </span>
+              )}
+              <span style={{ ...MONO, ...CUT, color: "var(--fg-3)", flex: "1 1 auto" }}>
+                {one.url}
+              </span>
+              <span style={{ fontSize: "var(--text-xs)", color: "var(--fg-3)", flexShrink: 0 }}>
+                {one.kind === "bookmarks"
+                  ? m.cardBrowserSuggestionBookmark()
+                  : m.cardBrowserSuggestionHistory()}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

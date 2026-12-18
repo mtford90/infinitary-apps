@@ -18,6 +18,7 @@ import {
 import type { ShellGroups } from "../placed/shellGroups";
 import type { TaskService } from "../tasks/taskService";
 import type { OrgTelemetry } from "../usageReport/orgTelemetry";
+import { BrowserImports } from "./browserImports";
 import { computerSizeStandIn, taskBrowserLimit, thisComputerSize } from "./browserLimit";
 import { browserLookup } from "./connectionGuard";
 import { keptPagesIn } from "./keptPages";
@@ -35,7 +36,10 @@ export type HomeBrowserAudit = Pick<OrgTelemetry, "audit" | "auditFrom" | "audit
  * another computer"), wherever this Mac keeps task browsers of its own.
  */
 type HomeBrowserOptions = {
-  host: Pick<HostCapabilities, "app" | "browser">;
+  host: Pick<
+    HostCapabilities,
+    "app" | "browser" | "importReaderProcess" | "browserImportKey" | "browserImportWindowOnly"
+  >;
   paths: AppPaths;
   tasks: Pick<TaskService, "get" | "note" | "listActive" | "onChange">;
   /** The computers that run work, which hold the browsers of their tasks. */
@@ -51,6 +55,8 @@ type HomeBrowserOptions = {
   browserPolicyReported?: PlacedBrowsersOptions["browserPolicyReported"];
   legacyGrant?: PlacedBrowsersOptions["legacyGrant"];
   browserCapability?: (device: string) => boolean | undefined;
+  /** A browser the captain opened ended, so its task closes. */
+  launchedEnded?: (taskId: string) => void;
   /**
    * The home's sender of the organization's audit events (`OrgTelemetry`,
    * docs/audit-stream.md): its own browsers' events, and those a computer
@@ -116,6 +122,7 @@ export function createHomeBrowserStores(options: HomeBrowserOptions): HomeBrowse
     // The signed-in sites this Mac keeps (docs/task-browser.md, "Signed-in sites").
     signIns: webSignIns,
     privateSites: () => privateSites.list(),
+    ...(options.launchedEnded ? { launchedEnded: options.launchedEnded } : {}),
   });
   const placedBrowsers = new PlacedBrowsers({
     devices: options.workDevices,
@@ -163,7 +170,16 @@ export function createHomeBrowserStores(options: HomeBrowserOptions): HomeBrowse
     localBrowsers.privateSitesChanged(sites);
     placedBrowsers.privateSitesChanged(sites);
   });
-  return new HomeBrowsers(localBrowsers, placedBrowsers, privateSites);
+  return new HomeBrowsers(
+    localBrowsers,
+    placedBrowsers,
+    privateSites,
+    new BrowserImports(paths.browserImportsFile, {
+      reader: host.importReaderProcess,
+      key: host.browserImportKey,
+      windowOnly: host.browserImportWindowOnly === true,
+    }),
+  );
 }
 
 /**
