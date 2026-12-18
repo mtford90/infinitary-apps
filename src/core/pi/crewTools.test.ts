@@ -948,6 +948,8 @@ describe("spawn_crewmate's groups (contract v4.12, primitives P7)", () => {
       "basis",
       "premium_ask",
       "override_model_id",
+      "direction",
+      "include_reviews",
       "override_speed",
       "override_reasoning",
       "escalate_from",
