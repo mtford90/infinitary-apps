@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "fork-mac-runner",
+      "reason": "Internal: documents the fork's single self-hosted Mac runner and that fork changes merge without phone rounds. Only docs/testing.md changes; nothing in the app changes."
+    }
+  ]
+}

@@ -2302,6 +2302,16 @@ Playwright's own limit (`playwright.config.ts`), vitest's unit cohorts and the i
 With no size named, each counts the whole machine, as before.
 A virtual Mac's size bounds it but guarantees it nothing, because its cores are the Mac mini's own, so the service keeps the sizes of what runs together within what the Mac mini has for jobs.
 
+### The fork's one Mac runner
+
+Repo rule: this describes the fork's own setup and changes no Infinitary app behavior.
+The fork `mtford90/infinitary-apps` has no placement service and no hosted `macos-15`, so one self-hosted Mac runner serves every Mac kind through its labels.
+Its `MAC_QUEUES` repository variable maps `check`, `journeys`, `light`, `native` and `split` to the labels `mini-mac-check` and `mini-mac-journeys`, and names no `phone` queue.
+No Mac the fork holds has the pinned Xcode (27.1 runs only on Apple silicon), so fork changes merge without phone rounds; nothing on the fork requests a phone check, and a manual `phone.yml` request there fails at its missing `phone` queue.
+The runner takes one job at a time, so phone checks and Mac journeys wait in line for it.
+`journeys.yml`'s Mac part takes `macos-15` unless the request passes `mac_runner`, so a fork request for a `mac_once` round passes `mac_runner=mini-mac-journeys` with `platforms=mac`.
+A fork pull request's workflows run code on that Mac, so the repository's fork-pull-request approval is `all_external_contributors`, set through `PUT /repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval`, not `PATCH`.
+
 ### The real Mac's place
 
 A job that signs with the captain's Apple certificates asks for the real Mac: `release.yml`'s signing job, by the `sign` kind, and `ios-release.yml`'s TestFlight job, by the `testflight` kind.
