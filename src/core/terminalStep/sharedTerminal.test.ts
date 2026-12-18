@@ -54,7 +54,11 @@ it.each(["this-mac", "build-box"])(
     expect(() =>
       tasks.delivery.validateRequiredActions(
         prerequisite.id,
-        actions.map((action) => ({ ...action, prerequisites: [], completion: { kind: "terminal" } })),
+        actions.map((action) => ({
+          ...action,
+          prerequisites: [],
+          completion: { kind: "terminal" },
+        })),
       ),
     ).toThrow("same target and completion mode");
     const release = seedTask(tasks, {

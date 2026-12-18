@@ -37,7 +37,7 @@ source:
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "025ed1270e1337c3"
+    "42ac5952274821a2"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Cartes et décisions
