@@ -3,7 +3,7 @@
  * the options `TaskBrowsers` is built with and what its wakes carry
  * (docs/task-browser.md).
  */
-import type { TaskBrowserHandle } from "@shared/taskBrowser";
+import type { TaskBrowserDisplay, TaskBrowserHandle } from "@shared/taskBrowser";
 import type { HostBrowserFrame, HostTaskBrowser } from "../host";
 import type { BrowserAudit } from "./browserAudit";
 import type { ConnectionGuardHandle, ConnectionGuardOptions, GuardLookup } from "./connectionGuard";
@@ -195,4 +195,6 @@ export type BrowserReturned = {
 };
 
 /** A watcher's sink: one picture of the page each time it changes. */
-export type BrowserFrameSink = (frame: HostBrowserFrame) => void;
+export type BrowserFrameSink = ((frame: HostBrowserFrame) => void) & {
+  display?: () => TaskBrowserDisplay | undefined;
+};

@@ -407,6 +407,23 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "the source is stopped and nothing is kept; the crewmate asks again for fewer secrets at a time",
     ),
   },
+  "src/core/secrets/result.ts": {
+    DEFAULT_RESULT_MAX_BYTES: physical(
+      "default byte bound when --max-bytes is omitted; pass --max-bytes up to MAX_RESULT_MAX_BYTES to raise it",
+    ),
+    MAX_RESULT_MAX_BYTES: physical(
+      "matches the 256 KiB host response cap; larger stdout is withheld as too-large and the crewmate narrows the query",
+    ),
+    MAX_RESULT_JSON_DEPTH: physical(
+      "bounds recursive JSON validation; deeper output is withheld as invalid-json",
+    ),
+    WAKE_RESULT_INLINE_MAX_BYTES: physical(
+      "keeps large JSON payloads out of crewmate wake text; larger results stay readable via infinitary-secrets-axi status",
+    ),
+    MIN_SECRET_CHECK_BYTES: physical(
+      "minimum secret length for defense-in-depth containment checks so short tokens do not reject normal JSON primitives",
+    ),
+  },
   "src/core/browser/browserLimit.ts": {
     TASK_BROWSERS_FLOOR: record("every computer runs one task browser, however little memory it reads"),
     TASK_BROWSERS_CEILING: record(
@@ -425,6 +442,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/browser/pageNotices.ts": {
     NOTICE_MAX: physical("clipped with an ellipsis; the rest of the notice is not kept"),
+  },
+  "src/core/browser/taskBrowsers.ts": {
+    HELD_PICTURE_MAX: physical("Part of the page is not offered on it; Box and Line still mark the page"),
   },
   "src/core/browser/window.ts": {
     FOLD_MIN: physical("a repeat folds to a pointer naming the line of its first copy"),
@@ -635,11 +655,6 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "the address is refused in words naming 1024 to 65535; serve it on a higher port, or the administrator lifts restrictLoopbackMcp",
     },
     MCP_LOOPBACK_PORT_MAX: physical("no port is higher; the refusal names 1024 to 65535"),
-  },
-  "src/core/integrations/providers/mcp/store.ts": {
-    SCOPE_MAX: outside(
-      "an older build rejects a sign-ins file holding a longer scope; a longer granted scope is left out of the saved record, and the sign-in is kept and works",
-    ),
   },
   "src/core/integrations/insideJob.ts": {
     JOB_REASON_MAX: physical("a yes with a longer reason is never screened against, so its call raises the ordinary card"),
@@ -1271,6 +1286,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     GLANCE_CARD_LIMIT: record("the push's open count says how many more wait; the widget says +N more and the app shows them all"),
     GLANCE_TASK_LIMIT: record("the push's working count says how many work; the app's Tasks shows them all"),
   },
+  "src/shared/pageElement.ts": {
+    ELEMENT_BUDGET: physical(
+      "a longer part of a pick is cut, ending in (truncated); the crewmate reads the rest from the page in its own browser",
+    ),
+  },
   "src/shared/placement.ts": {
     RESOLVED_TOOL_LIMIT: record("none needed: no resolved set can exceed it"),
     FLOOR_REJECTIONS: record("the start is held until that level's reset, then placed again"),
@@ -1349,6 +1369,13 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/shared/sshConnection.ts": {
     SSH_MESSAGE_MAX_BYTES: physical("a longer line ends the SSH session; the app's own lines stay short"),
+  },
+  "src/core/browser/captainInput.ts": {
+    BROWSER_INPUT_EFFECTS_MAX: physical("the browser holds one bounded window of unclaimed clipboard and menu replies"),
+  },
+  "src/main/host/browserRestFrame.ts": {
+    PIXEL_BUDGET: physical("a denser encode uses at most four ordinary page buffers; the ordinary stream remains"),
+    JPEG_BASE64_BUDGET: physical("the resting JPEG must leave link capacity for control; the ordinary stream remains"),
   },
   "src/shared/taskBrowser.ts": {
     TASK_BROWSER_PAGE_MIN: physical("the view's room is clamped up to it; the page lays out there"),
@@ -1531,9 +1558,11 @@ export const BASELINE: Record<string, Record<string, string>> = {
     CARD_WRITTEN_MAX: "the field stops typing at 500 (maxlength); a reading is clipped",
     CARD_REPLY_MAX_CHARS: "refused naming the bound; say it shorter, or paste it as a file",
   },
-  "src/shared/cards.ts": {
+  "src/shared/cardAttachment.ts": {
     LIVE_ATTACHMENT_LABEL_MAX: "card refused in words naming the bound; emit a shorter label",
     PROJECT_PAGE_PATH_MAX: "card refused with the path rule, which does not name the length",
+  },
+  "src/shared/cards.ts": {
     RISK_WHY_MAX: "card refused in words naming the bound; emit a shorter line",
     CONVERSE_TEXT_MAX_CHARS: "send refused in words: trim it, or paste the long part as a file",
   },

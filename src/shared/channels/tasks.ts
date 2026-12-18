@@ -25,6 +25,7 @@ import {
   savedSignInsViewSchema,
   TASK_BROWSER_ASK_ANSWERS,
   taskBrowserCommandResultSchema,
+  taskBrowserDisplaySchema,
   taskBrowserFactSchema,
   taskBrowserHandleSchema,
   taskBrowserInputResultSchema,
@@ -166,7 +167,7 @@ export const taskChannels = {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(64)]),
+    request: z.tuple([z.string().min(1).max(64), taskBrowserDisplaySchema.optional()]),
     response: z.object({ watching: z.boolean() }),
   },
   "inf:browser:unwatch": {

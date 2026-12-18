@@ -6,6 +6,7 @@ import {
   savedSignInSchema,
   TASK_BROWSER_ASK_ANSWERS,
   taskBrowserCommandResultSchema,
+  taskBrowserDisplaySchema,
   taskBrowserFactSchema,
   taskBrowserHandleSchema,
   taskBrowserInputResultSchema,
@@ -59,7 +60,7 @@ export const browserOrders = {
   /** Whether the captain watches the task's browser now: pictures come while he does. */
   "inf:task-browser:watch": {
     effect: "change",
-    request: aboutBrowser({ watching: z.boolean() }),
+    request: aboutBrowser({ watching: z.boolean(), display: taskBrowserDisplaySchema.optional() }),
     response: doneSchema,
   },
   /** The room his maximized view gives the page, or null for its own size. */

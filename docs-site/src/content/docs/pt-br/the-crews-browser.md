@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "811fcd48daf14de6"
+    "c1113991937e3e10"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -79,6 +79,9 @@ Um tripulante lê uma página que encontrou sem o navegador sempre que pode.
 Quando uma página de que a tarefa precisa pergunta se ele é uma pessoa, o tripulante pede a você ([veja abaixo](#when-a-page-needs-you)).
 
 ## Acompanhar o trabalho {#watch-it-work}
+
+Em telas de computador com alta densidade de pixels, o texto e os detalhes do navegador integrado ficam mais nítidos quando a página para de mudar. O layout da página e os pontos de clique não mudam.
+O navegador usa a transmissão normal se a imagem mais detalhada for grande demais.
 
 Abra o cartão da tarefa e escolha a aba **Navegador**, que mostra **Navegador** e o título da página.
 A partir de um cartão sobre a tarefa, **Mostrar Navegador** na busca de comandos também o abre, com o cartão de um tripulante ao lado da página.

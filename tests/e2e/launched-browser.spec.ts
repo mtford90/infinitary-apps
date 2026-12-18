@@ -78,6 +78,51 @@ function detailOf(page: Page, taskId: string): Promise<TaskDetail | null> {
   return page.evaluate((id) => window.infinitary.tasks.detail(id), taskId);
 }
 
+/** Reproduce the initial layout overtaking the one-shot address on its way to the host. */
+async function resizeBeforeAskedAddress(app: LaunchedApp, address: string): Promise<void> {
+  await app.app.evaluate(({ ipcMain }, address) => {
+    type Handler = Parameters<typeof ipcMain.handle>[1];
+    const handlers = (ipcMain as typeof ipcMain & { _invokeHandlers: Map<string, Handler> })
+      ._invokeHandlers;
+    const inputChannel = "inf:browser:input";
+    const sizeChannel = "inf:browser:size";
+    const input = handlers.get(inputChannel);
+    const size = handlers.get(sizeChannel);
+    if (!input || !size) throw new Error("Missing browser input or size handler");
+
+    let opening!: (taskId: string) => void;
+    let resized!: () => void;
+    const opened = new Promise<string>((resolve) => {
+      opening = resolve;
+    });
+    const sized = new Promise<void>((resolve) => {
+      resized = resolve;
+    });
+    const replace = (channel: string, handler: Handler) => {
+      ipcMain.removeHandler(channel);
+      ipcMain.handle(channel, handler);
+    };
+    replace(sizeChannel, async (event, taskId, room) => {
+      if (room && taskId === (await opened)) {
+        replace(sizeChannel, size);
+        try {
+          return await size(event, taskId, room);
+        } finally {
+          resized();
+        }
+      }
+      return size(event, taskId, room);
+    });
+    replace(inputChannel, async (event, taskId, request) => {
+      if (request?.kind !== "open" || request.url !== address) return input(event, taskId, request);
+      replace(inputChannel, input);
+      opening(taskId);
+      await sized;
+      return input(event, taskId, request);
+    });
+  }, address);
+}
+
 /** The tasks a launch filed: the board's rows titled as Open browser titles them. */
 async function browserTasks(page: Page): Promise<string[]> {
   const { tasks } = await page.evaluate(() => window.infinitary.tasks.board());
@@ -313,6 +358,7 @@ test("a browser you open is yours alone, and ends with nothing of its page kept"
 
     const asked =
       await test.step("the first mate's ask opens one at the address it names, and hears no page", async () => {
+        await resizeBeforeAskedAddress(app, bankUrl);
         await askFirstmate(
           app.page,
           `${APP_CATALOG_PROMPT_MARKER}${JSON.stringify({ action: "open-browser", value: { address: bankUrl } })}`,

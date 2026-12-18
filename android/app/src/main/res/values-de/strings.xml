@@ -840,6 +840,7 @@
     <string name="cardBrowserGoogleRefusedHeld">Google lehnt die Anmeldung in Browsern ab, die in Apps eingebaut sind. Installiere Google Chrome auf dem Computer des Browsers und gib die Kontrolle zurück.</string>
     <string name="cardBrowserHandFailed">%1$s konnte den Browser gerade nicht übergeben.</string>
     <string name="cardBrowserHttpUpdate">Infinitary auf dem Computer, auf dem dieser Browser läuft, braucht ein Update, bevor es eine Seite über http öffnen kann.</string>
+    <string name="cardBrowserInputOverloaded">Einige Eingaben haben die Seite nicht erreicht. Prüfe vor einem erneuten Versuch, was angekommen ist.</string>
     <string name="cardBrowserLaunchAskGone">Die Bitte des ersten Offiziers, einen Browser zu öffnen, ist abgelaufen, bevor dieses Fenster sie beantwortet hat. Wähle stattdessen Browser öffnen in der Befehlssuche.</string>
     <string name="cardBrowserLaunchClose">Browser schließen</string>
     <string name="cardBrowserLaunchCloseHint">Vorübergehende Anmeldungen und der Verlauf verschwinden</string>

@@ -21,6 +21,7 @@ import type {
   TaskBrowserReturn,
   TaskBrowserSize,
 } from "@shared/taskBrowser";
+import { BROWSER_DISPLAY_CHANGE } from "@shared/taskBrowser";
 import {
   type BrowserOrderChannel,
   type BrowserOrderRequest,
@@ -644,7 +645,14 @@ export class PlacedBrowsers implements PlacedBrowserSink {
 
   heardFrame(task: string, frame: InvokeRequest<"inf:work:browser-frame">[0]["frame"]): void {
     if (this.options.taskDisabled?.(task)) return;
-    for (const sink of this.watchers.get(task) ?? []) sink(frame);
+    for (const sink of this.watchers.get(task) ?? []) {
+      const display = sink.display?.();
+      if (
+        !frame.resting ||
+        (display && display.width > frame.width && display.height > frame.height)
+      )
+        sink(frame);
+    }
   }
 
   heardEvent(
@@ -722,7 +730,7 @@ export class PlacedBrowsers implements PlacedBrowserSink {
     }
     const first = sinks.size === 0;
     sinks.add(sink);
-    if (first) this.tell(taskId, "inf:task-browser:watch", { watching: true });
+    if (first || sink.display?.()) this.displayChanged(taskId);
     let watching = true;
     return () => {
       if (!watching) return;
@@ -734,10 +742,37 @@ export class PlacedBrowsers implements PlacedBrowserSink {
         this.sizes.delete(taskId);
         this.tell(taskId, "inf:task-browser:size", { size: null });
       }
-      if (current && current.size > 0) return;
+      if (current && current.size > 0) {
+        if (sink.display?.()) this.displayChanged(taskId);
+        return;
+      }
       this.watchers.delete(taskId);
       this.tell(taskId, "inf:task-browser:watch", { watching: false });
     };
+  }
+
+  displayChanged(taskId: string): void {
+    let width = 0;
+    let height = 0;
+    const device = this.options.deviceOf(taskId);
+    if (
+      device &&
+      listsChange(
+        this.options.devices.version(device)?.changes,
+        contractChange(BROWSER_DISPLAY_CHANGE),
+      )
+    ) {
+      for (const sink of this.watchers.get(taskId) ?? []) {
+        const display = sink.display?.();
+        if (!display) continue;
+        width = Math.max(width, display.width);
+        height = Math.max(height, display.height);
+      }
+    }
+    this.tell(taskId, "inf:task-browser:watch", {
+      watching: true,
+      ...(width && height ? { display: { width, height } } : {}),
+    });
   }
 
   sizeView(taskId: string, sink: BrowserFrameSink, size: TaskBrowserSize | null): void {
@@ -826,6 +861,7 @@ export class PlacedBrowsers implements PlacedBrowserSink {
       ok: true,
       ...(answer.copied !== undefined ? { copied: answer.copied } : {}),
       ...(answer.menu ? { menu: answer.menu } : {}),
+      ...(answer.effects ? { effects: answer.effects } : {}),
     };
   }
 
@@ -1187,7 +1223,7 @@ export class PlacedBrowsers implements PlacedBrowserSink {
     this.lendCurrentSites(deviceId);
     for (const task of this.watchers.keys()) {
       if (this.options.deviceOf(task) !== deviceId) continue;
-      this.tell(task, "inf:task-browser:watch", { watching: true });
+      this.displayChanged(task);
       const size = this.sizes.get(task);
       if (size) this.tell(task, "inf:task-browser:size", { size: size.size });
     }
@@ -1342,6 +1378,11 @@ export class HomeBrowsers {
     return this.there.holds(taskId)
       ? this.there.watch(taskId, sink)
       : this.local.watch(taskId, sink);
+  }
+
+  displayChanged(taskId: string): void {
+    if (this.there.holds(taskId)) this.there.displayChanged(taskId);
+    else this.local.displayChanged(taskId);
   }
 
   sizeView(taskId: string, sink: BrowserFrameSink, size: TaskBrowserSize | null): void {

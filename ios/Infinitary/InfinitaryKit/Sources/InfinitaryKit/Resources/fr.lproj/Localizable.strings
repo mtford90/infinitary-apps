@@ -689,6 +689,7 @@
 "cardBrowserGoogleRefusedHeld" = "Google refuse la connexion dans les navigateurs intégrés aux apps. Installez Google Chrome sur l’ordinateur du navigateur, puis rendez le contrôle.";
 "cardBrowserHandFailed" = "%1$@ n’a pas pu céder le navigateur pour l’instant.";
 "cardBrowserHttpUpdate" = "Infinitary sur l’ordinateur où tourne ce navigateur doit être mis à jour avant de pouvoir ouvrir un site en http.";
+"cardBrowserInputOverloaded" = "Certaines actions n’ont pas atteint la page. Vérifiez lesquelles ont abouti avant de réessayer.";
 "cardBrowserLaunchAskGone" = "La demande du second d’ouvrir un navigateur a pris fin avant que cette fenêtre y réponde. Choisissez plutôt Ouvrir le navigateur dans la recherche de commandes.";
 "cardBrowserLaunchClose" = "Fermer le navigateur";
 "cardBrowserLaunchCloseHint" = "Les connexions temporaires et l’historique disparaissent";

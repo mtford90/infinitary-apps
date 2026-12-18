@@ -22,7 +22,6 @@ import {
   protocolMessage,
   protocolState,
   restream,
-  screencast,
   streamCapture,
 } from "../pageProtocol";
 import type { CdpPipe } from "./cdpPipe";
@@ -251,9 +250,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
   const documents = new Set<string>();
   const requestUrls = new Map<string, string>();
   const loadWaits = new Set<LoadWait>();
-  const watchAgain = (): void => {
-    if (state.watcher) screencast(send, state);
-  };
   const stopped = (): void => {
     loading = false;
     for (const wait of [...loadWaits]) {
@@ -601,7 +597,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       // before a reload are gone.
       lastNav = url;
       events.onNavigated(url);
-      watchAgain();
       return;
     }
     if (method === "Page.navigatedWithinDocument") {
@@ -612,7 +607,7 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       readTitle();
       if (next === lastNav) return;
       lastNav = next;
-      events.onNavigated(next);
+      events.onNavigated(next, true);
       return;
     }
     if (method === "Page.domContentEventFired") {
@@ -621,7 +616,6 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
     }
     if (method === "Page.loadEventFired") {
       readTitle();
-      watchAgain();
       return;
     }
     if (method === "Security.certificateError") {
@@ -790,19 +784,24 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       inputCame();
       return commands.input(each, options);
     },
-    watch: (onFrame) => {
+    watch: (onFrame, rest) => {
       state.watcher = onFrame;
-      screencast(send, state);
+      // A minimized installed Chrome on Linux cannot answer a surface screenshot.
+      state.rest = input.pictureFromStream ? undefined : rest;
+      void restream(send, state);
       return () => {
         if (state.watcher !== onFrame) return;
         state.watcher = undefined;
-        if (!closed) void send("Page.stopScreencast").catch(() => undefined);
+        state.rest = undefined;
+        state.restFrame.changed();
+        if (!closed && !state.capturing) void send("Page.stopScreencast").catch(() => undefined);
       };
     },
     resize: async (next) => {
       if (closed) return;
       if (next.width === state.size.width && next.height === state.size.height) return;
       // Chrome's own bars take part of its window, so the page is sized, never the window.
+      state.restFrame.changed();
       state.size = { width: next.width, height: next.height };
       await layOut(send, state);
       if (!closed) await restream(send, state);
@@ -812,6 +811,8 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       if (closed) return;
       closed = true;
       state.watcher = undefined;
+      state.rest = undefined;
+      state.restFrame.changed();
       endAsks(state);
       stopped();
       input.close();

@@ -158,6 +158,7 @@
   "cardBrowserGoogleRefusedHeld": "Google odmawia logowania w przeglądarkach wbudowanych w aplikacje. Zainstaluj Google Chrome na komputerze przeglądarki, a potem oddaj sterowanie.",
   "cardBrowserHandFailed": "{place} nie może teraz przekazać przeglądarki.",
   "cardBrowserHttpUpdate": "Infinitary na komputerze, na którym działa ta przeglądarka, wymaga aktualizacji, zanim będzie mogło otworzyć stronę przez http.",
+  "cardBrowserInputOverloaded": "Część wprowadzonych danych nie dotarła do strony. Sprawdź, co przeszło, zanim spróbujesz ponownie.",
   "cardBrowserLaunchAskGone": "Prośba pierwszego oficera o otwarcie przeglądarki wygasła, zanim to okno na nią odpowiedziało. Zamiast tego wybierz „Otwórz przeglądarkę” w wyszukiwaniu poleceń.",
   "cardBrowserLaunchClose": "Zamknij przeglądarkę",
   "cardBrowserLaunchCloseHint": "Tymczasowe logowania i historia znikną",

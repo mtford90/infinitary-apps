@@ -74,6 +74,7 @@ import type { SecretBringInput } from "@shared/secretBring";
 import { SECRET_COPY_WORDS, type SecretsView, secretActionSchema } from "@shared/secrets";
 import { HOME_GOODBYE_LIVE } from "@shared/standby";
 import type { TailscaleStatus } from "@shared/tailscale";
+import { BROWSER_DISPLAY_CHANGE } from "@shared/taskBrowser";
 import {
   answerKeyReminders,
   answerLocalTailscale,
@@ -527,6 +528,7 @@ export class ViewBackend {
     this.browsers = new BrowserWatches(
       (channel, args) => this.link.invoke(channel, args),
       () => this.homeLacks(BROWSER_FROM_ANY_VIEW),
+      () => listsChange(this.link.state().homeChanges, contractChange(BROWSER_DISPLAY_CHANGE)),
     );
     if (options.from) {
       this.caughtUp = options.from.caughtUp;

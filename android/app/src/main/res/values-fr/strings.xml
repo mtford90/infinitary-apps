@@ -877,6 +877,7 @@
     <string name="cardBrowserGoogleRefusedHeld">Google refuse la connexion dans les navigateurs intégrés aux apps. Installez Google Chrome sur l’ordinateur du navigateur, puis rendez le contrôle.</string>
     <string name="cardBrowserHandFailed">%1$s n’a pas pu céder le navigateur pour l’instant.</string>
     <string name="cardBrowserHttpUpdate">Infinitary sur l’ordinateur où tourne ce navigateur doit être mis à jour avant de pouvoir ouvrir un site en http.</string>
+    <string name="cardBrowserInputOverloaded">Certaines actions n’ont pas atteint la page. Vérifiez lesquelles ont abouti avant de réessayer.</string>
     <string name="cardBrowserLaunchAskGone">La demande du second d’ouvrir un navigateur a pris fin avant que cette fenêtre y réponde. Choisissez plutôt Ouvrir le navigateur dans la recherche de commandes.</string>
     <string name="cardBrowserLaunchClose">Fermer le navigateur</string>
     <string name="cardBrowserLaunchCloseHint">Les connexions temporaires et l’historique disparaissent</string>

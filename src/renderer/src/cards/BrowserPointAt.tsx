@@ -76,6 +76,7 @@ export type PageTool = MarkTool | "element";
 /** The picture a hold keeps still, and how that hold shows another in its place. */
 export type HeldFrame = {
   frame: TaskBrowserFrame;
+  current: () => boolean;
   /**
    * Paints a PNG, as base64, in the held picture's place until this hold ends: true once it is
    * painted, false when it does not decode or this hold ended first, which leaves the canvas as
@@ -178,6 +179,7 @@ export function usePagePointAt(taskId: string, watch: WatchedPage): PagePointAt 
           const offered =
             answer.elements && answer.document && answer.elementPage ? answer.picture : undefined;
           const shot = offered && (await holding.show(offered.data)) ? offered : undefined;
+          if (!shot && !holding.current()) return first;
           const shown: HeldPage = shot
             ? {
                 ...first,

@@ -324,19 +324,21 @@ describe('taking control and handing it back (docs/task-browser.md, "Taking cont
     const PRIVATE_WORDS =
       "Infinitary did not open intranet.example, an address on a private network. A task browser reaches a private site only by its name, once you allow that name in Settings.";
     const refusedWhileLoading = async (input: { kind: "open" | "http"; url: string }) => {
-      const load = deferred<{ ok: false; code: string }>();
-      page.pendingLoad = load.promise;
-      const answer = browsers.captainInput("t1", input);
-      await Promise.resolve();
-      guards[0]?.onRefused({
-        host: "intranet.example",
-        kind: "private",
-        answers: [{ address: "10.1.2.3", kind: "private" }],
-      });
-      load.resolve({ ok: false, code: "ERR_TUNNEL_CONNECTION_FAILED" });
-      const answered = await answer;
-      page.pendingLoad = undefined;
-      return answered;
+      const load = page.load;
+      page.load = async (url) => {
+        expect(new URL(url).hostname).toBe("intranet.example");
+        guards[0]?.onRefused({
+          host: "intranet.example",
+          kind: "private",
+          answers: [{ address: "10.1.2.3", kind: "private" }],
+        });
+        return { ok: false, code: "ERR_TUNNEL_CONNECTION_FAILED" };
+      };
+      try {
+        return await browsers.captainInput("t1", input);
+      } finally {
+        page.load = load;
+      }
     };
     expect(await refusedWhileLoading({ kind: "open", url: "intranet.example" })).toEqual({
       ok: false,

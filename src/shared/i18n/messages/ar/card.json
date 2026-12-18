@@ -155,6 +155,7 @@
   "cardBrowserGoogleRefusedHeld": "ترفض Google تسجيل الدخول في المتصفحات المدمجة في التطبيقات. ثبّت Google Chrome على حاسوب المتصفح، ثم أعد التحكم.",
   "cardBrowserHandFailed": "تعذّر على {place} تسليم المتصفح الآن.",
   "cardBrowserHttpUpdate": "يحتاج Infinitary على الكمبيوتر الذي يعمل عليه هذا المتصفح إلى تحديث قبل أن يتمكن من فتح موقع عبر http.",
+  "cardBrowserInputOverloaded": "لم تصل بعض إجراءاتك إلى الصفحة. تحقّق مما وصل قبل المحاولة مرة أخرى.",
   "cardBrowserLaunchAskGone": "انتهى طلب نائب القبطان لفتح متصفح قبل أن تجيب عليه هذه النافذة. اختر فتح المتصفح من بحث الأوامر بدلًا من ذلك.",
   "cardBrowserLaunchClose": "إغلاق المتصفح",
   "cardBrowserLaunchCloseHint": "تزول تسجيلات الدخول المؤقتة والسجل",

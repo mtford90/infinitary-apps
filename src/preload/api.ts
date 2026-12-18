@@ -541,7 +541,10 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       onBoardDelta: (listener) => subscribe("inf:tasks:delta", listener),
     },
     browser: {
-      watch: (taskId) => invoke("inf:browser:watch", taskId),
+      watch: (taskId, display) =>
+        display
+          ? invoke("inf:browser:watch", taskId, display)
+          : invoke("inf:browser:watch", taskId),
       unwatch: (taskId) => invoke("inf:browser:unwatch", taskId),
       onFrame: (listener) => subscribe("inf:browser:frame", listener),
       stop: (taskId) => invoke("inf:browser:stop", taskId),

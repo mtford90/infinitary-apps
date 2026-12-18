@@ -4,6 +4,7 @@ import { rm } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { GUARD_SIGN_IN_HOST } from "@core/browser/connectionGuard";
+import { inEveryKept, signOutOfKept } from "@core/browser/keptSignOut";
 import {
   FORM_RESEND,
   type HostBrowserCookies,
@@ -39,6 +40,7 @@ import { readInstalledBrowserPolicy } from "./chrome/chromePolicy";
 import { findInstalledBrowser, ownBrowserArguments } from "./chrome/findChrome";
 import { installedEngineOrder, openInEngine } from "./engineChoice";
 import { systemClipboard } from "./pageClipboard";
+import { allows, guardNavigations, PAGE_PREFERENCES, policyRequestOf } from "./pagePolicy";
 import { givePagePrompt } from "./pagePrompt";
 import {
   AskGrants,
@@ -53,8 +55,8 @@ import {
   protocolMessage,
   protocolState,
   restream,
-  screencast,
 } from "./pageProtocol";
+import { googleSignInHeaders } from "./taskBrowserRequestIdentity";
 
 /**
  * The task browser's pages (docs/task-browser.md; docs/architecture.md
@@ -123,42 +125,32 @@ function noteDocumentRequest(contents: WebContents, method: string): void {
 }
 let signInsAnswered = false;
 
-/** An address a page's navigation reaches over the network, where its request is judged. */
-const WEB_NAVIGATION = /^https?:/i;
-
-/**
- * The address of the document a request came from: a page's own requests to
- * a server on this computer its top-level move reached go through, and no
- * other's. The browser names the document that started a request (its
- * initiator, which no page sets and no referrer policy hides), and that
- * decides; a frame's recorded address can still read the page before a new
- * document, or nothing, while that document asks for its parts, so it
- * decides only a request the browser started with no initiator. An opaque
- * initiator ("null") names no page.
- */
-function topPageOf(details: { initiatorOrigin?: string; frame?: Electron.WebFrameMain | null }): {
-  page?: string;
-} {
-  if (details.initiatorOrigin !== undefined) {
-    return details.initiatorOrigin && details.initiatorOrigin !== "null"
-      ? { page: details.initiatorOrigin }
-      : {};
-  }
-  try {
-    const page = details.frame?.top?.url;
-    return page ? { page } : {};
-  } catch {
-    // A frame that went away mid-request has no address to read.
-    return {};
-  }
-}
-
 /** An identity without this app's name and version: an ordinary Chrome's. */
 function ordinaryUserAgent(userAgent: string): string {
   return userAgent
     .split(" ")
     .filter((part) => !/^(Electron|firstmate|infinitary)/i.test(part))
     .join(" ");
+}
+
+let nativeUserAgent: string | undefined;
+
+/**
+ * A session's request headers: the organization's added ones from the page's
+ * open (`withHeaders`), then Google's sign-in identity. Electron keeps one
+ * `onBeforeSendHeaders` listener per session and a second call replaces the
+ * first, so both go through this one.
+ */
+function installRequestHeaders(
+  ses: Session,
+  electronAgent: string,
+  openOf: (details: Electron.OnBeforeSendHeadersListenerDetails) => HostBrowserOpen | undefined,
+): void {
+  // A per-session hook sees the first request of popups and redirects without replaying navigation.
+  ses.webRequest.onBeforeSendHeaders({ urls: ["<all_urls>"] }, (details, callback) => {
+    const added = { ...details, requestHeaders: withHeaders(details, openOf(details)) };
+    callback({ requestHeaders: googleSignInHeaders(added, electronAgent) ?? added.requestHeaders });
+  });
 }
 
 /**
@@ -269,20 +261,6 @@ function windowOptions(width: number, height: number): BrowserWindowConstructorO
   };
 }
 
-const PAGE_PREFERENCES = {
-  contextIsolation: true,
-  nodeIntegration: false,
-  nodeIntegrationInSubFrames: false,
-  nodeIntegrationInWorker: false,
-  sandbox: true,
-  webSecurity: true,
-  webviewTag: false,
-  backgroundThrottling: false,
-  spellcheck: false,
-  navigateOnDragDrop: false,
-  safeDialogs: true,
-} as const;
-
 /**
  * Leave a page's alert and confirm to its protocol alone (docs/task-browser.md,
  * "The page itself"). Electron answers each with a message box of its own,
@@ -326,10 +304,20 @@ function keptOpenOf(contents: WebContents | undefined | null): HostBrowserOpen |
 }
 
 /** The kept profile's session, its hooks set and its proxy the kept guard's. */
-async function keptProfileSession(proxy: HostBrowserOpen["proxy"]): Promise<Session> {
+async function keptProfileSession(
+  proxy: HostBrowserOpen["proxy"],
+  electronAgent: string,
+): Promise<Session> {
   if (!keptSession) {
     const ses = electronSession.fromPartition(KEPT_PARTITION);
     refuseEveryPermission(ses);
+    // Every browser in the profile runs under this computer's one policy, so
+    // a request no page made takes the headers any of them would add.
+    installRequestHeaders(
+      ses,
+      electronAgent,
+      (details) => keptOpenOf(details.webContents) ?? keptPages.values().next().value,
+    );
     ses.on("will-download", (event, item, contents) => {
       const open = keptOpenOf(contents);
       const target = open?.onDownload({
@@ -348,23 +336,12 @@ async function keptProfileSession(proxy: HostBrowserOpen["proxy"]): Promise<Sess
       if (details.resourceType === "mainFrame" && details.webContents) {
         noteDocumentRequest(details.webContents, details.method);
       }
-      const request = {
-        url: details.url,
-        topLevel: details.resourceType === "mainFrame",
-        frame: details.resourceType === "subFrame",
-        ...topPageOf(details),
-      };
+      const request = policyRequestOf(details);
       const open = keptOpenOf(details.webContents);
       const allowed = open
-        ? open.allow(request)
-        : [...new Set(keptPages.values())].some((each) => each.allow(request));
+        ? allows(open.allow, request)
+        : [...new Set(keptPages.values())].some((each) => allows(each.allow, request));
       callback({ cancel: !allowed });
-    });
-    // Every browser in the profile runs under this computer's one policy, so
-    // a request no page made takes the headers any of them would add.
-    ses.webRequest.onBeforeSendHeaders({ urls: ["<all_urls>"] }, (details, callback) => {
-      const open = keptOpenOf(details.webContents) ?? keptPages.values().next().value;
-      callback({ requestHeaders: withHeaders(details, open) });
     });
     ses.setSpellCheckerEnabled(false);
     keptSession = { ses };
@@ -466,6 +443,28 @@ async function forgetAllInKeptProfile(): Promise<void> {
 }
 
 /**
+ * The built-in engine's kept profile's cookies, as a browser the captain
+ * opened carries its named sign-in in or out (docs/task-browser.md, "A
+ * browser you open"). Each write reaches the disk at once, so a crash
+ * after it keeps what was carried.
+ */
+function keptCookieJar(): HostBrowserCookies {
+  const ses = keptSession?.ses ?? electronSession.fromPartition(KEPT_PARTITION);
+  const jar = cookieJar(ses);
+  return {
+    all: jar.all,
+    set: async (cookies) => {
+      await jar.set(cookies);
+      await ses.cookies.flushStore();
+    },
+    remove: async (cookies) => {
+      await jar.remove(cookies);
+      await ses.cookies.flushStore();
+    },
+  };
+}
+
+/**
  * The built-in engine's kept profile, signed out of sites: the cookies the
  * core picks, and each origin's own site data.
  */
@@ -474,18 +473,21 @@ async function forgetInKeptProfile(
   origins: readonly string[],
 ): Promise<void> {
   const ses = keptSession?.ses ?? electronSession.fromPartition(KEPT_PARTITION);
-  const jar = cookieJar(ses);
-  await jar.remove(pick(await jar.all()));
-  for (const origin of origins) {
-    await ses.clearStorageData({
-      origin,
-      storages: ["localstorage", "indexdb", "cachestorage", "serviceworkers"],
-    });
-  }
+  await signOutOfKept(cookieJar(ses), pick, async () => {
+    for (const origin of origins) {
+      await ses.clearStorageData({
+        origin,
+        storages: ["localstorage", "indexdb", "cachestorage", "serviceworkers"],
+      });
+    }
+  });
 }
 
-async function openKeptPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
-  await keptProfileSession(input.proxy);
+async function openKeptPage(
+  input: HostBrowserOpen,
+  electronAgent: string,
+): Promise<HostBrowserPage> {
+  await keptProfileSession(input.proxy, electronAgent);
   const win = new BrowserWindow({
     ...windowOptions(input.viewport.width, input.viewport.height),
     webPreferences: { partition: KEPT_PARTITION, ...PAGE_PREFERENCES },
@@ -530,12 +532,16 @@ function withHeaders(
   return headers;
 }
 
-async function openTaskPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
-  if (input.kept) return openKeptPage(input);
+async function openTaskPage(
+  input: HostBrowserOpen,
+  electronAgent: string,
+): Promise<HostBrowserPage> {
+  if (input.kept) return openKeptPage(input, electronAgent);
   const { width, height } = input.viewport;
   const partition = `${PARTITION_PREFIX}${randomUUID()}`;
   const ses = electronSession.fromPartition(partition);
   refuseEveryPermission(ses);
+  installRequestHeaders(ses, electronAgent, () => input);
   // A download goes where the core says, in the task's evidence folder, or
   // nowhere (docs/task-browser.md, "A download"); one still running when
   // the browser goes is cancelled.
@@ -561,17 +567,7 @@ async function openTaskPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
     if (details.resourceType === "mainFrame" && details.webContents) {
       noteDocumentRequest(details.webContents, details.method);
     }
-    callback({
-      cancel: !input.allow({
-        url: details.url,
-        topLevel: details.resourceType === "mainFrame",
-        frame: details.resourceType === "subFrame",
-        ...topPageOf(details),
-      }),
-    });
-  });
-  ses.webRequest.onBeforeSendHeaders({ urls: ["<all_urls>"] }, (details, callback) => {
-    callback({ requestHeaders: withHeaders(details, input) });
+    callback({ cancel: !allows(input.allow, policyRequestOf(details)) });
   });
   // Every connection off this Mac's loopback goes through the browser's own
   // guard, which connects only to a public address it checked; loopback,
@@ -639,22 +635,7 @@ async function drivePage(
   contents.setUserAgent(ordinaryUserAgent(contents.getUserAgent()));
   // WebRTC reaches its peers only through the proxy, so never around the guard.
   contents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
-  // A web address the policy refuses is refused by its request
-  // (`onBeforeRequest`), so the page shows the browser's own refusal at that
-  // address, as Google Chrome's does, and never stays put as if nothing was
-  // asked (docs/task-browser.md, "A page on a refused address"); any other
-  // scheme never reaches the network, so it is refused here.
-  const refuse = (event: { preventDefault: () => void }, url: string, topLevel: boolean): void => {
-    if (WEB_NAVIGATION.test(url)) return;
-    if (!open.allow({ url, topLevel, frame: !topLevel })) event.preventDefault();
-  };
-  contents.on("will-navigate", (event) => refuse(event, event.url, true));
-  contents.on("will-redirect", (event) => refuse(event, event.url, true));
-  // The page's own move fires both events; it is asked once, as `will-navigate`,
-  // so the policy hears one page (docs/audit-stream.md).
-  contents.on("will-frame-navigate", (event) => {
-    if (!event.isMainFrame) refuse(event, event.url, false);
-  });
+  guardNavigations(contents, open.allow);
   contents.on("certificate-error", (event, url, error, _certificate, callback) => {
     event.preventDefault();
     callback(false);
@@ -731,9 +712,6 @@ async function drivePage(
   await givePagePrompt(shared.sendTo);
 
   let lastStatus: number | undefined;
-  const watchAgain = (): void => {
-    if (state.watcher) screencast(send, state);
-  };
   let lastNav = "";
   contents.on("did-navigate", (_event, url, status) => {
     lastStatus = status > 0 ? status : undefined;
@@ -741,7 +719,6 @@ async function drivePage(
     // before a reload are gone.
     lastNav = url;
     events.onNavigated(url);
-    watchAgain();
   });
   // A same-document move (history.pushState, a site's own navigation) does
   // not load a new document, and did-navigate does not fire for it. The
@@ -754,9 +731,8 @@ async function drivePage(
   contents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
     if (!isMainFrame || url === lastNav) return;
     lastNav = url;
-    events.onNavigated(url);
+    events.onNavigated(url, true);
   });
-  contents.on("did-finish-load", watchAgain);
   contents.on("render-process-gone", (_event, details) => events.onGone(details.reason));
   let closed = false;
   // A page another page opened may close itself, as a bank's check does once
@@ -807,13 +783,16 @@ async function drivePage(
       await nextLoad(contents, SETTLE_MS);
     },
     ...protocolCommands(shared, state),
-    watch: (onFrame) => {
+    watch: (onFrame, rest) => {
       state.watcher = onFrame;
-      screencast(send, state);
+      state.rest = rest;
+      void restream(send, state);
       return () => {
         if (state.watcher !== onFrame) return;
         state.watcher = undefined;
-        if (!closed && protocol.isAttached()) {
+        state.rest = undefined;
+        state.restFrame.changed();
+        if (!closed && !state.capturing && protocol.isAttached()) {
           void send("Page.stopScreencast").catch(() => undefined);
         }
       };
@@ -821,6 +800,7 @@ async function drivePage(
     resize: async (next) => {
       if (closed || contents.isDestroyed()) return;
       if (next.width === state.size.width && next.height === state.size.height) return;
+      state.restFrame.changed();
       state.size = { width: next.width, height: next.height };
       // The hidden window and the page's own viewport take the size together,
       // and a watched page streams its pictures at it.
@@ -832,6 +812,8 @@ async function drivePage(
       if (closed) return;
       closed = true;
       state.watcher = undefined;
+      state.rest = undefined;
+      state.restFrame.changed();
       endAsks(state);
       leaveSession();
       try {
@@ -903,12 +885,14 @@ function cookieJar(ses: Session): HostBrowserCookies {
 /**
  * The desktop's task browser: a fresh page per open, in the engine this
  * computer chooses for it ("./engineChoice.ts"): the built-in engine's
- * hidden window, or Google Chrome's when the switch asks for it and Chrome
- * can open it. `chooseFiles` is the captain's own picker, over the app's
- * window; a computer that runs work with no window of the app's has none.
+ * hidden window, or an installed browser's when an internal trial selects it
+ * and it can open. `chooseFiles` and `chooseSave` are the captain's own
+ * pickers, over the app's window; a computer that runs work with no window
+ * of the app's has neither.
  */
 export function createTaskBrowserHost(
   chooseFiles?: HostTaskBrowser["chooseFiles"],
+  chooseSave?: HostTaskBrowser["chooseSave"],
 ): HostTaskBrowser {
   // A page a website opens loads its first document with the identity its
   // renderer and session start from: Electron's per-page override does not
@@ -916,14 +900,17 @@ export function createTaskBrowserHost(
   // page with no opener only after that document commits. So the ordinary
   // identity is Electron's fallback, set before any page opens. The app's
   // own windows show only its own files, which do not read it.
-  app.userAgentFallback = ordinaryUserAgent(app.userAgentFallback);
+  nativeUserAgent ??= app.userAgentFallback;
+  const electronAgent = nativeUserAgent;
+  app.userAgentFallback = ordinaryUserAgent(electronAgent);
   // Leftovers of browsers' own profiles from a run that ended without
   // closing them go before any browser makes its own there.
   const cleared = rm(freshProfiles(), { recursive: true, force: true }).catch(() => undefined);
   deferCoreDisposal(app, async () => {
     await Promise.all([...freshEngines].map((engine) => engine.stop()));
   });
-  const installed = installedEngineOrder(process.env).map((kind) => ({
+  // Every browser either order may try: the managed key's order holds the switch's.
+  const installed = installedEngineOrder(process.env, true).map((kind) => ({
     kind,
     empty: chromeEngine(kind),
     // A separate process routes the kept default context through its own guard.
@@ -931,22 +918,25 @@ export function createTaskBrowserHost(
   }));
   return {
     open: (input) => {
+      const order = installedEngineOrder(process.env, input.installedOnly === true);
       return openInEngine(input, {
-        installed: installed.map(({ kind, empty, kept }) => ({
-          kind,
-          // Under the managed key each browser outside the kept profile is a
-          // Chrome of its own, in a fresh profile the organization's policy
-          // reaches whole (docs/task-browser.md, "Installed browser engines").
-          open: input.kept
-            ? kept.open
-            : input.installedOnly
-              ? async (input) => {
-                  await cleared;
-                  return freshChrome(kind)(input);
-                }
-              : empty.open,
-        })),
-        builtIn: openTaskPage,
+        installed: installed
+          .filter(({ kind }) => order.includes(kind))
+          .map(({ kind, empty, kept }) => ({
+            kind,
+            // Under the managed key each browser outside the kept profile is a
+            // Chrome of its own, in a fresh profile the organization's policy
+            // reaches whole (docs/task-browser.md, "Installed browser engines").
+            open: input.kept
+              ? kept.open
+              : input.installedOnly
+                ? async (input) => {
+                    await cleared;
+                    return freshChrome(kind)(input);
+                  }
+                : empty.open,
+          })),
+        builtIn: (page) => openTaskPage(page, electronAgent),
         declined: (error) =>
           error instanceof ChromeUnavailable
             ? { reason: error.reason, extension: error.extension }
@@ -955,20 +945,28 @@ export function createTaskBrowserHost(
       });
     },
     ...(chooseFiles ? { chooseFiles } : {}),
+    ...(chooseSave ? { chooseSave } : {}),
     kept: {
       // Each engine keeps separate sign-ins, even after the preferred engine changes.
-      forget: async (pick, origins) => {
-        await forgetInKeptProfile(pick, origins);
-        for (const { kept } of installed) await kept.forget?.(pick, origins);
-      },
-      forgetAll: async () => {
-        await forgetAllInKeptProfile();
-        for (const kind of ["chrome", "edge"] as const) {
-          const forget = installed.find((entry) => entry.kind === kind)?.kept.forgetAll;
-          if (forget) await forget();
-          else await rm(keptBrowserProfile(kind), { recursive: true, force: true });
-        }
-      },
+      forget: (pick, origins) =>
+        inEveryKept([
+          () => forgetInKeptProfile(pick, origins),
+          ...installed.map(
+            ({ kept }) =>
+              async () =>
+                kept.forget?.(pick, origins),
+          ),
+        ]),
+      forgetAll: () =>
+        inEveryKept([
+          forgetAllInKeptProfile,
+          ...(["chrome", "edge"] as const).map((kind) => async () => {
+            const forget = installed.find((entry) => entry.kind === kind)?.kept.forgetAll;
+            if (forget) await forget();
+            else await rm(keptBrowserProfile(kind), { recursive: true, force: true });
+          }),
+        ]),
+      cookies: keptCookieJar,
     },
   };
 }

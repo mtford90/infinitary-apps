@@ -7,7 +7,7 @@ source:
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
-    "811fcd48daf14de6"
+    "c1113991937e3e10"
   "#take-control":
     "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
@@ -79,6 +79,9 @@ Un équipier lit une page qu’il a trouvée sans son navigateur quand il le peu
 Quand une page dont la tâche a besoin demande s’il est une personne, l’équipier vous le demande ([voir plus bas](#when-a-page-needs-you)).
 
 ## Le regarder travailler {#watch-it-work}
+
+Sur un écran d’ordinateur à haute densité de pixels, les textes et les détails fins du navigateur intégré deviennent plus nets lorsque la page se stabilise. La mise en page et les emplacements où vous cliquez restent les mêmes.
+Le navigateur utilise le flux ordinaire si l’image plus détaillée est trop volumineuse.
 
 Ouvrez la carte de la tâche et choisissez son onglet **Navigateur**, qui indique **Navigateur** et le titre de la page.
 Depuis une carte sur la tâche, **Afficher Navigateur** dans la recherche de commandes l’ouvre aussi, avec la carte d’un équipier à côté de la page.

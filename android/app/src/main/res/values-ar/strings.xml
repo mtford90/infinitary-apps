@@ -988,6 +988,7 @@
     <string name="cardBrowserGoogleRefusedHeld">ترفض Google تسجيل الدخول في المتصفحات المدمجة في التطبيقات. ثبّت Google Chrome على حاسوب المتصفح، ثم أعد التحكم.</string>
     <string name="cardBrowserHandFailed">تعذّر على %1$s تسليم المتصفح الآن.</string>
     <string name="cardBrowserHttpUpdate">يحتاج Infinitary على الكمبيوتر الذي يعمل عليه هذا المتصفح إلى تحديث قبل أن يتمكن من فتح موقع عبر http.</string>
+    <string name="cardBrowserInputOverloaded">لم تصل بعض إجراءاتك إلى الصفحة. تحقّق مما وصل قبل المحاولة مرة أخرى.</string>
     <string name="cardBrowserLaunchAskGone">انتهى طلب نائب القبطان لفتح متصفح قبل أن تجيب عليه هذه النافذة. اختر فتح المتصفح من بحث الأوامر بدلًا من ذلك.</string>
     <string name="cardBrowserLaunchClose">إغلاق المتصفح</string>
     <string name="cardBrowserLaunchCloseHint">تزول تسجيلات الدخول المؤقتة والسجل</string>

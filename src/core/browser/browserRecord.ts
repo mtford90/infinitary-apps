@@ -107,6 +107,9 @@ export type Browser = {
   size: HostBrowserViewport;
   /** The page the crewmate's commands, the captain's input and the view go to. */
   current: PageEntry;
+  viewScope: string;
+  returning?: boolean;
+  driving?: boolean;
   /** The one way its pages reach the internet; it closes with the browser. */
   guard: ConnectionGuardHandle;
   /** Origins on this Mac the crewmate opened: the local servers every page of it reaches. */
@@ -277,6 +280,7 @@ export type BrowsersCore = {
   lastBook(taskId: string): number;
   /** One task's browser as the captain reads it. */
   fact(taskId: string): TaskBrowserFact | undefined;
+  renewView(taskId: string, browser: Browser, start?: boolean): void;
   /** Whether the captain's handle names this browser; no handle is the one there is. */
   isHandled(browser: Browser, handle: TaskBrowserHandle | undefined): boolean;
   /** A fresh browser for the task, about to load `url`; `opened` is its timeline line. */

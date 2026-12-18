@@ -1,5 +1,6 @@
 import type { BrowserViewer } from "@core/browser/browserViews";
 import { LOCAL_CLIENT } from "@core/connection/connection";
+import { contractChange, listsChange } from "@core/connection/contractChanges";
 import { dialLocalDoor } from "@core/connection/localDoor";
 import {
   HomeLink,
@@ -9,6 +10,7 @@ import {
 } from "@core/devices/homeLink";
 import type { DeviceGrant } from "@shared/devices";
 import type { CoreInvokeChannel, InvokeResponse, PushChannel } from "@shared/ipc";
+import { BROWSER_DISPLAY_CHANGE } from "@shared/taskBrowser";
 import { answerKeyReminders, answerWindowAsk, type WindowKeyReminders } from "@shared/windowAnswer";
 import { WINDOW_ASK_LIVE, WINDOW_ASK_WORDS, WINDOW_ONLY_CHANNELS } from "@shared/windowAsks";
 import { CallsOverLink } from "../callsHere";
@@ -100,7 +102,11 @@ export class LocalWindow {
     this.welcomed = new Promise((resolve) => {
       this.welcome = resolve;
     });
-    this.browsers = new BrowserWatches((channel, args) => this.link.invoke(channel, args));
+    this.browsers = new BrowserWatches(
+      (channel, args) => this.link.invoke(channel, args),
+      undefined,
+      () => listsChange(this.link.state().homeChanges, contractChange(BROWSER_DISPLAY_CHANGE)),
+    );
     this.calls = new CallsOverLink((live) => options.broadcast("inf:call:live", live, false));
     const open = options.link ?? ((linkOptions) => new HomeLink(linkOptions));
     this.link = open({

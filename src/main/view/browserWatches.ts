@@ -2,6 +2,7 @@ import type { BrowserViewer } from "@core/browser/browserViews";
 import { parseInvokeRequest } from "@shared/ipc";
 import {
   browserLaunchResultSchema,
+  type TaskBrowserDisplay,
   type TaskBrowserSize,
   taskBrowserFrameSchema,
 } from "@shared/taskBrowser";
@@ -29,9 +30,11 @@ export function isBrowserWatchChannel(channel: string): channel is BrowserWatchC
  * its Close, once no other window here holds it (docs/task-browser.md, "A
  * browser you open"); hiding its view only ends the watch.
  */
+type WindowWatch = { room: TaskBrowserSize | null; display?: TaskBrowserDisplay };
+
 export class BrowserWatches {
   /** Each task watched here, with the room each window's maximized view last asked for. */
-  private readonly watching = new Map<string, Map<BrowserViewer, TaskBrowserSize | null>>();
+  private readonly watching = new Map<string, Map<BrowserViewer, WindowWatch>>();
   /** Each browser the captain opened from a window here, with the windows that hold it. */
   private readonly launched = new Map<string, Set<BrowserViewer>>();
   private readonly viewers = new WeakSet<BrowserViewer>();
@@ -43,6 +46,7 @@ export class BrowserWatches {
     ) => Promise<unknown>,
     /** A first mate known not to show its task's browsers here: nothing is asked of it. */
     private readonly waitsThere: () => boolean = () => false,
+    private readonly sendsDisplay: () => boolean = () => false,
   ) {}
 
   /** A window's watch of a task's browser, its end, or the room its maximized view gives the page. */
@@ -59,20 +63,23 @@ export class BrowserWatches {
     if (channel === "inf:browser:size") {
       const [taskId, size] = parseInvokeRequest(channel, rawArgs);
       const viewers = this.watching.get(taskId);
-      if (!viewers?.has(viewer)) return { ok: true };
-      viewers.set(viewer, size);
+      const watch = viewers?.get(viewer);
+      if (!watch) return { ok: true };
+      watch.room = size;
       return this.invoke("inf:browser:size", [taskId, size]);
     }
-    const [taskId] = parseInvokeRequest(channel, rawArgs);
+    const [taskId, display] = parseInvokeRequest(channel, rawArgs);
     if (this.waitsThere()) return { watching: false };
     this.follow(viewer);
-    const viewers = this.watching.get(taskId) ?? new Map<BrowserViewer, TaskBrowserSize | null>();
+    const viewers = this.watching.get(taskId) ?? new Map<BrowserViewer, WindowWatch>();
     const first = viewers.size === 0;
-    if (!viewers.has(viewer)) viewers.set(viewer, null);
+    const watch = viewers.get(viewer) ?? { room: null };
+    if (display) watch.display = display;
+    viewers.set(viewer, watch);
     this.watching.set(taskId, viewers);
     // Kept while out of reach: the next welcome asks again.
-    if (!first) return { watching: true };
-    return this.invoke("inf:browser:watch", [taskId]);
+    if (!first && !(display && this.sendsDisplay())) return { watching: true };
+    return this.invoke("inf:browser:watch", this.watchArgs(taskId, viewers));
   }
 
   /** The first mate's answer to a window here that opened a browser of the captain's own. */
@@ -100,15 +107,20 @@ export class BrowserWatches {
   show(payload: unknown): void {
     const frame = taskBrowserFrameSchema.safeParse(payload);
     if (!frame.success) return;
-    for (const viewer of this.watching.get(frame.data.taskId)?.keys() ?? [])
-      viewer.show(frame.data);
+    for (const [viewer, { display }] of this.watching.get(frame.data.taskId) ?? []) {
+      if (
+        !frame.data.resting ||
+        (display && display.width > frame.data.width && display.height > frame.data.height)
+      )
+        viewer.show(frame.data);
+    }
   }
 
   /** Every watch again, on a connection the first mate just welcomed. */
   again(): void {
     for (const [taskId, viewers] of this.watching) {
-      const room = [...viewers.values()].findLast((size) => size !== null) ?? null;
-      void this.invoke("inf:browser:watch", [taskId])
+      const room = [...viewers.values()].findLast((watch) => watch.room !== null)?.room ?? null;
+      void this.invoke("inf:browser:watch", this.watchArgs(taskId, viewers))
         .then(() => (room ? this.invoke("inf:browser:size", [taskId, room]) : undefined))
         .catch(() => {
           // Asked again at the next welcome.
@@ -119,7 +131,7 @@ export class BrowserWatches {
   /** Every watch here, for the connection that carries on from this one; its welcome asks each again. */
   handTo(next: BrowserWatches): void {
     for (const [taskId, viewers] of this.watching)
-      for (const [viewer, size] of viewers) next.adopt(taskId, viewer, size);
+      for (const [viewer, watch] of viewers) next.adopt(taskId, viewer, watch);
     for (const [taskId, holders] of this.launched)
       for (const viewer of holders) next.launchedFrom(viewer, { ok: true, taskId });
     this.watching.clear();
@@ -140,17 +152,36 @@ export class BrowserWatches {
   private unwatch(viewer: BrowserViewer, taskId: string): void {
     const viewers = this.watching.get(taskId);
     if (!viewers?.delete(viewer)) return;
-    if (viewers.size > 0) return;
+    if (viewers.size > 0) {
+      if (this.sendsDisplay())
+        void this.invoke("inf:browser:watch", this.watchArgs(taskId, viewers)).catch(
+          () => undefined,
+        );
+      return;
+    }
     this.watching.delete(taskId);
     this.invoke("inf:browser:unwatch", [taskId]).catch(() => {
       // Out of reach: the first mate forgot the watch with the connection.
     });
   }
 
-  private adopt(taskId: string, viewer: BrowserViewer, size: TaskBrowserSize | null): void {
+  private watchArgs(taskId: string, viewers: Map<BrowserViewer, WindowWatch>): unknown[] {
+    let width = 0;
+    let height = 0;
+    if (this.sendsDisplay()) {
+      for (const { display } of viewers.values()) {
+        if (!display) continue;
+        width = Math.max(width, display.width);
+        height = Math.max(height, display.height);
+      }
+    }
+    return width && height ? [taskId, { width, height }] : [taskId];
+  }
+
+  private adopt(taskId: string, viewer: BrowserViewer, watch: WindowWatch): void {
     this.follow(viewer);
-    const viewers = this.watching.get(taskId) ?? new Map<BrowserViewer, TaskBrowserSize | null>();
-    viewers.set(viewer, size);
+    const viewers = this.watching.get(taskId) ?? new Map<BrowserViewer, WindowWatch>();
+    viewers.set(viewer, watch);
     this.watching.set(taskId, viewers);
   }
 
