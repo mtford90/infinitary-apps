@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "fork-signing-runner",
+      "reason": "Internal: records that the fork's signing lane runs on GitHub's disposable Mac, not its lasting self-hosted runner. Only docs/testing.md changes; nothing in the app changes."
+    }
+  ]
+}
