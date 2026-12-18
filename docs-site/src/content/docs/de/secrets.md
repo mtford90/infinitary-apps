@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "413a133149d83767"
+    "56f0afdad66a098b"
   "#when-several-runs-wait":
     "efa61dd02027b4c2"
   "#saved-decisions":
@@ -20,6 +20,8 @@ source:
     "bc9823f685084f63"
   "#move-secrets-from-another-tool":
     "7d70b65ca7f3fe05"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -147,6 +149,12 @@ Schließt sich Infinitary, während eine Anfrage wartet oder ihr Programm läuft
 
 Solange eine Anfrage wartet, zeigt Einstellungen → Geheimnisse sie ganz oben, mit **Anfrage prüfen**, um ihre Karte zu öffnen.
 
+Du kannst auch ausdrücklich eine dauerhafte Freigabe für ein Geheimnis im anfragenden Projekt oder in allen Projekten speichern.
+Aktiviere in der Zeile des Geheimnisses in den Einstellungen die Vorschlagseinstellung, um bei einer geeigneten Anfrage die Projektwahl zu empfehlen; nichts wird automatisch ausgewählt oder freigegeben.
+Eine dauerhafte Freigabe erlaubt unterstützten Programmen in ihrem Geltungsbereich, dieses Geheimnis zu erhalten; ein Projekt ist keine Sandbox.
+Bestätige die gewählte Freigabe und lasse die Aufgabe eine neue Anfrage stellen; entferne sie unter gespeicherten Entscheidungen, wenn sie nicht mehr benötigt wird.
+Das Ersetzen des Geheimnisses beendet seine dauerhafte Freigabe und übernimmt die Vorschlagseinstellung nicht; das Ausschalten der Einstellung entfernt keine Freigabe.
+
 ### Wenn mehrere Läufe warten {#when-several-runs-wait}
 
 Fragen Crewmitglieder gleichzeitig nach mehreren Läufen, aus einer Aufgabe oder aus vielen, zeigt eine Karte jeden Lauf als eigene Zeile, mit der Aufgabe, die gefragt hat.
@@ -204,6 +212,10 @@ Die Karte erscheint trotzdem auf dem Computer, auf dem dein erster Offizier lebt
 Wenn du **In Geheimnisse übernehmen** wählst, führt dieser Computer den Befehl aus und schickt nur die angehakten Geheimnisse einmal über die Verbindung zwischen deinen Computern.
 **Datei lesen** schickt jeden Wert der Datei einmal, damit die Karte ihre Namen auflisten kann, und Geheimnisse behält trotzdem nur, was du anhakst.
 Wenn dieser Befehl einen Schlüssel braucht, den Geheimnisse aufbewahrt, bestätigst du das genauso, und Infinitary schickt den Schlüssel nur für diesen einen Lauf an diesen Computer.
+
+### Ausgewählte Felder aus 1Password übernehmen {#bring-selected-fields-from-1password}
+
+Installiere die 1Password-CLI auf dem Computer deines Ersten Offiziers und aktiviere dort die Einbindung in die Desktop-App. Gib ihm die Feldreferenzen aus **Copy Secret Reference**, niemals die Werte. Markiere auf der Karte die gewünschten Felder und wähle **In Geheimnisse übernehmen**. 1Password kann dort um Bestätigung bitten. Infinitary liest nur markierte Felder und speichert geschützte Kopien. Änderungen in 1Password aktualisieren sie nicht, und die üblichen Freigaben für ihre Verwendung gelten weiterhin.
 
 ## Schlüssel für deine Integrationen {#keys-for-your-integrations}
 

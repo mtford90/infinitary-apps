@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "413a133149d83767"
+    "56f0afdad66a098b"
   "#when-several-runs-wait":
     "efa61dd02027b4c2"
   "#saved-decisions":
@@ -20,6 +20,8 @@ source:
     "bc9823f685084f63"
   "#move-secrets-from-another-tool":
     "7d70b65ca7f3fe05"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -147,6 +149,12 @@ Si Infinitary se ferme pendant qu’une demande attend ou que son programme tour
 
 Pendant qu’une demande attend, Réglages → Secrets l’affiche en haut, avec **Examiner la demande** pour ouvrir sa carte.
 
+Vous pouvez aussi enregistrer explicitement une autorisation permanente pour un secret dans le projet demandeur ou dans tous les projets.
+Dans la ligne du secret des réglages, activez la préférence de suggestion pour recommander le choix du projet sur une demande admissible ; rien n’est sélectionné ni accordé automatiquement.
+Une autorisation permanente permet aux programmes pris en charge dans son périmètre de recevoir ce secret ; un projet n’est pas un bac à sable.
+Confirmez l’autorisation choisie, puis laissez la tâche envoyer une nouvelle demande ; supprimez-la dans les décisions enregistrées lorsqu’elle ne sert plus.
+Remplacer le secret met fin à son autorisation permanente et ne conserve pas la préférence de suggestion ; désactiver la préférence ne supprime pas une autorisation.
+
 ### Quand plusieurs exécutions attendent {#when-several-runs-wait}
 
 Quand des équipiers demandent plusieurs exécutions en même temps, depuis une tâche ou plusieurs, une seule carte affiche chaque exécution sur une ligne, avec la tâche qui l’a demandée.
@@ -204,6 +212,10 @@ La carte s’affiche toujours sur l’ordinateur où vit votre second, avec une 
 Quand vous choisissez **Importer dans Secrets**, cet ordinateur exécute la commande et n’envoie que les secrets que vous avez cochés, une seule fois, par la connexion entre vos ordinateurs.
 **Le lire** envoie une fois chaque valeur que contient le fichier, pour que la carte puisse lister leurs noms, et Secrets ne garde toujours que ce que vous cochez.
 Quand cette commande a besoin d’une clé que Secrets conserve, vous confirmez de la même façon, et Infinitary envoie la clé à cet ordinateur pour cette seule exécution.
+
+### Importer des champs sélectionnés depuis 1Password {#bring-selected-fields-from-1password}
+
+Installez la CLI de 1Password et activez son intégration à l’application de bureau sur l’ordinateur de votre second. Donnez-lui les références de champ obtenues avec **Copy Secret Reference**, jamais les valeurs. Cochez les champs souhaités sur la carte, puis choisissez **Importer dans Secrets**. 1Password peut demander une confirmation sur cet ordinateur. Infinitary ne lit que les champs cochés et conserve des copies protégées. Les modifications dans 1Password ne mettent pas à jour ces copies, dont l’utilisation reste soumise à l’autorisation habituelle.
 
 ## Les clés de vos intégrations {#keys-for-your-integrations}
 

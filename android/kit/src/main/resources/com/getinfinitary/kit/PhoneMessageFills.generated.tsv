@@ -4588,6 +4588,8 @@ secretsBringCannotEmpty
 secretsBringCannotNotText		
 secretsBringCannotTooLarge		
 secretsBringNote		
+secretsBringOnePassword		
+secretsBringPickOne		
 secretsBringPicks		
 secretsBringReplaces	version	
 secretsCheckedOutputJson	limit	

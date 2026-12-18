@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "413a133149d83767"
+    "56f0afdad66a098b"
   "#when-several-runs-wait":
     "efa61dd02027b4c2"
   "#saved-decisions":
@@ -20,6 +20,8 @@ source:
     "bc9823f685084f63"
   "#move-secrets-from-another-tool":
     "7d70b65ca7f3fe05"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -147,6 +149,12 @@ Infinitary 会在那时清除它，也会在你选择**立即清除**或退出 I
 
 请求等待期间，设置 → 机密会把它显示在顶部，并提供**查看请求**来打开它的卡片。
 
+您也可以明确保存一个密钥的长期批准，范围是请求所在项目或所有项目。
+在设置中的密钥行开启建议选项后，符合条件的请求会推荐项目选项；系统不会自动选择或授予权限。
+长期批准允许其范围内受支持的程序接收该密钥，因此项目并非沙盒。
+确认选定的批准后，让任务提交新请求；不再需要时，可在已保存的决定中移除。
+替换密钥会终止其长期批准，也不会继承建议选项；关闭建议选项不会移除批准。
+
 ### 多次运行同时等待时 {#when-several-runs-wait}
 
 当船员同时请求多次运行时，无论来自一个任务还是多个任务，一张卡片会把每次运行列成一行，并标明请求它的任务。
@@ -204,6 +212,10 @@ Infinitary 会自己运行命令或读取文件，并且只保存你勾选的内
 当你选择**导入机密**时，那台电脑会运行命令，并通过你的电脑之间的连接，只把你勾选的机密发送一次。
 **读取**会把文件中的每个值发送一次，以便卡片列出它们的名称，机密仍然只保存你勾选的内容。
 当该命令需要机密中保存的密钥时，你也以同样的方式确认，Infinitary 只为那一次运行把密钥发送到那台电脑。
+
+### 从 1Password 导入选定字段 {#bring-selected-fields-from-1password}
+
+在大副所在的电脑上安装 1Password CLI，并开启桌面应用集成。使用 **Copy Secret Reference** 将字段引用交给大副，不要发送字段值。在卡片上勾选所需字段，然后选择**导入到机密**。1Password 可能会在该电脑上要求确认。Infinitary 只读取勾选的字段，并保存受保护的副本。1Password 中的更改不会更新副本，使用副本仍需按通常流程批准。
 
 ## 集成的密钥 {#keys-for-your-integrations}
 

@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "413a133149d83767"
+    "56f0afdad66a098b"
   "#when-several-runs-wait":
     "efa61dd02027b4c2"
   "#saved-decisions":
@@ -20,6 +20,8 @@ source:
     "bc9823f685084f63"
   "#move-secrets-from-another-tool":
     "7d70b65ca7f3fe05"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -147,6 +149,12 @@ Si Infinitary se cierra mientras una petición espera o su programa se ejecuta, 
 
 Mientras una petición espera, Configuración → Secretos la muestra arriba, con **Revisar la petición** para abrir su tarjeta.
 
+También puedes guardar explícitamente una aprobación permanente para un secreto en el proyecto solicitante o en todos los proyectos.
+Activa la preferencia de sugerencia en la fila del secreto en Ajustes para recomendar la opción del proyecto en una solicitud apta; no se selecciona ni concede nada automáticamente.
+Una aprobación permanente permite que los programas compatibles de su ámbito reciban ese secreto, por lo que un proyecto no es un entorno aislado.
+Confirma la aprobación elegida y deja que la tarea envíe una solicitud nueva; elimínala en las decisiones guardadas cuando ya no sea necesaria.
+Al reemplazar el secreto termina su aprobación permanente y no se conserva la preferencia de sugerencia; desactivar la preferencia no elimina una aprobación.
+
 ### Cuando esperan varias ejecuciones {#when-several-runs-wait}
 
 Cuando los tripulantes piden varias ejecuciones a la vez, de una tarea o de muchas, una sola tarjeta muestra cada ejecución en una fila, con la tarea que la pidió.
@@ -204,6 +212,10 @@ La tarjeta sigue apareciendo en la computadora donde vive tu primer oficial, con
 Cuando eliges **Traer a Secretos**, esa computadora ejecuta el comando y envía solo los secretos que marcaste, una vez, por la conexión entre tus computadoras.
 **Leerlo** envía una vez cada valor que contiene el archivo, para que la tarjeta pueda enumerar sus nombres, y Secretos sigue guardando solo lo que marcas.
 Cuando ese comando necesita una clave que guarda Secretos, lo confirmas de la misma manera, e Infinitary envía la clave a esa computadora solo para esa ejecución.
+
+### Importar campos seleccionados de 1Password {#bring-selected-fields-from-1password}
+
+Instala la CLI de 1Password y activa la integración con la aplicación de escritorio en el ordenador de tu primer oficial. Dale las referencias de campo de **Copy Secret Reference**, nunca los valores. Marca los campos deseados en la tarjeta y elige **Importar a Secretos**. 1Password puede pedir confirmación allí. Infinitary solo lee los campos marcados y guarda copias protegidas. Los cambios en 1Password no actualizan las copias, y sigue haciendo falta la aprobación habitual para usarlas.
 
 ## Claves de tus integraciones {#keys-for-your-integrations}
 

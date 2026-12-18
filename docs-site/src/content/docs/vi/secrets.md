@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "413a133149d83767"
+    "56f0afdad66a098b"
   "#when-several-runs-wait":
     "efa61dd02027b4c2"
   "#saved-decisions":
@@ -20,6 +20,8 @@ source:
     "bc9823f685084f63"
   "#move-secrets-from-another-tool":
     "7d70b65ca7f3fe05"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -147,6 +149,12 @@ Nếu Infinitary đóng trong khi một yêu cầu đang chờ hoặc chương t
 
 Trong khi một yêu cầu đang chờ, Cài đặt → Bí mật hiển thị nó ở trên cùng, với **Xem yêu cầu** để mở thẻ của nó.
 
+Bạn cũng có thể lưu rõ ràng quyền phê duyệt lâu dài cho một bí mật trong dự án yêu cầu hoặc trong tất cả dự án.
+Trong hàng của bí mật ở phần Cài đặt, bật tùy chọn gợi ý để đề xuất lựa chọn dự án trên yêu cầu đủ điều kiện; không có gì được tự động chọn hoặc cấp.
+Quyền phê duyệt lâu dài cho phép các chương trình được hỗ trợ trong phạm vi đó nhận bí mật, vì vậy dự án không phải là môi trường cách ly.
+Xác nhận quyền đã chọn, rồi để tác vụ gửi yêu cầu mới; xóa quyền trong các quyết định đã lưu khi không còn cần thiết.
+Thay thế bí mật sẽ kết thúc quyền lâu dài và không chuyển tùy chọn gợi ý; tắt tùy chọn không xóa quyền phê duyệt.
+
 ### Khi nhiều lần chạy cùng chờ {#when-several-runs-wait}
 
 Khi các thủy thủ cùng lúc xin nhiều lần chạy, từ một tác vụ hay từ nhiều tác vụ, một thẻ duy nhất liệt kê mỗi lần chạy thành một hàng, kèm tác vụ đã xin.
@@ -204,6 +212,10 @@ Thẻ vẫn xuất hiện trên máy tính nơi thuyền phó của bạn đang 
 Khi bạn chọn **Đưa vào Bí mật**, máy tính đó chạy lệnh và chỉ gửi những bí mật bạn đã đánh dấu, một lần, qua kết nối giữa các máy tính của bạn.
 **Đọc tệp** gửi mọi giá trị trong tệp một lần, để thẻ có thể liệt kê tên của chúng, và Bí mật vẫn chỉ giữ những gì bạn đánh dấu.
 Khi lệnh đó cần một khóa mà Bí mật đang giữ, bạn xác nhận theo cùng cách đó, và Infinitary gửi khóa đến máy tính đó chỉ cho đúng một lần chạy ấy.
+
+### Nhập các trường đã chọn từ 1Password {#bring-selected-fields-from-1password}
+
+Cài đặt CLI 1Password và bật tích hợp với ứng dụng máy tính trên máy của thuyền phó. Gửi tham chiếu trường từ **Copy Secret Reference**, không gửi giá trị. Đánh dấu các trường bạn muốn trên thẻ rồi chọn **Nhập vào Bí mật**. 1Password có thể yêu cầu xác nhận trên máy đó. Infinitary chỉ đọc các trường đã đánh dấu và lưu bản sao được bảo vệ. Thay đổi trong 1Password không cập nhật các bản sao, và việc dùng chúng vẫn cần phê duyệt như thường lệ.
 
 ## Khóa cho các tích hợp của bạn {#keys-for-your-integrations}
 

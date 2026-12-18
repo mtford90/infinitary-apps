@@ -11,7 +11,7 @@ source:
   "#copy-a-value":
     "1cc54d3483dc7550"
   "#allow-a-use":
-    "413a133149d83767"
+    "56f0afdad66a098b"
   "#when-several-runs-wait":
     "efa61dd02027b4c2"
   "#saved-decisions":
@@ -20,6 +20,8 @@ source:
     "bc9823f685084f63"
   "#move-secrets-from-another-tool":
     "7d70b65ca7f3fe05"
+  "#bring-selected-fields-from-1password":
+    "5192ba1699e9cb70"
   "#keys-for-your-integrations":
     "c72fde7454e5ffb9"
   "#use-history-and-backups":
@@ -147,6 +149,12 @@ description: 保存船員需要的密碼和金鑰，在卡片上允許每一次�
 
 請求等待期間，設定 → 機密會在頂端顯示它，並附上 **審查請求** 來打開它的卡片。
 
+您也可以明確儲存一個密鑰的長期核准，範圍是提出要求的專案或所有專案。
+在設定中的密鑰列開啟建議選項後，符合條件的要求會推薦專案選項；系統不會自動選取或授予權限。
+長期核准允許其範圍內受支援的程式接收該密鑰，因此專案並非沙箱。
+確認選定的核准後，讓任務提交新要求；不再需要時，可在已儲存的決定中移除。
+替換密鑰會終止其長期核准，也不會沿用建議選項；關閉建議選項不會移除核准。
+
 ### 多次執行同時等待時 {#when-several-runs-wait}
 
 當船員同時要求多次執行時，不論來自一個任務還是多個任務，一張卡片會把每次執行列成一列，並標明要求它的任務。
@@ -204,6 +212,10 @@ Infinitary 會自己執行指令或讀取檔案，只保存你勾選的項目。
 當你選擇 **帶入機密**，那台電腦會執行指令，並透過你的電腦之間的連線，只把你勾選的機密傳送一次。
 **讀取它** 會把檔案裡的每個值傳送一次，讓卡片能列出它們的名稱，「機密」仍然只保存你勾選的項目。
 當該指令需要機密中保存的金鑰時，你也以同樣的方式確認，Infinitary 只為那一次執行把金鑰傳送到那台電腦。
+
+### 從 1Password 匯入選定欄位 {#bring-selected-fields-from-1password}
+
+在大副所在的電腦上安裝 1Password CLI，並啟用桌面應用程式整合。使用 **Copy Secret Reference** 將欄位參照交給大副，不要傳送欄位值。在卡片上勾選所需欄位，然後選擇**匯入至機密**。1Password 可能會在該電腦上要求確認。Infinitary 只讀取勾選的欄位，並保留受保護的副本。1Password 中的變更不會更新副本，使用副本仍須依一般流程核准。
 
 ## 整合的金鑰 {#keys-for-your-integrations}
 

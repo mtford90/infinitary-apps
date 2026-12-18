@@ -113,6 +113,9 @@ export class SecretUsesThere implements SecretsCommand {
   private bringsHome: SecretBringsHome | undefined;
   private bringsTakeKeys = false;
   private brings: SecretBringsThere | undefined;
+  private takesOnePassword = false;
+  /** Whether the home lists `secret-bounded-result` and accepts `facts.result`. */
+  private takesResult = false;
 
   constructor(private readonly options: SecretUsesThereOptions) {
     // Nothing in this process follows a use asked before it started.
@@ -120,14 +123,25 @@ export class SecretUsesThere implements SecretsCommand {
       this.receiptsSeen.set(receipt.request, afterRestart(receipt));
   }
 
+  /** The home takes bounded JSON result channels from here (`secret-bounded-result.md`). */
+  offerResult(takes: boolean): void {
+    this.takesResult = takes;
+  }
+
   /**
    * The home takes brings from here, or no longer does (a conversation opened
    * again without them). `takesKeys` says whether it lists
-   * `secret-bring-uses-elsewhere`, so a bring may hand kept keys to a program here.
+   * `secret-bring-uses-elsewhere`, so a bring may hand kept keys to a program here;
+   * `takesOnePassword` whether it lists `secret-bring-one-password`.
    */
-  offerBrings(home: SecretBringsHome | undefined, takesKeys = false): void {
+  offerBrings(
+    home: SecretBringsHome | undefined,
+    takesKeys = false,
+    takesOnePassword = false,
+  ): void {
     this.bringsHome = home;
     this.bringsTakeKeys = takesKeys;
+    this.takesOnePassword = takesOnePassword;
     if (!home) {
       this.bring = undefined;
       this.bringStatus = undefined;
@@ -143,6 +157,7 @@ export class SecretUsesThere implements SecretsCommand {
         },
         environment: this.options.environment,
         keysRunsDir: () => (this.bringsTakeKeys ? this.options.runsDir : undefined),
+        takesOnePassword: () => this.takesOnePassword,
         ...(this.options.log ? { log: this.options.log } : {}),
       });
     this.brings = brings;
@@ -195,7 +210,10 @@ export class SecretUsesThere implements SecretsCommand {
   }
 
   receipts(): UseReceipt[] {
-    return [...this.receiptsSeen.values()].map((receipt) => ({ ...receipt }));
+    return [...this.receiptsSeen.values()].map((receipt) => {
+      const { result: _result, resultError: _resultError, ...meta } = receipt;
+      return { ...meta };
+    });
   }
 
   /** The same checks a request meets, here and at the home, with nothing recorded, approved or run. */
@@ -204,6 +222,7 @@ export class SecretUsesThere implements SecretsCommand {
     if (!validInjection({ ...copied, id: "check", reason: "Check before asking" }))
       throw new Error("Invalid check request.");
     if (!copied.cwd) return { problem: "folder" };
+    if (copied.result && !this.takesResult) return { problem: "unavailable" };
     const runDir = join(this.options.runsDir, `check-${randomUUID()}`);
     try {
       const recipient = await this.bind(copied, runDir);
@@ -291,7 +310,8 @@ export class SecretUsesThere implements SecretsCommand {
   }
 
   private async askHome(input: Injection): Promise<InjectAnswer> {
-    if (!input.cwd) return { request: input.id, state: "unavailable" };
+    if (!input.cwd || (input.result && !this.takesResult))
+      return { request: input.id, state: "unavailable" };
     const runDir = join(this.options.runsDir, randomUUID());
     const recipient = await this.bind(input, runDir).catch(() => undefined);
     if (!recipient || "refused" in recipient) {
@@ -354,6 +374,7 @@ export class SecretUsesThere implements SecretsCommand {
         cwd: input.cwd ?? "",
         env: input.env,
         commands: this.options.commandFolders ?? [],
+        ...(input.result ? { result: input.result } : {}),
       },
       runDir,
       this.options.environment().PATH ?? "",
@@ -445,6 +466,7 @@ export class SecretUsesThere implements SecretsCommand {
         cwd: input.cwd ?? "",
         env: input.env,
         commands: this.options.commandFolders ?? [],
+        ...(input.result ? { result: input.result } : {}),
       },
       runDir,
       this.options.environment().PATH ?? "",
@@ -453,7 +475,7 @@ export class SecretUsesThere implements SecretsCommand {
 
   private seen(receipt: UseReceipt | null): UseReceipt | undefined {
     if (!receipt) return undefined;
-    const kept = { ...receipt };
+    const kept = structuredClone(receipt);
     this.receiptsSeen.set(kept.request, kept);
     try {
       this.options.kept?.write(this.receipts());
@@ -462,7 +484,7 @@ export class SecretUsesThere implements SecretsCommand {
       // i18n-exempt: a log line, never shown
       this.options.log?.("a Secrets receipt could not be kept on disk");
     }
-    return { ...kept };
+    return structuredClone(kept);
   }
 }
 

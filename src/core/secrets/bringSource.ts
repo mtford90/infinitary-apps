@@ -124,6 +124,7 @@ export async function readSource(
   bound: BoundSource,
   base: NodeJS.ProcessEnv,
   limitMs: number,
+  keep: readonly string[] = RECIPIENT_VARIABLES,
 ): Promise<SourceOutput> {
   if (!(await unchanged(bound))) return "changed";
   if (bound.kind === "file") {
@@ -144,7 +145,7 @@ export async function readSource(
     return { output };
   }
   const env: NodeJS.ProcessEnv = {};
-  for (const name of RECIPIENT_VARIABLES) if (base[name] !== undefined) env[name] = base[name];
+  for (const name of keep) if (base[name] !== undefined) env[name] = base[name];
   const [given, ...args] = bound.argv;
   const command = bound.interpreter
     ? {

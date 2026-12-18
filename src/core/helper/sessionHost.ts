@@ -164,6 +164,9 @@ const SECRET_BRING_USES_ELSEWHERE = contractChange("secret-bring-uses-elsewhere"
 const SECRET_RUN_FILES = contractChange("secret-run-files");
 /** A home that meets the earlier keys of a program run in place (`secret-first-run-in-place.md`). */
 const SECRET_FIRST_RUN_IN_PLACE = contractChange("secret-first-run-in-place");
+const SECRET_BRING_ONE_PASSWORD = contractChange("secret-bring-one-password");
+/** A home that accepts bounded JSON result channels (`secret-bounded-result.md`). */
+const SECRET_BOUNDED_RESULT = contractChange("secret-bounded-result");
 
 type Held = OutboxTask & {
   session: ModelSession | null;
@@ -1450,6 +1453,7 @@ export class SessionHost {
         },
       });
     this.secretUses.set(held.task, uses);
+    uses.offerResult(listsChange(this.options.homeChanges?.() ?? null, SECRET_BOUNDED_RESULT));
     // Its asks to keep a secret, raised on the home's own card, while the home takes them.
     uses.offerAsks(
       spec.secretAsks
@@ -1470,6 +1474,7 @@ export class SessionHost {
             )
         : undefined,
       listsChange(this.options.homeChanges?.() ?? null, SECRET_BRING_USES_ELSEWHERE),
+      listsChange(this.options.homeChanges?.() ?? null, SECRET_BRING_ONE_PASSWORD),
     );
     return uses;
   }

@@ -12,7 +12,9 @@ The Google integration's sign-in, the keys and sign-ins of MCP servers a person 
 
 Ordinary shells remain unrestricted.
 Task and project context can organize discovery, requests and history, but cannot authenticate a requester.
-It widens secret authority in one place only: the task record's project and working copy decide which copies a saved Always allow covers ("A decision that follows the project"), so a same-user program in another copy of that project, on this computer or on any computer that runs work, can run the same unchanged program, files and arguments; each of those computers binds the program's path and content, as it already must for Only this time.
+For an exact saved Always allow, the task record's project and working copy decide which copies it covers ("A decision that follows the project"), so a same-user program in another copy of that project, on this computer or on any computer that runs work, can run the same unchanged program, files and arguments; each of those computers binds the program's path and content, as it already must for Only this time.
+This fork also offers an explicit standing approval for one visible secret, either in the asking task's project or in all projects ("Standing approval for one secret").
+A project limits the task context, not what an approved recipient can do with the secret.
 One task-sized grant exists, Allow for this task ("Allow for this task"): the person, in the first mate's computer's own window under its fresh system confirmation, or on an approving phone, Mac or Windows PC under that device's confirmation and signature, lets one program use exactly these secrets for one task, with any arguments or script, on the computer the program runs on: the first mate's computer, or one computer that runs work.
 Its task is the app's own channel's word for who asked, never an authenticated identity, so a same-user program holding that task's channel file can use the allowance while it lasts; the person accepts that when they press it.
 It widens what that program may run, never which secrets, which program or which computer: the program's own path and content stay bound, while the script, its arguments and the files it reads are not checked.
@@ -43,8 +45,9 @@ A task on another computer lists and shows the same catalog: its command there a
 On a computer whose app lists the contract change `secret-uses-elsewhere`, the same command also checks and asks for uses ("On a computer that runs work").
 One that also lists `secret-asks-elsewhere` asks the home to keep a secret too, and its crewmate reads the same line as one here; one without it reads `CREWMATE_SECRETS_THERE_LINE`: the same words without the ask to keep a secret, which that command does not offer.
 On an older one, `inject`, `status` and `cancel` answer `unavailable` with a fixed explanation, no value, receipt, approval or custody reaches it, and its crewmate reads `CREWMATE_SECRETS_CATALOG_LINE`.
-`inject --env '{"SERVICE_TOKEN":"s1"}' --reason 'Check staging' --id staging-check -- /bin/sh ./scripts/check-staging.sh` submits references and an explicit argument vector.
+`inject --env '{"SERVICE_TOKEN":"s1"}' [--result json] [--max-bytes <bytes>] --reason 'Check staging' --id staging-check -- /bin/sh ./scripts/check-staging.sh` submits references, an optional bounded JSON result channel and an explicit argument vector.
 The example neither approves that script nor reads a secret.
+When `--result json` is requested (default 64 KB, hard cap 256 KB), the result channel is bound into the recipient facts, saved decisions and approval card (`Allow for this task` is not offered on result-returning runs); after exit 0, valid UTF-8 JSON within the byte and depth limits (32) returns on `status` and in the completion wake (inlined up to 4 KB, otherwise read via `status`) unless defense-in-depth containment detects an injected secret value (raw or base64, length >= 8), while `list`, stderr and non-zero output stay private.
 The channel adds the calling shell's working folder as the request's working directory, which the recipient binds like any other fact and which never grants authority.
 A request may name a slash-rooted folder or a fully qualified Windows drive path; the recipient checks the folder on the computer where the program would run.
 `status <request>` reads a receipt and never executes again, or a bring's or an ask's state by the id it was made with; an id the task never used answers `unknown` with words saying so, never a bare `unavailable` (`SECRETS_STATUS_WORDS`, `commandWords.ts`).
@@ -199,7 +202,7 @@ Metadata includes an environment label, which grants no authority.
 A record an earlier version sealed with project/computer discovery links keeps them inside its authenticated bytes: it still opens, its revision is unchanged, and the links are never read as metadata or written again.
 Replacing such a value writes the record without them.
 Removing or replacing a value invalidates the prepared program uses of that secret, including a reference removed and added again under the same displayed version (`secretWrites`, each secret's own count of writes); another secret's write leaves them.
-A prepared service use still ends on any secret's write or any saved change (`authorizationCurrent`), within its own 300-second end.
+A prepared service use still ends on any secret's write or any protected authority change (`authorizationCurrent`), within its own 300-second end; an advisory suggestion change does not change authority.
 Prepared uses compare the sealed-record revision before consumption and after opening each value; an authentic record substituted at the same version cannot change an already reviewed use.
 A prepared use keeps each secret's name, environment label, reference and version from the record it read, so a later replacement never renames what its approval shows.
 This binds an edit or use to its record; it does not turn the value files into a rollback-proof store.
@@ -217,7 +220,8 @@ A fresh process first reads custody: a matching pending head finishes the save, 
 Locked or unreadable custody discards nothing.
 Restart recovery never retries the discarded proposal, needs no backup and permits a new freshly authenticated save.
 Rules apply to every required secret together: Never precedes Ask, then Allow, and no match asks.
-An Allow rule always names one operation key; there is no wildcard Allow.
+An exact Allow names one operation key; a standing Allow instead names one visible secret revision and an explicit project or all-projects scope.
+An exact Allow can answer an existing Ask only for that operation and the Ask decisions named when it was confirmed; it does not remove a broader Ask or activate a standing Allow for unrelated operations.
 The crew's `check` evaluates a run against the rules without journaling, approving or running anything (see "The crew's pre-check").
 A person calls a rule a saved decision, and makes one only on a use's approval card (see "Saved decisions").
 
@@ -239,6 +243,8 @@ A request refused, cancelled, left to expire or stopped before its program start
 The view's `lastTask` carries that use's task title: the controller reads it from the task its own coordinator saw, or from the task a crewmate's intent names in the history (`taskIntent`), so it survives a restart; a use no task made, or by a task the home no longer knows, names only when.
 A reference appears only when another secret has the same name and place.
 Opening a row offers Copy value, Replace, Forget and that secret's saved decisions; a temporary read shows on the row as Reading until a time, beside End access.
+On the home computer, the row also offers an off-by-default suggestion preference for that credential; it does not grant access.
+The home keeps revision-keyed advisory preferences in a separately authenticated private record, without advancing the authority revision.
 A hidden entry's row (the view's `kept`, "App sign-ins") instead says Infinitary keeps it for a sign-in made in Integrations and offers Manage in Integrations; the controller refuses Replace and Forget on it.
 A server's key (the view's `kept` with `forProgram`, "Programs that keep running") says Infinitary keeps it for a server added in Integrations and gives it to the server each time it starts, without asking, and offers Copy value and Manage in Integrations with no saved decisions; the controller refuses Replace and Forget on it too.
 Secure entry asks for a name, the masked value and an optional place, never a reference: the controller makes one from the name when saving.
@@ -249,7 +255,7 @@ Back returns to the footer or Recovery options without clearing the search.
 The main page ends with Signed-in sites in every storage state (`docs/task-browser.md`, "Signed-in sites"): they keep their own storage, outside the protected owner, and the section says so (the consumer register's Remembered websites row).
 A task's allowance shows on its secret's row as the program and the task, beside End access, which ends it at once ("Allow for this task").
 Saved decisions are the existing Never, Ask and Allow rules, each as one plain sentence with Remove, which proposes the rules without it and asks on that decision's row ("Asking in place"); the page has no rule editor and no rehearsal form: the crew checks a run before asking.
-A decision is saved only from an approval card: Always allow saves an Allow for that exact run, and Not now saves nothing.
+A decision is saved only from an approval card: Always allow saves an Allow for that exact run, a standing approval saves the explicitly selected secret and scope, and Not now saves nothing.
 A Never or Ask an earlier version saved keeps applying and is listed with Remove, but nothing makes a new one.
 The exact-use card's title names the secrets and the program that receives them, such as "Give the App Store Connect key to python3?", and the task that asked stays in the line above the title; a service's use names the secrets and, in quotes, the task that asked.
 Its body is labelled rows, one fact each, at one width of at most 44rem (`secretApprovalBody` in `approvalCard.ts`, words in `SECRET_APPROVAL_CARD_WORDS`).
@@ -392,6 +398,32 @@ The card lint refuses an agent's own card that holds a password field and points
 ### Bringing secrets from another tool
 
 A captain who keeps secrets in another tool, such as Automic Vault, a `.env` file or the macOS Keychain, brings them into Secrets without any agent holding a value (INF-4718's plan): the reverse of `inject`.
+
+#### 1Password fields
+
+`infinitary-secrets-axi bring-1password --fields '[{"reference":"op://Staging/Deploy/password","name":"Deploy key","place":"Staging"}]' --reason 'Use the staging deploy key' --id staging-keys` asks to bring named text fields in one request.
+The field reference is metadata, not the value; use an exact reference copied from 1Password, preferably with vault and item IDs when names could be ambiguous.
+A section-qualified reference is allowed; an item alone, account override, query attribute or arbitrary command is not.
+Install the 1Password CLI on the computer that keeps Secrets, make it available on Infinitary's search path and enable the 1Password desktop app's [CLI integration](https://developer.1password.com/docs/cli/app-integration/) there.
+This works where the desktop integration can authenticate in the same logged-in session as Infinitary on macOS, Linux or Windows; a headless service or Linux CLI inside WSL cannot use a desktop app it cannot reach.
+Infinitary asks once for the batch.
+The 1Password desktop app may separately ask the person to authenticate; Infinitary never takes a 1Password password, session token or service-account token.
+
+The card shows the exact field references and opens with every field unticked.
+Infinitary binds the installed CLI by real path and digest before raising the card, rechecks it at each selected field, and calls `op read --no-newline` with that reference as one argument.
+Don't bring and a press with no fields ticked read nothing; the command never lists or reads a whole vault or item.
+The existing bring journals the selected operation before the first CLI read, discards stdout after sealing, discards stderr without showing it and returns only metadata and outcomes.
+If a selected CLI read fails or the CLI changes, Infinitary keeps none of the values from that batch.
+An invalid or empty text field is not kept.
+The home runs this operation even when the task is on another computer; only field references and labels go over the work connection, and no value or CLI sign-in returns there.
+An older home refuses the request without another method running.
+
+The operation keeps sealed copies, not a connection or an approval to use them.
+Use the existing `inject` flow to request all needed references together in one exact program use.
+Rotating or deleting a field in 1Password does not update or remove the saved copy; ask to bring it again with the same name and place to replace it, or Forget it in Secrets.
+Replacing a copy ends saved decisions tied to its old revision, the same as replacing a manually added secret.
+
+#### Other commands and files
 A crewmate runs `infinitary-secrets-axi bring --from '<JSON>' --reason '<why>' --id <bring>`, where `--from` names the tool in its own word, the source, how its output holds secrets and the names it wants (`SecretBringRequest`, `bring.ts`).
 The source is a program to run, `{"run": [argv], "folder"?}`, or a file to read, `{"file": "<absolute path>"}`.
 `reads` says how the output holds them: `value` is one secret (exactly one named), `lines` is `NAME=value` lines as a `.env` file writes them, and `env0` is entries ended by a zero byte, as `/usr/bin/env -0` prints; `trim: "newline"` drops one line end from a `value`.
@@ -458,6 +490,19 @@ The drafted ask asks for one crewmate on the first mate's own computer; a captai
 The first mate's `ask_secret` description says, in one sentence, that secrets already in another tool are never asked for: a crewmate moves them with the `bring-secrets` skill.
 That skill is the built-in runbook Moving secrets in (`resources/runbooks/bring-secrets/`), which holds the skill and nothing else, so no session is served any of its guidance: every crewmate's skill list carries its name and one-sentence description, and a crewmate opens it only when its task is a move.
 The skill holds the rules - never run a command that prints a value, never open a secrets file, names only, one bring per source, the source left untouched - and each tool's recipe is its own file beside it, read only for the tool being moved: Automic Vault (`av list --json` for names, then one `av inject +NAME ... -- /usr/bin/env -0` read as `env0` for the value used everywhere and one per project folder with the project's name as the place), a `.env` file (read as `lines`, its names listed on the card first) and the macOS Keychain (`security find-generic-password ... -w` read as a `value`).
+
+### Standing approval for one secret
+
+An eligible use card offers an unselected choice for one visible secret in the asking task's project, when that project is known, or in all projects, including Scratch.
+It recommends the one-project choice only when the person marked that current credential for suggestions; secret names, environment labels and request reasons do not determine the recommendation.
+The home computer confirms a chosen standing approval with the system before saving it, rechecking the waiting request, credential revision and live project.
+Saving the decision ends that waiting intent without launching it; the task makes a new request, which the protected owner checks against the saved rule.
+The rule covers only that secret; each other secret needs its own coverage, and matching Never and Ask decisions take precedence.
+The home rechecks the task's live project, credential revision and recipient at use or delivery, and keeps output private and remote handoff one-time.
+A standing approval neither offers nor authorizes a bounded result: a result-returning request needs its own approval or an exact saved approval for that result.
+A replacement ends its standing approval and does not inherit its suggestion preference; turning the preference off does not revoke a saved approval.
+The person removes a standing approval in Saved decisions, under the same fresh confirmation as other removals.
+Older builds refuse to open a saved authority format containing a standing approval; older paired views cannot create one.
 
 ### Saved decisions
 
@@ -654,6 +699,7 @@ A `#!` line needs an absolute interpreter and at most one argument; `#!/usr/bin/
 The working directory is bound by its real path.
 The recipient's environment is a short list of base variables from the host environment plus the approved values (`RECIPIENT_VARIABLES`: the search path, home folder, user and language names, time zone, temporary folder, terminal and `INFINITARY_GIT_DIR`, which the app's own `git` first on the search path needs to find its tree); a mapping onto a base variable is refused.
 Its output stays private and is removed with its folder when the use ends; removal is not secure erasure ("Files a run saves").
+When a run requests an approved bounded JSON result (`result: { format: "json", maxBytes }`), standard output is buffered in memory up to `maxBytes` (default 64 KB, max 256 KB), validated as UTF-8 JSON within depth 32 and checked against injected secret values (defense-in-depth, never a substitute for approval) only on exit 0, while standard error stays in the private run folder and is deleted on dispose; all intermediate buffers are zero-filled.
 Opening private output files and rechecking the bound recipient finish before the owner's final synchronous authorization check, with no await between that check and process spawn.
 The operation key a rule names is the digest of these facts, except inside a task's working copy ("A decision that follows the project").
 Sibling files a script reads while it runs and programs the recipient starts are not bound, a recipient's own children may outlive it, and a program that cannot run from a copy cannot be served this way.
