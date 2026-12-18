@@ -39,7 +39,7 @@ function standIn(path: string, body: string): void {
 }
 
 /** Runs the real script in a clean scratch checkout whose build yields `executable`. */
-function packageWith(executable: string) {
+function packageWith(executable: string, version = "0.8.19") {
   const dir = scratchDir("infinitary-fork-package-");
   const checkout = join(dir, "checkout");
   const bin = join(dir, "bin");
@@ -58,7 +58,7 @@ function packageWith(executable: string) {
   const macOS = join(checkout, "dist", "mac-universal", "Infinitary Fork.app", "Contents", "MacOS");
   standIn(
     join(checkout, "node_modules", ".bin", "electron-builder"),
-    `mkdir -p "${macOS}" && cp "${executable}" "${macOS}/Infinitary Fork"`,
+    `${logCall("electron-builder")}\nmkdir -p "${macOS}" && cp "${executable}" "${macOS}/Infinitary Fork"`,
   );
   writeFileSync(join(checkout, ".gitignore"), "dist/\n");
   const gitEnv = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
@@ -79,7 +79,7 @@ function packageWith(executable: string) {
       HOME: dir,
       PATH: `${bin}:${process.env.PATH}`,
       INFINITARY_FORK_SOURCE_SHA: git("rev-parse", "HEAD"),
-      INFINITARY_FORK_VERSION: "0.8.19",
+      INFINITARY_FORK_VERSION: version,
       INFINITARY_FORK_IDENTITY: "0000000000000000000000000000000000000000",
       INFINITARY_FORK_SIGNING_DIR: join(dir, "signing"),
     },
@@ -87,6 +87,25 @@ function packageWith(executable: string) {
   const calls = existsSync(log) ? readFileSync(log, "utf8") : "";
   return { result, calls, uploadZip: join(checkout, "dist", "fork", "notarize-upload.zip") };
 }
+
+// Intent: the fork rebased on an upstream alpha is built and signed at that
+// alpha's version, so the script takes X.Y.Z-alpha.N beside a stable X.Y.Z and
+// refuses any other shape before it touches a keychain or starts a build.
+describe("the fork build's version", () => {
+  it("packages an upstream alpha's version into the app", () => {
+    const { calls } = packageWith(addon("arm64"), "0.8.20-alpha.218");
+    expect(calls).toMatch(/^electron-builder .* -c\.extraMetadata\.version=0\.8\.20-alpha\.218$/m);
+  });
+
+  for (const version of ["v0.8.20-alpha.218", "0.8.20-beta.1", "0.8.20-alpha.01", "0.8"]) {
+    it(`refuses ${version} before any keychain or build call`, () => {
+      const { result, calls } = packageWith(addon("arm64"), version);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("The fork build version must be X.Y.Z");
+      expect(calls).toBe("");
+    });
+  }
+});
 
 describe.skipIf(process.platform !== "darwin")("the fork's slice check before upload", () => {
   it("carries an executable with both Mac slices on to the Apple upload", () => {

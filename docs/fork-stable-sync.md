@@ -94,3 +94,11 @@ Then run manual `preview` from `main` and confirm it makes no writes; keep `FORK
 The candidate pull request stays draft, and the guarded manual workflow rechecks the exact head, base, tree, and candidate validation before updating `stable`.
 This workflow does not change branch protection: a person with merge access could deliberately mark the draft ready and merge it through GitHub's ordinary interface.
 Keep publication disabled until the host makes the nightly-only guard unavoidable; using the guarded workflow remains the approved route, but code alone cannot enforce that choice.
+
+## The alpha line
+
+The fork's `alpha` branch holds the fork rebased onto an upstream alpha tag, one commit per fork feature or fix, each titled with its task key.
+`stable` keeps the fork on the last stable tag and its rules; new fork changes still merge there.
+Each rebase onto a newer alpha carries `stable`'s newer fork commits across and drops any commit upstream now covers.
+`alpha` is pushed whole after the project's checks pass on it, since a rebase rewrites history that `stable`'s rules refuse.
+The signed build of that line uses the alpha's version (`docs/fork-signed-build.md`).

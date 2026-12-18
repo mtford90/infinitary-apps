@@ -21,8 +21,9 @@ The build is never published to the public release feed; the zip is handed off p
 
 - The exact approved source SHA in `INFINITARY_FORK_SOURCE_SHA` and a clean checkout at that commit.
   For an update artifact, use the checkout and SHA returned by `scripts/prepare-fork-update.ts` from the eligible producer handoff, not a branch tip.
-- The build version in `INFINITARY_FORK_VERSION`, as a bare `X.Y.Z`.
-  For an update artifact, use the version of the verified upstream tag, without its `v` prefix.
+- The build version in `INFINITARY_FORK_VERSION`, as a bare `X.Y.Z`, or `X.Y.Z-alpha.N` for a fork rebased on an upstream alpha.
+  Use the version of the upstream tag the fork sits on, without its `v` prefix.
+  The script refuses any other shape before it touches a keychain or starts a build.
   This version goes in both packaged app metadata and embedded source metadata; the checked-in development version does not advance with upstream tags.
 - The certificate and its key in a dedicated keychain file, `~/.infinitary/fork-signing/fork-dev-id.keychain-db`, with the certificate's SHA-1 in `INFINITARY_FORK_IDENTITY`.
   Never use the login keychain or another project's signing material.

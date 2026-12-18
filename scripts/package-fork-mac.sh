@@ -10,13 +10,19 @@ if [ "$(git rev-parse HEAD)" != "$INFINITARY_FORK_SOURCE_SHA" ] ||
   exit 1
 fi
 : "${INFINITARY_FORK_VERSION:?set the fork build version}"
-node -e '
-  const parts = process.argv[1].split(".");
-  if (parts.length !== 3 || parts.some((part) => /\D/.test(part) || !/^(0|[1-9][0-9]*)$/.test(part))) {
-    console.error("The fork build version must be a stable semantic version.");
-    process.exit(1);
-  }
-' "$INFINITARY_FORK_VERSION"
+# A stable X.Y.Z, or X.Y.Z-alpha.N when the fork is rebased on an upstream alpha.
+# grep reads line by line, so a value holding a newline is refused first.
+NUMBER='(0|[1-9][0-9]*)'
+case "$INFINITARY_FORK_VERSION" in
+  *"
+"*) VERSION_OK=no ;;
+  *) printf '%s\n' "$INFINITARY_FORK_VERSION" |
+       grep -Eq "^$NUMBER\.$NUMBER\.$NUMBER(-alpha\.$NUMBER)?\$" && VERSION_OK=yes || VERSION_OK=no ;;
+esac
+if [ "$VERSION_OK" != yes ]; then
+  printf >&2 '%s\n' 'The fork build version must be X.Y.Z, or X.Y.Z-alpha.N for an upstream alpha.'
+  exit 1
+fi
 export INFINITARY_RELEASE_VERSION="$INFINITARY_FORK_VERSION"
 DIR="${INFINITARY_FORK_SIGNING_DIR:-$HOME/.infinitary/fork-signing}"
 KEYCHAIN="$DIR/fork-dev-id.keychain-db"
@@ -45,9 +51,12 @@ restore
 trap - EXIT
 
 APP="dist/mac-universal/Infinitary Fork.app"
-# The input path goes first: lipo reads every word after -verify_arch as an
-# architecture, so a path there is a usage error that refuses every app.
-/usr/bin/lipo "$APP/Contents/MacOS/Infinitary Fork" -verify_arch x86_64 arm64
+# One architecture per call: the lipo in macOS 27 reads a second architecture
+# after -verify_arch as another input file and refuses every app, whichever
+# side of the input path the architectures sit.
+for ARCH in x86_64 arm64; do
+  /usr/bin/lipo "$APP/Contents/MacOS/Infinitary Fork" -verify_arch "$ARCH"
+done
 OUT="dist/fork"
 mkdir -p "$OUT"
 ditto -c -k --keepParent "$APP" "$OUT/notarize-upload.zip"

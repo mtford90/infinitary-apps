@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-alpha-build",
+      "reason": "The fork's private signed build takes an upstream alpha's version and checks each Mac slice on its own; stock builds are unchanged."
+    }
+  ]
+}
