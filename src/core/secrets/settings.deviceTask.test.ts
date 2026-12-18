@@ -38,10 +38,13 @@ const started = async (f: Fixture, request: string) =>
 async function askEveryTime(f: Fixture, ref: string) {
   const owner = await f.settings.ready();
   if (!owner) throw new Error("Secrets did not open.");
-  const proposal = owner.protected.proposeAuthority({
-    rules: [{ id: `ask-${ref}`, effect: "ask", secret: ref }],
-    devices: owner.protected.authority()?.devices ?? [],
-  });
+  const proposal = owner.protected.proposeAuthority(
+    {
+      rules: [{ id: `ask-${ref}`, effect: "ask", secret: ref }],
+      devices: owner.protected.authority()?.devices ?? [],
+    },
+    owner.protected.authority(),
+  );
   if (!proposal) throw new Error("No proposal.");
   const proof = await owner.protected.confirmAuthority(
     proposal.digest,

@@ -380,10 +380,13 @@ describe("Allow for this task on a computer that runs work", () => {
     await allowForTask(h, there, f);
     const owner = await h.settings.ready();
     if (!owner) throw new Error("Secrets did not open.");
-    const proposal = owner.protected.proposeAuthority({
-      rules: [{ id: "never-deploy", effect: "never", secret: "deploy-key" }],
-      devices: owner.protected.authority()?.devices ?? [],
-    });
+    const proposal = owner.protected.proposeAuthority(
+      {
+        rules: [{ id: "never-deploy", effect: "never", secret: "deploy-key" }],
+        devices: owner.protected.authority()?.devices ?? [],
+      },
+      owner.protected.authority(),
+    );
     if (!proposal) throw new Error("No proposal.");
     const proof = await owner.protected.confirmAuthority(
       proposal.digest,
@@ -404,10 +407,13 @@ describe("Allow for this task on a computer that runs work", () => {
     await allowForTask(h, there, f);
     const owner = await h.settings.ready();
     if (!owner) throw new Error("Secrets did not open.");
-    const proposal = owner.protected.proposeAuthority({
-      rules: [{ id: "ask-deploy", effect: "ask", secret: "deploy-key" }],
-      devices: owner.protected.authority()?.devices ?? [],
-    });
+    const proposal = owner.protected.proposeAuthority(
+      {
+        rules: [{ id: "ask-deploy", effect: "ask", secret: "deploy-key" }],
+        devices: owner.protected.authority()?.devices ?? [],
+      },
+      owner.protected.authority(),
+    );
     if (!proposal) throw new Error("No proposal.");
     const proof = await owner.protected.confirmAuthority(
       proposal.digest,
@@ -593,10 +599,15 @@ describe("Allow for this task on a computer that runs work", () => {
           facts: { ...sent.facts, executable: { ...sent.facts.executable, copied: true } },
         }),
       );
-      const proposal = owner.protected.proposeAuthority({
-        rules: [{ id: "never-copied", effect: "never", secret: "deploy-key", operation: earlier }],
-        devices: owner.protected.authority()?.devices ?? [],
-      });
+      const proposal = owner.protected.proposeAuthority(
+        {
+          rules: [
+            { id: "never-copied", effect: "never", secret: "deploy-key", operation: earlier },
+          ],
+          devices: owner.protected.authority()?.devices ?? [],
+        },
+        owner.protected.authority(),
+      );
       if (!proposal) throw new Error("No proposal.");
       const proof = await owner.protected.confirmAuthority(
         proposal.digest,
@@ -644,10 +655,13 @@ describe("Allow for this task on a computer that runs work", () => {
       const f = await folder();
       const owner = await h.settings.ready();
       if (!owner) throw new Error("Secrets did not open.");
-      const proposal = owner.protected.proposeAuthority({
-        rules: [{ id: "ask-deploy", effect: "ask", secret: "deploy-key" }],
-        devices: owner.protected.authority()?.devices ?? [],
-      });
+      const proposal = owner.protected.proposeAuthority(
+        {
+          rules: [{ id: "ask-deploy", effect: "ask", secret: "deploy-key" }],
+          devices: owner.protected.authority()?.devices ?? [],
+        },
+        owner.protected.authority(),
+      );
       if (!proposal) throw new Error("No proposal.");
       const proof = await owner.protected.confirmAuthority(
         proposal.digest,

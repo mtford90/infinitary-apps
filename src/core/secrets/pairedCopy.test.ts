@@ -40,7 +40,7 @@ async function setup() {
   const mac = enrolled("Travel Mac");
   const other = enrolled("Planning Mac");
   async function saveDevices(devices: (typeof mac.device)[]) {
-    const proposed = owner.proposeAuthority({ rules: [], devices });
+    const proposed = owner.proposeAuthority({ rules: [], devices }, owner.authority());
     if (!proposed) throw new Error("Expected open Secrets authority");
     const proof = await owner.confirmAuthority(
       proposed.digest,

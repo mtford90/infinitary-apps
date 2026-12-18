@@ -314,13 +314,16 @@ describe("a Secrets Always allow inside a working copy on a computer that runs w
       await f.completed(first.request);
       await vi.waitFor(async () => expect(await f.saved()).toBe(1));
       const authority = owner.protected.authority();
-      const proposal = owner.protected.proposeAuthority({
-        rules: [
-          ...(authority?.rules ?? []),
-          { id: "never-there", effect: "never", secret: REF, operation: keys[1] },
-        ],
-        devices: authority?.devices ?? [],
-      });
+      const proposal = owner.protected.proposeAuthority(
+        {
+          rules: [
+            ...(authority?.rules ?? []),
+            { id: "never-there", effect: "never", secret: REF, operation: keys[1] },
+          ],
+          devices: authority?.devices ?? [],
+        },
+        owner.protected.authority(),
+      );
       if (!proposal) throw new Error("No proposal.");
       const proof = await owner.protected.confirmAuthority(
         proposal.digest,

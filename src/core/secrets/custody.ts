@@ -88,7 +88,7 @@ export interface SecretCustody {
 export type CustodyRefusal = "locked" | "unavailable" | "uninitialized" | "lost";
 
 /** What each derived key protects. One root, separate keys, so no key does two jobs. */
-type Purpose = "values" | "entries" | "authority" | "journal";
+type Purpose = "values" | "entries" | "authority" | "journal" | "suggestions";
 
 const ROOT_BYTES = 32;
 
@@ -103,7 +103,7 @@ export class RootKeys {
   readonly fingerprint: string;
 
   private constructor(root: Buffer) {
-    const purposes: Purpose[] = ["values", "entries", "authority", "journal"];
+    const purposes: Purpose[] = ["values", "entries", "authority", "journal", "suggestions"];
     this.keys = new Map(
       purposes.map((purpose) => [
         purpose,

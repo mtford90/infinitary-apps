@@ -13,7 +13,7 @@ import type { UpdateChannel } from "../../src/shared/update";
 
 export function seedProtectedProfile(userDataDir: string, futureFormat: boolean): void {
   if (futureFormat)
-    writeFileSync(join(userDataDir, "saved-data-format.json"), '{"schemaVersion":1,"revision":2}');
+    writeFileSync(join(userDataDir, "saved-data-format.json"), '{"schemaVersion":1,"revision":3}');
   mkdirSync(join(userDataDir, "accounts"));
   writeFileSync(join(userDataDir, "accounts", "sentinel.json"), '{"fake":"do not change"}');
   mkdirSync(join(userDataDir, "firstmate"));

@@ -4635,6 +4635,19 @@ secretsRowsOn	computer
 secretsRowsOnce		
 secretsRowsTicked		
 secretsRowsTitle	count	count
+secretsStandingAll		
+secretsStandingChoose		
+secretsStandingConfirm	scope,secret	
+secretsStandingProject		
+secretsStandingProjectName	project	
+secretsStandingRecommended		
+secretsStandingRisk		
+secretsStandingSave		
+secretsStandingSaved		
+secretsStandingScope		
+secretsStandingSecret		
+secretsStandingSelect		
+secretsStandingTitle		
 secretsWindowAdded	computer,secret	
 secretsWindowApprover	computer,device	
 secretsWindowCancelled	computer,secret	
@@ -6600,6 +6613,8 @@ settingsSecretsStorageNoKeyring
 settingsSecretsStorageNoStore		
 settingsSecretsStorageThere	mac,size	
 settingsSecretsStorageUnavailable		
+settingsSecretsSuggestStanding		
+settingsSecretsSuggestStandingHint		
 settingsSecretsTitle		
 settingsSecretsUnlockAgain		
 settingsSecretsUnlockBeforeRestore		

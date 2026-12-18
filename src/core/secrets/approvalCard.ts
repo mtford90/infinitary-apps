@@ -13,6 +13,7 @@ import { escapeCardText } from "../orchestrator/cardText";
 import type { BrokerFacts } from "./brokers";
 import type { ProtectedSecrets } from "./protected";
 import type { RecipientFacts } from "./recipient";
+import { formatResultSize, type ResultSpec } from "./result";
 
 type Use = SecretsView["uses"][number];
 
@@ -41,6 +42,8 @@ type ProgramRun = {
    * (docs/secrets.md, "A decision that follows the project").
    */
   follows?: true;
+  /** Optional approved result channel returned to the asking task after exit 0. */
+  result?: ResultSpec;
 };
 
 /**
@@ -165,7 +168,12 @@ export function checkedFacts(
     { name: words.arguments, value: facts.argv.map(shellWord).join(" ") },
     { name: words.folder, value: facts.cwd },
     { name: words.secrets, value: goesIn(facts.env, secrets) },
-    { name: words.output, value: words.outputValue },
+    {
+      name: words.output,
+      value: facts.result
+        ? words.outputJsonValue(formatResultSize(facts.result.maxBytes))
+        : words.outputValue,
+    },
     { name: words.limit, value: words.limitValue },
   ];
 }
@@ -257,7 +265,7 @@ export function secretAllowLinesHidden(offers: "task" | "once" | "none"): string
     offers === "none"
       ? " .secret-request details + dl.inf-asks-buttons[aria-label] + p { margin-top:var(--space-4); }"
       : "";
-  return `${hidden} { display:none; }${spaced}`;
+  return `${hidden}, [data-standing-control] { display:none; }${spaced}`;
 }
 
 /**
@@ -281,6 +289,7 @@ export function secretApprovalBody(
   confirms: SecretAllowsWhere = "here",
   approvers: readonly string[] = [],
   noPassword = false,
+  standing = "",
 ): string {
   const text = escapeCardText;
   const words = SECRET_APPROVAL_CARD_WORDS;
@@ -309,7 +318,10 @@ export function secretApprovalBody(
   const what =
     run.kind === "program"
       ? row(words.runs, `<code class="secret-request-cmd">${text(runWords(run))}</code>`) +
-        (run.computer ? row(words.on, `<b>${text(run.computer)}</b>`) : "")
+        (run.computer ? row(words.on, `<b>${text(run.computer)}</b>`) : "") +
+        (run.result
+          ? row(words.returns, text(words.returnsJson(formatResultSize(run.result.maxBytes))))
+          : "")
       : row(words.sends, `<code class="secret-request-cmd">${text(run.destination)}</code>`) +
         row(words.request, text(run.operation));
   const checked = [
@@ -389,6 +401,7 @@ export function secretApprovalBody(
       ${what}
       ${row(words.reason(ask.task), `“${text(use.reason)}”${ask.task ? "" : `<small>${text(words.askedApp)}</small>`}`, true)}
     </dl>
+    ${standing}
     <details><summary>${text(words.checked)}</summary>
       <dl class="secret-request-deep" aria-label="${text(words.listChecked)}">${checked}</dl>
       <p>${text(words.never)}</p>
@@ -423,6 +436,7 @@ export function secretAskOf(
         env: script.facts.env,
         ...(script.computer ? { computer: script.computer.label } : {}),
         ...(script.follows ? { follows: true as const } : {}),
+        ...(script.facts.result ? { result: script.facts.result } : {}),
       },
     };
   const broker = owner.describeBrokered(request);
@@ -461,6 +475,7 @@ export function secretRowsBody(
   approvers: readonly string[],
   buttons: { task: boolean; always: boolean },
   noPassword: boolean,
+  standing = "",
 ): string {
   const text = escapeCardText;
   const words = SECRET_ROWS_WORDS;
@@ -497,7 +512,7 @@ export function secretRowsBody(
       "</div>",
       `<ul class="secret-row-secrets" aria-label="${text(card.listSecrets)}">${secrets}</ul>`,
       `<p class="inf-ask-why">“${text(use.reason)}”</p>`,
-      `<p class="secret-row-task">${text(ask.task ? words.askedBy(ask.task) : card.askedApp)}${run.kind === "program" && run.computer ? ` · ${text(words.on(run.computer))}` : ""}</p>`,
+      `<p class="secret-row-task">${text(ask.task ? words.askedBy(ask.task) : card.askedApp)}${run.kind === "program" && run.computer ? ` · ${text(words.on(run.computer))}` : ""}${run.kind === "program" && run.result ? ` · ${text(card.returnsJson(formatResultSize(run.result.maxBytes)))}` : ""}</p>`,
       `<details class="secret-row-checked"><summary>${text(card.checked)}</summary><dl class="secret-request-deep" aria-label="${text(card.listChecked)}">${checked}</dl></details>`,
       "</li>",
     ].join("");
@@ -539,6 +554,7 @@ export function secretRowsBody(
     ${notice ? `<p role="status">${text(notice)}</p>` : ""}
     <p>${text(words.lead)}</p>
     <ol class="inf-asks" aria-label="${text(card.listRequest)}">${drawn.join("")}<li class="inf-asks-tally" data-of="${text(words.of)}" data-ticked="${text(words.ticked)}"></li></ol>
+    ${standing}
     <p class="inf-muted">${text(card.never)}</p>
     ${
       confirms === "nowhere"

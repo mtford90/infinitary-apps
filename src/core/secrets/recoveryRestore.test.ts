@@ -184,17 +184,20 @@ describe("protected recovery restore", () => {
     const later = await f.read("after-backup");
     const waiting = await f.requests.broker(f.input("waiting-at-restore"));
     const { publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
-    const proposal = f.owner.proposeAuthority({
-      rules: [{ id: "old-rule", secret: "calendar", effect: "ask" }],
-      devices: [
-        {
-          device: "fixture-device",
-          label: "Fixture device",
-          generation: 1,
-          publicKey: publicKey.export({ type: "spki", format: "der" }).toString("base64"),
-        },
-      ],
-    });
+    const proposal = f.owner.proposeAuthority(
+      {
+        rules: [{ id: "old-rule", secret: "calendar", effect: "ask" }],
+        devices: [
+          {
+            device: "fixture-device",
+            label: "Fixture device",
+            generation: 1,
+            publicKey: publicKey.export({ type: "spki", format: "der" }).toString("base64"),
+          },
+        ],
+      },
+      f.owner.authority(),
+    );
     if (!proposal) throw new Error("No authority proposal.");
     const proof = await f.owner.confirmAuthority(
       proposal.digest,

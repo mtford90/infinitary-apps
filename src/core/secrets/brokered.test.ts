@@ -335,10 +335,13 @@ describe("protected brokered delivery", () => {
         if (change === "replace")
           await f.backend.putSecret("google-access", "Google access", Buffer.from(`${ACCESS}-new`));
         if (change === "never") {
-          const proposal = f.backend.proposeAuthority({
-            rules: [{ id: "stop", effect: "never", secret: "google-access" }],
-            devices: [],
-          });
+          const proposal = f.backend.proposeAuthority(
+            {
+              rules: [{ id: "stop", effect: "never", secret: "google-access" }],
+              devices: [],
+            },
+            f.backend.authority(),
+          );
           if (!proposal) throw new Error("No policy proposal.");
           const proof = await f.backend.confirmAuthority(
             proposal.digest,

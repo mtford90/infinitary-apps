@@ -63,10 +63,13 @@ export async function authorityRestart(file: string, phase: "interrupt" | "reope
   if (phase === "interrupt") {
     const owner = await ProtectedSecrets.open(options);
     if (owner.availability === "available") {
-      const proposal = owner.proposeAuthority({
-        rules: [{ id: "unconfirmed", effect: "never", secret: "staging-deploy" }],
-        devices: [],
-      });
+      const proposal = owner.proposeAuthority(
+        {
+          rules: [{ id: "unconfirmed", effect: "never", secret: "staging-deploy" }],
+          devices: [],
+        },
+        owner.authority(),
+      );
       if (!proposal) throw new Error("No fixture authority.");
       const proof = await owner.confirmAuthority(
         proposal.digest,
@@ -109,7 +112,7 @@ export async function authorityRestart(file: string, phase: "interrupt" | "reope
   } finally {
     keys.destroy();
   }
-  const proposal = owner.proposeAuthority({ rules: [], devices: [] });
+  const proposal = owner.proposeAuthority({ rules: [], devices: [] }, owner.authority());
   if (!proposal) throw new Error("Restart did not reopen authority.");
   const proof = await owner.confirmAuthority(
     proposal.digest,

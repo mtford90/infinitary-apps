@@ -14,17 +14,28 @@ import { validRef } from "./vault";
 
 export type RuleEffect = "never" | "ask" | "allow";
 
+export type StandingSecretScope =
+  | { kind: "project"; project: string; revision: string }
+  | { kind: "all-projects"; revision: string };
+
+export type CommandContext = {
+  project?: string;
+  revisions: Readonly<Record<string, string>>;
+};
+
 /**
  * One saved rule. `operation` is the operation key of a prepared recipient
  * (`recipient.ts`): the bound program, its snapshot digests, arguments, working
- * folder, variable mapping and delivery. Never and Ask may name no operation
- * (every use of that secret); Allow always names one - there is no wildcard Allow.
+ * folder, variable mapping and delivery. Never and Ask may name no operation.
+ * A standing Allow instead names a credential revision and explicit project scope.
  */
 export type Rule = {
   id: string;
   effect: RuleEffect;
   secret: string;
   operation?: string;
+  answeredAsks?: string[];
+  scope?: StandingSecretScope;
   /** The run in words, as its approval card named it (`runWords`); the page shows it, and it is never parsed. */
   note?: string;
 };
@@ -87,6 +98,7 @@ const pendingWrites = new Set<string>();
 export class ProtectedAuthority {
   /** A lost reply or failed rename needs reopening, never another save over the pending record. */
   private uncertain = false;
+  private suggestions: { secret: string; revision: string }[] = [];
   private constructor(
     private readonly dir: string,
     private readonly keys: RootKeys,
@@ -122,7 +134,9 @@ export class ProtectedAuthority {
       }
       const fresh: Authority = { home: randomUUID(), revision: 0, rules: [], devices: [] };
       const authority = new ProtectedAuthority(dir, keys, custody, fresh);
-      return (await authority.write(fresh)) === "stored" ? authority : "unavailable";
+      if ((await authority.write(fresh)) !== "stored") return "unavailable";
+      await authority.loadSuggestions();
+      return authority;
     }
     let expected: Head;
     try {
@@ -144,12 +158,16 @@ export class ProtectedAuthority {
         // this record. Drop its unconfirmed successor, never retry its save.
         await rm(next);
       }
-      return new ProtectedAuthority(dir, keys, custody, (stored as Stored).authority);
+      const authority = new ProtectedAuthority(dir, keys, custody, (stored as Stored).authority);
+      await authority.loadSuggestions();
+      return authority;
     }
     if (matches(pending)) {
       await rename(next, file);
       pendingWrites.delete(await realpath(dir));
-      return new ProtectedAuthority(dir, keys, custody, (pending as Stored).authority);
+      const authority = new ProtectedAuthority(dir, keys, custody, (pending as Stored).authority);
+      await authority.loadSuggestions();
+      return authority;
     }
     return "tampered";
   }
@@ -167,6 +185,42 @@ export class ProtectedAuthority {
       devices: next.devices,
     };
     return { authority, digest: sha256(canonical(authority)) };
+  }
+
+  /** Advisory metadata is authenticated separately and cannot change authority revisions. */
+  private async loadSuggestions(): Promise<void> {
+    try {
+      const stored = JSON.parse(await readFile(join(this.dir, "suggestions.json"), "utf8")) as {
+        suggestions: unknown;
+        mac: unknown;
+      };
+      if (
+        !Array.isArray(stored.suggestions) ||
+        !this.keys.verify("suggestions", canonical(stored.suggestions), stored.mac)
+      )
+        return;
+      this.suggestions = stored.suggestions.filter(
+        (one): one is { secret: string; revision: string } =>
+          !!one && typeof one.secret === "string" && typeof one.revision === "string",
+      );
+    } catch {
+      this.suggestions = [];
+    }
+  }
+
+  suggested(secret: string, revision: string): boolean {
+    return this.suggestions.some((one) => one.secret === secret && one.revision === revision);
+  }
+
+  async suggestion(secret: string, revision: string, enabled: boolean): Promise<void> {
+    const suggestions = this.suggestions.filter((one) => one.secret !== secret);
+    if (enabled) suggestions.push({ secret, revision });
+    const mac = this.keys.mac("suggestions", canonical(suggestions));
+    await writePrivateFile(
+      join(this.dir, "suggestions.json"),
+      JSON.stringify({ suggestions, mac }),
+    );
+    this.suggestions = suggestions;
   }
 
   /** The challenge is held by its Settings question, separately from use approvals. */
@@ -232,11 +286,16 @@ export class ProtectedAuthority {
   }
 
   /** Save a revision the caller has already checked fresh authentication for. */
-  async save(authority: Authority): Promise<"stored" | "invalid" | "locked" | "unavailable"> {
+  async save(
+    authority: Authority,
+    beforeCommit?: (
+      commit: () => Promise<"stored" | "locked" | "unavailable">,
+    ) => Promise<"stored" | "invalid" | "locked" | "unavailable">,
+  ): Promise<"stored" | "invalid" | "locked" | "unavailable"> {
     if (authority.home !== this.current.home || authority.revision !== this.current.revision + 1)
       return "invalid";
     if (!validAuthority(authority)) return "invalid";
-    const written = await this.write(authority);
+    const written = await this.write(authority, beforeCommit);
     if (written === "stored") this.current = structuredClone(authority);
     return written;
   }
@@ -246,11 +305,20 @@ export class ProtectedAuthority {
    * asks. A run may answer to more than one key (`PreparedRecipient.operations`):
    * a rule naming any of them meets it.
    */
-  evaluate(secrets: string[], operation: string | readonly string[]): Evaluation {
-    return evaluateRules(this.current.rules, secrets, operation);
+  evaluate(
+    secrets: string[],
+    operation: string | readonly string[],
+    command?: CommandContext,
+  ): Evaluation {
+    return evaluateRules(this.current.rules, secrets, operation, command);
   }
 
-  private async write(authority: Authority): Promise<"stored" | "locked" | "unavailable"> {
+  private async write(
+    authority: Authority,
+    beforeCommit?: (
+      commit: () => Promise<"stored" | "locked" | "unavailable">,
+    ) => Promise<"stored" | "invalid" | "locked" | "unavailable">,
+  ): Promise<"stored" | "invalid" | "locked" | "unavailable"> {
     if (this.uncertain) throw new Error("Reopen Secrets to reconcile the pending authority write.");
     const text = canonical(authority);
     const stored: Stored = { authority, mac: this.keys.mac("authority", text) };
@@ -263,11 +331,14 @@ export class ProtectedAuthority {
     let attempted = false;
     try {
       await writePrivateFile(next, JSON.stringify(stored));
-      attempted = true;
-      const moved = await this.custody.write(
-        "authority-head",
-        Buffer.from(JSON.stringify({ revision: authority.revision, digest: sha256(text) })),
-      );
+      const commit = () => {
+        attempted = true;
+        return this.custody.write(
+          "authority-head",
+          Buffer.from(JSON.stringify({ revision: authority.revision, digest: sha256(text) })),
+        );
+      };
+      const moved = beforeCommit ? await beforeCommit(commit) : await commit();
       if (moved !== "stored") {
         await rm(next, { force: true });
         pendingWrites.delete(home);
@@ -289,16 +360,30 @@ export function evaluateRules(
   rules: Rule[],
   secrets: string[],
   operation: string | readonly string[],
+  command?: CommandContext,
 ): Evaluation {
   const keys: readonly string[] = typeof operation === "string" ? [operation] : operation;
   const matched: string[] = [];
   const effects = secrets.map((secret) => {
     const applies = rules.filter(
       (rule) =>
-        rule.secret === secret && (rule.operation === undefined || keys.includes(rule.operation)),
+        rule.secret === secret &&
+        (rule.scope
+          ? command !== undefined &&
+            !!command.project &&
+            command.revisions[secret] === rule.scope.revision &&
+            (rule.scope.kind === "all-projects" || command.project === rule.scope.project)
+          : rule.operation === undefined || keys.includes(rule.operation)),
+    );
+    const answered = new Set(
+      applies
+        .filter((rule) => rule.effect === "allow" && rule.operation !== undefined)
+        .flatMap((rule) => rule.answeredAsks ?? []),
     );
     for (const effect of ["never", "ask", "allow"] as const) {
-      const hits = applies.filter((rule) => rule.effect === effect);
+      const hits = applies.filter(
+        (rule) => rule.effect === effect && (effect !== "ask" || !answered.has(rule.id)),
+      );
       if (hits.length > 0) {
         matched.push(...hits.map((rule) => rule.id));
         return effect;
@@ -334,7 +419,14 @@ function validAuthority(authority: Authority): boolean {
         ["never", "ask", "allow"].includes(rule.effect) &&
         validRef(rule.secret) &&
         (rule.operation === undefined || /^[0-9a-f]{64}$/.test(rule.operation)) &&
-        (rule.effect !== "allow" || rule.operation !== undefined) &&
+        (rule.answeredAsks === undefined ||
+          (rule.effect === "allow" &&
+            rule.operation !== undefined &&
+            Array.isArray(rule.answeredAsks) &&
+            rule.answeredAsks.every((id) => typeof id === "string" && id.length > 0))) &&
+        (rule.scope === undefined || validStandingScope(rule.scope)) &&
+        (rule.scope === undefined || (rule.effect === "allow" && rule.operation === undefined)) &&
+        (rule.effect !== "allow" || rule.operation !== undefined || rule.scope !== undefined) &&
         (rule.note === undefined || typeof rule.note === "string")
       );
     }) &&
@@ -356,6 +448,23 @@ function validAuthority(authority: Authority): boolean {
           (typeof device.confirmedOn === "string" && device.confirmedOn.length > 0))
       );
     })
+  );
+}
+
+function validStandingScope(scope: StandingSecretScope): boolean {
+  if (
+    !scope ||
+    typeof scope !== "object" ||
+    typeof scope.revision !== "string" ||
+    !/^[0-9a-f]{64}$/.test(scope.revision)
+  )
+    return false;
+  if (scope.kind === "all-projects") return Object.keys(scope).sort().join(",") === "kind,revision";
+  return (
+    scope.kind === "project" &&
+    typeof scope.project === "string" &&
+    scope.project.length > 0 &&
+    Object.keys(scope).sort().join(",") === "kind,project,revision"
   );
 }
 

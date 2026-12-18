@@ -2229,6 +2229,8 @@
   "settingsSecretsStorageNoStore": "Brak magazynu sekretów",
   "settingsSecretsStorageThere": "{size} przechowywane na komputerze {mac}",
   "settingsSecretsStorageUnavailable": "Magazyn niedostępny",
+  "settingsSecretsSuggestStanding": "Proponuj stałą zgodę dla tego poświadczenia",
+  "settingsSecretsSuggestStandingHint": "Zalecaj jeden projekt przy kwalifikujących się prośbach. Wyłączenie tego nie usuwa zapisanych decyzji.",
   "settingsSecretsTitle": "Sekrety",
   "settingsSecretsUnlockAgain": "Odblokuj lub sprawdź ponownie",
   "settingsSecretsUnlockBeforeRestore": "Przed przywróceniem odblokuj chroniony magazyn.",

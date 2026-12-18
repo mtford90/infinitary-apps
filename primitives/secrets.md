@@ -58,7 +58,9 @@ The journal makes each use durable: after a restart a consumed use with no recor
 ## Authority
 
 Protected rules apply conjunctively to all required secrets and operation facts; Never precedes Ask, then Allow, and no match asks.
-Rules live in a record checked by a custody key, with its head in custody, and are saved only with fresh local authentication of that exact revision; an Allow rule always names one operation.
+Rules live in a record checked by a custody key, with its head in custody, and are saved only with fresh local authentication of that exact revision.
+An exact Allow names one operation; a standing Allow names one visible credential revision and an explicitly chosen project or all-projects scope.
+An exact Allow answers only the Ask decisions it names for that operation, without removing an Ask that still covers other operations.
 New operations begin at Ask and human Allow requires fresh system authentication, except an app sign-in's own brokered use ("App sign-ins").
 A task's ask waits for the captain until it is answered, withdrawn, a bound fact changes or its task closes; any other use, such as an app service's, ends after 300 seconds.
 Each confirmation, local or a phone's, binds a fresh 300-second window from when it is asked, and the click still re-checks every bound fact.
