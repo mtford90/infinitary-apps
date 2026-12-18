@@ -1419,9 +1419,9 @@ export function mcpIntegration(
 
       // The candidate has its own broker identity; probing it cannot replace the live link.
       const candidateId = randomUUID();
-      const line = [before.runs.trim().slice(0, earlier.assignmentsEnd), typed]
-        .filter(Boolean)
-        .join(" ");
+      const prior = before.runs.trim().slice(earlier.assignmentsStart, earlier.assignmentsEnd);
+      // The proposed env belongs at the start of its own line, not after saved keys.
+      const line = prior ? `${prior} ${typed.trim().slice(proposed.assignmentsStart)}` : typed;
       const keys = options.keys;
       // Before its keys are kept or the candidate starts.
       const refused = policyRefusal(line);

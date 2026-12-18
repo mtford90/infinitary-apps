@@ -96,6 +96,89 @@ describe("an MCP server's key", () => {
     });
   });
 
+  // SCR-288: Add and Edit command keep values after a bare env just like other leading assignments.
+  it("keeps keys after a leading env when adding a server", async () => {
+    const root = scratchDir("mcp-env-add-");
+    const secrets = integrationKeys();
+    const { service, close } = serviceIn(root, secrets.keys);
+    opened.push({ service, close });
+    const program = keyedNotes(root, "modern");
+    const workspace = "Studio notes";
+    const { id } = await service.add("mcp", {
+      name: "Notes",
+      runs: `env ${NOTES_KEY_VARIABLE}=${KEY} NOTES_WORKSPACE='${workspace}' ${program}`,
+    });
+
+    const entries = await secrets.entries();
+    const keyRef = entries.find((entry) => entry.label === `Notes: ${NOTES_KEY_VARIABLE}`)?.ref;
+    const workspaceRef = entries.find((entry) => entry.label === "Notes: NOTES_WORKSPACE")?.ref;
+    expect(keyRef).toBeDefined();
+    expect(workspaceRef).toBeDefined();
+    expect(new McpServerStore(root).read()).toMatchObject([
+      {
+        id,
+        runs: `${NOTES_KEY_VARIABLE}={secret:${keyRef}} NOTES_WORKSPACE={secret:${workspaceRef}} ${program}`,
+      },
+    ]);
+    const saved = readFileSync(join(root, "mcp.json"), "utf8");
+    expect(saved).not.toContain(KEY);
+    expect(saved).not.toContain(workspace);
+  });
+
+  it("keeps a replacement key after a leading env when editing a keyed server", async () => {
+    const root = scratchDir("mcp-env-edit-");
+    const secrets = integrationKeys();
+    const { service, close } = serviceIn(root, secrets.keys);
+    opened.push({ service, close });
+    const original = keyedNotes(root, "modern");
+    const { id } = await service.add("mcp", {
+      name: "Notes",
+      runs: `${NOTES_KEY_VARIABLE}=${KEY} ${original}`,
+    });
+    const [previous] = await secrets.entries();
+    const replacement = "nk_live_Cx9n2JZ5H6rPqg6C";
+    const file = join(root, "installation-notes.json");
+    publishNotes(file, { notes: [...SAMPLE_NOTES], key: replacement });
+    const program = `'${process.execPath}' '${STAND_IN}' stdio modern '${file}'`;
+    await service.editRuns(id, `env ${NOTES_KEY_VARIABLE}=${replacement} ${program}`);
+
+    const [entry, ...others] = await secrets.entries();
+    expect(others).toEqual([]);
+    expect(entry?.ref).toBeDefined();
+    expect(entry?.ref).not.toBe(previous?.ref);
+    expect(new McpServerStore(root).read()).toMatchObject([
+      { id, runs: `${NOTES_KEY_VARIABLE}={secret:${entry?.ref}} ${program}` },
+    ]);
+    expect(readFileSync(join(root, "mcp.json"), "utf8")).not.toContain(replacement);
+  });
+
+  it("tells Add and Edit command to drop a leading env with options or no program", async () => {
+    const root = scratchDir("mcp-env-refuse-");
+    const secrets = integrationKeys();
+    const { service, close } = serviceIn(root, secrets.keys);
+    opened.push({ service, close });
+    const program = keyedNotes(root, "modern");
+    const { id } = await service.add("mcp", {
+      name: "Notes",
+      runs: `${NOTES_KEY_VARIABLE}=${KEY} ${program}`,
+    });
+    const path = join(root, "mcp.json");
+    const saved = readFileSync(path, "utf8");
+    const entries = await secrets.entries();
+    for (const runs of [
+      `env -i ${program}`,
+      `env -u ${NOTES_KEY_VARIABLE} ${program}`,
+      'env -S "node notes-server.js"',
+      "env",
+      `env ${NOTES_KEY_VARIABLE}=${KEY}`,
+    ]) {
+      await expect(service.add("mcp", { name: "Replacement", runs })).rejects.toThrow("Drop env");
+      await expect(service.editRuns(id, runs)).rejects.toThrow("Drop env");
+    }
+    expect(readFileSync(path, "utf8")).toBe(saved);
+    expect(await secrets.entries()).toEqual(entries);
+  });
+
   it("keeps a local server’s key on a command edit and refuses an approval for the old program", async () => {
     const root = scratchDir("mcp-command-edit-");
     const secrets = integrationKeys();

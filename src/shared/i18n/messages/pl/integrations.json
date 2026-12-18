@@ -173,6 +173,7 @@
   "integrationsMcpRevokeOperation": "Przekaż serwerowi {name}, aby zapomniał usunięte przez ciebie logowanie",
   "integrationsMcpRevokeReason": "Infinitary przekazuje serwerowi {name}, aby zapomniał usunięte przez ciebie logowanie.",
   "integrationsMcpRevokeResult": "Nic nie zostaje zachowane: logowanie kończy się po tamtej stronie",
+  "integrationsMcpRunsDropEnv": "Usuń env i wpisz przypisania oraz program bezpośrednio.",
   "integrationsMcpRunsHint": "Program i jego argumenty, uruchamiany na tym komputerze, gdy ktoś go używa, albo adres https serwera. Ścieżkę ze spacjami ujmij w cudzysłów.",
   "integrationsMcpRunsTooLong": "To, co uruchamia, może mieć najwyżej {max} znaków.",
   "integrationsMcpSignInOperation": "Dokończ logowanie do serwera {name} za pomocą sekretu twojej aplikacji",
