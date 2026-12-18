@@ -59,6 +59,9 @@ const isolatedUnit = [
   // Counts the resolver's walks by mocking ../claude/claudeTranscript, which a
   // shared worker may already hold through the resolver's other importers.
   "src/core/observe/transcriptSource.test.ts",
+  // Swaps a file mid-keep through a mock of node:fs/promises, which never
+  // reaches panelKeptFiles.ts once another file in a shared worker loaded it.
+  "src/core/personal/panelKeptFiles.test.ts",
   // Stands in for a runtime without ML-KEM by mocking node:crypto, which a
   // shared worker may already hold through another file's import.
   "src/core/standby/noKem.test.ts",
@@ -188,6 +191,10 @@ const isolatedUnit = [
   // It puts its Electron stand-in in Node's module cache for the updater library.
   "src/main/host/macUpdateFeed.test.ts",
   "src/main/host/macUpdates.test.ts",
+  // Each stands Electron in with its own module mock, and the window program's
+  // file loads the registry under its mock and changes process.platform.
+  "src/main/livePages/registry.test.ts",
+  "src/main/livePages/windowProgram.test.ts",
   // Its electron and platform mocks must reach pageClipboard.ts, which a shared
   // worker may already hold unmocked, with no clipboard, through another file's
   // import, such as reset/screen.test.ts's through windows.ts and taskBrowser.ts.

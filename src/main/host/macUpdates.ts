@@ -22,6 +22,7 @@ import type {
   UpdateInfo,
 } from "electron-updater";
 import type { ProviderRuntimeOptions } from "electron-updater/out/providers/Provider";
+import { endForGood } from "../programEnd";
 import { readMacInstallation } from "./macInstallation";
 
 /**
@@ -252,6 +253,7 @@ export function createMacUpdateDriver(prepareRestart: () => Promise<void>): MacU
       // Squirrel's quitAndInstall must not outrun the app's asynchronous task/session shutdown.
       try {
         await prepareRestart();
+        endForGood("update");
         current.quitAndInstall();
       } catch {
         throw new MacUpdateReadyProblem(UPDATE_PROBLEMS.staged);

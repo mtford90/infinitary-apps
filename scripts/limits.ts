@@ -1059,6 +1059,18 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/main/host/pageProtocol.ts": {
     FULL_PAGE_MAX_HEIGHT: physical("cut at 8,000 px without saying so; scroll and photograph the rest"),
   },
+  // A live page's relay holds its one client's frames and unanswered commands in the window program's memory.
+  "src/main/livePages/pageRelay.ts": {
+    MAX_COMMAND_BYTES: physical(
+      "a larger frame ends the client, which then reads the page as gone; a page command carries a script, selector or file path, far below 4 MiB",
+    ),
+    MAX_PENDING: physical(
+      "a command past 256 unanswered is answered with a refusal naming why; the client sends it again once earlier answers arrive",
+    ),
+    MAX_BUFFERED_BYTES: physical(
+      "a client this far behind is cut, as a device's connection is; its page ends and its background reads it as gone",
+    ),
+  },
   "src/main/keyboard.ts": {
     WITNESSES_MAX: physical("the oldest key's witness drops; its late offer runs nothing, as typed text"),
     SENDS_MAX: physical(

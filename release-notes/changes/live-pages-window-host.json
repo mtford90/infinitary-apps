@@ -1,0 +1,26 @@
+{
+  "entries": [
+    {
+      "id": "dock-hide-after-show",
+      "kind": "fix",
+      "area": "settings",
+      "title": "Turning Show in dock off right after turning it on now hides the dock icon",
+      "body": "On a Mac, turning Show in dock off within a second of turning it on could leave the dock icon in the dock. Infinitary now hides it once that second has passed.",
+      "picture": {
+        "dark": "dock-hide-after-show-dark.webp",
+        "light": "dock-hide-after-show-light.webp",
+        "alt": "The Mac's dock right after Show in dock was turned off, on and off again within a second: Infinitary's icon is no longer in it"
+      },
+      "noDocsSite": "The settings page already says Show in dock hides the dock icon when it is off; this fix makes that hold right after the icon appears.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "live-pages-window-host",
+      "reason": "Adds the window program's host for live task pages, their relay and how they outlast a window-only quit, reached only by a source build's journey; no task page opens there yet, so nothing a person sees changes."
+    }
+  ]
+}

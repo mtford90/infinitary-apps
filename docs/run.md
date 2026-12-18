@@ -303,6 +303,7 @@ The first mate stores each setting once and tells the window, the window applies
   A view on another computer keeps its own look and keys, as before.
 - **Show in Dock and Start at login** (dock=split).
   Show in Dock is the first mate's setting: the window applies it to its own program at each welcome and whenever the first mate says it changed (`inf:presence:dock`), and the command's own Dock call does nothing.
+  Electron ignores a Dock hide asked within a second of a show, so a hide asked that soon, such as a held quit's just after a welcome, is asked again once the second is past (`showDock`, `src/main/host/electronHost.ts`).
   Start at login is the system's setting for what starts at login, so the window reads and changes it - the command's agent or service where the window can start the command, otherwise its own login item: the first mate asks the window (`inf:own-window:ask`, answered with `inf:own-window:answer`; `OwnWindow`, `src/core/ownWindow.ts`), whether Settings here asked or the first mate did on the captain's words.
   With no window open the first mate answers what the data folder last remembered (`start-at-login.json`) and refuses a change in plain words (`OWN_WINDOW_WORDS`, `src/shared/ownWindow.ts`).
 - **Notifications** (notifications=window).
@@ -331,6 +332,14 @@ The first mate stores each setting once and tells the window, the window applies
   Where the command can replace the program, its own updater is the only one: the window's update notice and its buttons are the first mate's, asked over the door.
   On a Mac whose installed app updates itself the window installs it for the command ("After an update" above).
   A window that finds its own program replaced when the command welcomes it again starts again on the new copy.
+- **Live pages after a quit.**
+  The window's program can keep live task pages (`docs/task-browser.md`, "A live page in the window"), and a quit of only the window keeps that program while one remains (`LivePageLifetime`, `src/main/livePages/lifetime.ts`).
+  The person's quit moves each page to its hidden owner, hides the program's windows and its Dock icon, and keeps its link to the command: `deferCoreDisposal` leaves its core alone while the quit is held (`src/main/lifecycle.ts`).
+  While it waits, a show the app asks of a window, such as the card overlay's at its key, is held back where it is asked, since Electron on a Mac reports a show only once macOS sees the window, late or never for a covered one (`unseen`, `src/main/livePages/windowProgram.ts`); a window that closes meanwhile is let go then.
+  A launch while it waits, the app activated, or its main window shown by the app's own ways back brings the same program's main window back through its own reopen and puts back the Dock icon as Show in Dock says (`holdDockHidden`, `src/main/host/electronHost.ts`); the last live page ending ends the waiting program.
+  A quit that ends the program for good is never held: a restart, an update's install, a reset and the computer shutting down each mark it first (`endForGood`, `src/main/programEnd.ts`), and every quit that goes on, an update's install among them, ends each live page before the program's link to the command goes (`LivePages.dispose`).
+  The program listens for the computer shutting down only on a Mac and in a source build's journey: on Linux a listener alone delays the system's shutdown, and no live page opens there.
+  Stop is not a quit: it stops the command, and the window stays on its notice ("Quit and Stop" above); a live page whose command is gone ends with its relay client.
 
 ## When the command stops
 

@@ -9,6 +9,12 @@ export type AppLifecycle = {
 
 export type DeferredQuitOptions = {
   schedule?: (run: () => void) => void;
+  /**
+   * Whether a listener before this one holds the quit, as live pages hold
+   * a window-only quit (./livePages/lifetime.ts): the core is not disposed,
+   * so the program keeps its link to the background.
+   */
+  held?: () => boolean;
   log?: (message: string, error: unknown) => void;
 };
 
@@ -31,6 +37,7 @@ export function deferCoreDisposal(
 
   app.on("before-quit", (event) => {
     if (disposed) return;
+    if (!disposalScheduled && options.held?.()) return;
     event.preventDefault();
     if (disposalScheduled) return;
     disposalScheduled = true;
