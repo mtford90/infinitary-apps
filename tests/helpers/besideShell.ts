@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { BrowserViewer } from "@core/browser/browserViews";
 import { type HomeConnection, startConnection } from "@core/connection/connection";
 import { claimLink } from "@core/devices/dial";
 import { HomeLink } from "@core/devices/homeLink";
@@ -6,7 +7,9 @@ import { JoinedHome } from "@core/devices/joinedHome";
 import { DevicePairing } from "@core/devices/pairing";
 import type { AgentRunEnd, KickOutcome, RestartOutcome } from "@core/helper/runAgent";
 import type { Core } from "@core/index";
+import type { createUpdateHold } from "@core/update/updateHold";
 import type { Card } from "@shared/cards";
+import { parseInvokeRequest } from "@shared/ipc";
 import { DEFAULT_SAVED_KEYMAP, type SavedKeymap } from "@shared/keymap";
 import { DEFAULT_SHELL_PREFERENCES, type ShellPreferences } from "@shared/preferences";
 import { type Mock, vi } from "vitest";
@@ -59,8 +62,14 @@ export function commandRun() {
     focused: 0,
     answers: [] as unknown[][],
     holds: [] as unknown[],
+    hold: undefined as ReturnType<typeof createUpdateHold> | undefined,
   };
-  run.dispatch.mockImplementation((async (channel: string, args: unknown[]) => {
+  run.dispatch.mockImplementation((async (
+    channel: string,
+    args: unknown[],
+    _actor: unknown,
+    viewer?: BrowserViewer,
+  ) => {
     switch (channel) {
       case "inf:shell:preferences":
         return there.look;
@@ -95,6 +104,10 @@ export function commandRun() {
         return true;
       case "inf:update:hold":
         there.holds.push(args[0]);
+        if (there.hold && viewer) {
+          const [step, options] = parseInvokeRequest("inf:update:hold", args);
+          return there.hold(viewer, step, options?.cut, options?.fork);
+        }
         return { saved: true, work: { state: "resuming", tasks: ["Fix the flaky test"] } };
       default:
         return { run: channel };
@@ -158,6 +171,7 @@ export function besideShell(
     entry?: StartEntry;
     readyMs?: number;
     installsUpdates?: boolean;
+    updates?: ShellOptions["updates"];
     programReplaced?: boolean;
     /** When this window started the command, and the starter it started it with. */
     startedAt?: number;
@@ -304,7 +318,7 @@ export function besideShell(
     deviceName: async () => "MacBook Pro",
     restartWindows,
     relaunch,
-    updates: ownUpdates().updates,
+    updates: options.updates ?? ownUpdates().updates,
   });
   stops.push(() => made.dispose());
   return {

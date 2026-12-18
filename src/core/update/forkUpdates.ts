@@ -25,6 +25,18 @@ export type ForkUpdateDriver = {
   ) => Promise<void>;
 };
 
+type ForkWorkers = readonly { id: string; name: string }[];
+
+export function forkConfirmation(digest: string, roster: ForkWorkers) {
+  const workers = [...roster].sort((a, b) => a.id.localeCompare(b.id));
+  const token = workers.length
+    ? createHash("sha256")
+        .update(JSON.stringify([digest, workers.map(({ id, name }) => [id, name])]))
+        .digest("hex")
+    : digest;
+  return { token, workers };
+}
+
 export function createForkUpdateChecker(
   version: string,
   driver: ForkUpdateDriver | undefined,
@@ -32,7 +44,7 @@ export function createForkUpdateChecker(
   refresh: {
     intervalMs: number;
     now?: () => number;
-    workersFor?: (candidate: PreparedForkUpdate) => readonly { id: string; name: string }[];
+    workersFor?: (candidate: PreparedForkUpdate) => ForkWorkers | Promise<ForkWorkers>;
   },
 ): UpdateChecker {
   let ready: PreparedForkUpdate | null = null;
@@ -43,20 +55,17 @@ export function createForkUpdateChecker(
   let problem: string | undefined;
 
   function confirmation(candidate: PreparedForkUpdate) {
-    const workers = [...(refresh.workersFor?.(candidate) ?? [])].sort((a, b) =>
-      a.id.localeCompare(b.id),
-    );
-    const token = workers.length
-      ? createHash("sha256")
-          .update(JSON.stringify([candidate.digest, workers.map(({ id, name }) => [id, name])]))
-          .digest("hex")
-      : candidate.digest;
-    return { token, workers };
+    const roster = refresh.workersFor?.(candidate) ?? [];
+    return roster instanceof Promise
+      ? roster.then((workers) => forkConfirmation(candidate.digest, workers))
+      : forkConfirmation(candidate.digest, roster);
   }
 
-  function status(): UpdateStatus {
+  async function status(): Promise<UpdateStatus> {
+    const candidate = ready;
+    const confirm = candidate && (await confirmation(candidate));
+    if (candidate !== ready) return status();
     const work = saving.status();
-    const confirm = ready && confirmation(ready);
     return {
       currentVersion: version,
       channel: "stable",
@@ -80,7 +89,7 @@ export function createForkUpdateChecker(
   }
 
   function check(): Promise<UpdateStatus> {
-    if (!driver || installing) return Promise.resolve(status());
+    if (!driver || installing) return status();
     if (checking) return checking;
     checking = Promise.resolve()
       .then(() => driver.prepare())
@@ -111,17 +120,19 @@ export function createForkUpdateChecker(
     openReleasePage: async () => {},
     install: async (options) => {
       const candidate = ready;
-      const confirm = candidate && confirmation(candidate);
+      if (!driver || installing || checking || !candidate || !options?.prepared || options.now)
+        return { ok: false, problem: m.refuseNoUpdateIsAvailable() };
+      // A local roster and save share one turn. Across the door, recheck both the stage and the hold.
+      const scope = confirmation(candidate);
+      const confirm = scope instanceof Promise ? await scope.catch(() => null) : scope;
       if (
-        !driver ||
         installing ||
         checking ||
-        !candidate ||
+        candidate !== ready ||
         !confirm ||
-        options?.prepared !== confirm.token ||
+        options.prepared !== confirm.token ||
         JSON.stringify(options.restartWorkers ?? []) !==
-          JSON.stringify(confirm.workers.map(({ name }) => name)) ||
-        options.now
+          JSON.stringify(confirm.workers.map(({ name }) => name))
       )
         return { ok: false, problem: m.refuseNoUpdateIsAvailable() };
       installing = true;
@@ -129,7 +140,11 @@ export function createForkUpdateChecker(
       let workSaved = false;
       try {
         // INFI-14: a fork restart never cuts running work to take the update.
-        workSaved = await saving.save({ cut: false });
+        const { version, commit, digest } = candidate;
+        workSaved = await saving.save({
+          cut: false,
+          fork: { version, commit, digest, prepared: confirm.token },
+        });
         if (!workSaved) return { ok: false, later: true, problem: UPDATE_LATER };
         if (confirm.workers.length)
           await driver.activate(

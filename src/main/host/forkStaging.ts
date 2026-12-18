@@ -202,8 +202,7 @@ export async function stageForkWorkerArchive(
   return { bundle, drop: () => rm(directory, { recursive: true, force: true }) };
 }
 
-/** The delivery side renames the receipt into place after the digest-named archive is complete. */
-export function installedForkUpdateDriver(options: {
+type InstalledForkOptions = {
   dataDir: string;
   executable: string;
   switchProfile: boolean;
@@ -211,7 +210,42 @@ export function installedForkUpdateDriver(options: {
   publisher: { teamId: string; bundleId: string };
   signal: AbortSignal;
   restoreOwner?: () => void | Promise<void>;
-}): ForkUpdateDriver & { workerSource: () => (ForkWorkerTarget & { archive: string }) | null } {
+};
+
+type WorkerSource = () => (ForkWorkerTarget & { archive: string }) | null;
+
+function committedWorkerSource(options: InstalledForkOptions): WorkerSource {
+  const root = forkUpdateRoot(options.dataDir);
+  const bundle = bundleOf(options.executable);
+  return () => {
+    const target = bundle && committedForkForWorkers(root, bundle);
+    if (!target || target.version !== options.currentVersion) return null;
+    return {
+      ...target,
+      publisher: options.publisher,
+      archive: join(root, "inbox", `${target.digest}.zip`),
+    };
+  };
+}
+
+/** Only the window can stage and activate. The command keeps serving the last acknowledged build. */
+export function installedForkHome(
+  options: Omit<InstalledForkOptions, "publisher"> & {
+    publisher: Publisher | undefined;
+    windowless: boolean;
+  },
+): { driver?: ForkUpdateDriver; workerSource?: WorkerSource } {
+  const { publisher, windowless, ...setup } = options;
+  if (!publisher) return {};
+  if (windowless) return { workerSource: committedWorkerSource({ ...setup, publisher }) };
+  const driver = installedForkUpdateDriver({ ...setup, publisher });
+  return { workerSource: driver.workerSource, driver };
+}
+
+/** The delivery side renames the receipt into place after the digest-named archive is complete. */
+export function installedForkUpdateDriver(
+  options: InstalledForkOptions,
+): ForkUpdateDriver & { workerSource: WorkerSource } {
   const root = forkUpdateRoot(options.dataDir);
   let swept = false;
   const driver = forkUpdateDriver({
@@ -230,19 +264,7 @@ export function installedForkUpdateDriver(options: {
     },
     armTrial: (candidate) => armPackagedForkActivation({ ...options, candidate }),
   });
-  return {
-    ...driver,
-    workerSource: () => {
-      const bundle = bundleOf(options.executable);
-      const target = bundle && committedForkForWorkers(root, bundle);
-      if (!target || target.version !== options.currentVersion) return null;
-      return {
-        ...target,
-        publisher: options.publisher,
-        archive: join(root, "inbox", `${target.digest}.zip`),
-      };
-    },
-  };
+  return { ...driver, workerSource: committedWorkerSource(options) };
 }
 
 /** The artifact reader belongs to the private delivery channel and never looks up a Git ref. */

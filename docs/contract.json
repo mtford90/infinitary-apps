@@ -143381,6 +143381,33 @@
               "cut": {
                 "type": "boolean",
                 "const": false
+              },
+              "fork": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "commit": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{40,64}$"
+                  },
+                  "digest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "prepared": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "version",
+                  "commit",
+                  "digest"
+                ],
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
@@ -143395,6 +143422,25 @@
         "properties": {
           "saved": {
             "type": "boolean"
+          },
+          "forkWorkers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            }
           },
           "work": {
             "type": "object",

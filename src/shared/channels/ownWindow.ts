@@ -13,6 +13,7 @@ import {
   updateAskedSchema,
 } from "../ownWindow";
 import { updateInstallOptionsSchema, updateLetGoSchema, updateWorkSchema } from "../update";
+import { forkWorkerOfferSchema } from "../workUpdate";
 import { type ChannelDeclaration, okSchema } from "./common";
 
 /** A built-in runbook's read-only copy, or the folder of the captain's own. */
@@ -25,9 +26,17 @@ export const runbookFolderRequestSchema = z.discriminatedUnion("kind", [
 export const updateHoldStepSchema = z.enum(["save", "later", "release", "replaced", "status"]);
 export type UpdateHoldStep = z.infer<typeof updateHoldStepSchema>;
 
+const forkHoldSchema = forkWorkerOfferSchema
+  .pick({ version: true, commit: true, digest: true })
+  .extend({
+    prepared: forkWorkerOfferSchema.shape.digest.optional(),
+  });
+export type ForkHold = z.infer<typeof forkHoldSchema>;
+
 export const updateHoldSchema = z.strictObject({
   /** The crew's running work is saved and held for this window's update. */
   saved: z.boolean(),
+  forkWorkers: z.array(z.strictObject({ id: z.string().min(1), name: z.string() })).optional(),
   /** What the crew's work is doing around the update, as the update notice shows it. */
   work: updateWorkSchema.optional(),
   /** Sent only by an older first mate (`updateLetGoSchema`), read as Update later. */
@@ -120,7 +129,9 @@ export const ownWindowChannels = {
     reach: "home",
     request: z.tuple([
       updateHoldStepSchema,
-      updateInstallOptionsSchema.extend({ cut: z.literal(false).optional() }).optional(),
+      updateInstallOptionsSchema
+        .extend({ cut: z.literal(false).optional(), fork: forkHoldSchema.optional() })
+        .optional(),
     ]),
     response: updateHoldSchema,
   },

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-command-restart",
+      "reason": "Only separately stamped private Mac forks use the paired restart and archive route. Published releases never offer those builds."
+    }
+  ]
+}

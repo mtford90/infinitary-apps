@@ -61,6 +61,9 @@ The fork checker offers Restart only after preparation and binds the verified ar
 The local control echoes that token and the displayed names without refreshing the offer at the click; a stale pairing or changed list requires a new click.
 A safe-save cancellation or timeout does not enter the activation trial; unlike an ordinary release, the fork checker never offers to cut running work to restart.
 The status poll refreshes a fork offer on the installed update interval and keeps the version visible if a newer check fails.
+In the default split home the window reads eligible workers from the command over its own local connection, including on cached checks.
+The command checks the digest and its current worker identities and labels against the token again before it starts saving.
+An unavailable roster is not an empty one: a window beside an older command cannot approve the offer.
 A window beside a command asks that first mate to save without cutting at the deadline; if the first mate refuses the option, the window does not retry with an ordinary save.
 The window saves and hands over that command's work only if the same service manager can restart the command.
 If the owner stopped but the handoff failed, the driver disarms the trial before restarting that owner.
@@ -71,6 +74,7 @@ The supervisor needs both the owner's exact release message and proof of exit be
 The private artifact reader expects an owner-only `offer.json` with the version, commit and SHA-256 in the fork's update inbox.
 The delivery side places the complete archive as an owner-only regular file named `<sha256>.zip` before renaming the receipt into place.
 Only after durable home activation can the healthy home send those exact bytes to the paired Macs approved by the Restart click, even if a newer offer arrives.
+After an ordinary reopen the command serves that committed archive even with the window closed, but never stages or activates another home update.
 An eligible Mac that missed that click can separately approve the retained build and its own restart in Devices; that approval never restarts the home or another Mac.
 It does not publish the archive to a public feed or look up a newer source commit.
 The installed fork starts the supervisor only after the verified Restart offer is accepted and work has saved.

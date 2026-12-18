@@ -1,3 +1,4 @@
+import type { ForkHold, UpdateHold } from "@shared/channels/ownWindow";
 import type { UpdateStatus, UpdateWork } from "@shared/update";
 import { UPDATE_SAVE_LIMIT_MS } from "@shared/workUpdate";
 
@@ -14,6 +15,8 @@ export type UpdateSaveEnd = "saved" | "withdrawn" | "let-go";
  * as one controlling another computer, has none and saves nothing.
  */
 export type CrewWorkForUpdate = {
+  /** Only a window beside the command must ask another process who can follow. */
+  forkWorkersFor?: (target: ForkHold) => Promise<NonNullable<UpdateHold["forkWorkers"]>>;
   /**
    * Stops every turn running here where nothing is lost, telling `waiting`
    * which tasks' running work it waits for; past the save's limit it cuts
@@ -27,6 +30,7 @@ export type CrewWorkForUpdate = {
      * and ends `let-go`, as a staged fork copy waits for a later Restart.
      */
     cut?: false;
+    fork?: ForkHold;
   }) => Promise<UpdateSaveEnd>;
   /**
    * The save's limit is counted where the work is, which says when it
@@ -46,7 +50,7 @@ export type UpdateSaving = {
    * update go first or a no-cut save reached its limit. At the deadline an
    * ordinary save cuts what still runs and counts as saved.
    */
-  save: (options?: { cut?: false }) => Promise<boolean>;
+  save: (options?: { cut?: false; fork?: ForkHold }) => Promise<boolean>;
   /** Update later: lets the update go while work is being saved; false when none is. */
   later: () => boolean;
   /** The update did not replace the copy after its work was saved: the work carries on. */
@@ -92,6 +96,7 @@ export function createUpdateSaving(
             if (work.limitThere) own.until = until;
           },
           ...(options?.cut === false ? { cut: false as const } : {}),
+          ...(work.forkWorkersFor && options?.fork ? { fork: options.fork } : {}),
         });
         saved = outcome === "saved";
         return saved;

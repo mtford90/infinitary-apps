@@ -315,9 +315,9 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     },
     ...(onMac && packaged && !isolatedUserDataDir
       ? forkPublisher
-        ? options.forkUpdates && forkCommit
+        ? forkCommit
           ? {
-              forkUpdates: options.forkUpdates,
+              ...(options.forkUpdates ? { forkUpdates: options.forkUpdates } : {}),
               ...(options.forkWorkerSource ? { forkWorkerSource: options.forkWorkerSource } : {}),
             }
           : {}

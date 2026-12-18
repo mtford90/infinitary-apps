@@ -1,6 +1,7 @@
-import type { UpdateHold, UpdateHoldStep } from "@shared/channels/ownWindow";
+import type { ForkHold, UpdateHold, UpdateHoldStep } from "@shared/channels/ownWindow";
 import type { InvokeRequest } from "@shared/ipc";
 import type { BrowserViewer } from "../browser/browserViews";
+import { forkConfirmation } from "./forkUpdates";
 import { type CrewWorkForUpdate, createUpdateSaving } from "./updateWork";
 
 /** What `replaced` answers when no work was saved for the window's update. */
@@ -22,7 +23,13 @@ export function createUpdateHold(
   work: CrewWorkForUpdate,
   /** Ends this first mate with its work saved, for its starter to start the new copy. */
   replaced: () => void,
-): (window: BrowserViewer, step: UpdateHoldStep, cut?: false) => Promise<UpdateHold> {
+  workersFor?: (target: ForkHold) => NonNullable<UpdateHold["forkWorkers"]>,
+): (
+  window: BrowserViewer,
+  step: UpdateHoldStep,
+  cut?: false,
+  fork?: ForkHold,
+) => Promise<UpdateHold> {
   const saving = createUpdateSaving(work);
   let holder: BrowserViewer | null = null;
   let saved = false;
@@ -35,7 +42,19 @@ export function createUpdateHold(
     const status = saving.status();
     return { saved, ...(status ? { work: status } : {}) };
   };
-  return async (window, step, cut) => {
+  return async (window, step, cut, fork) => {
+    if (fork) {
+      if (!workersFor) throw new Error("fork-roster-unavailable");
+      const forkWorkers = workersFor(fork);
+      if (step === "status") return { ...now(), forkWorkers };
+      // Pairing can change between the window's read and this request. No await before save.
+      if (
+        step !== "save" ||
+        cut !== false ||
+        fork.prepared !== forkConfirmation(fork.digest, forkWorkers).token
+      )
+        throw new Error("fork-restart-scope-changed");
+    }
     switch (step) {
       case "save": {
         if (holder !== window) {
@@ -87,7 +106,12 @@ export function crewWorkHeldThere(
 ): CrewWorkForUpdate {
   const quietly = (step: UpdateHoldStep) => void ask(step).catch(() => {});
   return {
-    save: async ({ signal, waiting, cut }) => {
+    forkWorkersFor: async ({ version, commit, digest }) => {
+      const { forkWorkers } = await ask("status", { fork: { version, commit, digest } });
+      if (!forkWorkers) throw new Error("fork-roster-unavailable");
+      return forkWorkers;
+    },
+    save: async ({ signal, waiting, cut, fork }) => {
       const later = () => quietly("later");
       signal.addEventListener("abort", later, { once: true });
       const reading = setInterval(() => {
@@ -101,7 +125,9 @@ export function crewWorkHeldThere(
       }, every);
       try {
         // An older home refuses the no-cut option; never retry as an ordinary save.
-        const hold = await (cut === false ? ask("save", { cut }) : ask("save"));
+        const hold = await (cut === false
+          ? ask("save", { cut, ...(fork ? { fork } : {}) })
+          : ask("save"));
         // A first mate older than the cut at the save's limit lets the update go there.
         if (!hold.saved) return hold.letGo ? "let-go" : "withdrawn";
         if (!signal.aborted) return "saved";

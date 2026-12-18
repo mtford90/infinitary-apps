@@ -269,6 +269,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       resuming: () => services.supervisor.updates.resumingAfterUpdate(),
     },
     () => host.relaunch?.(),
+    host.forkWorkerSource ? (target) => services.computers.forkRestartWorkers(target) : undefined,
   );
 
   /**
@@ -1542,7 +1543,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     if (channel === "inf:update:hold") {
       // An Update now from an older window, its second argument, waits as Update does.
       const [step, options] = parseInvokeRequest("inf:update:hold", rawArgs);
-      return updateHold(viewer, step, options?.cut);
+      return updateHold(viewer, step, options?.cut, options?.fork);
     }
     if (channel === "inf:window:front" || channel === "inf:window:someone-here") {
       const [said] = parseInvokeRequest(channel, rawArgs);
