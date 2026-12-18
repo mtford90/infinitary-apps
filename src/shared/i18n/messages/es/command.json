@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "tarjeta, volver, opciones, navegador",
   "commandBrowserControl": "Tomar o devolver el control del navegador",
   "commandBrowserControlWords": "devolver, tomar, control, navegador",
+  "commandBrowserOpen": "Abrir navegador",
+  "commandBrowserOpenWords": "navegador, web, sitio, página, privado, dirección, url",
   "commandBrowserPage": "Ir a la página del navegador",
   "commandBrowserPageWords": "página, navegador, volver, foco",
   "commandBrowserToCard": "Escribir a esta tarjeta",

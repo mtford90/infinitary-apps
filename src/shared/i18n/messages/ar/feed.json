@@ -57,6 +57,8 @@
   "feedBatchTrialFailedUnnamed": "{project}: تبقى الدفعة {label} معلّقة لأن فحوصاتها فشلت مع التصحيح المعلَن. يصلحه فرد طاقم التصحيح في إصدار جديد.",
   "feedBatchWaitsForWords": "{project}: نجحت فحوصات الدفعة {label}، وهي تنتظر {task} الذي لم يُجب فرد طاقمه بعد عن كلماتك الأحدث. تُدمج حالما يُجيب، أو تمضي من دون {task} بعد 30 دقيقة.",
   "feedBranchPushed": "دُفع الفرع",
+  "feedBrowserOpened": "{who}فتح متصفحًا خاصًا بك",
+  "feedBrowserOpenedThere": "{who}فتح متصفحًا خاصًا بك على {computer}",
   "feedBuildRowKept": "أُدرجت «{title}» باسم {task} لوقت لاحق.",
   "feedBuildRowNotFiled": "لم تُدرج «{title}».",
   "feedBuildRowStarted": "أُدرجت «{title}» باسم {task} وبدأت.",

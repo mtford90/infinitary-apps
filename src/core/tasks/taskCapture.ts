@@ -13,6 +13,7 @@ import {
 } from "@shared/cards";
 import type { ConversationPage, ConversationPageRequest } from "@shared/conversation";
 import { reportSummary } from "@shared/feed";
+import { said, saidLine } from "@shared/i18n/said";
 import type { LastTurn, LastTurnReply } from "@shared/lastTurn";
 import { savedTaskTitle } from "@shared/taskTitle";
 import { THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
@@ -124,6 +125,13 @@ export type FileDecisionInput = {
   /** The tasks the card named (`cardRelated`). */
   related?: readonly string[];
 };
+
+/**
+ * The note data that marks the task holding a browser the captain opened
+ * (`fileLaunchedBrowser`), read back by `closeLeftLaunchedBrowsers`.
+ */
+const LAUNCHED_BROWSER_KEY = "launchedBrowser";
+const LAUNCHED_BROWSER_MARK = "opened";
 
 /**
  * The capture side (design section 6): the `captain_asks` rows each turn
@@ -1097,6 +1105,70 @@ export class TaskCapture {
       return this.writer.mustGet(input.id);
     });
     return run();
+  }
+
+  /**
+   * The task that holds a browser the captain opened (docs/task-browser.md,
+   * "A browser you open"): an operation, running from its first moment, with
+   * no checkout and no crewmate. Its one note marks it, so a start after a
+   * crash closes it (`closeLeftLaunchedBrowsers`); nothing of its pages is
+   * ever written to it.
+   */
+  fileLaunchedBrowser(input: {
+    id: string;
+    title: string;
+    actor: Extract<TaskEventActor, "captain" | "firstmate">;
+  }): TaskRecord {
+    const at = this.writer.now();
+    const run = this.writer.write((): TaskRecord => {
+      this.tasks.create({
+        id: input.id,
+        kind: "operation",
+        title: input.title,
+        prompt: "",
+        repoId: null,
+        status: "active",
+        activity: "running",
+        actor: input.actor,
+        createdAt: at,
+      });
+      const line = saidLine(said("recordBrowserLaunched"));
+      this.writer.addEvent({
+        taskId: input.id,
+        at,
+        actor: input.actor,
+        kind: "note",
+        text: line.text,
+        data: { said: line.said, news: false, [LAUNCHED_BROWSER_KEY]: LAUNCHED_BROWSER_MARK },
+        feed: false,
+      });
+      return this.writer.mustGet(input.id);
+    });
+    return run();
+  }
+
+  /** A browser the captain opened ended: its task closes, unless something closed it first. */
+  closeLaunchedBrowser(id: string): void {
+    const row = this.writer.store.get(id);
+    if (!row || (row.status !== "open" && row.status !== "active")) return;
+    // Its open and close are the whole record; the feed hears neither.
+    this.tasks.close(id, { status: "done", reason: "finished", actor: "host", feed: false });
+  }
+
+  /**
+   * A start finds no browser the captain opened still running, so any task
+   * still holding one is left from a quit that could not close it, or a
+   * crash: each closes now, its page long gone.
+   */
+  closeLeftLaunchedBrowsers(): void {
+    for (const row of this.tasks.listActive()) {
+      if (
+        row.kind === "operation" &&
+        this.tasks.hasNoteWith(row.id, LAUNCHED_BROWSER_KEY, LAUNCHED_BROWSER_MARK)
+      ) {
+        this.closeLaunchedBrowser(row.id);
+      }
+    }
   }
 
   fileDecision(input: FileDecisionInput): TaskRecord {

@@ -51,6 +51,8 @@
   "feedBatchTrialFailedUnnamed": "{project} : {label} reste retenu, car ses vérifications ont échoué avec son correctif déclaré. L’équipier du correctif le répare dans une nouvelle version.",
   "feedBatchWaitsForWords": "{project} : {label} a réussi ses vérifications et attend {task}, dont l’équipier n’a pas encore répondu à tes nouveaux mots. Il sera fusionné dès sa réponse, ou continuera sans {task} après 30 minutes.",
   "feedBranchPushed": "Branche poussée",
+  "feedBrowserOpened": "{who}a ouvert un navigateur pour vous seul",
+  "feedBrowserOpenedThere": "{who}a ouvert un navigateur pour vous seul sur {computer}",
   "feedBuildRowKept": "« {title} » classée comme {task} pour plus tard.",
   "feedBuildRowNotFiled": "« {title} » n’a pas été classée.",
   "feedBuildRowStarted": "« {title} » classée comme {task} et démarrée.",

@@ -5,6 +5,7 @@ import * as m from "@shared/i18n/messages.generated";
 import type { InvokeRequest, InvokeResponse } from "@shared/ipc";
 import { type BrowserRuleValues, browserRuleValues, NO_POLICY } from "@shared/managedPolicy";
 import type {
+  BrowserLaunchedSignIn,
   ComputerSignIns,
   OfferedSignIn,
   SavedSignIn,
@@ -1392,6 +1393,46 @@ export class HomeBrowsers {
     // A browser the click started is new: it learns where the captain sits now.
     this.local.captainAt(taskId, captainHere(), captainShowsDialogs());
     return opened;
+  }
+
+  /**
+   * A browser the captain opens with Open browser runs on this computer, in
+   * its own window (docs/task-browser.md, "A browser you open"): only
+   * `local` holds one.
+   */
+  launchRefusal(): string | undefined {
+    return this.local.launchRefusal();
+  }
+
+  launchedOpen(): string | undefined {
+    return this.local.launchedOpen();
+  }
+
+  isLaunched(taskId: string): boolean {
+    return this.local.isLaunched(taskId);
+  }
+
+  holdLaunched(taskId: string, ended: () => void): (() => void) | undefined {
+    return this.there.holds(taskId) ? undefined : this.local.holdLaunched(taskId, ended);
+  }
+
+  async launch(
+    taskId: string,
+  ): Promise<{ ok: true; handle: TaskBrowserHandle } | { ok: false; text: string }> {
+    this.local.captainAt(taskId, captainHere());
+    return this.local.launch(taskId);
+  }
+
+  launchedFact(taskId: string): TaskBrowserFact | undefined {
+    return this.local.launchedFact(taskId);
+  }
+
+  launchedSignIn(
+    taskId: string,
+    handle: TaskBrowserHandle,
+    choice: BrowserLaunchedSignIn,
+  ): Promise<TaskBrowserCommandResult> {
+    return this.local.launchedSignIn(taskId, handle, choice);
   }
 
   forTask(taskId: string): CrewmateBrowser {

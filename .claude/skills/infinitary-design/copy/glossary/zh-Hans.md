@@ -40,6 +40,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | borderless (a game's display mode) | 无边框 | As games name it in their display settings. |
 | branch | 分支 | |
 | bring up to date | 更新到最新 | Used instead of rebase and conflict where the app speaks. |
+| browser of your own (one you open with Open browser) | 你专用的浏览器 | Kept apart from 你自己的浏览器, the person's everyday browser; opened with 打开浏览器. |
 | budget (an account's spending budget) | 预算 / 支出预算 | An amount in US dollars per day, week or month; kept apart from 额度 (a plan's allowance). |
 | builder (the crewmate whose change a review reads) | 构建者 | The crewmate whose change a review reads; 服务商 as in 构建者的服务商. |
 | built in place | 就地构建 | |

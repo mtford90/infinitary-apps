@@ -1,6 +1,7 @@
 import * as m from "@shared/i18n/messages.generated";
 import type React from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { LaunchPending } from "../app/browserLaunch";
 import { useRestLabelWith } from "../design/core/restLabel";
 
 /**
@@ -56,6 +57,8 @@ export function TaskBrowserAddress({
   readOnlyWhy,
   page,
   onRefusal,
+  pending,
+  onPendingDone,
 }: {
   taskId: string;
   url: string;
@@ -72,6 +75,13 @@ export function TaskBrowserAddress({
   page: () => HTMLElement | null;
   /** The line under the row: why an address did not open, or null to clear it. */
   onRefusal: (refusal: AddressRefusal | null) => void;
+  /**
+   * On a browser the captain just opened (docs/task-browser.md, "A browser
+   * you open"): focus the field, or open the first mate's address as if it
+   * were typed, once the field takes typing; `onPendingDone` says it was done.
+   */
+  pending?: LaunchPending | undefined;
+  onPendingDone?: () => void;
 }) {
   /** What the field holds while it has focus; null at rest, when it draws the page's address. */
   const [draft, setDraft] = useState<string | null>(null);
@@ -111,6 +121,15 @@ export function TaskBrowserAddress({
     else if (document.activeElement === field.current && field.current?.value.trim() === typed)
       handBack();
   };
+  const opening = useRef(open);
+  opening.current = open;
+  useEffect(() => {
+    if (!typable || !pending) return;
+    onPendingDone?.();
+    // An asked address opens where it stands: the keys stay where the captain left them.
+    if ("open" in pending) void opening.current(pending.open);
+    else field.current?.focus();
+  }, [typable, pending, onPendingDone]);
   const label = useRestLabelWith(
     readOnlyWhy ? `${m.cardBrowserAddress()} · ${readOnlyWhy}` : undefined,
     {},

@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { heldReading, heldReads } from "../../../tests/helpers/heldPageReading";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { type FakePage, harness, shownForm } from "../../../tests/helpers/taskBrowserStandIn";
+import { asAView } from "../askedFromAView";
+import { WebSignIns } from "../browser/webSignIns";
+import type { CoreServices } from "../coreServices";
+import { browserViewHandlers } from "./browserViewHandlers";
+
+/**
+ * A browser the captain opened is the window's on the computer that opened
+ * it (docs/task-browser.md, "A browser you open"). The captain's approved
+ * plan: no paired viewer reads or drives the private page.
+ */
+
+const ONLY_HERE = {
+  ok: false,
+  text: "Only the window on the computer that opened this browser can use it.",
+};
+
+describe("a paired view reaches nothing of a browser the captain opened", () => {
+  it("is refused from the moment the launch starts until after the browser ends", async () => {
+    const signIns = new WebSignIns(scratchDir("infinitary-web-sign-ins-"), () => 1_000);
+    const h = harness({ signIns, now: () => 1_000 });
+    const handlers = browserViewHandlers(
+      { browsers: h.browsers } as unknown as CoreServices,
+      "No task browsers here.",
+    );
+    const open = { kind: "open" as const, url: "https://online.bank.example/" };
+    const starting = h.browsers.launch("b1");
+    expect(await asAView(() => handlers["inf:browser:input"]("b1", open))).toEqual(ONLY_HERE);
+    expect(await starting).toMatchObject({ ok: true });
+    expect(await asAView(() => handlers["inf:browser:stop"]("b1"))).toEqual(ONLY_HERE);
+    expect(h.browsers.isOpen("b1")).toBe(true);
+    expect(h.browsers.stopByCaptain("b1")).toEqual({ ok: true });
+    await expect.poll(() => h.ended).toEqual(["b1"]);
+    expect(await asAView(() => handlers["inf:browser:reopen"]("b1"))).toEqual(ONLY_HERE);
+    expect(h.pages).toHaveLength(1);
+  });
+
+  it("gets nothing of its page from Point at in a view, where a crewmate's page still answers", async () => {
+    const signIns = new WebSignIns(scratchDir("infinitary-web-sign-ins-"), () => 1_000);
+    const h = harness({ signIns, now: () => 1_000 });
+    const handlers = browserViewHandlers(
+      { browsers: h.browsers } as unknown as CoreServices,
+      "No task browsers here.",
+    );
+    // Both pages read their parts as installed Chrome read a sign-up page, so only whose
+    // browser it is tells them apart.
+    const reading = heldReading();
+    const at = reading.hits.send?.at ?? { x: 0, y: 0 };
+    await h.browsers.forTask("t1").navigate({ url: "http://localhost:5173/sign-up" });
+    expect(await h.browsers.launch("b1")).toMatchObject({ ok: true });
+    expect(
+      await h.browsers.captainInput("b1", { kind: "open", url: "https://online.bank.example/" }),
+    ).toEqual({ ok: true });
+    for (const page of h.pages as FakePage[]) {
+      page.nodeList = shownForm(page);
+      Object.assign(page, heldReads(reading));
+    }
+
+    const crewmates = await asAView(() => handlers["inf:browser:places"]("t1"));
+    if (!crewmates.ok || !crewmates.document)
+      throw new Error("the crewmate's page offers no parts");
+    const document = crewmates.document;
+    expect(
+      await asAView(() => handlers["inf:browser:element"]("t1", { at, document })),
+    ).toMatchObject({ ok: true, label: "button#send" });
+
+    expect(await asAView(() => handlers["inf:browser:places"]("b1"))).toEqual({ ok: false });
+    expect(await asAView(() => handlers["inf:browser:element"]("b1", { at, document }))).toEqual({
+      ok: false,
+    });
+  });
+});

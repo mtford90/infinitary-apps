@@ -47,6 +47,8 @@
   "feedBatchTrialFailedUnnamed": "{project}：宣言された修正を含めてチェックが失敗したため、{label} は保留のままです。修正の乗組員が新しいバージョンで直します。",
   "feedBatchWaitsForWords": "{project}：{label} はチェックに合格し、{task} を待っています。その担当の乗組員はまだあなたの新しい言葉に答えていません。答えがあればマージされ、30 分たつと {task} を外して進みます。",
   "feedBranchPushed": "ブランチをプッシュしました",
+  "feedBrowserOpened": "{who}あなた専用のブラウザを開いた",
+  "feedBrowserOpenedThere": "{who}{computer} であなた専用のブラウザを開いた",
   "feedBuildRowKept": "「{title}」を {task} として後で行うために登録しました。",
   "feedBuildRowNotFiled": "「{title}」は登録しませんでした。",
   "feedBuildRowStarted": "「{title}」を {task} として登録し、開始しました。",

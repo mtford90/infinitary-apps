@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "card, back, choices, browser",
   "commandBrowserControl": "Take or return browser control",
   "commandBrowserControlWords": "handback, take, return, browser",
+  "commandBrowserOpen": "Open browser",
+  "commandBrowserOpenWords": "browser, web, website, page, private, address, url",
   "commandBrowserPage": "Go to the browser page",
   "commandBrowserPageWords": "page, browser, back, focus",
   "commandBrowserToCard": "Write to this card",

@@ -16,6 +16,7 @@
   "recordAgeShortHours": "{hours}시간",
   "recordAgeShortMinutes": "{minutes}분",
   "recordAgeShortNow": "지금",
+  "recordBrowserLaunched": "나만의 브라우저를 열었어요. 그 페이지는 이 기록에 남지 않아요.",
   "recordCardClosed": "닫힘",
   "recordCardDecision": "결정",
   "recordCardNote": "알림",

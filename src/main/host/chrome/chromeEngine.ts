@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Readable, Writable } from "node:stream";
+import { signOutOfKept } from "@core/browser/keptSignOut";
 import type {
   HostBrowserCookies,
   HostBrowserOpen,
@@ -1424,10 +1425,11 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
     opening += 1;
     let state: Running | undefined;
     try {
-      state = await ensure();
-      const cookies = contextCookies(state.pipe, undefined);
-      await cookies.remove(pick(await cookies.all()));
-      if (origins.length > 0) await clearOrigins(state, origins);
+      const running = await ensure();
+      state = running;
+      await signOutOfKept(contextCookies(running.pipe, undefined), pick, async () => {
+        if (origins.length > 0) await clearOrigins(running, origins);
+      });
     } finally {
       opening -= 1;
       if (state) stopIfIdle(state);

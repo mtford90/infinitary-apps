@@ -16,6 +16,7 @@
   "recordAgeShortHours": "{hours} g",
   "recordAgeShortMinutes": "{minutes} ph",
   "recordAgeShortNow": "vừa xong",
+  "recordBrowserLaunched": "Bạn đã mở một trình duyệt của riêng mình. Các trang của nó không nằm trong hồ sơ này.",
   "recordCardClosed": "Đã đóng",
   "recordCardDecision": "Quyết định",
   "recordCardNote": "Ghi chú",

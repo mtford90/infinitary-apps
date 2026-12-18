@@ -73,6 +73,15 @@ const OVERSCAN_PX = 600;
 const heightOf = (entry: ResizeObserverEntry) =>
   entry.borderBoxSize?.[0]?.blockSize ?? (entry.target as HTMLElement).offsetHeight;
 
+/** Where the visible box stands over a list: `top` from the list's own top, and its height. */
+export type RowsBox = { top: number; height: number };
+
+/**
+ * A caller's own store for a list drawn again where it was left: each row's
+ * measured height by its key, and the box the list last stood at.
+ */
+export type KeptRows = { heights: Map<string, number>; box?: RowsBox };
+
 /**
  * Windowed rows for the list `list` inside `scroller`, keyed by `keys` in
  * the list's order. `follow` says whether the reader stands at the list's
@@ -82,10 +91,13 @@ const heightOf = (entry: ResizeObserverEntry) =>
  * older rows in above, keeps what it measured.
  *
  * `all` draws every row while it holds, for a reader that walks the whole
- * list's words, such as Find in this card. `measured` is a caller's own
- * store of the heights read, for a list drawn again where it was left: a
- * place kept in pixels lands on the same row only if the rows above it
- * count at the heights they had.
+ * list's words, such as Find in this card. `kept` is a caller's own store
+ * for a list drawn again where it was left: a place kept in pixels lands on
+ * the same row only if the rows above it count at the heights they had, and
+ * only if the list's first drawing is the box it was left at. A first
+ * drawing from the list's top lays out, at their real height, rows the kept
+ * place counted at the estimate; Chromium's scroll anchoring then carries
+ * the restored place off its row as those rows give way to their space.
  *
  * `onScroll(movedUp)` hears each scroll of the scroller once the rows have
  * read it, told whether it moved the scroller up from where it was last
@@ -105,7 +117,7 @@ export function useWindowedRows({
   gap = 0,
   follow,
   all = false,
-  measured: kept,
+  kept,
   onScroll,
 }: {
   scroller: React.RefObject<HTMLElement | null>;
@@ -115,14 +127,16 @@ export function useWindowedRows({
   gap?: number;
   follow: () => boolean;
   all?: boolean;
-  measured?: Map<string, number>;
+  kept?: KeptRows;
   onScroll?: (movedUp: boolean) => void;
 }) {
   const ownHeights = useRef(new Map<string, number>());
   const measured = useRef(ownHeights.current);
-  measured.current = kept ?? ownHeights.current;
+  measured.current = kept?.heights ?? ownHeights.current;
+  const keptRows = useRef(kept);
+  keptRows.current = kept;
   const [, setMeasures] = useState(0);
-  const [view, setView] = useState<{ top: number; height: number }>({ top: 0, height: 0 });
+  const [view, setView] = useState<RowsBox>(() => kept?.box ?? { top: 0, height: 0 });
   const elements = useRef(new Map<Element, string>());
   const refs = useRef(new Map<string, (element: HTMLElement | null) => void>());
   const followed = useRef(follow);
@@ -161,9 +175,9 @@ export function useWindowedRows({
       ? rows.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop
       : 0;
     seenTop.current = node.scrollTop;
-    const top = node.scrollTop - listTop;
-    const height = node.clientHeight;
-    setView((was) => (was.top === top && was.height === height ? was : { top, height }));
+    const box = { top: node.scrollTop - listTop, height: node.clientHeight };
+    if (keptRows.current) keptRows.current.box = box;
+    setView((was) => (was.top === box.top && was.height === box.height ? was : box));
   }, [scroller, list]);
 
   useLayoutEffect(() => {

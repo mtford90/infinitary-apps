@@ -45,6 +45,7 @@ import { checkModels, offersModelCheck } from "../settings/modelChecks";
 import { startSecretsMove } from "../settings/secretsMove";
 import { signInsInSecrets } from "../settings/WebsiteSignInsSection";
 import { askWrapped } from "../settings/wrappedAsk";
+import { openBrowser } from "./browserLaunch";
 import { cardReadyForCommands, cardStage } from "./cardStage";
 import { commandRefusal, FIND_A_TASK, type WindowFacts } from "./commandRefusals";
 import { callRefusal, mainMessageRefusal } from "./composer";
@@ -576,6 +577,8 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   "cards.show-files": () => toTab("cards.show-files"),
   "cards.show-activity": () => toTab("cards.show-activity"),
   "cards.show-crewmate": () => toTab("cards.show-crewmate"),
+  // A browser of the captain's own, or the one already open, at the front (./browserLaunch).
+  "browser.open": () => void openBrowser(),
   "browser.control": () => toShownPart(browserControlButton, (button) => button.click()),
   "browser.page": () => toShownPart(browserPage, (page) => focusWithRing(page)),
   // Focus selects the whole address, so typing or pasting replaces it.

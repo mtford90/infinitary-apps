@@ -77,6 +77,8 @@ export class PageEvents {
           this.core.grants.passedThrough(browser, url);
           void this.core.grants.readKeepAs(taskId, browser);
         } else if (browser.kept) this.core.grants.openedKept(browser, url);
+        // A browser the captain opened carries the sign-in they named out as its page moves.
+        if (browser.launched) void this.core.grants.keepLaunched(taskId, browser);
         if (live()) this.core.options.onChange?.(taskId);
       },
       onLoadFailed: () => {
@@ -118,6 +120,11 @@ export class PageEvents {
       onGone: (reason) => {
         if (!live()) return;
         if (entry === browser.pages[0]) {
+          // A browser the captain opened is never opened again: its task ends with it.
+          if (browser.launched) {
+            void this.core.endLaunched(taskId);
+            return;
+          }
           this.core.stop(taskId, "gone");
           this.core.stopped.set(taskId, `stopped working (${reason})`);
           this.core.options.note?.(taskId, "its browser stopped working and was closed");

@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "karta, wróć, powrót, opcje, przeglądarka",
   "commandBrowserControl": "Przejmij lub oddaj sterowanie przeglądarką",
   "commandBrowserControlWords": "przejmij, oddaj, zwróć, sterowanie, przeglądarka",
+  "commandBrowserOpen": "Otwórz przeglądarkę",
+  "commandBrowserOpenWords": "przeglądarka, sieć, witryna, strona, prywatna, adres, url",
   "commandBrowserPage": "Przejdź do strony w przeglądarce",
   "commandBrowserPageWords": "strona, przeglądarka, wróć, fokus",
   "commandBrowserToCard": "Napisz do tej karty",

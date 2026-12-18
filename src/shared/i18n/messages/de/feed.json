@@ -49,6 +49,8 @@
   "feedBatchTrialFailedUnnamed": "{project}: {label} bleibt angehalten, weil seine Überprüfungen mit der angekündigten Korrektur fehlgeschlagen sind. Das Crewmitglied der Korrektur repariert sie in einer neuen Version.",
   "feedBatchWaitsForWords": "{project}: {label} hat seine Überprüfungen bestanden und wartet auf {task}, dessen Crewmitglied deine neueren Worte noch nicht beantwortet hat. Es wird zusammengeführt, sobald es antwortet, oder geht nach 30 Minuten ohne {task} weiter.",
   "feedBranchPushed": "Den Branch gepusht",
+  "feedBrowserOpened": "{who}hat einen Browser nur für dich geöffnet",
+  "feedBrowserOpenedThere": "{who}hat einen Browser nur für dich auf {computer} geöffnet",
   "feedBuildRowKept": "„{title}“ als {task} für später abgelegt.",
   "feedBuildRowNotFiled": "„{title}“ nicht abgelegt.",
   "feedBuildRowStarted": "„{title}“ als {task} abgelegt und gestartet.",

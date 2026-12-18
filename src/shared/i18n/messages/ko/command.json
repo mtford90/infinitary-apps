@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "카드, 돌아가기, 선택지, 브라우저",
   "commandBrowserControl": "브라우저 제어 가져오기 또는 돌려주기",
   "commandBrowserControlWords": "넘겨주기, 가져오기, 돌려주기, 브라우저",
+  "commandBrowserOpen": "브라우저 열기",
+  "commandBrowserOpenWords": "브라우저, 웹, 사이트, 페이지, 비공개, 주소, url",
   "commandBrowserPage": "브라우저 페이지로 이동",
   "commandBrowserPageWords": "페이지, 브라우저, 돌아가기, 포커스",
   "commandBrowserToCard": "이 카드에 쓰기",

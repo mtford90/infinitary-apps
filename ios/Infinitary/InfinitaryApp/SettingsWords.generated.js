@@ -27960,6 +27960,14 @@ ${events}` : prompt;
      */
     object({ type: literal("task_record_shown"), taskId: string() }),
     /**
+     * The first mate asked for a browser the captain opens
+     * (`inf:browser:launch-ask`, docs/task-browser.md, "A browser you open"):
+     * this computer's own window answers the ask by its id with
+     * `inf:browser:launch`, or says why not; any other window ignores it. It
+     * carries no address, and nothing is stored.
+     */
+    object({ type: literal("browser_launch_asked"), ask: string() }),
+    /**
      * The first mate opened Settings in the captain's window on a section and
      * what it shows (`show-settings`, `inf:settings:show`), as a panel's
      * `point.openSettings` does. Nothing is stored.

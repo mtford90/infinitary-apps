@@ -32,6 +32,7 @@ export function startHomeBrowsers({
   saidPolicies,
   placed,
   emit,
+  launchedEnded,
   audit,
 }: {
   host: Pick<HostCapabilities, "app" | "browser">;
@@ -45,6 +46,8 @@ export function startHomeBrowsers({
   saidPolicies: SaidPolicies;
   placed: Pick<PlacedSessions, "browserCapability" | "legacyBrowserGrant">;
   emit: CoreEventSink;
+  /** A browser the captain opened ended: its task closes (docs/task-browser.md, "A browser you open"). */
+  launchedEnded?: (taskId: string) => void;
   /** The audit stream's sender (docs/audit-stream.md). */
   audit?: HomeBrowserAudit;
 }) {
@@ -69,6 +72,7 @@ export function startHomeBrowsers({
     computerDisabled: (device: string) => saidPolicies.of(device)?.effective.disableBrowser,
     browserPolicyReported: (device: string) => saidPolicies.reportedInContact(device),
     legacyGrant: (task: string) => placed.legacyBrowserGrant(task),
+    ...(launchedEnded ? { launchedEnded } : {}),
     audit,
   };
   const browserData = createHomeBrowserStores(browserOptions);

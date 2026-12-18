@@ -725,6 +725,23 @@ cardBrowserGoogleRefused
 cardBrowserGoogleRefusedHeld		
 cardBrowserHandFailed	place	
 cardBrowserHttpUpdate		
+cardBrowserLaunchAskGone		
+cardBrowserLaunchClose		
+cardBrowserLaunchCloseHint		
+cardBrowserLaunchFailed		
+cardBrowserLaunchFull		
+cardBrowserLaunchGone		
+cardBrowserLaunchKeep	site	
+cardBrowserLaunchKeepHint		
+cardBrowserLaunchKeeping	site	
+cardBrowserLaunchMoved		
+cardBrowserLaunchNoProfile		
+cardBrowserLaunchNoSignIn	site	
+cardBrowserLaunchNoSite		
+cardBrowserLaunchOnlyHere		
+cardBrowserLaunchPrivate		
+cardBrowserLaunchSaveFailed		
+cardBrowserLaunchUse	site	
 cardBrowserManage		
 cardBrowserMore		
 cardBrowserNone	place	
@@ -1204,6 +1221,8 @@ commandBrowserCard
 commandBrowserCardWords		
 commandBrowserControl		
 commandBrowserControlWords		
+commandBrowserOpen		
+commandBrowserOpenWords		
 commandBrowserPage		
 commandBrowserPageWords		
 commandCallMute		
@@ -2008,6 +2027,8 @@ feedBatchTrialFailed	checks,label,project
 feedBatchTrialFailedUnnamed	label,project	
 feedBatchWaitsForWords	label,project,task	
 feedBranchPushed		
+feedBrowserOpened	who	
+feedBrowserOpenedThere	computer,who	
 feedBuildRowKept	task,title	
 feedBuildRowNotFiled	title	
 feedBuildRowStarted	task,title	
@@ -4250,6 +4271,7 @@ recordAgeShortDays	days
 recordAgeShortHours	hours	
 recordAgeShortMinutes	minutes	
 recordAgeShortNow		
+recordBrowserLaunched		
 recordCardClosed		
 recordCardDecision		
 recordCardNote		

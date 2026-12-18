@@ -27,6 +27,11 @@ export type BrowserViewer = {
 export type WatchedBrowsers = {
   watch(taskId: string, sink: BrowserFrameSink): () => void;
   sizeView(taskId: string, sink: BrowserFrameSink, size: TaskBrowserSize | null): void;
+  /**
+   * A browser the captain opened, held while its viewer lives; nothing for
+   * any other. `ended` is told once it ends, whatever ends it.
+   */
+  holdLaunched?(taskId: string, ended: () => void): (() => void) | undefined;
 };
 
 type Watch = { sink: BrowserFrameSink; unwatch: () => void };
@@ -36,10 +41,14 @@ type Watch = { sink: BrowserFrameSink; unwatch: () => void };
  * `inf:browser:unwatch`, `inf:browser:size`): each viewer's watches, ended
  * when it unwatches or goes, so a page never sends pictures to nobody. The
  * browsers keep a watched page from its idle stop, and lay it out at the
- * room a watch asks for until that watch ends.
+ * room a watch asks for until that watch ends. A browser the captain
+ * opened is held by the viewer that first watched it until that viewer
+ * goes (docs/task-browser.md, "A browser you open"): its unwatch, the
+ * view's Hide, stops the pictures and leaves the page running.
  */
 export class BrowserViews {
   private readonly watches = new Map<BrowserViewer, Map<string, Watch>>();
+  private readonly holds = new Map<BrowserViewer, Map<string, () => void>>();
 
   constructor(private readonly browsers: () => WatchedBrowsers | undefined) {}
 
@@ -57,6 +66,18 @@ export class BrowserViews {
       const sink: BrowserFrameSink = (frame) => viewer.show({ taskId, ...frame });
       mine.set(taskId, { sink, unwatch: browsers.watch(taskId, sink) });
     }
+    const held = this.holds.get(viewer) ?? new Map<string, () => void>();
+    if (!held.has(taskId)) {
+      // A browser that ended is no longer the viewer's to let go of.
+      const release = browsers.holdLaunched?.(taskId, () => {
+        held.delete(taskId);
+        if (held.size === 0 && this.holds.get(viewer) === held) this.holds.delete(viewer);
+      });
+      if (release) {
+        held.set(taskId, release);
+        this.holds.set(viewer, held);
+      }
+    }
     return { watching: true };
   }
 
@@ -73,6 +94,8 @@ export class BrowserViews {
   }
 
   private forget(viewer: BrowserViewer): void {
+    for (const release of this.holds.get(viewer)?.values() ?? []) release();
+    this.holds.delete(viewer);
     for (const watch of this.watches.get(viewer)?.values() ?? []) watch.unwatch();
     this.watches.delete(viewer);
   }

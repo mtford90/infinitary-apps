@@ -954,6 +954,22 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandCardsShowCrewmateWords());
     },
   },
+  // A browser of the captain's own on the stage (docs/task-browser.md, "A
+  // browser you open"): opened, or brought forward when it is open, with its
+  // address field ready. Chosen by name.
+  "browser.open": {
+    get label() {
+      return m.commandBrowserOpen();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandBrowserOpenWords());
+    },
+  },
   "browser.control": {
     get label() {
       return m.commandBrowserControl();

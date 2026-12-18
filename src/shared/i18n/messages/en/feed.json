@@ -49,6 +49,8 @@
   "feedBatchTrialFailedUnnamed": "{project}: {label} stays held because its checks failed with its declared fix. The fix's crewmate repairs it in a new version.",
   "feedBatchWaitsForWords": "{project}: {label} passed its checks and waits for {task}, whose crewmate has not yet answered your newer words. It merges once they answer, or goes on without {task} after 30 minutes.",
   "feedBranchPushed": "Pushed the branch",
+  "feedBrowserOpened": "{who}opened a browser of your own",
+  "feedBrowserOpenedThere": "{who}opened a browser of your own on {computer}",
   "feedBuildRowKept": "Filed “{title}” as {task} for later.",
   "feedBuildRowNotFiled": "Did not file “{title}”.",
   "feedBuildRowStarted": "Filed “{title}” as {task} and started it.",

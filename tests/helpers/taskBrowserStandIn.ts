@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { taskBrowserLimit } from "../../src/core/browser/browserLimit";
 import type { ConnectionGuardOptions } from "../../src/core/browser/connectionGuard";
+import { signOutOfKept } from "../../src/core/browser/keptSignOut";
 import type { BrowserNode } from "../../src/core/browser/outline";
 import {
   type BrowserReturned,
@@ -99,6 +100,8 @@ export function formNodes(): BrowserNode[] {
 export class FakeJar implements HostBrowserCookies {
   cookies: HostCookie[] = [];
   refuse = false;
+  /** Set when the browser passes over every cookie it is asked to remove, as one that will not remove a cookie does. */
+  refuseRemove = false;
   all = async (): Promise<HostCookie[]> => this.cookies.map((cookie) => ({ ...cookie }));
   set = async (cookies: readonly HostCookie[]): Promise<void> => {
     if (this.refuse) throw new Error("the browser took none of them");
@@ -115,6 +118,7 @@ export class FakeJar implements HostBrowserCookies {
     }
   };
   remove = async (cookies: readonly HostCookie[]): Promise<void> => {
+    if (this.refuseRemove) return;
     this.cookies = this.cookies.filter(
       (held) => !cookies.some((gone) => gone.name === held.name && gone.domain === held.domain),
     );
@@ -399,6 +403,7 @@ export function harness(
     now?: () => number;
     workingCopy?: string;
     chooseFiles?: HostTaskBrowser["chooseFiles"];
+    chooseSave?: HostTaskBrowser["chooseSave"];
     serve?: TaskBrowsersOptions["serve"];
     privateSites?: TaskBrowsersOptions["privateSites"];
     /** Set when the host should open no page, as one that cannot start a browser. */
@@ -423,6 +428,8 @@ export function harness(
     starts?: TaskBrowsersOptions["starts"];
     /** Runs as each change is told, after it is recorded, so a test can act at that moment. */
     onChange?: (taskId: string) => void;
+    /** Whether the policy turns task browsers off now; on when absent. */
+    disabled?: () => boolean;
     /** Where each audit event goes (docs/audit-stream.md); none when absent. */
     audit?: TaskBrowsersOptions["audit"];
     /** Whether anything takes the audit events now; always when absent. */
@@ -435,6 +442,8 @@ export function harness(
   const returned: { taskId: string; returned: BrowserReturned }[] = [];
   const unanswered: { taskId: string; unanswered: PageUnanswered }[] = [];
   const slotFree: { taskId: string; free: BrowserSlotFree }[] = [];
+  /** The tasks whose browser the captain opened have ended, in order (`launchedEnded`). */
+  const ended: string[] = [];
   const pending: { ms: number; fn: () => void; cancelled: boolean }[] = [];
   const evidence = scratchDir("infinitary-browser-");
   /** Each browser's connection guard, as the stand-in for the real one on loopback. */
@@ -465,16 +474,18 @@ export function harness(
       return page;
     },
     ...(options.chooseFiles ? { chooseFiles: options.chooseFiles } : {}),
+    ...(options.chooseSave ? { chooseSave: options.chooseSave } : {}),
     kept: {
-      forget: async (pick, origins) => {
-        await kept.cookies.remove(pick(kept.cookies.cookies));
-        for (const origin of origins) kept.store.origins.delete(origin);
-      },
+      forget: (pick, origins) =>
+        signOutOfKept(kept.cookies, pick, async () => {
+          for (const origin of origins) kept.store.origins.delete(origin);
+        }),
       forgetAll: async () => {
         await kept.emptying?.();
         await kept.cookies.remove([...kept.cookies.cookies]);
         kept.store.origins.clear();
       },
+      cookies: () => kept.cookies,
     },
   };
   const browsers = new TaskBrowsers({
@@ -489,6 +500,8 @@ export function harness(
     onReturned: (taskId, wake) => returned.push({ taskId, returned: wake }),
     onUnanswered: (taskId, wake) => unanswered.push({ taskId, unanswered: wake }),
     onSlotFree: (taskId, wake) => slotFree.push({ taskId, free: wake }),
+    launchedEnded: (taskId) => ended.push(taskId),
+    ...(options.disabled ? { disabled: options.disabled } : {}),
     // A unit test never reaches a real port: unknown changes nothing.
     probe: options.probe ?? (async () => "unknown"),
     ...(options.keptPages ? { kept: options.keptPages } : {}),
@@ -561,6 +574,7 @@ export function harness(
     returned,
     unanswered,
     slotFree,
+    ended,
     guards,
     unsignedAtOpen,
     kept,

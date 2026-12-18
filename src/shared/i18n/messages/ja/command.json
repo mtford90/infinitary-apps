@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "カード, 戻る, 選択肢, ブラウザ",
   "commandBrowserControl": "ブラウザの操作を引き継ぐ/戻す",
   "commandBrowserControlWords": "引き渡し, 引き継ぐ, 戻す, ブラウザ",
+  "commandBrowserOpen": "ブラウザを開く",
+  "commandBrowserOpenWords": "ブラウザ, ウェブ, サイト, ページ, プライベート, アドレス, url",
   "commandBrowserPage": "ブラウザのページへ移動",
   "commandBrowserPageWords": "ページ, ブラウザ, 戻る, フォーカス",
   "commandBrowserToCard": "このカードに書く",

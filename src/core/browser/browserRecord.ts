@@ -11,6 +11,7 @@ import type {
   TaskBrowserTold,
 } from "@shared/taskBrowser";
 import type {
+  HostBrowserEngine,
   HostBrowserPage,
   HostBrowserViewport,
   HostDialogAnswer,
@@ -214,6 +215,35 @@ export type Browser = {
    * stops it rather than handing a browser its crewmate never opened.
    */
   captains?: true;
+  /**
+   * Opened by the captain's Open browser, with `captains` (docs/task-browser.md,
+   * "A browser you open"): only this computer's window reads it, nothing of
+   * its pages reaches the task's record, and its end ends its task.
+   */
+  launched?: true;
+  /**
+   * The site whose sign-in this launched browser carries out to the kept
+   * profile as its page moves and as it closes, from the captain's Keep my
+   * sign-in.
+   */
+  keeping?: string;
+  /** The engine a launched browser's pages run in, whose kept profile its named sign-in comes from and goes to. */
+  engine?: HostBrowserEngine["kind"];
+  /**
+   * A launched browser's carry of its named sign-in out to the kept profile
+   * still running, which Settings' Remove waits for before it signs the
+   * profile out, so nothing it writes lands after.
+   */
+  carrying?: Promise<void>;
+  /** Ends a launched browser no window watches once its grace runs out. */
+  cancelGrace?: () => void;
+  /**
+   * How many of the captain's windows hold a launched browser, each while it
+   * lives (`holdLaunched`): its view's Hide stops the pictures, not the page.
+   */
+  holders?: number;
+  /** A launched browser on its way out (`LaunchedBrowsers.end`), which nothing ends twice. */
+  ending?: true;
 };
 
 /**
@@ -256,6 +286,7 @@ export type BrowsersCore = {
     opened: string,
     options?: {
       captains?: boolean;
+      launched?: boolean;
       kept?: boolean;
       cancelled?: () => boolean;
       stillOpening?: () => boolean;
@@ -289,6 +320,8 @@ export type BrowsersCore = {
   handBackBooks(taskId: string, browser: Browser): void;
   /** The browser goes back to its crewmate, woken once to take a fresh look. */
   handBack(taskId: string, browser: Browser, back: HandBack): void;
+  /** A browser the captain opened ends, and its task with it (`LaunchedBrowsers.end`). */
+  endLaunched(taskId: string): Promise<void>;
   /** One command at a time per task, in the order they came. */
   serial<T>(taskId: string, run: () => Promise<T>): Promise<T>;
   /** Whether a name is on the captain's private sites list, as last read. */

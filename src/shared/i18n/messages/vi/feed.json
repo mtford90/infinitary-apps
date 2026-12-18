@@ -47,6 +47,8 @@
   "feedBatchTrialFailedUnnamed": "{project}: {label} vẫn đang tạm giữ vì các kiểm tra thất bại với bản sửa đã khai báo. Thủy thủ phụ trách bản sửa đang sửa lại ở một phiên bản mới.",
   "feedBatchWaitsForWords": "{project}: {label} đã đạt các kiểm tra và đang chờ {task}, thủy thủ của nó chưa trả lời lời mới của bạn. Lô sẽ được gộp khi thủy thủ trả lời, hoặc tiếp tục mà không có {task} sau 30 phút.",
   "feedBranchPushed": "Đã đẩy nhánh lên",
+  "feedBrowserOpened": "{who}đã mở trình duyệt chỉ dành cho bạn",
+  "feedBrowserOpenedThere": "{who}đã mở trình duyệt chỉ dành cho bạn trên {computer}",
   "feedBuildRowKept": "Đã đưa “{title}” vào kho chờ dưới tên {task} để làm sau.",
   "feedBuildRowNotFiled": "Không đưa “{title}” vào kho chờ.",
   "feedBuildRowStarted": "Đã đưa “{title}” vào kho chờ dưới tên {task} và khởi chạy.",

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ActionLine } from "./actions";
+import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
 
 /**
  * The built-in Settings sections by id, with the name the window shows each
@@ -49,11 +50,19 @@ export const settingsShowSchema = z.strictObject({
 });
 export type SettingsShow = z.infer<typeof settingsShowSchema>;
 
+/** The Activity line of the first mate's `open-browser`, in its reader's language. */
+function browserOpenedSaid(lead: { who: string | SaidPart; computer?: string }): Said {
+  return lead.computer === undefined
+    ? said("feedBrowserOpened", { who: lead.who })
+    : said("feedBrowserOpenedThere", { who: lead.who, computer: lead.computer });
+}
+
 /**
  * Pointing, as `show-card` points at a card (primitives/app-actions.md):
  * the first mate opens what a panel already can with `point.openTask` and
- * `point.openSettings`. Each changes nothing, and each leaves one feed line
- * saying what it showed.
+ * `point.openSettings`, and a browser the captain opens with Open browser.
+ * Each leaves one feed line saying what it showed; only `open-browser`
+ * files anything, the short task that holds the browser.
  */
 export const showLines = {
   "show-task": {
@@ -80,5 +89,19 @@ export const showLines = {
     readValue: () => ({}),
     done: (v) =>
       `asked the window to open Settings → ${SETTINGS_SECTION_NAMES[v.section as keyof typeof SETTINGS_SECTION_NAMES] ?? v.section}`,
+  },
+  "open-browser": {
+    area: "general",
+    tier: "asked",
+    change: "inf:browser:launch-ask",
+    current: "inf:app:healthcheck",
+    value: z.strictObject({ address: z.string().trim().min(1).max(2_048).optional() }),
+    line: "Open a browser of the captain's own in the window on your computer when they ask for one: address, optional, is a web address they gave you to open in it. It files a short task that holds the browser and starts no crewmate; the captain drives the page alone, and neither you nor any crewmate can read or drive it. Only the window on your own computer opens it, never a Mac that controls this one or a phone. A private or one-time link goes in the browser's address field, never in a message to you. You hear back a link or a note only when the captain writes it to you.",
+    alwaysTrail: true,
+    toRequest: (v) => [v.address ? { address: v.address } : {}],
+    readValue: () => ({}),
+    answers: (result) => ({ text: (result as { text: string }).text }),
+    done: () => englishOf(browserOpenedSaid({ who: "" })),
+    doneSaid: (_v, lead) => browserOpenedSaid(lead),
   },
 } as const satisfies Record<string, ActionLine>;

@@ -51,6 +51,8 @@
   "feedBatchTrialFailedUnnamed": "{project}: {label} continua retido porque as verificações falharam com a correção declarada. O tripulante da correção a repara em uma nova versão.",
   "feedBatchWaitsForWords": "{project}: {label} passou nas verificações e espera {task}, cujo tripulante ainda não respondeu às suas palavras mais recentes. Ele é mesclado assim que o tripulante responder, ou segue sem {task} depois de 30 minutos.",
   "feedBranchPushed": "Fez push do branch",
+  "feedBrowserOpened": "{who}abriu um navegador só seu",
+  "feedBrowserOpenedThere": "{who}abriu um navegador só seu em {computer}",
   "feedBuildRowKept": "“{title}” registrada como {task} para depois.",
   "feedBuildRowNotFiled": "“{title}” não foi registrada.",
   "feedBuildRowStarted": "“{title}” registrada como {task} e começada.",

@@ -51,6 +51,8 @@
   "feedBatchTrialFailedUnnamed": "{project}: {label} sigue retenido porque fallaron sus comprobaciones con su corrección declarada. El tripulante de la corrección la repara en una nueva versión.",
   "feedBatchWaitsForWords": "{project}: {label} superó sus comprobaciones y espera a {task}, cuyo tripulante aún no ha respondido a tus palabras más recientes. Se fusiona en cuanto responda, o sigue sin {task} pasados 30 minutos.",
   "feedBranchPushed": "Insertó la rama",
+  "feedBrowserOpened": "{who}abrió un navegador solo para ti",
+  "feedBrowserOpenedThere": "{who}abrió un navegador solo para ti en {computer}",
   "feedBuildRowKept": "«{title}» anotada como {task} para después.",
   "feedBuildRowNotFiled": "«{title}» no se anotó.",
   "feedBuildRowStarted": "«{title}» anotada como {task} y empezada.",

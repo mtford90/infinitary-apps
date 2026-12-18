@@ -25,6 +25,7 @@
   "recordAgeShortHours": "{hours} godz.",
   "recordAgeShortMinutes": "{minutes} min",
   "recordAgeShortNow": "teraz",
+  "recordBrowserLaunched": "Otwarto przeglądarkę tylko dla ciebie. Jej strony nie trafiają do tego dziennika.",
   "recordCardClosed": "Zamknięta",
   "recordCardDecision": "Decyzja",
   "recordCardNote": "Notatka",

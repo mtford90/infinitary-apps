@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "carte, retour, choix, navigateur",
   "commandBrowserControl": "Prendre ou rendre le contrôle du navigateur",
   "commandBrowserControlWords": "rendre, prendre, contrôle, navigateur",
+  "commandBrowserOpen": "Ouvrir le navigateur",
+  "commandBrowserOpenWords": "navigateur, web, site, page, privé, adresse, url",
   "commandBrowserPage": "Aller à la page du navigateur",
   "commandBrowserPageWords": "page, navigateur, retour, focus",
   "commandBrowserToCard": "Écrire à cette carte",

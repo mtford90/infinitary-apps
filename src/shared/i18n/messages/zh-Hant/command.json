@@ -17,6 +17,8 @@
   "commandBrowserCardWords": "卡片, 返回, 選項, 瀏覽器",
   "commandBrowserControl": "接手或交還瀏覽器控制",
   "commandBrowserControlWords": "交還, 接手, 歸還, 瀏覽器",
+  "commandBrowserOpen": "開啟瀏覽器",
+  "commandBrowserOpenWords": "瀏覽器, 網頁, 網站, 頁面, 私密, 網址, 位址, url",
   "commandBrowserPage": "前往瀏覽器頁面",
   "commandBrowserPageWords": "頁面, 瀏覽器, 返回, 焦點",
   "commandBrowserToCard": "寫給這張卡片",

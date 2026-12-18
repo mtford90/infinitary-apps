@@ -1,8 +1,9 @@
-import { chmodSync, closeSync, mkdirSync, openSync, rmSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { chmodSync, closeSync, mkdirSync, mkdtempSync, openSync, rmSync } from "node:fs";
+import { rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
 import { cutText } from "@shared/textCut";
-import type { HostDownloadOffer, HostDownloadTarget } from "../host";
+import type { HostDownloadOffer, HostDownloadTarget, HostTaskBrowser } from "../host";
 import { quoted, siteOf } from "./browserRecord";
 import { clip, type PageNotices } from "./pageNotices";
 
@@ -114,6 +115,50 @@ export function saveDownload(
         );
       }
       told.ended();
+    },
+  };
+}
+
+/**
+ * A download in a browser the captain opened (docs/task-browser.md, "A
+ * browser you open"): the app's save sheet asks where it goes as it starts,
+ * while it lands in a folder of its own under the system's temporary
+ * folder, never a task's; once both are done it goes where they chose, and
+ * otherwise it is deleted. Refused where this computer has no save sheet.
+ */
+export function saveOwnDownload(
+  offer: HostDownloadOffer,
+  chooseSave: HostTaskBrowser["chooseSave"],
+  ending: () => boolean,
+): HostDownloadTarget | undefined {
+  if (!chooseSave) return undefined;
+  const name = downloadFileName(offer.name);
+  let dir: string;
+  try {
+    dir = mkdtempSync(join(tmpdir(), "infinitary-download-"));
+  } catch {
+    return undefined;
+  }
+  const chosen = chooseSave(name).catch(() => undefined);
+  const path = join(dir, name);
+  return {
+    path,
+    // A download that failed is the save's to tell the captain about; one
+    // still running when the browser began to end saves nothing and says
+    // nothing, even if it finishes before the page closes. Bytes no answer
+    // from the sheet can save go at once, never waiting on the sheet. A
+    // folder the system will not let go of now is its temporary folder's to
+    // clear.
+    done: (outcome) => {
+      const cut = outcome.state === "cancelled" || ending();
+      const saves = outcome.state === "completed" && !cut;
+      const drop = () => rm(dir, { recursive: true, force: true }).catch(() => undefined);
+      if (!saves) void drop();
+      if (cut) return;
+      void chosen
+        .then((save) => save?.(saves ? path : undefined))
+        .catch(() => undefined)
+        .then(() => (saves ? drop() : undefined));
     },
   };
 }

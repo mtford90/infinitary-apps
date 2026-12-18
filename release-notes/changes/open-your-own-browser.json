@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "open-your-own-browser",
+      "kind": "feature",
+      "title": "Open a browser of your own beside the conversation",
+      "body": "Press ⌘K (Ctrl+K on Linux) and choose Open browser, or ask the first mate, to open a browser of your own beside the conversation, with the message you were writing kept. Only you can see its pages: no crewmate or first mate reads them, and the task record keeps nothing of them. It starts signed out, and uses or keeps a sign-in only when you click Use my sign-in or Keep my sign-in. Hide puts it away while the page keeps running, and Hide or Close browser takes you back to where you were. A download goes only where you choose to save it.",
+      "area": "tasks",
+      "picture": {
+        "dark": "open-your-own-browser-dark.webp",
+        "light": "open-your-own-browser-light.webp",
+        "alt": "A Browser pane showing a made-up bank's statements page, with Close browser in its address row, the line Only you can see this page, and a Keep my sign-in button"
+      },
+      "docsSite": ["the-crews-browser"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

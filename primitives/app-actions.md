@@ -61,6 +61,8 @@ The captain's click alone is no ground: a control with none of these is a catalo
   `show-settings` and `point.openSettings` take one shape and meet one check where they open: a section this window offers now, registered, shown on this kind of window and with its own gate open, and one it does not offer opens nothing.
   Each moves a window once, as it arrives: the same ask sent again after a connection drop moves nobody.
   Infinitary on iPhone and iPad does not follow either.
+- Open a browser: `open-browser` is an `asked` line that opens a browser of the captain's own in the window on the first mate's computer, as the captain's Open browser does, with an optional web address for its address field; it files the short task that holds the browser and starts no crewmate, and its feed line names no address (`docs/task-browser.md`, "A browser you open").
+  Only that window answers it, and its answer says only whether a browser opened, never what a page did.
 - A hand-over card whose act Settings shows only on the first mate's own computer (moving it, keeping a copy, keeping one of two first mates, its Secrets) carries `fromHome`; on a computer that controls the first mate its button sends nothing, and the card stays up and names the computer to choose it on.
   The first mate refuses that click from any paired window, an older one or a phone included, so the card stays up wherever it was sent from.
   A computer card is offered only where its row shows the act, read by the row's own checks (`src/shared/deviceActs.ts`).
@@ -104,6 +106,7 @@ The captain's click alone is no ground: a control with none of these is a catalo
 - Settings' undo and repair buttons, run by the first mate when asked: Keep it, Cancel a move, Stop keeping a copy, Fix it, Try again, Retry and Ask again on a panel, End now on a read of secrets, Remove on a private site, and turning a decision model use off.
 - The first mate's `project-setup` proposal card and its hand-over cards.
 - The first mate's `show-task` and `show-settings`, beside a panel's `point.openRecord` and `point.openSettings`.
+- The first mate's `open-browser`, beside the captain's Open browser in command search.
 - A panel's `settings.change`, for the lines its `actions` grant names (`src/core/personal/panelChange.ts`).
 - A batched project's batches by hand, `project-batch-control` (Start now, Pause, Resume, Stop), from the Batches panel or the first mate (`docs/forge.md`, "Batch controls").
 

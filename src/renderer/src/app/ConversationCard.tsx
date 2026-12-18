@@ -25,7 +25,7 @@ import { SentRows } from "../cards/SentRows";
 import { ResponseCard } from "../design/cards/ResponseCard";
 import { Badge, type BadgeTone } from "../design/core/Badge";
 import { GroupedPills } from "../design/core/GroupedPills";
-import { useWindowedRows } from "../design/core/windowedRows";
+import { type KeptRows, useWindowedRows } from "../design/core/windowedRows";
 import { focusWithRing } from "../design/focus";
 import { SpokenMark } from "../design/voice/CallControls";
 import {
@@ -560,7 +560,9 @@ export function ConversationCard({
     [everything, oldestFirst],
   );
   const list = useRef<HTMLOListElement | null>(null);
-  const [gap, setGap] = useState(0);
+  // The gap read on this visit, kept with it: a first drawing on return
+  // without it lays the rounds above the kept place out shorter.
+  const [gap, setGap] = useState(() => visit?.gap ?? 0);
   useLayoutEffect(() => {
     if (!list.current) return;
     const read = Number.parseFloat(getComputedStyle(list.current).rowGap);
@@ -576,10 +578,11 @@ export function ConversationCard({
   );
   // Find in this card reads every round read so far, so all are drawn while its field is open.
   const finding = useCardFind((state) => state.open);
-  // The heights measured on this visit, kept with it, so a place kept in
-  // pixels lands on the same round when the conversation comes back.
-  const [heights] = useState(
-    () => (visit && visit.loaded.focus === focus && visit.heights) || new Map<string, number>(),
+  // The heights measured on this visit and the box last drawn, kept with
+  // it, so a place kept in pixels lands on the same round when the
+  // conversation comes back.
+  const [rows] = useState<KeptRows>(
+    () => (visit && visit.loaded.focus === focus && visit.rows) || { heights: new Map() },
   );
   // The reader's own scroll up leaves the foot however short it is, so the
   // follow never puts them back (docs/renderer.md, "Long lists"); only the
@@ -587,10 +590,10 @@ export function ConversationCard({
   const readFoot = (movedUp: boolean) => {
     const element = body.current;
     if (!element) return;
-    const gap = element.scrollHeight - element.scrollTop - element.clientHeight;
-    atFoot.current = gap <= 1 || (!movedUp && atFoot.current && gap < FOOT_SLACK_PX);
+    const below = element.scrollHeight - element.scrollTop - element.clientHeight;
+    atFoot.current = below <= 1 || (!movedUp && atFoot.current && below < FOOT_SLACK_PX);
     const now = loadedRef.current;
-    if (shown && now) keepConversationVisit({ loaded: now, atFoot: atFoot.current, heights });
+    if (shown && now) keepConversationVisit({ loaded: now, atFoot: atFoot.current, rows, gap });
   };
   const windowed = useWindowedRows({
     scroller: body,
@@ -600,14 +603,14 @@ export function ConversationCard({
     gap,
     follow: follows,
     all: finding,
-    measured: heights,
+    kept: rows,
     onScroll: readFoot,
   });
   const { sync: syncRows, reveal: revealRows } = windowed;
 
   useEffect(() => {
-    if (shown && loaded) keepConversationVisit({ loaded, atFoot: atFoot.current, heights });
-  }, [loaded, shown, heights]);
+    if (shown && loaded) keepConversationVisit({ loaded, atFoot: atFoot.current, rows, gap });
+  }, [loaded, shown, rows, gap]);
 
   useEffect(() => {
     if (entry.view) setView(entry.view);

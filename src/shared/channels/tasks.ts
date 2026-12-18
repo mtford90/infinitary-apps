@@ -15,9 +15,14 @@ import {
   privateSitesViewSchema,
 } from "../privateSites";
 import {
+  browserLaunchAddressSchema,
+  browserLaunchedSignInSchema,
+  browserLaunchResultSchema,
+  browserLaunchSchema,
   savedSignInsViewSchema,
   TASK_BROWSER_ASK_ANSWERS,
   taskBrowserCommandResultSchema,
+  taskBrowserFactSchema,
   taskBrowserHandleSchema,
   taskBrowserInputResultSchema,
   taskBrowserInputSchema,
@@ -283,6 +288,49 @@ export const taskChannels = {
       z.string().min(1).max(64),
       taskBrowserHandleSchema,
       taskBrowserReturnSchema.optional(),
+    ]),
+    response: taskBrowserCommandResultSchema,
+  },
+  // The captain's Open browser in this computer's own window, and that
+  // window's answer to the first mate's asked launch (docs/task-browser.md,
+  // "A browser you open"): a task of its own holds a browser the captain
+  // drives from its first page. A paired view never asks.
+  "inf:browser:launch": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([browserLaunchSchema]),
+    response: browserLaunchResultSchema,
+  },
+  // The first mate's asked launch: this computer's own window opens the
+  // browser, or says why not, before the answer comes back.
+  "inf:browser:launch-ask": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([z.strictObject({ address: browserLaunchAddressSchema.optional() })]),
+    response: z.strictObject({ text: z.string() }),
+  },
+  // A browser the captain opened, read only by this computer's window: what
+  // `inf:tasks:detail` leaves out of every other reader.
+  "inf:browser:launched": {
+    effect: "read",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: taskBrowserFactSchema.nullable(),
+  },
+  // The captain's Use my sign-in or Keep my sign-in at the site a browser
+  // they opened is on, as their view showed it (docs/task-browser.md, "A
+  // browser you open").
+  "inf:browser:launched-sign-in": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([
+      z.string().min(1).max(64),
+      taskBrowserHandleSchema,
+      browserLaunchedSignInSchema,
     ]),
     response: taskBrowserCommandResultSchema,
   },
