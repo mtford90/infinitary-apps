@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "trusted-card-addresses",
+      "kind": "feature",
+      "title": "Let card links open the web addresses you trust",
+      "body": "Settings → General now has Trusted web addresses. Add a plain http address there, such as a page another computer on your network serves, and card links to it open in your browser instead of being refused. Only that exact name and port open, and the list stays on that computer.",
+      "area": "settings",
+      "picture": {
+        "dark": "trusted-card-addresses-dark.webp",
+        "light": "trusted-card-addresses-light.webp",
+        "alt": "Settings, General: Trusted web addresses lists one added address, http://deck.example.test:8473, with a Remove button."
+      },
+      "docsSite": ["settings", "cards-and-decisions"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

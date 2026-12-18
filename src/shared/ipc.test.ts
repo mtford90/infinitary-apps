@@ -332,6 +332,8 @@ describe("ipc contract", () => {
     expect([...HOST_INVOKE_CHANNELS].sort()).toEqual([
       "inf:app:choose-file",
       "inf:app:choose-folder",
+      // The captain's trusted-address request: the browser the shell opens a card's link in.
+      "inf:app:open-card-link",
       "inf:app:open-external",
       "inf:app:open-kept-files",
       "inf:app:open-runbook-folder",
@@ -413,6 +415,10 @@ describe("ipc contract", () => {
       "inf:keyboard:run",
       "inf:keyboard:save",
       "inf:keyboard:send",
+      // The captain's trusted-address request: the list of plain http origins is this computer's own.
+      "inf:links:trusted",
+      "inf:links:trusted:add",
+      "inf:links:trusted:remove",
       // INF-10846's approved plan: the yes a person gives at a work computer's own window, which
       // that computer's helper keeps, so no home's protocol carries it.
       "inf:local-yes:work-answer",
@@ -476,6 +482,8 @@ describe("ipc contract", () => {
       "inf:keyboard:recorded",
       "inf:keyboard:reminders",
       "inf:keyboard:next",
+      // The trusted-address request: this computer's list, pushed when it changes.
+      "inf:links:trusted",
       // INF-7063's approved plan: the card overlay's switch, and its panel told to let go.
       "inf:overlay:settings",
       "inf:overlay:leave",

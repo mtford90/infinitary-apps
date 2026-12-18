@@ -9,7 +9,10 @@
  * its own twins of the trimming and opener logic (the bridge's `addressIn`,
  * `unmatched` and `opens`; the phone's `PhoneLinkedWords`), which a change to
  * `trimTrailingUrlPunctuation`, `isSafeCardHref` or these caps must mirror. The phone's
- * kit tests read this file's own split of the same replies.
+ * kit tests read this file's own split of the same replies. The trusted
+ * origins are a desktop computer's own list, which the phone does not have
+ * and a card's frame is never told: the window names it the trusted addresses
+ * its body writes.
  */
 
 /**
@@ -72,18 +75,21 @@ export function trimTrailingUrlPunctuation(raw: string): { url: string; trailing
 }
 
 /**
- * Card-link allowlist shared by the markdown renderer and main's
- * open-external gate: any https, plus http loopback and genuine
- * dot-delimited `.localhost` subdomains. javascript:, file:, and other
- * schemes stay closed.
+ * Card-link allowlist shared by the markdown renderer and main's openers:
+ * any https, plus http loopback and genuine dot-delimited `.localhost`
+ * subdomains. javascript:, file:, and other schemes stay closed.
+ * `trusted` adds the http origins this computer's person listed
+ * (./trustedOrigins.ts), which only desktop card links pass; an address
+ * carrying a user name or password never matches one.
  */
-export function isSafeCardHref(value: string): boolean {
+export function isSafeCardHref(value: string, trusted: readonly string[] = []): boolean {
   try {
     const url = new URL(value);
     if (url.protocol === "https:") return true;
     if (url.protocol === "http:") {
       const host = url.hostname.toLowerCase();
-      return LOOPBACK_HOSTS.includes(host) || host.endsWith(LOCALHOST_SUFFIX);
+      if (LOOPBACK_HOSTS.includes(host) || host.endsWith(LOCALHOST_SUFFIX)) return true;
+      return !url.username && !url.password && trusted.includes(url.origin);
     }
     return false;
   } catch {
@@ -98,13 +104,17 @@ export function isSafeCardHref(value: string): boolean {
  * a thread uses `OPEN_EXTERNAL_HREF_MAX`, a card body `FRAME_LINK_HREF_MAX`.
  * The phone's kit tests replay the thread split.
  */
-export function splitCardBodyUrls(body: string, max = OPEN_EXTERNAL_HREF_MAX): CardBodyPart[] {
+export function splitCardBodyUrls(
+  body: string,
+  trusted: readonly string[] = [],
+  max = OPEN_EXTERNAL_HREF_MAX,
+): CardBodyPart[] {
   const parts: CardBodyPart[] = [];
   let cursor = 0;
   for (const match of body.matchAll(URL_RE)) {
     const start = match.index ?? 0;
     const { url } = trimTrailingUrlPunctuation(match[0]);
-    if (!url || url.length > max || !isSafeCardHref(url)) continue;
+    if (!url || url.length > max || !isSafeCardHref(url, trusted)) continue;
     if (start > cursor) {
       parts.push({ type: "text", value: body.slice(cursor, start) });
     }

@@ -31,7 +31,7 @@ export function escapeHtml(text: string): string {
 }
 
 function plainTextBody(text: string): string {
-  const linked = splitCardBodyUrls(text, FRAME_LINK_HREF_MAX)
+  const linked = splitCardBodyUrls(text, [], FRAME_LINK_HREF_MAX)
     .map((part) => {
       const escaped = escapeHtml(part.value);
       return part.type === "url" ? `<a href="${escaped}">${escaped}</a>` : escaped;

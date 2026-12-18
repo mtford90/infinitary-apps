@@ -16,9 +16,11 @@ import "./integrations.css";
  * with Remove, and a "+ Site" chip that opens the add form in its place.
  * The app's Allow card lands here with the site it names
  * (`pendingPrivateSite`), which is added on arrival with the box in view.
- * Shown only where the home keeps task browsers.
+ * Shown only where the home keeps task browsers. Settings › General's
+ * trusted addresses draw the same box in their own words.
  */
 export function PrivateSitesSectionView({
+  words = PRIVATE_SITES_WORDS,
   view,
   adding,
   draft,
@@ -31,6 +33,7 @@ export function PrivateSitesSectionView({
   onAdd,
   onRemove,
 }: {
+  words?: Record<keyof typeof PRIVATE_SITES_WORDS, string>;
   view: PrivateSitesView | null;
   /** Whether the add form is open in the chip's place. */
   adding: boolean;
@@ -76,32 +79,32 @@ export function PrivateSitesSectionView({
     >
       <div className="fm-private-sites-head">
         <div id={`${ids}-title`} className="fm-integrations-inbox-title">
-          {PRIVATE_SITES_WORDS.title}
+          {words.title}
         </div>
-        <p className="fm-integrations-door-lead">{PRIVATE_SITES_WORDS.lead}</p>
+        <p className="fm-integrations-door-lead">{words.lead}</p>
       </div>
       {view.sites.length === 0 ? (
         <p className="fm-private-sites-empty" data-private-sites-empty="">
-          {PRIVATE_SITES_WORDS.empty}
+          {words.empty}
         </p>
       ) : (
-        <ul className="fm-private-sites-list" aria-label={PRIVATE_SITES_WORDS.title}>
+        <ul className="fm-private-sites-list" aria-label={words.title}>
           {view.sites.map((site) => (
             <li key={site} className="fm-private-sites-row" data-private-site={site}>
               <span className="fm-private-sites-name">
                 {site}
                 {site.startsWith(".") && (
-                  <span className="fm-private-sites-suffix"> {PRIVATE_SITES_WORDS.suffix}</span>
+                  <span className="fm-private-sites-suffix"> {words.suffix}</span>
                 )}
               </span>
               <Button
                 variant="secondary"
                 size="sm"
-                aria-label={`${PRIVATE_SITES_WORDS.remove} ${site}`}
+                aria-label={`${words.remove} ${site}`}
                 pending={busy === site}
                 onClick={() => onRemove(site)}
               >
-                {PRIVATE_SITES_WORDS.remove}
+                {words.remove}
               </Button>
             </li>
           ))}
@@ -113,7 +116,7 @@ export function PrivateSitesSectionView({
             <form
               className="fm-private-sites-form"
               data-private-sites-form=""
-              aria-label={PRIVATE_SITES_WORDS.openLabel}
+              aria-label={words.openLabel}
               onSubmit={submit}
               onKeyDown={(event) => {
                 if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
@@ -123,12 +126,12 @@ export function PrivateSitesSectionView({
               }}
             >
               <div className="fm-forges-field">
-                <label htmlFor={`${ids}-field`}>{PRIVATE_SITES_WORDS.field}</label>
+                <label htmlFor={`${ids}-field`}>{words.field}</label>
                 <Input
                   mono
                   id={`${ids}-field`}
                   value={draft}
-                  placeholder={PRIVATE_SITES_WORDS.placeholder}
+                  placeholder={words.placeholder}
                   autoComplete="off"
                   autoCapitalize="off"
                   spellCheck={false}
@@ -145,7 +148,7 @@ export function PrivateSitesSectionView({
                 className={error ? "fm-private-sites-error" : "fm-private-sites-hint"}
                 data-private-sites-error={error ? "" : undefined}
               >
-                {error ?? PRIVATE_SITES_WORDS.hint}
+                {error ?? words.hint}
               </p>
               <div className="fm-forges-aside-actions">
                 <Button
@@ -155,10 +158,10 @@ export function PrivateSitesSectionView({
                   disabled={typed === ""}
                   pending={busy !== null && busy === typed}
                 >
-                  {PRIVATE_SITES_WORDS.add}
+                  {words.add}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={onCancel}>
-                  {PRIVATE_SITES_WORDS.cancel}
+                  {words.cancel}
                 </Button>
               </div>
             </form>
@@ -174,13 +177,13 @@ export function PrivateSitesSectionView({
                   ref={chip}
                   type="button"
                   className="fm-connect-chip"
-                  aria-label={PRIVATE_SITES_WORDS.openLabel}
+                  aria-label={words.openLabel}
                   aria-expanded={false}
                   data-private-sites-open=""
                   onClick={onOpen}
                 >
                   {plusIcon}
-                  <span>{PRIVATE_SITES_WORDS.open}</span>
+                  <span>{words.open}</span>
                 </button>
               </div>
             </>

@@ -1,4 +1,5 @@
 import { splitCardBodyUrls } from "@shared/linkify";
+import { useTrustedOrigins } from "../app/trustedOriginsState";
 import { KeyedText } from "./TaskKey";
 
 /**
@@ -10,10 +11,11 @@ import { KeyedText } from "./TaskKey";
  * by the window following the link.
  */
 export function LinkedText({ text }: { text: string }) {
+  const trusted = useTrustedOrigins();
   let offset = 0;
   return (
     <>
-      {splitCardBodyUrls(text).map((part) => {
+      {splitCardBodyUrls(text, trusted).map((part) => {
         const at = offset;
         offset += part.value.length;
         if (part.type === "text") return <KeyedText key={at} text={part.value} />;
@@ -25,7 +27,7 @@ export function LinkedText({ text }: { text: string }) {
             onClick={(event) => {
               event.preventDefault();
               if (!event.nativeEvent.isTrusted) return;
-              void window.infinitary.app.openExternal(part.value).catch(() => {});
+              void window.infinitary.app.openCardLink(part.value).catch(() => {});
             }}
             style={{
               color: "var(--accent)",

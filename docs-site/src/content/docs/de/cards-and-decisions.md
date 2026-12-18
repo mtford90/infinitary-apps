@@ -31,7 +31,7 @@ source:
   "#finding-words-in-a-card":
     "b8d71a7e044ef381"
   "#links-in-a-card":
-    "385e226415cbfc72"
+    "71baa5121fe11e66"
   "#merge-cards":
     "2d88f0eeb6edcf79"
   "#critique-a-plan":
@@ -256,6 +256,7 @@ Sie funktioniert genauso in einer früheren Karte, in [der ganzen Unterhaltung](
 Eine Webadresse in einer Karte öffnet sich in deinem Standardbrowser, wenn du sie anklickst, antippst oder auf ihr Enter drückst.
 Das gilt auch für eine Adresse, die ein Crewmitglied als einfachen Text geschrieben hat, etwa in einem Schritt, der eine Anmeldeseite nennt, auf deinem Computer und auf deinem iPhone oder iPad.
 Das betrifft Adressen, die mit https:// beginnen, und http://-Adressen auf deinem eigenen Computer.
+Auf deinem Computer gilt das auch für eine http://-Adresse, die du in [Einstellungen → Allgemein](/de/settings/#general) unter **Vertrauenswürdige Webadressen** eingetragen hast.
 Eine lange Adresse bricht innerhalb der Karte um.
 Eine Adresse, die die App nicht öffnen kann, bleibt als Text stehen, in der Karte und in ihrem Verlauf, damit sie nie wie ein Link aussieht, der nichts tut.
 Eine Adresse im Verlauf einer Karte, in deinen Antworten und in denen der Crew, öffnet sich genauso.

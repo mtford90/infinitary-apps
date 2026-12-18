@@ -31,7 +31,7 @@ test("an address in a card's thread reply opens on the captain's own press, and 
   const home = subscribed(await seededHome({ title: TITLE, answer: ANSWER, reply: REPLY }));
   const bridge = fakeBridge(home);
   answerStack(bridge, home);
-  bridge.answer("inf:app:open-external", { ok: true });
+  bridge.answer("inf:app:open-card-link", { ok: true });
   await page.viewport(1280, 820);
   await openWindow(bridge);
   await expect.element(page.getByRole("region", { name: TITLE, exact: true })).toBeVisible();
@@ -52,6 +52,8 @@ test("an address in a card's thread reply opens on the captain's own press, and 
   await userEvent.click(link);
   link.focus();
   await userEvent.keyboard("{Enter}");
-  await expect.poll(() => bridge.requests("inf:app:open-external")).toEqual([[ADDRESS], [ADDRESS]]);
+  await expect
+    .poll(() => bridge.requests("inf:app:open-card-link"))
+    .toEqual([[ADDRESS], [ADDRESS]]);
   expect([...new Set(bridge.unanswered)]).toEqual([]);
 });

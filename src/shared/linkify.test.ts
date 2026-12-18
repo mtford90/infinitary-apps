@@ -127,6 +127,48 @@ describe("isSafeCardHref", () => {
   });
 });
 
+/** The ask for a trusted-address setting: only the exact trusted scheme, hostname and port open. */
+describe("a trusted origin", () => {
+  const trusted = ["http://deck.example.test:8473"];
+
+  it("opens any page at that origin, however its hostname is capitalized", () => {
+    expect(isSafeCardHref("http://deck.example.test:8473/picks.html?board=Demo", trusted)).toBe(
+      true,
+    );
+    expect(isSafeCardHref("http://DECK.example.test:8473", trusted)).toBe(true);
+  });
+
+  it.each([
+    "http://deck.example.test/",
+    "http://deck.example.test:8474/",
+    "http://other.example.test:8473/",
+    "http://sub.deck.example.test:8473/",
+    "http://deck.example.test.evil.test:8473/",
+    "http://evildeck.example.test:8473/",
+    "http://deck.example.test.:8473/",
+    "http://someone@deck.example.test:8473/",
+    "http://:secret@deck.example.test:8473/",
+    "http://deck.example.test:8473@evil.test/",
+    "ws://deck.example.test:8473/",
+    "ftp://deck.example.test:8473/",
+  ])("refuses %s", (href) => {
+    expect(isSafeCardHref(href, trusted)).toBe(false);
+  });
+
+  it("links the trusted address in words and leaves another port as words", () => {
+    expect(
+      splitCardBodyUrls(
+        "See http://deck.example.test:8473/a, not http://deck.example.test:9/a.",
+        trusted,
+      ),
+    ).toEqual([
+      { type: "text", value: "See " },
+      { type: "url", value: "http://deck.example.test:8473/a" },
+      { type: "text", value: ", not http://deck.example.test:9/a." },
+    ]);
+  });
+});
+
 /** An https address of exactly `total` characters, or a non-address when `total` is shorter than the scheme and host. */
 function addressOf(total: number): string {
   const head = "https://e.test/";
@@ -148,7 +190,7 @@ describe("an address longer than its path can open stays words (issue #699)", ()
     for (let length = head.length; length <= threadCap + 1; length += 1) {
       const address = addressOf(length);
       const thread = splitCardBodyUrls(address);
-      const body = splitCardBodyUrls(address, FRAME_LINK_HREF_MAX);
+      const body = splitCardBodyUrls(address, [], FRAME_LINK_HREF_MAX);
       const threadLinked = length <= threadCap;
       const bodyLinked = length <= bodyCap;
       expect(

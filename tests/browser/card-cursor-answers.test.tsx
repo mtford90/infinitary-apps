@@ -122,7 +122,7 @@ test("cursor answers decisions with {/}, Space, Enter, 1-9, Something else typin
 
   // Move to the link ("Export docs") and press Enter: opens the external URL.
   const openedLinks: string[] = [];
-  bridge.answer("inf:app:open-external", (url) => {
+  bridge.answer("inf:app:open-card-link", (url) => {
     openedLinks.push(String(url));
     return { ok: true };
   });

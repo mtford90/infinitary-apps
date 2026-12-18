@@ -605,7 +605,7 @@ export const FRAME_VISUAL_SCRIPT = `
     if (next !== null) { visual.goal = null; cursorDraw(words, next, { carry: true }); }
   }
   // A cursor key sent by the window while focus stays on the card or its body.
-  function cursorKey(data) {
+  function cursorKey(data, fromHost) {
     if (visual.mode !== "cursor") return;
     if (Number(data.page) > 0) visual.page = Number(data.page);
     var words = visualWords(), c = visualIndexOf(words, visual.c);
@@ -679,7 +679,9 @@ export const FRAME_VISUAL_SCRIPT = `
         if (action.matches("a[href], [data-inf-task], [data-inf-entry], [data-inf-log]")) {
           var ar = action.getBoundingClientRect();
           post({ type: "visual-moved", top: Math.max(0, ar.top + window.scrollY), height: Math.max(0, ar.height), focus: "frame" });
-          action.click();
+          // The captain's key, which the window passed on, is a press on this link.
+          if (fromHost) pressOn(action, { bubbles: true, cancelable: true, composed: true, view: window });
+          else action.click();
           cursorDraw(words, c, { focus: "card" });
         } else {
           action.click();

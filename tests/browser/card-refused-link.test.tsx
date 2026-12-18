@@ -29,7 +29,7 @@ test("a refused card link shows its address on the card with Copy and Dismiss, a
   const home = subscribed(await seededHome({ title: TITLE, links: [LAN, VPN, LOCAL] }));
   const bridge = fakeBridge(home);
   answerStack(bridge, home);
-  bridge.answer("inf:app:open-external", { ok: true });
+  bridge.answer("inf:app:open-card-link", { ok: true });
   await page.viewport(1280, 820);
   await openWindow(bridge);
   await expect.element(page.getByRole("region", { name: TITLE, exact: true })).toBeVisible();
@@ -41,12 +41,12 @@ test("a refused card link shows its address on the card with Copy and Dismiss, a
   await frame.getByRole("link", { name: LAN.name }).click();
   await expect.poll(() => refusedAddress()?.textContent).toBe(LAN.href);
   expect(refusedNotice()?.getAttribute("role")).toBe("status");
-  expect(bridge.requests("inf:app:open-external")).toEqual([]);
+  expect(bridge.requests("inf:app:open-card-link")).toEqual([]);
 
   // Section: pressing another refused link updates the shown address.
   await frame.getByRole("link", { name: VPN.name }).click();
   await expect.poll(() => refusedAddress()?.textContent).toBe(VPN.href);
-  expect(bridge.requests("inf:app:open-external")).toEqual([]);
+  expect(bridge.requests("inf:app:open-card-link")).toEqual([]);
 
   // Section: Copy writes the refused address to the clipboard and confirms Copied.
   const written: string[] = [];
@@ -73,11 +73,11 @@ test("a refused card link shows its address on the card with Copy and Dismiss, a
   await frame.getByRole("link", { name: LAN.name }).click();
   await expect.poll(() => refusedAddress()?.textContent).toBe(LAN.href);
   await frame.getByRole("link", { name: LOCAL.name }).click();
-  await expect.poll(() => bridge.requests("inf:app:open-external")).toEqual([[LOCAL.href]]);
+  await expect.poll(() => bridge.requests("inf:app:open-card-link")).toEqual([[LOCAL.href]]);
   await expect.poll(() => refusedNotice()).toBeNull();
 
   // Section: a main-process refusal ({ ok: false, refused: true }) also surfaces the notice.
-  bridge.answer("inf:app:open-external", { ok: false, refused: true });
+  bridge.answer("inf:app:open-card-link", { ok: false, refused: true });
   await frame.getByRole("link", { name: LOCAL.name }).click();
   await expect.poll(() => refusedAddress()?.textContent).toBe(LOCAL.href);
   expect([...new Set(bridge.unanswered)]).toEqual([]);
