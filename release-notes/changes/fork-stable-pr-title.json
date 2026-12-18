@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-stable-pr-title",
+      "reason": "Add a fork-only check that a pull request into the fork's stable branch names its task key in its title; it changes no app behavior and runs only on that branch."
+    }
+  ]
+}
