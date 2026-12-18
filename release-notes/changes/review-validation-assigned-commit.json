@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "review-validation-assigned-commit",
+      "kind": "fix",
+      "title": "An earlier test failure no longer blocks review of a repair",
+      "body": "A reviewer can clear the repaired code before its live checks run. The earlier failure stays in the task history.",
+      "area": "crewmates",
+      "noPicture": "The fix changes which validation run a reviewer receives, not the review interface.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

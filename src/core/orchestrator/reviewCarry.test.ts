@@ -177,7 +177,7 @@ describe("a version offered after a passed review and accepted proof", () => {
     expect(reviewCoversHead(delivery, edited)).toBe(false);
     expect(proof.ready).toBe(false);
     expect(proof.missing).toBe(
-      "The latest run is at another version and no review at this version judged it; the crewmate runs the scenarios again, or the reviewer reviews that the earlier run still reaches this version.",
+      "The latest run is at another version. Record a run for this version, carrying earlier observations and kept evidence only for scenarios the difference does not reach.",
     );
   });
 
@@ -215,7 +215,7 @@ describe("a version offered after a passed review and accepted proof", () => {
     expect(reviewCoversHead(delivery, updated)).toBe(true);
     expect(proof.ready).toBe(false);
     expect(proof.missing).toBe(
-      "The latest run is at another version and no review at this version judged it; the crewmate runs the scenarios again, or the reviewer reviews that the earlier run still reaches this version.",
+      "The latest run is at another version. Record a run for this version, carrying earlier observations and kept evidence only for scenarios the difference does not reach.",
     );
   });
 });

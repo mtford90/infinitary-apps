@@ -9,6 +9,7 @@ import { said, saidLine } from "@shared/i18n/said";
 import {
   acceptedValidation,
   type KeptValidationInput,
+  latestValidationRun,
   proofReadHold,
   runWithCarried,
   validationRevision,
@@ -259,8 +260,9 @@ export class Reviews {
           ? offer.actions
           : undefined;
     const standing = standingOverride(builder.delivery, headSha);
-    const proof = builder.delivery?.liveValidation?.runs.at(-1);
-    const proofRuns = runWithCarried(builder.delivery?.liveValidation, proof);
+    const validation = builder.delivery?.liveValidation;
+    const proof = latestValidationRun(validation, headSha);
+    const proofRuns = runWithCarried(validation, proof);
     if (proofRuns.length)
       await verifyKeptValidationEvidence(
         proofRuns.flatMap((run) => run.evidence),
@@ -284,7 +286,6 @@ export class Reviews {
         })),
       ),
     );
-    const validation = builder.delivery?.liveValidation;
     const repair = await this.repairForReview(builder, headSha);
     return {
       ...(repair ? { repair } : {}),
@@ -1280,7 +1281,7 @@ export class Reviews {
     )
       return "none";
     const validation = builder.delivery?.liveValidation;
-    const revision = validationRevision(validation);
+    const revision = validationRevision(validation, facts.headSha);
     const state = validationStateRevision(validation);
     // The captain's answer on the reviewer's own card since its verdict is
     // new to the reviewer too, even when the builder changed nothing (an
