@@ -8,6 +8,7 @@ import {
   CONNECTION_PATH,
   type DeviceUser,
   FETCH_APP_PATH,
+  FETCH_FORK_PATH,
   type FoundTools,
   fetchAppRefusalSchema,
   PAIR_PATH,
@@ -783,8 +784,19 @@ export async function fetchFromHome(
   options: DialOptions,
   ask: { path: string; body: Record<string, unknown> },
 ): Promise<void> {
-  const socket = await pinnedSocket(targetOf(grant, options.target), grant.homeKey, grant, options);
-  const { host, port } = addressOf(grant.at);
+  const { at, socket } =
+    ask.path === FETCH_FORK_PATH
+      ? await pinnedRoute(grant, options)
+      : {
+          at: grant.at,
+          socket: await pinnedSocket(
+            targetOf(grant, options.target),
+            grant.homeKey,
+            grant,
+            options,
+          ),
+        };
+  const { host, port } = addressOf(at);
   const body = JSON.stringify(ask.body);
   // What lets the copy go when the run stops, removed once the request settles.
   const stopping: { stop?: () => void } = {};

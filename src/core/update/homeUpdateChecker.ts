@@ -2,7 +2,7 @@ import type { HostCapabilities } from "../host";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import type { ManagedPolicyOwner } from "../policy/managedPolicy";
 import { channelPolicyOf } from "./channelLock";
-import { createInstalledUpdateChecker } from "./updateChecker";
+import { createInstalledUpdateChecker, type InstalledUpdateCheckerOptions } from "./updateChecker";
 import { crewWorkFor } from "./updateWork";
 
 /**
@@ -14,16 +14,25 @@ export function startHomeUpdateChecker({
   host,
   supervisor,
   policy,
+  forkWorkersFor,
 }: {
   host: Pick<
     HostCapabilities,
-    "app" | "macUpdates" | "openExternal" | "relaunch" | "endForInstaller"
+    "app" | "forkUpdates" | "macUpdates" | "openExternal" | "relaunch" | "endForInstaller"
   >;
   supervisor: Pick<CrewSupervisor, "updates">;
   policy: ManagedPolicyOwner;
+  /** The computers a signed fork update restarts beside this Mac (`computers.forkRestartWorkers`). */
+  forkWorkersFor?: InstalledUpdateCheckerOptions["forkWorkersFor"];
 }) {
   return createInstalledUpdateChecker({
     app: host.app,
+    ...(host.forkUpdates
+      ? {
+          forkDriver: host.forkUpdates,
+          ...(forkWorkersFor ? { forkWorkersFor } : {}),
+        }
+      : {}),
     ...(host.macUpdates ? { macDriver: host.macUpdates } : {}),
     openExternal: (url) => host.openExternal(url),
     ...(host.relaunch ? { relaunch: host.relaunch } : {}),

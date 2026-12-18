@@ -1,6 +1,13 @@
+import type { Writable } from "node:stream";
 import type { DeviceGrant } from "@shared/devices";
+import * as m from "@shared/i18n/messages.generated";
+import { isNewerVersion } from "@shared/semver";
 import {
   downloadOrders,
+  FORK_WORKER_ACCEPT_ORDER,
+  FORK_WORKER_TRY_ORDER,
+  type ForkWorkerOffer,
+  forkWorkerOrders,
   packageOrders,
   restartOrders,
   type SystemPackageKind,
@@ -33,11 +40,17 @@ import {
   canRestart,
   type DownloadedHere,
   downloadHere,
+  keepForkWorker,
   runsSystemPackage,
   type UpdatedHere,
   updateHere,
 } from "./update";
-import { packageRollbackWatcher, recoverPackageTrial } from "./updateTrial";
+import {
+  endTrial,
+  packageRollbackWatcher,
+  recoverPackageTrial,
+  trialInProgress,
+} from "./updateTrial";
 import { helperWords } from "./words";
 
 /** How long a hello reuses this package computer's answer on keeping a copy of its own. */
@@ -63,6 +76,7 @@ export function startHelperUpdates({
   stopped,
   endAfterAnswer,
   policy,
+  fetchFork,
 }: {
   options: Pick<
     StartHelperOptions,
@@ -81,6 +95,8 @@ export function startHelperUpdates({
     | "systemPackage"
     | "rootUpdater"
     | "appVersion"
+    | "build"
+    | "forkArchive"
   >;
   dataDir: string;
   log: (line: string) => void;
@@ -95,6 +111,8 @@ export function startHelperUpdates({
   endAfterAnswer: (how: "updated" | "restarted") => void;
   /** This computer's administrator policy, read whole before the link starts. */
   policy: () => Promise<ManagedPolicyOwner>;
+  /** Gets the fork build the home offers (`FETCH_FORK_PATH`) into `into`. */
+  fetchFork: (into: Writable, offer: ForkWorkerOffer, signal: AbortSignal) => Promise<void>;
 }) {
   const packageKind = (): SystemPackageKind | null =>
     options.packageKind !== undefined
@@ -427,8 +445,82 @@ export function startHelperUpdates({
     return { restarts };
   };
 
+  // A fork build's trial: this Mac keeps the home's signed fork
+  // build beside the copy it runs, ends so its background starts the new one,
+  // and keeps the trial until the home accepts it.
+  const forkTrialPending = () => !!options.build?.forkPublisher && trialInProgress(dataDir);
+  const forkTry = async (args: unknown): Promise<UpdatedHere> => {
+    const [offer] = forkWorkerOrders[FORK_WORKER_TRY_ORDER].request.parse(args);
+    const { build, appVersion, forkArchive } = options;
+    const publisher = build?.forkPublisher;
+    if (
+      onHomeMac() !== false ||
+      updating ||
+      downloading ||
+      building ||
+      !forkArchive ||
+      forkTrialPending() ||
+      build?.source ||
+      !build?.commit ||
+      !appVersion ||
+      !isNewerVersion(offer.version, appVersion) ||
+      publisher?.teamId !== offer.publisher.teamId ||
+      publisher?.bundleId !== offer.publisher.bundleId
+    )
+      throw new Error(m.refuseNoUpdateIsAvailable());
+    updating = (async () => {
+      const signal = stopUpdating.signal;
+      const staged = await forkArchive(dataDir, offer, signal, (sink, fetchSignal) =>
+        fetchFork(sink, offer, AbortSignal.any([remoteSignal(), fetchSignal])),
+      );
+      try {
+        stopUpdating.signal.throwIfAborted();
+        afterUpdate = await keepForkWorker(
+          { dataDir, background: options.background, trialSeconds: options.trialSeconds },
+          offer,
+          staged.bundle,
+        );
+      } finally {
+        await staged.drop().catch((error: unknown) => {
+          // i18n-exempt: a local worker diagnostic, not an update status.
+          log(`could not retire the staged fork archive: ${String(error)}`);
+        });
+      }
+      return { restarts: true };
+    })();
+    try {
+      const answer = await updating;
+      endAfterAnswer("updated");
+      return answer;
+    } catch (error) {
+      updating = undefined;
+      throw error;
+    }
+  };
+  const forkAccept = (args: unknown): { accepted: boolean } => {
+    const [accepted] = forkWorkerOrders[FORK_WORKER_ACCEPT_ORDER].request.parse(args);
+    const build = options.build;
+    if (
+      onHomeMac() !== false ||
+      updating ||
+      downloading ||
+      building ||
+      build?.source ||
+      options.appVersion !== accepted.version ||
+      build?.commit !== accepted.commit ||
+      build.forkPublisher?.teamId !== accepted.publisher.teamId ||
+      build.forkPublisher?.bundleId !== accepted.publisher.bundleId
+    )
+      return { accepted: false };
+    return { accepted: endTrial(dataDir, accepted) };
+  };
+
   return {
     checkingRollback,
+    forkTrialPending,
+    forkTry,
+    forkAccept,
+    isUpdating: () => Boolean(updating),
     packageKind,
     canKeepCopy,
     helloCanKeepCopy,

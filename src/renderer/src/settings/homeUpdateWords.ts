@@ -1,4 +1,4 @@
-import type { HomeFollower, HomeUpdate } from "@shared/homeUpdate";
+import { FORK_UPDATE_UNAVAILABLE, type HomeFollower, type HomeUpdate } from "@shared/homeUpdate";
 import { formatList, formatNumber, formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { feedRelativeAge } from "@shared/relativeAge";
@@ -43,6 +43,8 @@ export function homeUpdateLine(update: HomeUpdate, name: string): string {
       if (!update.offered) return current;
       return UPDATE_NOTICES.available(update.offered);
     }
+    case FORK_UPDATE_UNAVAILABLE:
+      return m.refuseNoUpdateIsAvailable();
     case "elsewhere":
       return update.problem ?? current;
     case "starting":

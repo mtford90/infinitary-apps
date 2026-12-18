@@ -286,6 +286,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<{
     owns: (path) => path === "src/core/connection/homeApp.ts",
     readers: [
       "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/forkWorkerUpdate.test.ts",
       "src/core/devices/computerUpdateDownload.test.ts",
       "src/core/devices/computerUpdateTrial.test.ts",
       "src/core/devices/computerUpdateLimit.test.ts",

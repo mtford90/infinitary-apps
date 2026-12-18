@@ -85,6 +85,8 @@ export type CoreOptions = {
    * one already stopping throws, so the core starts nothing.
    */
   accepted?: () => void;
+  /** Receives the boot-release function when a fork trial holds recovery. */
+  holdBootWork?: (release: () => void) => void;
   /**
    * This computer's own work service a move put beside the first mate
    * (docs/devices.md, "Work a move left beside the first mate"): stopped and
@@ -162,11 +164,19 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // and a ref made midway through one is left naming nothing. Held from before
   // the services start, since their first commits and merges would start git's.
   const letCleanupsRun = paused ? () => {} : holdCleanups();
+  let bootHeld = Boolean(options.holdBootWork);
   const services = await createServices(host, events.emit, {
     ...(options.policy ? { policy: options.policy } : {}),
     ...(options.computerLanguage ? { computerLanguage: options.computerLanguage } : {}),
     ...(paused ? { paused } : {}),
     ...(options.accepted ? { accepted: options.accepted } : {}),
+    ...(options.holdBootWork && {
+      holdBootWork: (release: () => void) =>
+        options.holdBootWork?.(() => {
+          bootHeld = false;
+          release();
+        }),
+    }),
   }).catch((caught: unknown) => {
     letCleanupsRun();
     throw caught;
@@ -265,9 +275,16 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // here, and a queued request's handler as `handler:` in `catalogDispatch`.
   const step = services.step ?? unstepped;
   const dispatch = ((channel, rawArgs, actor, viewer) =>
-    step(`message:${channel}`, () => answer(channel, rawArgs, actor, viewer), {
-      tally: true,
-    })) as CoreDispatch;
+    step(
+      `message:${channel}`,
+      () => {
+        if (bootHeld) throw new Error("fork-trial-recovery-held");
+        return answer(channel, rawArgs, actor, viewer);
+      },
+      {
+        tally: true,
+      },
+    )) as CoreDispatch;
   services.firstmate.bindAppDispatch(dispatch);
   const stopAppPanels = watchAppPanels({
     subscribe: (sink) => events.subscribe(sink),

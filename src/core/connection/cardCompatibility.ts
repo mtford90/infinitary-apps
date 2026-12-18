@@ -101,6 +101,8 @@ export const MCP_COMMAND_EDIT = contractChange("mcp-command-edit");
  * view's `signingIn`, which an older view reads strictly.
  */
 export const SIGN_IN_ATTEMPTS = contractChange("integration-sign-in-attempts");
+/** Several Google accounts' rows, each signed in on its own (`google-accounts.md`). */
+export const GOOGLE_ACCOUNTS = contractChange("google-accounts");
 /** A view that reads where an MCP server's row runs (`integration-runs-at.md`), which an older view reads strictly. */
 export const INTEGRATION_RUNS_AT = contractChange("integration-runs-at");
 /** The person's own app for an MCP server's sign-in (`mcp-own-app.md`). */
@@ -158,6 +160,8 @@ const DEVICE_FIELDS = [
   "tailscaleCaller",
   "abilities",
   "phoneTailscale",
+  "forkBuildMismatch",
+  "forkCatchUp",
 ];
 
 /** A skipped question's answer marked as a skip (`card-answer-skipped.md`). */
@@ -214,7 +218,8 @@ export const FIRSTMATE_CARD_EFFORT = contractChange("firstmate-card-effort");
  * `sent-pictures` gets what was carried without the pictures' `sent`, one that does not list
  * `sent-files` gets it without its text files' `files`, one that does not list
  * `past-card-task-key` gets it without its task key, which such a window reads for itself, and one
- * that does not list `past-card-files` gets it without its files for the captain. One that
+ * that does not list `past-card-files` gets it without its files for the captain, and one that
+ * does not list `card-browser-control` gets its browser door without `control`. One that
  * does not list `plan-steps-in-body` draws a plan's steps above the body itself, so it gets the body
  * without the host's panel of them.
  */
@@ -232,7 +237,14 @@ export function pastCardFor(
     ...(listsChange(changes, PAST_CARD_FILES) ? [] : ["files"]),
     ...(readsModelEffort ? [] : ["modelEffort"]),
   ];
-  const asSent = value as Record<string, unknown>;
+  const sent = value as Record<string, unknown>;
+  const asSent =
+    sent.attachment === undefined
+      ? sent
+      : {
+          ...sent,
+          attachment: attachmentFor(sent.attachment, listsChange(changes, CARD_BROWSER_CONTROL)),
+        };
   const record =
     typeof asSent.body === "string" && !listsChange(changes, PLAN_STEPS_IN_BODY)
       ? { ...asSent, body: withoutPlanStepsPanel(asSent.body) }
@@ -269,6 +281,20 @@ export const CARD_ANSWERED_BY_CREWMATE = contractChange("card-answered-by-crewma
 
 /** A card's origin line naming a reply's source card and carrying `cardId` (`card-asked-replied.md`). */
 export const CARD_ASKED_REPLIED = contractChange("card-asked-replied");
+
+/** A card's browser door that opens with the captain in control (`card-browser-control.md`). */
+export const CARD_BROWSER_CONTROL = contractChange("card-browser-control");
+
+/**
+ * A card's live attachment for a view that decodes it strictly without
+ * `control`: the same door, which then opens the browser to watch.
+ */
+function attachmentFor(attachment: unknown, readsControl: boolean): unknown {
+  if (readsControl || !attachment || typeof attachment !== "object" || !("control" in attachment))
+    return attachment;
+  const { control: _control, ...door } = attachment as Record<string, unknown>;
+  return door;
+}
 
 /** Strict older desktops need fields removed; readers without annotations keep a readable note. */
 export function threadLinesFor(
@@ -576,6 +602,8 @@ export type CardReads = {
   fseventsdAutomatic?: boolean;
   /** Whether the view reads `kind: "replied"` and `cardId` on `Card.asked` (`CARD_ASKED_REPLIED`). */
   askedReplied?: boolean;
+  /** Whether the view reads `control` on a card's browser door (`CARD_BROWSER_CONTROL`). */
+  browserControl?: boolean;
   modelEffort?: boolean;
 };
 
@@ -605,9 +633,13 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       modelEffort,
       actions,
       asked,
+      attachment,
       ...card
     }) => ({
       ...card,
+      ...(attachment !== undefined
+        ? { attachment: attachmentFor(attachment, reads.browserControl === true) }
+        : {}),
       ...(reads.modelEffort && modelEffort !== undefined ? { modelEffort } : {}),
       ...(asked !== undefined ? { asked: askedFor(asked, reads.askedReplied === true) } : {}),
       ...(!reads.planSteps && typeof card.body === "string"
@@ -653,6 +685,7 @@ function readsEveryCardField(reads: CardReads): boolean {
     reads.fseventsd === true &&
     reads.fseventsdAutomatic === true &&
     reads.askedReplied === true &&
+    reads.browserControl === true &&
     reads.modelEffort === true
   );
 }

@@ -4,15 +4,19 @@ import { UPDATE_SAVE_LIMIT_MS } from "@shared/workUpdate";
 import { QUIT_SETTLE_MS } from "../orchestrator/crewRuntime";
 import type { ComputersOptions, DeviceUpdateEvent } from "./computersOptions";
 
-/** How saving a computer's crew's work before its update ended (`save`): `later` when Update later let it go. */
-export type WorkSave = "saved" | "later";
+/**
+ * How saving a computer's crew's work before its update ended (`save`):
+ * `later` when Update later let it go, `running` when a save that leaves its
+ * turns running (`leave-running`) passed its limit with work still there.
+ */
+export type WorkSave = "saved" | "later" | "running";
 
 /**
  * Nothing there was replaced once its crew's work was saved: Update later
  * let it go, or it already ran this Mac's version (`caught-up`).
  */
 export class UpdateLetGo extends Error {
-  constructor(readonly why: "later" | "caught-up") {
+  constructor(readonly why: Exclude<WorkSave, "saved"> | "caught-up") {
     // i18n-exempt: an internal signal the update route catches, never shown; its feed line is the catalog's.
     super("The update was let go before anything was replaced.");
     this.name = "UpdateLetGo";
@@ -60,7 +64,9 @@ export class ComputerWorkSaves {
    * the computer runs, even when it never hears its stop: past an update's
    * (`UPDATE_SAVE_LIMIT_MS`) it cuts each turn still running there through
    * `cut`, waits for them as a quit does (`QUIT_SETTLE_MS`), and is saved;
-   * past a restart's (`RESTART_SAVE_MS`) it goes on. Once `caughtUp` reads
+   * past a restart's (`RESTART_SAVE_MS`) it goes on. A fork build's trial
+   * (`leave-running`) neither cuts nor goes on: past its limit it is
+   * `running`, and the trial is not sent. Once `caughtUp` reads
    * true the computer runs this Mac's version: it is saved.
    */
   async save(
@@ -68,7 +74,9 @@ export class ComputerWorkSaves {
     lost?: () => never,
     how: {
       limitMs?: number;
-      atLimit?: "go-on" | "cut";
+      atLimit?: "go-on" | "cut" | "leave-running";
+      /** A fork build's trial: the save asks there whatever version it runs (`pauseTasksFor`). */
+      forkTrial?: boolean;
       caughtUp?: () => boolean;
     } = {},
   ): Promise<WorkSave> {
@@ -86,8 +94,9 @@ export class ComputerWorkSaves {
     let stopLimit = () => {};
     const limit = new Promise<"timed-out">((resolve) => {
       stopLimit = schedule(limitMs, () => {
-        // A restart goes on as it is; an update cuts what still runs there.
-        if (how.atLimit === "go-on") own.controller.abort();
+        // A restart goes on as it is, and so does a fork trial's work, which
+        // is then not sent; an update cuts what still runs there.
+        if (how.atLimit === "go-on" || how.atLimit === "leave-running") own.controller.abort();
         else cutting.abort();
         resolve("timed-out");
       });
@@ -103,6 +112,7 @@ export class ComputerWorkSaves {
           this.host.changed();
         },
         cut: cutting.signal,
+        ...(how.forkTrial ? { forkTrial: true } : {}),
       });
       const outcome = await Promise.race([saving, limit]);
       if (outcome === "saved") return "saved";
@@ -110,6 +120,10 @@ export class ComputerWorkSaves {
       if (how.atLimit === "go-on") {
         saving.catch(() => {});
         return "saved";
+      }
+      if (how.atLimit === "leave-running") {
+        saving.catch(() => {});
+        return "running";
       }
       // The cut turns end within a quit's settle time; one whose end never
       // comes back from there is read as the pause once the update is over.

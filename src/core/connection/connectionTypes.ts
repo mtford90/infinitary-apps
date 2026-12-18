@@ -6,7 +6,7 @@ import type { Spelling } from "@shared/codeNames";
 import type { FetchAppRefusal, PairGrant, PairRefusal } from "@shared/connection";
 import type { DeviceChip, DeviceKind, DeviceRole, DeviceSystem } from "@shared/devices";
 import type { PhoneStandby } from "@shared/standbyPhone";
-import type { SystemPackageKind } from "@shared/workUpdate";
+import type { ForkWorkerOffer, SystemPackageKind } from "@shared/workUpdate";
 import type { FarBuild } from "../devices/farBuilds";
 import type { CoreDispatch } from "../dispatcher";
 import type { CoreEventBus } from "../events";
@@ -171,6 +171,7 @@ export type WorkDeviceVersion = {
    * (docs/helper.md, "A copy that does not start").
    */
   failedUpdate?: true;
+  forkTrialPending?: true;
   /** It runs on Linux with no copy of its own for the update order to replace, such as Ubuntu's system package (`system-package-hello`). */
   systemPackage?: true;
   canKeepCopy?: true;
@@ -330,6 +331,8 @@ export type ConnectionOptions = {
    * null when this home runs no source with a commit.
    */
   source?: () => HomeSource | null;
+  /** Private artifact armed by the home for this paired worker and attempt. */
+  forkArchive?: (deviceId: string, offer: ForkWorkerOffer) => string | null;
 };
 
 export type RunningDeviceVersion = { deviceId: string; role: DeviceRole; version: string | null };

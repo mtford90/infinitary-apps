@@ -7,6 +7,7 @@
   "updateDownloadRefused": "ダウンロードを開始できませんでした（サーバーの応答: {status}）。しばらくしてからもう一度お試しください。",
   "updateDownloadStopped": "ダウンロードが途中で止まりました。もう一度お試しください。",
   "updateDownloadUnreachable": "Infinitary がダウンロード先に接続できませんでした。接続を確認して、もう一度お試しください。",
+  "updateForkRestartWorkers": "これにより、{workers} でも作業の保存後にアプリを再起動できます。",
   "updateInstallerNoStart": "インストーラーを起動できなかったため、何もインストールしませんでした。",
   "updateLinuxInstallerNeeds": "システムのインストーラーが止まったため、何も変更されていません。このバージョンに必要な次のものをインストールできませんでした：{needs}。",
   "updateMacNotStaged": "アップデートはダウンロードされましたが、このコピーを置き換える準備ができなかったため、何も変わっていません。もう一度お試しいただくか、リリースページからディスクイメージをダウンロードしてください。",

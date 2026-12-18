@@ -21,7 +21,7 @@ import {
 } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import { overridePasses } from "@shared/holds";
-import { saidLine } from "@shared/i18n/said";
+import { said, saidLine } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import {
   inviteKinds,
@@ -44,6 +44,7 @@ import { hostEnv } from "../hostEnv";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import { TICK_PERIOD_MS, type Ticker } from "../orchestrator/ticker";
 import type { AppPaths } from "../paths";
+import { AwayMode } from "../placed/awayMode";
 import { ComputerLoads, placedPriorities } from "../placed/computerLoads";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
@@ -123,6 +124,8 @@ export type HomeDevices = {
    */
   work: WorkDevices;
   loadLine: LoadLine;
+  /** Away mode over this Mac's own line (docs/heavy-runs.md, "Away mode"). */
+  awayMode: AwayMode;
   computerResources: ComputerResources;
   computerLoads: ComputerLoads;
   /** Pairing: the one writer over userData/devices, and the connection's pairing seam. */
@@ -200,7 +203,10 @@ export type DevicesCrew = {
 export async function startHomeDevices(options: {
   /** This computer's own name (`ownComputerName`), which a name chosen for it in Devices replaces. */
   ownName: string;
-  host: Pick<HostCapabilities, "app" | "resourceMemory" | "someoneUsing" | "diskDiscovery">;
+  host: Pick<
+    HostCapabilities,
+    "app" | "resourceMemory" | "someoneUsing" | "diskDiscovery" | "forkWorkerSource"
+  >;
   paths: Pick<
     AppPaths,
     "userData" | "devicesDir" | "phoneDoorDir" | "crewmatesDir" | "worktreesDir"
@@ -243,10 +249,15 @@ export async function startHomeDevices(options: {
   // the line it leaves (docs/heavy-runs.md, "A task that moves").
   // On Linux, task programs in groups under one memory ceiling (docs/helper.md).
   const crewWatch = startCrewWatch({ isolated: standIns.isolatedResources === true });
+  const awayMode = new AwayMode({
+    changed: () => loadLine.reconsider(),
+    ended: () => broadcastEvent({ type: "firstmate_note", ...saidLine(said("feedAwayModeEnded")) }),
+  });
   const loadLine = new LoadLine({
     stateFile: join(paths.userData, "load", "holds.json"),
     crewCeiling: crewWatch.ceiling,
     crew: crewWatch.crew,
+    startsAtOnce: () => awayMode.startsAtOnce(),
     overridden: loadOverridden,
     moving: (taskId) => movingOffLine(tasks, RUNS_ON_THIS_MAC).includes(taskId),
     // Waiting runs start by their task's priority, then join time (docs/heavy-runs.md).
@@ -796,6 +807,7 @@ export async function startHomeDevices(options: {
   return {
     work: workDevices,
     loadLine,
+    awayMode,
     computerResources,
     computerLoads,
     pairing: devices,
@@ -858,6 +870,7 @@ export async function startHomeDevices(options: {
           // A run `pnpm dev`'s starter started is matched by its commit (docs/devices.md, "Matching the home's build").
           ...(options.homeBuild ? { build: options.homeBuild } : {}),
         },
+        ...(host.forkWorkerSource ? { forkWorkerTarget: host.forkWorkerSource } : {}),
         keepsStable: (deviceId) => options.keepsStable?.(deviceId) ?? false,
         updateOverRemoteLogin: (deviceId, update) => remoteLogin.update(deviceId, update),
         // Whether this computer has a Firstmate for that computer's system, and

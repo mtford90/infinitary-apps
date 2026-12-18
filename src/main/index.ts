@@ -17,7 +17,7 @@ import { askLoginShellEarly, runCommand } from "./runCommand";
 import { takeRunAgentMark } from "./runEnvironment";
 import { statusCommand } from "./runStatus";
 import { helpCommand, startAtBootCommand } from "./startAtBoot";
-import { workCommand } from "./workCommand";
+import { commandWords, workCommand } from "./workCommand";
 
 /**
  * The main entry: it decides which app this process is, and loads only
@@ -158,7 +158,129 @@ async function cacheCompiledCode(): Promise<(() => void) | null> {
   }
 }
 
-if (word) {
+async function coordinatePackagedForkTrial(id: string): Promise<void> {
+  const { app } = await import("electron");
+  const { packagedForkPublisher, readPackageJsonAt } = await import("./userDataDir");
+  const owner = process.ppid;
+  if (
+    owner <= 1 ||
+    !app.isPackaged ||
+    hostPlatform() !== "darwin" ||
+    !packagedForkPublisher(readPackageJsonAt(app.getAppPath()))
+  )
+    throw new Error("fork-coordinate-launch-refused");
+  app.setActivationPolicy("prohibited");
+  const { coordinateForkActivation } = await import("./host/forkActivation");
+  const { choice, dataDir } = await commandDataChoice();
+  await coordinateForkActivation({
+    owner,
+    id,
+    dataDir,
+    priorExecutable: process.execPath,
+    profileArgs: choice.kind === "switch" ? [`--user-data-dir=${dataDir}`] : [],
+  });
+}
+
+async function startPackagedForkTrial(forkTrialArgument: string): Promise<void> {
+  const { app } = await import("electron");
+  const { packagedForkPublisher, readPackageJsonAt } = await import("./userDataDir");
+  const { bundleOf } = await import("./runReopen");
+  const { readSelfSourceIdentity } = await import("../core/selfSource/resolve");
+  const id = forkTrialArgument.slice("--fork-trial=".length);
+  const appPath = app.getAppPath();
+  const bundle = bundleOf(process.execPath);
+  if (
+    word ||
+    work ||
+    run ||
+    status ||
+    link ||
+    boot ||
+    help ||
+    reset ||
+    !app.isPackaged ||
+    hostPlatform() !== "darwin" ||
+    !bundle ||
+    !packagedForkPublisher(readPackageJsonAt(appPath))
+  )
+    throw new Error("fork-trial-launch-refused");
+  const version = app.getVersion();
+  const { commit } = readSelfSourceIdentity({
+    isPackaged: true,
+    appPath,
+    resourcesPath: process.resourcesPath,
+    version,
+    computer: "",
+  });
+  if (!commit) throw new Error("fork-trial-launch-build-unknown");
+  // Reset and compile-cache code can touch the profile before the regular lock.
+  const { forkActivationGate, forkUpdateRoot, waitForForkCandidate } = await import(
+    "./host/forkActivation"
+  );
+  const root = forkUpdateRoot(await commandDataDir());
+  await waitForForkCandidate(root, id);
+  const forkTrial = forkActivationGate(root, id, {
+    bundle,
+    version,
+    commit,
+  });
+  // A relaunch after commitment is an ordinary launch, not another trial.
+  process.argv = process.argv.filter((arg) => arg !== forkTrialArgument);
+  const { startApp } = await import("./app");
+  await startApp(dirname(fileURLToPath(import.meta.url)), null, { forkTrial });
+}
+
+async function followInstalledFork(command: boolean): Promise<void> {
+  if (hostPlatform() !== "darwin") return;
+  const { app } = await import("electron");
+  if (!app.isPackaged) return;
+  const { packagedForkPublisher, readPackageJsonAt } = await import("./userDataDir");
+  const publisher = packagedForkPublisher(readPackageJsonAt(app.getAppPath()));
+  if (!publisher) return;
+  const { bundleOf } = await import("./runReopen");
+  const runningBundle = bundleOf(process.execPath);
+  if (!runningBundle) throw new Error("fork-reopen-bundle-unknown");
+  const { followCommittedFork } = await import("./host/forkStaging");
+  const result = await followCommittedFork({
+    dataDir: await commandDataDir(),
+    runningBundle,
+    publisher,
+    args: process.argv.slice(1),
+    command,
+  });
+  if (result === "hold" && command) throw new Error("fork-command-activation-pending");
+  if (result !== "here") process.exit(0);
+}
+
+const forkTrialArgument = process.argv.slice(1).find((arg) => arg.startsWith("--fork-trial="));
+const forkCommand = commandWords(process.argv, Boolean(process.defaultApp));
+if (!forkTrialArgument && forkCommand?.[0] !== "fork-coordinate" && !word && !work) {
+  try {
+    await followInstalledFork(Boolean(run || status || link || boot || help || reset));
+  } catch (error) {
+    console.error("[fork-update] cannot reopen the committed copy", error);
+    process.exit(1);
+  }
+}
+if (forkCommand?.[0] === "fork-coordinate") {
+  try {
+    const id = forkCommand[1];
+    if (!id || forkCommand.length !== 2 || forkTrialArgument)
+      throw new Error("fork-coordinate-invalid");
+    await coordinatePackagedForkTrial(id);
+    process.exit(0);
+  } catch (error) {
+    console.error("[fork-update] supervisor stopped", error);
+    process.exit(1);
+  }
+} else if (forkTrialArgument) {
+  try {
+    await startPackagedForkTrial(forkTrialArgument);
+  } catch (error) {
+    console.error("[fork-update] trial entry refused", error);
+    process.exit(1);
+  }
+} else if (word) {
   const { showPersonWord } = await import("./personWord");
   void showPersonWord(word);
 } else if (work) {

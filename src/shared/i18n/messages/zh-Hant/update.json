@@ -7,6 +7,7 @@
   "updateDownloadRefused": "下載未能開始（伺服器回應 {status}）。請稍後再試。",
   "updateDownloadStopped": "下載在完成前中斷。請再試一次。",
   "updateDownloadUnreachable": "Infinitary 無法連線到下載位址。請檢查網路連線後再試一次。",
+  "updateForkRestartWorkers": "這也允許在儲存 {workers} 上的工作後重新啟動這些電腦上的應用程式。",
   "updateInstallerNoStart": "安裝程式無法啟動，因此未安裝任何內容。",
   "updateLinuxInstallerNeeds": "系統的安裝程式已停止，所以沒有任何變更。它無法安裝此版本需要的以下項目：{needs}。",
   "updateMacNotStaged": "更新已下載，但無法準備好取代這份副本，所以沒有任何變化。請再試一次，或從發行頁面下載磁碟映像檔。",

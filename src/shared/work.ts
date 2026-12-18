@@ -52,7 +52,7 @@ import {
 } from "./workIdentity";
 import { secretWorkRequests } from "./workSecretRequests";
 import { HANDOVER_FILE_NAME, workRequestsOfTools } from "./workTools";
-import { updateSaveOrders } from "./workUpdate";
+import { forkWorkerOrders, updateSaveOrders } from "./workUpdate";
 
 export { type PlacedCardAnswer, placedCardAnswerSchema, placedCardSchema } from "./workCards";
 export {
@@ -1048,6 +1048,7 @@ export const workOrders = {
     }),
   },
   ...updateSaveOrders,
+  ...forkWorkerOrders,
   /**
    * The home's personal instructions and skills, whole, kept here in place
    * of the version kept before, only when its fingerprint matches what

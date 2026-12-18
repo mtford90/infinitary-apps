@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { type BuildIdentity, buildIdentitySchema } from "@shared/buildIdentity";
 import { OWN_IDENTITY, readSpellings, type Spelling } from "@shared/codeNames";
 import { settingFrom } from "@shared/envSettings";
 import {
@@ -121,6 +122,22 @@ export function packagedFlavor(readAppPackageJson: () => string): BuildFlavor {
     }
   } catch {}
   return "release";
+}
+
+/** Only the packaged application's own metadata can opt into the private updater. */
+export function packagedForkPublisher(
+  readAppPackageJson: () => string,
+): BuildIdentity["forkPublisher"] {
+  try {
+    const metadata: unknown = JSON.parse(readAppPackageJson());
+    if (metadata && typeof metadata === "object") {
+      const stamp = buildIdentitySchema.shape.forkPublisher.safeParse(
+        Reflect.get(metadata, "infinitaryForkPublisher"),
+      );
+      if (stamp.success) return stamp.data;
+    }
+  } catch {}
+  return undefined;
 }
 
 export function readPackageJsonAt(appPath: string): () => string {

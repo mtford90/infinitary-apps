@@ -1,12 +1,13 @@
 import type { Socket } from "node:net";
 import type { NetworkInterfaceInfo } from "node:os";
+import type { Writable } from "node:stream";
 import type { MachineLoginOutcome } from "@shared/accounts";
 import type { BuildIdentity } from "@shared/buildIdentity";
 import type { DeviceGrant, HomeFirewall } from "@shared/devices";
 import type { WorkInvokeChannel } from "@shared/ipc";
 import type { ResourceMemory, ResourceMemoryGate } from "@shared/resources";
 import type { CopyOrderChannel } from "@shared/standbyPeers";
-import type { SystemPackageKind } from "@shared/workUpdate";
+import type { ForkWorkerOffer, SystemPackageKind } from "@shared/workUpdate";
 import type { WebSocket } from "ws";
 import type { HomeLinkOptions, HomeLinkState } from "../devices/homeLink";
 import type { MoveDeps } from "../folderMove/move";
@@ -63,6 +64,15 @@ export type StartHelperOptions = {
   source?: import("../selfSource/resolve").SelfSourceReader;
   dataDir: string;
   say: (lines: readonly string[]) => void;
+  forkArchive?: (
+    dataDir: string,
+    offer: ForkWorkerOffer,
+    signal: AbortSignal,
+    fetch: (into: Writable, signal: AbortSignal) => Promise<void>,
+  ) => Promise<{
+    bundle: string;
+    drop: () => Promise<void>;
+  }>;
   /** Whether it runs from a packaged app; the dev and test endpoint overrides are read only off one. */
   packaged?: boolean;
   /**

@@ -44,6 +44,8 @@ export function startHomeAccountUpkeep({
   firstmate,
   reconcileFirstRun,
   step,
+  runAtBoot = (run) => run(),
+  bootHeld = () => false,
 }: {
   own: Pick<OwnAccounts, "vault" | "served" | "refreshCatalogs" | "antigravity">;
   deviceSignIns: HomeDevices["signIns"];
@@ -65,6 +67,13 @@ export function startHomeAccountUpkeep({
   firstmate: Pick<FirstmateAgent, "onQuotaRefreshed">;
   reconcileFirstRun: () => void;
   step: StepRunner;
+  /**
+   * Runs work now, or once a held boot is released: a fork update trial
+   * holds recovery and routing until it knows the new copy stays.
+   */
+  runAtBoot?: (run: () => void) => void;
+  /** Whether that hold is still on, when a quota refresh changes nothing. */
+  bootHeld?: () => boolean;
 }) {
   const { vault, served, refreshCatalogs, antigravity } = own;
   // Models a read brought in or took away, seeded and said once each
@@ -80,24 +89,25 @@ export function startHomeAccountUpkeep({
       providerName: (providerId) => flagship.providerNameOf(providerId),
       note: (text) => broadcastEvent({ type: "firstmate_note", text }),
     });
+  const reported = computerReported({
+    lastSaid: (deviceId) => deviceSignIns.lastSaid(deviceId),
+    observe: (deviceId, reading) => placedWork.observe(deviceId, reading),
+    credits: (deviceId) => onDeviceCredits(deviceId),
+    presentWork: () => scheduleWorkPresentation("device-sign-ins"),
+    reconcileCutOffs: () => supervisor.reconcileCutOffs(),
+    setupChanged: (deviceId) => deviceSetup.signInsChanged(deviceId),
+    placementChanged: (deviceId) => supervisor.placement.deviceSignInsChanged(deviceId),
+    spentRead: (deviceId) => supervisor.starts.spent.allowanceRead(deviceId),
+    syncCards: () => {
+      syncClaudeCards();
+      syncSignInAgain();
+    },
+    sweepGates: (now) => supervisor.watch.sweepGates(now),
+    modelNews: reconcileActivation,
+    now: ticker.now,
+  });
   homeDevices.attachSignIns(
-    computerReported({
-      lastSaid: (deviceId) => deviceSignIns.lastSaid(deviceId),
-      observe: (deviceId, reading) => placedWork.observe(deviceId, reading),
-      credits: (deviceId) => onDeviceCredits(deviceId),
-      presentWork: () => scheduleWorkPresentation("device-sign-ins"),
-      reconcileCutOffs: () => supervisor.reconcileCutOffs(),
-      setupChanged: (deviceId) => deviceSetup.signInsChanged(deviceId),
-      placementChanged: (deviceId) => supervisor.placement.deviceSignInsChanged(deviceId),
-      spentRead: (deviceId) => supervisor.starts.spent.allowanceRead(deviceId),
-      syncCards: () => {
-        syncClaudeCards();
-        syncSignInAgain();
-      },
-      sweepGates: (now) => supervisor.watch.sweepGates(now),
-      modelNews: reconcileActivation,
-      now: ticker.now,
-    }),
+    (deviceId) => runAtBoot(() => reported(deviceId)),
     (deviceId, accountId) => claudeCards.signInEnded(accountKey(deviceId, accountId)),
   );
   // The low-frequency liveness sweep (broker refresh posture): a
@@ -113,6 +123,7 @@ export function startHomeAccountUpkeep({
     ) => {
       const { creditsCards, autoSavedResets } = credits;
       const onQuotaRefreshed = () => {
+        if (bootHeld()) return;
         const snapshot = quota.latest();
         syncSignInAgain();
         creditsCards.readHere(snapshot);

@@ -436,7 +436,7 @@ export function updateWorkLine(device: DeviceView): string | null {
  * an attempt, not a stopped connection.
  */
 export function deviceState(device: DeviceView): { text: string; tone: "busy" | "idle" | "warn" } {
-  if (device.otherVersion?.takesWork === false)
+  if (device.forkBuildMismatch || device.otherVersion?.takesWork === false)
     return { text: DEVICE_ROW_WORDS.noNewWork, tone: "warn" };
   if (!device.inReach) {
     if (device.workSetup?.state === "starting")

@@ -19,6 +19,7 @@ import { registerFrameScheme } from "./frames/frameScheme";
 import { askNotification } from "./host/askNotification";
 import { createAxiProcessSpawner } from "./host/axiProcess";
 import { diskDiscovery } from "./host/diskDiscovery";
+import { stageForkWorkerArchive } from "./host/forkStaging";
 import { hostProbes } from "./host/hostProbes";
 import { nativeStandbyLock } from "./host/nativeSecrets";
 import { createSetAsideProcessSpawner } from "./host/setAsideProcess";
@@ -28,6 +29,7 @@ import { choosePresenceReading } from "./presence";
 import { followProcessesGone } from "./processesGone";
 import { openWindowOnReopen } from "./runReopen";
 import { onStopSignals } from "./stopSignals";
+import { packagedForkPublisher, readPackageJsonAt } from "./userDataDir";
 import { windowsStdin } from "./windowsStdin";
 import { workContext } from "./workContext";
 
@@ -229,28 +231,41 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
         flavor: place.flavor,
       });
 
+  const forkPublisher =
+    app.isPackaged && hostPlatform() === "darwin"
+      ? packagedForkPublisher(readPackageJsonAt(app.getAppPath()))
+      : undefined;
   // The yes at this computer asks its person with a notification while the work runs here.
   const ask = askNotification({ isolated, packaged: app.isPackaged });
   void runCli(args, {
     version: app.getVersion(),
+    ...(forkPublisher
+      ? {
+          forkArchive: (dataDir, offer, signal, fetch) =>
+            stageForkWorkerArchive(dataDir, app.getVersion(), offer, signal, fetch),
+        }
+      : {}),
     ...(ask ? { notifications: { ask } } : {}),
     processesGone: (hear) => {
       followProcessesGone(app, hear);
     },
     // Which build this is, which its hello tells its home (docs/devices.md, "Matching the home's build").
-    build: buildIdentityOf({
-      packaged: app.isPackaged,
-      appDir: app.getAppPath(),
-      releaseCommit: app.isPackaged
-        ? readSelfSourceIdentity({
-            isPackaged: true,
-            resourcesPath: process.resourcesPath,
-            appPath: app.getAppPath(),
-            version: app.getVersion(),
-            computer: hostname(),
-          }).commit
-        : null,
-    }),
+    build: {
+      ...buildIdentityOf({
+        packaged: app.isPackaged,
+        appDir: app.getAppPath(),
+        releaseCommit: app.isPackaged
+          ? readSelfSourceIdentity({
+              isPackaged: true,
+              resourcesPath: process.resourcesPath,
+              appPath: app.getAppPath(),
+              version: app.getVersion(),
+              computer: hostname(),
+            }).commit
+          : null,
+      }),
+      ...(forkPublisher ? { forkPublisher } : {}),
+    },
     appDir: app.getAppPath(),
     source: () =>
       readSelfSourceAsync({

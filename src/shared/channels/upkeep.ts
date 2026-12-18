@@ -7,6 +7,7 @@ import { releaseNotesViewSchema, shownReleaseNoteSchema } from "../releaseTracki
 import { resetScopeSchema } from "../reset";
 import { keptOutsideDataSchema, outsideDataDeletedSchema } from "../savedOutsideData";
 import {
+  localUpdateInstallOptionsSchema,
   presenceSettingsSchema,
   updateChannelSchema,
   updateInstallOptionsSchema,
@@ -98,7 +99,7 @@ export const upkeepChannels = {
     effect: "change",
     surface: "core",
     reach: "home",
-    request: z.tuple([updateInstallOptionsSchema.optional()]),
+    request: z.tuple([localUpdateInstallOptionsSchema.optional()]),
     response: updateInstallResultSchema,
   },
   // Turn off beside "Updates install with no password" on the Version row

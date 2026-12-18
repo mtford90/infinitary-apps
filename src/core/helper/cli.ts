@@ -68,7 +68,7 @@ import { linkWorkKinds, workKindsOf } from "./homePlace";
 import { fetchedLauncher, type HelperIO, joinHome } from "./join";
 import { moveWork } from "./moveWork";
 import type { HelperPlace } from "./place";
-import { finishRemoval, helperStatus, startHelper, workLog } from "./run";
+import { finishRemoval, helperStatus, type StartHelperOptions, startHelper, workLog } from "./run";
 import {
   type RunAgentContext,
   type RunManager,
@@ -104,6 +104,7 @@ export type CliContext = Pick<
     version: string;
     /** Which build it runs (`buildIdentityOf`), which its hello tells the home. */
     build?: BuildIdentity;
+    forkArchive?: StartHelperOptions["forkArchive"];
     /** The folder its app was loaded from: a build of its home's source in its work folder runs from there. */
     appDir?: string;
     /** Where its data lives, and whether it runs from a packaged app. */
@@ -751,6 +752,7 @@ async function runCommand(
         ...(context.notifications ? { notifications: context.notifications } : {}),
         orgTelemetry: createOrgTelemetry,
         ...(context.build ? { build: context.build } : {}),
+        ...(context.forkArchive ? { forkArchive: context.forkArchive } : {}),
         ...(context.appDir && runsSourceBuild(dataDir, context.appDir, place.packaged)
           ? { sourceRun: context.appDir }
           : {}),

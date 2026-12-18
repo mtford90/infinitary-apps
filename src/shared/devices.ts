@@ -63,8 +63,11 @@ export function deviceRunsWork(kind: DeviceKind): boolean {
 export function deviceTakesWork(device: {
   kind: DeviceKind;
   abilities?: DeviceAbilities | undefined;
+  forkBuildMismatch?: true | undefined;
 }): boolean {
-  return deviceRunsWork(device.kind) && device.abilities?.work.on !== false;
+  return (
+    deviceRunsWork(device.kind) && device.abilities?.work.on !== false && !device.forkBuildMismatch
+  );
 }
 
 /**
@@ -743,6 +746,12 @@ export const deviceViewSchema = z.strictObject({
    * it is out of reach, when the home cannot tell.
    */
   otherVersion: deviceOtherVersionSchema.optional(),
+  /** Connected remote Mac needs the fork's own update, not a release Match. */
+  forkBuildMismatch: z.literal(true).optional(),
+  /** One explicit worker restart against the exact archive the home has already installed. */
+  forkCatchUp: z
+    .object({ token: z.string().regex(/^[a-f0-9]{64}$/), version: z.string() })
+    .optional(),
   /**
    * The version of Infinitary its work runs, while connected on this
    * computer's version; one on another version says it in `otherVersion`.
@@ -1217,7 +1226,7 @@ function appVersionLine(device: { system?: DeviceSystem | undefined }, version: 
  * copy differs or says nothing.
  */
 export function sharedVersion(device: DeviceView): string | undefined {
-  if (isPhone(device) || device.otherVersion) return undefined;
+  if (isPhone(device) || device.otherVersion || device.forkBuildMismatch) return undefined;
   const app = device.appVersion;
   const work = device.workVersion;
   if (app && (!app.same || app.app === undefined)) return undefined;

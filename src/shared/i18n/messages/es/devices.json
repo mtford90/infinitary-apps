@@ -75,6 +75,8 @@
   "devicesFirstMatesSwitch": "Cambiar de primer oficial",
   "devicesFirstMatesSwitchNamed": "Cambiar de primer oficial; se muestra {name}",
   "devicesFirstMatesThisComputer": "En este ordenador",
+  "devicesForkBuildMismatch": "Este Mac ejecuta una compilación distinta de Infinitary. No aceptará trabajo nuevo hasta ejecutar la compilación correspondiente de la bifurcación.",
+  "devicesForkCatchUpRestart": "Actualizar a {version} y reiniciar",
   "devicesHandOverRunsOn": "Se ejecuta en: este ordenador, que ahora ejecuta tu primer oficial y su trabajo",
   "devicesHandOverTask": "Se ejecuta aquí ahora: tu primer oficial llegó al ordenador que la ejecutaba y se hizo cargo de su trabajo, con la misma copia de trabajo y los mismos archivos",
   "devicesHomeAccountAsk": "¿Crear allí una cuenta llamada infinitary para tu primer oficial?",

@@ -474,6 +474,7 @@ export type DevicesTabViewProps = {
   onAskRemove: (deviceId: string | null) => void;
   /** Update on a computer on another version of Firstmate. */
   onUpdate: (device: DeviceView) => void;
+  onForkCatchUp?: (id: string, token: string) => void;
   onRemove: (deviceId: string, when?: DeviceRemoveWhen) => void;
   onKeep: (deviceId: string) => void;
   /** Carry its tasks on's open question; absent where it cannot be asked. */

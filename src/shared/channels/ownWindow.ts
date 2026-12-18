@@ -111,13 +111,17 @@ export const ownWindowChannels = {
    * carries the work on when nothing replaced the copy, and `replaced`
    * ends that first mate with its work still saved, for the new copy to
    * resume. The hold ends when the window's connection drops. `now`, sent
-   * only by an older window, saves as without it.
+   * only by an older window, saves as without it. `cut: false` lets a fork
+   * save go at the deadline rather than cutting a turn.
    */
   "inf:update:hold": {
     effect: "change",
     surface: "core",
     reach: "home",
-    request: z.tuple([updateHoldStepSchema, updateInstallOptionsSchema.optional()]),
+    request: z.tuple([
+      updateHoldStepSchema,
+      updateInstallOptionsSchema.extend({ cut: z.literal(false).optional() }).optional(),
+    ]),
     response: updateHoldSchema,
   },
   /**

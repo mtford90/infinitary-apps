@@ -22,11 +22,23 @@ const ASK_AGAIN_MS = 100;
  * where nothing is lost ("Saving its work before an update").
  */
 export function pauseTasksFor(
-  work: SaveLink,
+  work: SaveLink & Partial<Pick<WorkDevices, "onVersion">>,
   updates: Pick<CrewUpdates, "pauseForUpdate">,
 ): NonNullable<ComputersOptions["pauseTasks"]> {
-  return (deviceId, { caughtUp, ...pause }) => {
-    const there = saveThereFor(work, deviceId, undefined, caughtUp);
+  const onVersion = work.onVersion?.bind(work);
+  const forkSaveLink: SaveLink | undefined = onVersion && {
+    inReach: (id) => !!work.version(id),
+    version: (id) => work.version(id),
+    onWorkDevice: (listener) =>
+      onVersion((deviceId, version) => {
+        listener({ deviceId, contact: version ? "in-reach" : "gone" });
+      }),
+    ask: (id, channel, args) => work.ask(id, channel, args, { anyVersion: true }),
+  };
+  return (deviceId, { caughtUp, forkTrial, ...pause }) => {
+    const link = forkTrial ? forkSaveLink : work;
+    const there = link ? saveThereFor(link, deviceId, undefined, caughtUp) : undefined;
+    if (forkTrial && !there) return Promise.reject(new DeviceOutOfReachError());
     return updates.pauseForUpdate(deviceId, {
       ...pause,
       ...(there ? { there } : {}),

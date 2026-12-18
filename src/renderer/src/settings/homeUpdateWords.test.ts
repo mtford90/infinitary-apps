@@ -47,6 +47,13 @@ describe("the first mate's computer's update row", () => {
     );
   });
 
+  // INFI-14: a paired Mac must not be offered an ordinary restart for a fork update.
+  it("explains the unavailable fork update without offering an install", () => {
+    const unavailable: HomeUpdate = { ...OFFERED, step: "fork-unavailable", offered: null };
+    expect(homeUpdateLine(unavailable, "Mac mini")).toBe("No update is available");
+    expect(homeUpdateOffersUpdate(unavailable)).toBe(false);
+  });
+
   // The captain's "this gigantic text blob is bad UX": the open lines carry counts, however
   // many tasks run, and the names wait in a list shown on demand.
   it("confirms with counts, keeps what can be lost in the open and the names in the list", () => {

@@ -456,6 +456,11 @@ export const packageUpdateAddressQuestionSchema = z.strictObject({
 export type PackageUpdateAddressQuestion = z.infer<typeof packageUpdateAddressQuestionSchema>;
 
 export const remoteLoginUpdateOptionsSchema = z.strictObject({
+  /** Exact fork catch-up shown beside this paired computer, never a stock update option. */
+  forkCatchUp: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   password: z.string().min(1).max(1024).optional(),
   address: remoteLoginAddressSchema.optional(),
   confirm: z.string().min(1).max(160).optional(),

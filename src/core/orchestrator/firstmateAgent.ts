@@ -1731,7 +1731,7 @@ export class FirstmateAgent {
 
   /** Every drain of the lane, its own coalescing re-poke included, passes here (`FirstmateLane.drainInbox`). */
   private drainInbox(): Promise<void> {
-    return this.lane.drainInbox();
+    return this.options.canDrainInbox?.() === false ? Promise.resolve() : this.lane.drainInbox();
   }
   /** The app's own steer. Not queued, a fold's recovery stays set and a take back's gate holds alone. */
   private appSteer(input: ServedInput, first = false): void {

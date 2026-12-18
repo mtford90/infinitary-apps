@@ -3,6 +3,7 @@ import type { Socket } from "node:net";
 import type { BrowserViewer } from "@core/browser/browserViews";
 import { AUTOMATION_SEVERAL_TIMES, previewArgsFor } from "@core/connection/automationCompatibility";
 import {
+  GOOGLE_ACCOUNTS,
   HOME_ADDED_ADDRESSES,
   MCP_OWN_APPS,
   SIGN_IN_ATTEMPTS,
@@ -53,7 +54,12 @@ import {
 import { HERE, HOME } from "@shared/deviceNames";
 import { type DeviceFold, splitDialAddress, type ThisMac } from "@shared/devices";
 import { replayedPointing } from "@shared/events";
-import { HOME_UPDATE_CHECKS, HOME_UPDATE_STATUS, homeUpdateSchema } from "@shared/homeUpdate";
+import {
+  FORK_UPDATE_UNAVAILABLE,
+  HOME_UPDATE_CHECKS,
+  HOME_UPDATE_STATUS,
+  homeUpdateSchema,
+} from "@shared/homeUpdate";
 import * as m from "@shared/i18n/messages.generated";
 import {
   type CoreInvokeChannel,
@@ -853,6 +859,7 @@ export class ViewBackend {
         : {}),
       ...(listsChange(state.homeChanges, MCP_OWN_APPS) ? { mcpOwnApps: true as const } : {}),
       ...(listsChange(state.homeChanges, X_INTEGRATION) ? { xIntegration: true as const } : {}),
+      ...(listsChange(state.homeChanges, GOOGLE_ACCOUNTS) ? { googleAccounts: true as const } : {}),
       ...(listsChange(state.homeChanges, USAGE_TASK_SORT)
         ? { homeUsageTaskSort: true as const }
         : {}),
@@ -1289,14 +1296,16 @@ export class ViewBackend {
   /**
    * The version of Infinitary the other Mac runs, as its own update status
    * says it (`inf:home-update:status`, asked on every major); null from a
-   * home too old to answer it.
+   * home too old to answer it or one that offers no release follow target.
    */
   private async homeAppVersion(): Promise<string | null> {
     const state = this.link.state();
     if (!homeAnswersUpdate(state.homeVersion, state.homeChanges)) return null;
     const parsed = homeUpdateSchema.safeParse(await this.link.invoke(HOME_UPDATE_STATUS, []));
-    if (parsed.success) this.homeSaid = parsed.data.version;
-    return parsed.success ? parsed.data.version : null;
+    const version =
+      parsed.success && parsed.data.step !== FORK_UPDATE_UNAVAILABLE ? parsed.data.version : null;
+    if (version !== null) this.homeSaid = version;
+    return version;
   }
 
   /**

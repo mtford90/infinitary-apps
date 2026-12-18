@@ -657,7 +657,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         () => {
           // The captain's Match is their yes to that computer running this
           // Mac's source, asked once per computer (docs/devices.md, "Matching the home's build").
-          services.computers.allowSource(deviceId);
+          if (options?.forkCatchUp === undefined) services.computers.allowSource(deviceId);
           return services.computers.update(deviceId, options);
         },
         options?.address !== undefined || options?.packageFallback === true,

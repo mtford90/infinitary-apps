@@ -6,6 +6,7 @@
  * carries it on after the restart, and the update goes on.
  */
 
+import { type InvokeRequest, parseInvokeRequest } from "@shared/ipc";
 import { UPDATE_SAVE_LIMIT_MS } from "@shared/workUpdate";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -88,6 +89,15 @@ async function watcherAndIdleTask(outlivesAbort = false) {
   return { h, watcher, notes, idle, work, saving, resumedRows };
 }
 
+function windowHold(work: CrewWorkForUpdate) {
+  const hold = createUpdateHold(work, vi.fn());
+  const viewer: BrowserViewer = { show: () => {}, onGone: () => {} };
+  return (...args: InvokeRequest<"inf:update:hold">) => {
+    const [step, options] = parseInvokeRequest("inf:update:hold", args);
+    return hold(viewer, step, options?.cut);
+  };
+}
+
 describe("an update whose save waits on a call that never ends", () => {
   it("cuts the turn still running at 2 minutes, keeps its row, and the update goes on", async () => {
     const { h, watcher, notes, idle, saving, resumedRows } = await watcherAndIdleTask();
@@ -144,11 +154,9 @@ describe("an update whose save waits on a call that never ends", () => {
   // them: the first mate counts the limit, and its cut answers the window.
   it("cuts the turn at the limit through the first mate's hold, and the window's update goes on", async () => {
     const { h, watcher, work, resumedRows } = await watcherAndIdleTask();
-    const hold = createUpdateHold(work, vi.fn());
-    const viewer: BrowserViewer = { show: () => {}, onGone: () => {} };
     const windowSaving = createUpdateSaving(
       // The window reads its first mate's status on a real interval: these tests fake only timeouts.
-      crewWorkHeldThere((step) => hold(viewer, step), 5),
+      crewWorkHeldThere(windowHold(work), 5),
     );
     let settled: boolean | undefined;
     void windowSaving.save().then((saved) => {
@@ -173,6 +181,49 @@ describe("an update whose save waits on a call that never ends", () => {
     expect(saving.status()?.until).toBe(started + UPDATE_SAVE_LIMIT_MS);
     saving.later();
     await tick();
+    await h.supervisor.disposeAll();
+  });
+});
+
+// INFI-14: a fork's staged copy waits for a later Restart rather than cut running work.
+describe("a fork update's save that keeps running work", () => {
+  it("leaves a running turn untouched at the deadline when the window asks the home to save", async () => {
+    const { h, watcher, work, resumedRows } = await watcherAndIdleTask();
+    const ask = windowHold(work);
+    const windowSaving = createUpdateSaving(crewWorkHeldThere(ask));
+    try {
+      const saving = windowSaving.save({ cut: false });
+      await tick();
+      expect(await ask("status")).toMatchObject({
+        saved: false,
+        work: { state: "saving", tasks: [WATCHER] },
+      });
+
+      await vi.advanceTimersByTimeAsync(UPDATE_SAVE_LIMIT_MS);
+      expect(await saving).toBe(false);
+      expect(await ask("status")).toEqual({ saved: false });
+      expect(watcher.aborts).toEqual([]);
+      expect(watcher.isStreaming()).toBe(true);
+      expect(resumedRows()).toEqual([]);
+    } finally {
+      await h.supervisor.disposeAll();
+    }
+  });
+
+  it("cuts nothing at the limit, lets the update go and carries the turn on", async () => {
+    const { h, watcher, saving } = await watcherAndIdleTask();
+    let settled: boolean | undefined;
+    void saving.save({ cut: false }).then((saved) => {
+      settled = saved;
+    });
+    await tick();
+    expect(saving.status()?.tasks).toEqual([WATCHER]);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE + QUIT_SETTLE_MS);
+    await tick();
+    expect(settled).toBe(false);
+    expect(watcher.aborts).toEqual([]);
+    expect(saving.status()).toBeUndefined();
+    expect(h.supervisor.updates.resumingAfterUpdate()).toEqual([]);
     await h.supervisor.disposeAll();
   });
 });

@@ -1,8 +1,23 @@
 #!/bin/sh
-# Builds, signs, notarizes and staples the fork's Apple silicon app into
+# Builds, signs, notarizes and staples the fork's universal Mac app into
 # dist/fork/ (docs/fork-signed-build.md). Reads no secret: the notarization
 # credential is the keychain profile stored in the fork keychain.
 set -eu
+: "${INFINITARY_FORK_SOURCE_SHA:?pin the exact source commit}"
+if [ "$(git rev-parse HEAD)" != "$INFINITARY_FORK_SOURCE_SHA" ] ||
+   [ -n "$(git status --porcelain)" ]; then
+  printf >&2 '%s\n' 'The fork build needs a clean checkout at the pinned source commit.'
+  exit 1
+fi
+: "${INFINITARY_FORK_VERSION:?set the fork build version}"
+node -e '
+  const parts = process.argv[1].split(".");
+  if (parts.length !== 3 || parts.some((part) => /\D/.test(part) || !/^(0|[1-9][0-9]*)$/.test(part))) {
+    console.error("The fork build version must be a stable semantic version.");
+    process.exit(1);
+  }
+' "$INFINITARY_FORK_VERSION"
+export INFINITARY_RELEASE_VERSION="$INFINITARY_FORK_VERSION"
 DIR="${INFINITARY_FORK_SIGNING_DIR:-$HOME/.infinitary/fork-signing}"
 KEYCHAIN="$DIR/fork-dev-id.keychain-db"
 PROFILE="${INFINITARY_FORK_NOTARY_PROFILE:-infinitary-fork-notary}"
@@ -24,11 +39,13 @@ trap restore EXIT
 security unlock-keychain -p "" "$KEYCHAIN"
 # shellcheck disable=SC2086
 echo "$ORIGINAL_LIST" | xargs security list-keychains -d user -s "$KEYCHAIN"
-node_modules/.bin/electron-builder --mac dir --arm64 --config electron-builder.fork.yml
+node_modules/.bin/electron-builder --mac dir --universal --config electron-builder.fork.yml \
+  "-c.extraMetadata.version=$INFINITARY_FORK_VERSION"
 restore
 trap - EXIT
 
-APP="dist/mac-arm64/Infinitary Fork.app"
+APP="dist/mac-universal/Infinitary Fork.app"
+/usr/bin/lipo -verify_arch x86_64 arm64 "$APP/Contents/MacOS/Infinitary Fork"
 OUT="dist/fork"
 mkdir -p "$OUT"
 ditto -c -k --keepParent "$APP" "$OUT/notarize-upload.zip"
@@ -37,4 +54,4 @@ xcrun stapler staple "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 spctl --assess --type execute --verbose=4 "$APP"
 rm -f "$OUT/notarize-upload.zip"
-ditto -c -k --keepParent "$APP" "$OUT/Infinitary-Fork-arm64.zip"
+ditto -c -k --keepParent "$APP" "$OUT/Infinitary-Fork-universal.zip"

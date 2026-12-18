@@ -1,4 +1,5 @@
 import type { UpdateHold, UpdateHoldStep } from "@shared/channels/ownWindow";
+import type { InvokeRequest } from "@shared/ipc";
 import type { BrowserViewer } from "../browser/browserViews";
 import { type CrewWorkForUpdate, createUpdateSaving } from "./updateWork";
 
@@ -21,7 +22,7 @@ export function createUpdateHold(
   work: CrewWorkForUpdate,
   /** Ends this first mate with its work saved, for its starter to start the new copy. */
   replaced: () => void,
-): (window: BrowserViewer, step: UpdateHoldStep) => Promise<UpdateHold> {
+): (window: BrowserViewer, step: UpdateHoldStep, cut?: false) => Promise<UpdateHold> {
   const saving = createUpdateSaving(work);
   let holder: BrowserViewer | null = null;
   let saved = false;
@@ -34,7 +35,7 @@ export function createUpdateHold(
     const status = saving.status();
     return { saved, ...(status ? { work: status } : {}) };
   };
-  return async (window, step) => {
+  return async (window, step, cut) => {
     switch (step) {
       case "save": {
         if (holder !== window) {
@@ -45,7 +46,7 @@ export function createUpdateHold(
             letGo();
           });
         }
-        const done = await saving.save();
+        const done = await saving.save(cut === false ? { cut } : undefined);
         // The window left, or let it go, while the work was being saved: nothing holds it.
         if (done && holder !== window) saving.release();
         else saved = done;
@@ -81,12 +82,12 @@ const HOLD_READ_MS = 1_000;
  * chosen is released, so the first mate never holds work nobody waits on.
  */
 export function crewWorkHeldThere(
-  ask: (step: UpdateHoldStep) => Promise<UpdateHold>,
+  ask: (...args: InvokeRequest<"inf:update:hold">) => Promise<UpdateHold>,
   every = HOLD_READ_MS,
 ): CrewWorkForUpdate {
   const quietly = (step: UpdateHoldStep) => void ask(step).catch(() => {});
   return {
-    save: async ({ signal, waiting }) => {
+    save: async ({ signal, waiting, cut }) => {
       const later = () => quietly("later");
       signal.addEventListener("abort", later, { once: true });
       const reading = setInterval(() => {
@@ -99,7 +100,8 @@ export function crewWorkHeldThere(
           .catch(() => {});
       }, every);
       try {
-        const hold = await ask("save");
+        // An older home refuses the no-cut option; never retry as an ordinary save.
+        const hold = await (cut === false ? ask("save", { cut }) : ask("save"));
         // A first mate older than the cut at the save's limit lets the update go there.
         if (!hold.saved) return hold.letGo ? "let-go" : "withdrawn";
         if (!signal.aborted) return "saved";

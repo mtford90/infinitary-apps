@@ -5,6 +5,11 @@
 # (docs/fork-signed-build.md).
 extends: ./electron-builder.dev.yml
 productName: Infinitary Fork
+extraMetadata:
+  infinitaryBuildFlavor: dev
+  infinitaryForkPublisher:
+    teamId: B6MNS4NM69
+    bundleId: com.getinfinitary.infinitary.dev
 mac:
   # electron-builder's discovery needs a name that is listed as trusted; the
   # `sign` hook below signs with the certificate hash it is given.
@@ -16,4 +21,4 @@ mac:
   target:
     - target: dir
       arch:
-        - arm64
+        - universal

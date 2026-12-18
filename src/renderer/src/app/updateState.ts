@@ -1,4 +1,9 @@
-import { checksUpdates, type UpdateChannel, type UpdateStatus } from "@shared/update";
+import {
+  checksUpdates,
+  type LocalUpdateInstallOptions,
+  type UpdateChannel,
+  type UpdateStatus,
+} from "@shared/update";
 import { UPDATE_LATER, UPDATE_PROBLEMS, UPDATE_STEP_WORDS } from "@shared/updateWords";
 import { create } from "zustand";
 
@@ -145,7 +150,11 @@ export async function chooseUpdateChannel(channel: UpdateChannel): Promise<void>
   }
 }
 
-export async function installOfferedUpdate(): Promise<void> {
+/**
+ * Installs the offered version; a fork's verified offer names its prepared
+ * build and the paired Macs its restart covers.
+ */
+export async function installOfferedUpdate(options?: LocalUpdateInstallOptions): Promise<void> {
   const own = subscription;
   useUpdateState.setState({ busy: true, installing: true, problem: null, later: null });
   const timer = setInterval(() => {
@@ -155,8 +164,9 @@ export async function installOfferedUpdate(): Promise<void> {
     // The tick goes with an install only while it still asks for a password.
     const { allowPasswordFree, status } = useUpdateState.getState();
     const allow = allowPasswordFree && status?.passwordFree?.on === false;
+    const asked = { ...options, ...(allow ? { allowPasswordFree: true as const } : {}) };
     const result = await window.infinitary.update.install(
-      allow ? { allowPasswordFree: true } : undefined,
+      Object.keys(asked).length > 0 ? asked : undefined,
     );
     if (own === subscription && !result.ok)
       useUpdateState.setState(result.later ? { later: UPDATE_LATER } : { problem: result.problem });

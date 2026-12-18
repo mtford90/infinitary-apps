@@ -74,6 +74,8 @@
   "devicesFirstMatesSwitch": "Switch first mate",
   "devicesFirstMatesSwitchNamed": "Switch first mate, showing {name}",
   "devicesFirstMatesThisComputer": "On this computer",
+  "devicesForkBuildMismatch": "This Mac runs a different Infinitary build. It will not take new work until it runs the matching fork build.",
+  "devicesForkCatchUpRestart": "Update to {version} and restart",
   "devicesHandOverRunsOn": "Runs on: this computer, which now runs your first mate and its work",
   "devicesHandOverTask": "Runs here now: your first mate arrived on the computer that ran it and took its work over, with the same working copy and files",
   "devicesHomeAccountAsk": "Make an account named infinitary there for your first mate?",

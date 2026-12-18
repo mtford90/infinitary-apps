@@ -7,6 +7,7 @@
   "updateDownloadRefused": "The download did not start (the server answered {status}). Try again later.",
   "updateDownloadStopped": "The download stopped before it finished. Try again.",
   "updateDownloadUnreachable": "Infinitary could not reach the download. Check your connection and try again.",
+  "updateForkRestartWorkers": "This also lets the app restart on {workers} after saving work there.",
   "updateInstallerNoStart": "The installer could not start, so nothing was installed.",
   "updateLinuxInstallerNeeds": "The system's installer stopped, so nothing changed. It could not install what this version needs: {needs}.",
   "updateMacNotStaged": "The update downloaded, but it could not be prepared to replace this copy, so nothing changed. Try again, or download the disk image from the releases page.",

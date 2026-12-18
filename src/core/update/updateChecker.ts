@@ -8,6 +8,7 @@ import { PolicyLocked } from "@shared/managedPolicy";
 import { ALLOW_UPDATES_LINE } from "@shared/passwordFreeUpdates";
 import { isAlphaVersion, isNewerVersion, isStableVersion, parseSemver } from "@shared/semver";
 import type {
+  LocalUpdateInstallOptions,
   UpdateChannel,
   UpdateInstallOptions,
   UpdateInstallResult,
@@ -22,6 +23,11 @@ import { thisDeviceSystem } from "../platform";
 import { ACTIVE_MARK_HEADER, type ActiveMarks, createActiveMarks } from "./activeMark";
 import { type ChannelPolicy, lockedChannel } from "./channelLock";
 import { DEV_STARTER_SETTING, readStarterSession } from "./devStarter";
+import {
+  createForkUpdateChecker,
+  type ForkUpdateDriver,
+  type PreparedForkUpdate,
+} from "./forkUpdates";
 import {
   createLinuxInstaller,
   INSTALLS_IN_APP,
@@ -111,7 +117,7 @@ export type UpdateChecker = {
    * Installs the offered version where the app installs its own updates,
    * then starts it; answers only when it could not.
    */
-  install: (asked?: UpdateInstallOptions) => Promise<UpdateInstallResult>;
+  install: (asked?: LocalUpdateInstallOptions) => Promise<UpdateInstallResult>;
   /**
    * Update later (docs/alpha.md, "Saving work before an update"): lets an
    * update go while it saves the crew's work, so nothing is replaced and
@@ -925,9 +931,11 @@ function keptAndSettled(follow: {
 }
 
 export type InstalledUpdateCheckerOptions = {
+  forkDriver?: ForkUpdateDriver;
+  forkWorkersFor?: (candidate: PreparedForkUpdate) => readonly { id: string; name: string }[];
   macDriver?: MacUpdateDriver;
   app: Pick<HostAppInfo, "version" | "packaged" | "userDataDir"> &
-    Partial<Pick<HostAppInfo, "platform" | "resourcesDir">>;
+    Partial<Pick<HostAppInfo, "platform" | "resourcesDir" | "forkBuild">>;
   openExternal: (url: string) => void | Promise<void>;
   /**
    * Quits and starts the app again, from `execPath` when an AppImage was
@@ -1005,6 +1013,16 @@ export function createInstalledUpdateChecker(
   options: InstalledUpdateCheckerOptions,
 ): UpdateChecker {
   const { app } = options;
+  if (app.forkBuild?.forkPublisher || options.forkDriver)
+    return createForkUpdateChecker(
+      app.version,
+      options.forkDriver,
+      createUpdateSaving(options.work),
+      {
+        intervalMs: DEFAULT_INTERVAL_MS,
+        ...(options.forkWorkersFor ? { workersFor: options.forkWorkersFor } : {}),
+      },
+    );
   const env = options.env ?? process.env;
   // Dev/e2e only, like the quota endpoints: a packaged app never reads
   // these, so its update source and installed version cannot be redirected.

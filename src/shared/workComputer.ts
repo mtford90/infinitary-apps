@@ -35,8 +35,8 @@ export function resolveWorkComputer(
 
 /**
  * Resolve where a project's next task starts among computers that run work,
- * refusing one whose Can take work is off with the words that say how to
- * turn it on (docs/devices.md, "What a computer can do"). Tasks already
+ * refusing a fork build mismatch or a disabled Can take work switch
+ * (docs/devices.md, "What a computer can do"). Tasks already
  * there are not asked about here: they finish where they started.
  */
 export function resolveTakingWork(asked: string, computers: readonly DeviceView[]): string {
@@ -45,6 +45,7 @@ export function resolveTakingWork(asked: string, computers: readonly DeviceView[
     computers.filter((device) => deviceRunsWork(device.kind)),
   );
   const device = computers.find((each) => each.id === resolved);
+  if (device?.forkBuildMismatch) throw new Error(m.devicesForkBuildMismatch());
   if (device && !deviceTakesWork(device))
     throw new Error(m.devicesTakesNoWork({ device: wordedDeviceLabel(device) }));
   return resolved;

@@ -53,6 +53,8 @@ export type BesideMode = {
 };
 
 export type ShellOptions = {
+  /** A fork trial holds recovery until the home has opened its own connection. */
+  beforeHomeRecovery?: () => Promise<void>;
   policy?: import("@core/policy/managedPolicy").ManagedPolicyOwner;
   joined: JoinedHome;
   /** This computer's key reminder, once the window's profile has one (`./keyReminders.ts`). */

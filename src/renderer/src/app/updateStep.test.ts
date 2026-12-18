@@ -324,3 +324,19 @@ describe("the update ladder", () => {
     });
   });
 });
+
+// INFI-14: a Restart click must say which verified version it selects, even after an error.
+it("keeps the verified version beside an actionable Restart after a check fails", () => {
+  expect(
+    step({
+      ...OFFERED,
+      phase: "ready",
+      prepared: "a".repeat(64),
+      problem: UPDATE_PROBLEMS.checkFailed,
+    }),
+  ).toMatchObject({
+    line: `${UPDATE_NOTICES.available("0.1.31")} ${UPDATE_PROBLEMS.checkFailed}`,
+    prepared: "a".repeat(64),
+    primary: { action: "install", label: UPDATE_WORDS.ready },
+  });
+});

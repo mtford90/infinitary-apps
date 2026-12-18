@@ -636,8 +636,11 @@ export class BesideWindow {
    * copy before the installer replaced it, and macOS's installer refuses
    * to replace a copy that runs. The new copy's window starts it again.
    */
-  async replacing(): Promise<void> {
-    if (!this.options.beside.installsUpdates || !this.window.inReach()) return;
+  async replacing(required = false): Promise<void> {
+    if (!this.options.beside.installsUpdates || !this.window.inReach()) {
+      if (required) throw new Error("fork-trial-command-owner-unavailable");
+      return;
+    }
     await this.window.dispatch("inf:update:hold", ["replaced"]);
     await this.options.beside.starter?.stop({ forget: false });
   }

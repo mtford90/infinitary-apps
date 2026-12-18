@@ -7,6 +7,7 @@
   "updateDownloadRefused": "다운로드가 시작되지 않았습니다(서버 응답: {status}). 나중에 다시 시도하세요.",
   "updateDownloadStopped": "다운로드가 완료되기 전에 중단되었습니다. 다시 시도하세요.",
   "updateDownloadUnreachable": "Infinitary가 다운로드에 연결할 수 없습니다. 연결을 확인한 후 다시 시도하세요.",
+  "updateForkRestartWorkers": "이렇게 하면 {workers}에서도 작업을 저장한 뒤 앱을 다시 시작할 수 있습니다.",
   "updateInstallerNoStart": "설치 프로그램을 시작할 수 없어 아무것도 설치하지 않았습니다.",
   "updateLinuxInstallerNeeds": "시스템 설치 프로그램이 멈춰서 아무것도 바뀌지 않았어요. 이 버전에 필요한 다음 항목을 설치하지 못했어요: {needs}.",
   "updateMacNotStaged": "업데이트를 다운로드했지만 이 사본을 대체할 준비를 하지 못해 아무것도 바뀌지 않았어요. 다시 시도하거나 릴리스 페이지에서 디스크 이미지를 다운로드하세요.",

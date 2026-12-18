@@ -1,10 +1,13 @@
 import { homeFollowersOf } from "@shared/homeFollowers";
-import { HOME_STOPS_MAX } from "@shared/homeUpdate";
+import { FORK_UPDATE_UNAVAILABLE, HOME_STOPS_MAX, type HomeUpdate } from "@shared/homeUpdate";
 import * as m from "@shared/i18n/messages.generated";
 import type { UpdateChannel } from "@shared/update";
-import { askingView } from "../askedFromAView";
+import { askingView, askingViewLists } from "../askedFromAView";
+import { contractChange } from "../connection/contractChanges";
 import type { CoreDispatcherOptions } from "../dispatcher";
 import { createHomeUpdates } from "./homeUpdate";
+
+const FORK_WORKER_PUBLISHER = contractChange("fork-worker-publisher");
 
 /**
  * This computer's own update as the core answers it (docs/view.md, "Updating
@@ -45,13 +48,37 @@ export function dispatcherHomeUpdates({ services, host, emit, ownWindow }: CoreD
     const id = askingView();
     return id ? services.devices.list().find((device) => device.id === id)?.name : undefined;
   };
+  const forkView = (): boolean => {
+    const id = askingView();
+    return id !== undefined && services.computers.blocksReleaseFollowing(id);
+  };
+  // A fork view reads the home's version and stops, never an offer to follow.
+  const forFork = async (read: () => Promise<HomeUpdate>): Promise<HomeUpdate> => {
+    if (!forkView()) return read();
+    // Older desktop followers treat any version on this route as permission to follow it.
+    if (!askingViewLists(FORK_WORKER_PUBLISHER)) throw new Error(m.viewHomeUpdateAtComputer());
+    const { version, channel, stops } = await read();
+    return {
+      version,
+      channel,
+      stops,
+      step: FORK_UPDATE_UNAVAILABLE,
+      offered: null,
+      waitingFor: [],
+      problem: null,
+    };
+  };
   return {
     "inf:update:status": () => homeUpdates.own(),
-    "inf:home-update:status": () => homeUpdates.status(askingView()),
-    "inf:home-update:check": () => homeUpdates.check(askingView()),
-    "inf:home-update:channel": (next: UpdateChannel) => homeUpdates.channel(next, askingView()),
+    "inf:home-update:status": () => forFork(() => homeUpdates.status(askingView())),
+    "inf:home-update:check": () => forFork(() => homeUpdates.check(askingView())),
+    "inf:home-update:channel": (next: UpdateChannel) =>
+      forFork(() => homeUpdates.channel(next, askingView())),
     // An Update now from an older view, its argument, waits as Update does.
-    "inf:home-update:install": () => homeUpdates.install(askingViewName()),
+    "inf:home-update:install": async () => {
+      if (forkView()) throw new Error(m.refuseNoUpdateIsAvailable());
+      return homeUpdates.install(askingViewName());
+    },
     "inf:home-update:later": () => homeUpdates.later(),
     "inf:update:password-free-off": () =>
       services.updateChecker.passwordFreeOff?.() ?? services.updateChecker.getStatus(),

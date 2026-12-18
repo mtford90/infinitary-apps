@@ -80,6 +80,9 @@ export const FETCH_APP_PATH = "/firstmate";
  */
 export const FETCH_SOURCE_PATH = "/infinitary-source";
 
+/** A paired worker fetches only the private archive its home armed for its exact trial. */
+export const FETCH_FORK_PATH = "/infinitary-fork-archive";
+
 /** What a computer sends to `FETCH_SOURCE_PATH`: the commit it was asked to build. */
 export const fetchSourceRequestSchema = z.strictObject({
   commit: z.string().regex(/^[a-f0-9]{40,64}$/),
@@ -479,6 +482,8 @@ export const clientFrameSchema = z.union([
        * sent. Said until the home has heard it.
        */
       failedUpdate: z.literal(true).optional(),
+      /** A signed fork worker still has an unacknowledged trial and cannot take new work. */
+      forkTrialPending: z.literal(true).optional(),
       /**
        * A Linux computer that runs work keeping no copy of its own for the
        * update order to replace, such as Ubuntu's system package

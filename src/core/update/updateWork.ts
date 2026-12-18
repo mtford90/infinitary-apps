@@ -2,9 +2,8 @@ import type { UpdateStatus, UpdateWork } from "@shared/update";
 import { UPDATE_SAVE_LIMIT_MS } from "@shared/workUpdate";
 
 /**
- * How a save for an update ended; `let-go` only from a first mate older
- * than the cut at the save's limit (`UPDATE_SAVE_LIMIT_MS`), whose own
- * limit let its update go, read as Update later.
+ * How a save for an update ended; `let-go` means its deadline passed without
+ * cutting running work, read as Update later.
  */
 export type UpdateSaveEnd = "saved" | "withdrawn" | "let-go";
 
@@ -23,6 +22,11 @@ export type CrewWorkForUpdate = {
   save: (options: {
     signal: AbortSignal;
     waiting: (tasks: string[], until?: number) => void;
+    /**
+     * False: nothing is cut at the limit; the save lets the update go there
+     * and ends `let-go`, as a staged fork copy waits for a later Restart.
+     */
+    cut?: false;
   }) => Promise<UpdateSaveEnd>;
   /**
    * The save's limit is counted where the work is, which says when it
@@ -39,9 +43,10 @@ export type UpdateSaving = {
   status: () => UpdateWork | undefined;
   /**
    * Saves the crew's work for the update; false when Update later let the
-   * update go first. Past its limit the save cuts what still runs and is saved.
+   * update go first or a no-cut save reached its limit. At the deadline an
+   * ordinary save cuts what still runs and counts as saved.
    */
-  save: () => Promise<boolean>;
+  save: (options?: { cut?: false }) => Promise<boolean>;
   /** Update later: lets the update go while work is being saved; false when none is. */
   later: () => boolean;
   /** The update did not replace the copy after its work was saved: the work carries on. */
@@ -69,7 +74,7 @@ export function createUpdateSaving(
       const tasks = work.resuming();
       return tasks.length > 0 ? { state: "resuming", tasks } : undefined;
     },
-    save: async () => {
+    save: async (options) => {
       if (!work) return true;
       if (saving) return false;
       // The crew counts the same limit from this same moment (`CrewUpdates.saveForUpdate`).
@@ -86,6 +91,7 @@ export function createUpdateSaving(
             own.tasks = tasks;
             if (work.limitThere) own.until = until;
           },
+          ...(options?.cut === false ? { cut: false as const } : {}),
         });
         saved = outcome === "saved";
         return saved;

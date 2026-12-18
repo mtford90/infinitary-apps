@@ -12,6 +12,8 @@ import type { RestartWatch } from "./restartWatch";
  * its limit (`UPDATE_SAVE_LIMIT_MS`) it cuts what still runs and is `saved`.
  */
 export type UpdateSaveOutcome = Exclude<UpdateStopsOutcome, "limit">;
+/** A save asked not to cut also ends `let-go` at its limit, with the update let go. */
+type UncutSaveOutcome = UpdateSaveOutcome | "let-go";
 /**
  * How a computer's pause for its update ended (`pauseForUpdate`); its limit
  * is counted by the update that asked it (`Computers.saveWork`).
@@ -731,13 +733,30 @@ export class CrewUpdates {
    * A save still waiting `limitMs` after it began cuts each turn still
    * running, and each one it stops from then on, waits at most
    * `QUIT_SETTLE_MS` more for them to end, as a quit does, then resolves
-   * `saved` with their rows kept. A second ask joins the
+   * `saved` with their rows kept; with `cut` false it cuts nothing there,
+   * lets the update go and resolves `let-go`. A second ask joins the
    * first. Turns on other computers go on there, and an idle or paused task
    * is left as it is.
    */
+  saveForUpdate(options?: {
+    signal?: AbortSignal;
+    waiting?: (tasks: string[]) => void;
+    limitMs?: number;
+  }): Promise<UpdateSaveOutcome>;
+  saveForUpdate(options: {
+    signal?: AbortSignal;
+    waiting?: (tasks: string[]) => void;
+    limitMs?: number;
+    cut?: false;
+  }): Promise<UncutSaveOutcome>;
   saveForUpdate(
-    options: { signal?: AbortSignal; waiting?: (tasks: string[]) => void; limitMs?: number } = {},
-  ): Promise<UpdateSaveOutcome> {
+    options: {
+      signal?: AbortSignal;
+      waiting?: (tasks: string[]) => void;
+      limitMs?: number;
+      cut?: false;
+    } = {},
+  ): Promise<UncutSaveOutcome> {
     if (this.localUpdate) return this.localUpdate.saving;
     if (this.host.disposed()) return Promise.resolve("saved");
     const turns = new Map<string, UpdateTurn>();
@@ -756,8 +775,14 @@ export class CrewUpdates {
     this.localUpdate = update;
     for (const task of [...this.host.runtimes()])
       if (task.turn.running && this.heldForUpdate(task.id)) this.stopForUpdate(task, update);
-    update.saving = this.saveTurns(update, options.signal, options.limitMs ?? UPDATE_SAVE_LIMIT_MS);
-    return update.saving;
+    const saving = this.saveTurns(
+      update,
+      options.signal,
+      options.limitMs ?? UPDATE_SAVE_LIMIT_MS,
+      options.cut !== false,
+    );
+    update.saving = saving.then((outcome) => (outcome === "let-go" ? "withdrawn" : outcome));
+    return saving;
   }
 
   /**
@@ -773,7 +798,8 @@ export class CrewUpdates {
     update: LocalUpdate,
     signal: AbortSignal | undefined,
     limitMs: number,
-  ): Promise<UpdateSaveOutcome> {
+    cut: boolean,
+  ): Promise<UncutSaveOutcome> {
     const settle = (ms: number, atLimit: "limit" | "saved") =>
       update.stops.settle({
         current: () => this.localUpdate === update,
@@ -782,6 +808,10 @@ export class CrewUpdates {
         atLimit,
       });
     let outcome = await settle(limitMs, "limit");
+    if (outcome === "limit" && !cut) {
+      if (this.localUpdate === update) this.releaseUpdate();
+      return "let-go";
+    }
     if (outcome === "limit") {
       update.now = true;
       for (const { task } of update.turns.values())

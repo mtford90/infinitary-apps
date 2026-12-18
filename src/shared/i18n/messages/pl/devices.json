@@ -76,6 +76,8 @@
   "devicesFirstMatesSwitch": "Przełącz pierwszego oficera",
   "devicesFirstMatesSwitchNamed": "Przełącz pierwszego oficera, teraz pokazywany: {name}",
   "devicesFirstMatesThisComputer": "Na tym komputerze",
+  "devicesForkBuildMismatch": "Ten komputer uruchamia inną kompilację Infinitary. Nie przyjmie nowej pracy, dopóki nie uruchomi pasującej kompilacji forka.",
+  "devicesForkCatchUpRestart": "Zaktualizuj do {version} i uruchom ponownie",
   "devicesHandOverRunsOn": "Działa na: ten komputer, na którym działa teraz twój pierwszy oficer i jego praca",
   "devicesHandOverTask": "Działa teraz tutaj: twój pierwszy oficer przybył na komputer, który wykonywał to zadanie, i przejął jego pracę, z tą samą kopią roboczą i tymi samymi plikami",
   "devicesHomeAccountAsk": "Utworzyć tam konto o nazwie infinitary dla twojego pierwszego oficera?",

@@ -1,5 +1,14 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { chmodSync, createWriteStream, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import {
+  chmodSync,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+} from "node:fs";
 import { hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -10,7 +19,12 @@ import { readsFetchAppSystem } from "@shared/contractFeatures";
 import { COMPUTER } from "@shared/deviceNames";
 import type { DeviceGrant } from "@shared/devices";
 import { spellingOfUserDataFolder, userDataFolderOf } from "@shared/userDataFolders";
-import type { UpdateDownload, UpdateProgress, WorkUpdateAnswer } from "@shared/workUpdate";
+import type {
+  ForkWorkerOffer,
+  UpdateDownload,
+  UpdateProgress,
+  WorkUpdateAnswer,
+} from "@shared/workUpdate";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { type DialOptions, fetchFirstmate } from "../devices/dial";
 import { LINUX_APP_FILE } from "../devices/farSystems";
@@ -41,14 +55,19 @@ import { canKeepPackageCopy, keepPackageCopy } from "./packageCopy";
 import { homeDialOptions } from "./route";
 import {
   beginTrial,
+  disarmTrial,
   openTrialOf,
   previousOf,
   putBack,
+  reservePackageSwitch,
   savedFiles,
   setAside,
   setAsidePath,
+  syncForkWorkerApp,
+  syncForkWorkerService,
   trialInProgress,
   trialWatchOf,
+  watchForkTrial,
   watchTrial,
 } from "./updateTrial";
 import {
@@ -388,6 +407,109 @@ async function keepOnTrial(
   // With no trial written, nothing could go back: the previous copy goes.
   if (!openTrial(dataDir, kept, previousOf(kept), options.log)) return undefined;
   return async () => watchTrial(dataDir, watch, { seconds: options.trialSeconds });
+}
+
+/** A verified fork can only take over a service with an exact runnable fallback. */
+export async function keepForkWorker(
+  options: Pick<UpdateHereOptions, "dataDir" | "background" | "trialSeconds">,
+  offer: ForkWorkerOffer,
+  bundle: string,
+): Promise<(() => Promise<void>) | undefined> {
+  const { dataDir, background } = options;
+  const installed = readInstalled(dataDir);
+  const { app, service } = installed;
+  const context = background?.context;
+  if (!context || !service || !("launchctl" in context) || context.dataDir !== dataDir)
+    throw new Error("fork-worker-not-restartable");
+  const target = join(dataDir, "app", basename(bundle));
+  if (!app) {
+    const first = keepsFirst(options, installed);
+    if (!first || service.label !== `${offer.publisher.bundleId}.work` || existsSync(target))
+      throw new Error("fork-worker-not-restartable");
+    return keepFirstFork(first, target, bundle, offer, options.trialSeconds);
+  }
+  if (app !== target || !app.endsWith(".app") || !existsSync(app))
+    throw new Error("fork-worker-not-restartable");
+  const previous = previousOf(app);
+  if (existsSync(previous)) throw new Error("fork-worker-backup-already-exists");
+  await watchForkTrial(context, service, { app, previous, offer }, options.trialSeconds);
+  const releaseSwitch = reservePackageSwitch(dataDir);
+  try {
+    syncForkWorkerApp(keepApp(bundle, dataDir, { previous }));
+    releaseSwitch();
+  } catch (error) {
+    try {
+      if (existsSync(previous)) {
+        rmSync(app, { recursive: true, force: true });
+        renameSync(previous, app);
+      }
+      rmSync(`${app}.next`, { recursive: true, force: true });
+      syncForkWorkerApp(app);
+    } catch (restoreError) {
+      releaseSwitch();
+      throw new AggregateError([error, restoreError]);
+    }
+    disarmTrial(dataDir, true);
+    throw error;
+  }
+}
+
+async function keepFirstFork(
+  first: FirstCopy,
+  app: string,
+  bundle: string,
+  offer: ForkWorkerOffer,
+  seconds?: number,
+) {
+  const { context, dataDir, service, env } = first;
+  const parent = dirname(app);
+  const prefix = `${basename(setAsidePath(dataDir))}-fork-`;
+  const record = join(dataDir, "installed.json");
+  if (!existsSync(service.file) || !existsSync(record) || trialInProgress(dataDir))
+    throw new Error("fork-worker-not-restartable");
+  mkdirSync(parent, { recursive: true, mode: 0o700 });
+  // The worker serializes update orders. Without a published trial, no switch started.
+  for (const entry of readdirSync(parent)) {
+    if (entry.startsWith(prefix)) rmSync(join(parent, entry), { recursive: true, force: true });
+  }
+  const previous = mkdtempSync(join(parent, prefix));
+  let restore: ReturnType<typeof setAside>;
+  try {
+    restore = setAside(previous, [{ path: service.file }, { path: record }]);
+    await watchForkTrial(
+      context,
+      service,
+      { app, previous, offer, reload: { restore, remove: [app, `${app}.next`] } },
+      seconds,
+    );
+  } catch (error) {
+    rmSync(previous, { recursive: true, force: true });
+    throw error;
+  }
+  const releaseSwitch = reservePackageSwitch(dataDir);
+  try {
+    const kept = keepApp(bundle, dataDir);
+    const launcher = fetchedLauncher(kept);
+    if (!launcher || !existsSync(launcher.executable))
+      throw new Error("fork-worker-not-restartable");
+    syncForkWorkerApp(kept);
+    rewriteInBackground(context, service, { launcher, env, app: kept });
+    syncForkWorkerService(service.file, record);
+    releaseSwitch();
+  } catch (error) {
+    try {
+      putBack(restore, previous, true);
+      rmSync(app, { recursive: true, force: true });
+      rmSync(`${app}.next`, { recursive: true, force: true });
+      syncForkWorkerService(service.file, record, dirname(app));
+    } catch (restoreError) {
+      releaseSwitch();
+      throw new AggregateError([error, restoreError]);
+    }
+    if (disarmTrial(dataDir, true)) rmSync(previous, { recursive: true, force: true });
+    throw error;
+  }
+  return () => reloadInBackground(context, service);
 }
 
 export type DownloadHereOptions = UpdateHereOptions & {

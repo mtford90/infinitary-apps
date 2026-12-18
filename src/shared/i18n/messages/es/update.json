@@ -7,6 +7,7 @@
   "updateDownloadRefused": "La descarga no empezó (el servidor respondió {status}). Inténtalo de nuevo más tarde.",
   "updateDownloadStopped": "La descarga se detuvo antes de terminar. Inténtalo de nuevo.",
   "updateDownloadUnreachable": "Infinitary no pudo acceder a la descarga. Comprueba tu conexión e inténtalo de nuevo.",
+  "updateForkRestartWorkers": "Esto también permite reiniciar la aplicación en {workers} después de guardar el trabajo allí.",
   "updateInstallerNoStart": "El instalador no pudo iniciarse, así que no se instaló nada.",
   "updateLinuxInstallerNeeds": "El instalador del sistema se detuvo, así que nada cambió. No pudo instalar lo que necesita esta versión: {needs}.",
   "updateMacNotStaged": "La actualización se descargó, pero no se pudo preparar para reemplazar esta copia, así que no cambió nada. Inténtalo de nuevo o descarga la imagen de disco desde la página de versiones.",
