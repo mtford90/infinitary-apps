@@ -1412,6 +1412,13 @@ export class HomeBrowsers {
     return this.local.isLaunched(taskId);
   }
 
+  /** Whether a task runs on this Mac and holds no browser of either kind, so a page given to it opens fresh here. */
+  freeHere(taskId: string): boolean {
+    return (
+      !this.there.holds(taskId) && !this.local.isOpen(taskId) && !this.local.isLaunched(taskId)
+    );
+  }
+
   holdLaunched(taskId: string, ended: () => void): (() => void) | undefined {
     return this.there.holds(taskId) ? undefined : this.local.holdLaunched(taskId, ended);
   }

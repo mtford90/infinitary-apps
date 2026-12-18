@@ -296,6 +296,13 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
      */
     carries: z.literal(true).optional(),
     /**
+     * On a browser the captain opened, what Give to crewmate offers
+     * (docs/task-browser.md, "Giving a page to a crewmate"): `clean`, the
+     * page's address without its query, fragment, name or password, for a
+     * clean page the captain confirms. Absent before the page shows a website.
+     */
+    give: z.strictObject({ clean: z.string().min(1).max(TASK_BROWSER_PASTE_MAX) }).optional(),
+    /**
      * The signed-in sites this browser may use (docs/task-browser.md,
      * "Signed-in sites"): one the captain let it use on its request card,
      * one whose rule lets tasks use it without asking, or one the captain
@@ -560,6 +567,42 @@ export const browserLaunchedSignInSchema = z.discriminatedUnion("choice", [
   z.strictObject({ choice: z.literal("keep"), page: z.string().min(1).max(300) }),
 ]);
 export type BrowserLaunchedSignIn = z.infer<typeof browserLaunchedSignInSchema>;
+
+/**
+ * The captain's Give to crewmate on a browser they opened
+ * (docs/task-browser.md, "Giving a page to a crewmate"), bound to what their
+ * view showed: the browser by its handle, `site`, the site its page was on,
+ * and the recipient, a new crewmate or an open task's own. The page stays
+ * private: the crewmate opens `clean`, the address the captain confirmed, on
+ * a clean page of its own.
+ */
+export const browserGiveSchema = z.strictObject({
+  handle: taskBrowserHandleSchema,
+  site: z.string().min(1).max(300),
+  // The captain's words to the crewmate are one message, bounded as a card reply is.
+  words: z.string().trim().min(1).max(CARD_REPLY_MAX_CHARS),
+  to: z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("new") }),
+    z.strictObject({ kind: z.literal("task"), task: z.string().min(1).max(64) }),
+  ]),
+  clean: browserLaunchAddressSchema,
+});
+export type BrowserGive = z.infer<typeof browserGiveSchema>;
+
+/** What Give to crewmate answers: the task whose crewmate got it, or why nothing moved, in words. */
+export const browserGiveResultSchema = z.union([
+  z.strictObject({ ok: z.literal(true), taskId: z.string().min(1).max(64) }),
+  z.strictObject({ ok: z.literal(false), text: z.string() }),
+]);
+export type BrowserGiveResult = z.infer<typeof browserGiveResultSchema>;
+
+/** An open task whose crewmate Give to crewmate may wake with a clean page. */
+export const browserGiveRecipientSchema = z.strictObject({
+  taskId: z.string().min(1).max(64),
+  key: z.string().max(64),
+  title: z.string(),
+});
+export type BrowserGiveRecipient = z.infer<typeof browserGiveRecipientSchema>;
 
 /**
  * What the captain's input answers (docs/task-browser.md, "Copy"): done, with

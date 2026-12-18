@@ -241,6 +241,16 @@ It opens only in Infinitary's window on the computer where your first mate lives
   Closing Infinitary's window, quitting, or a crash of its page closes it too.
 - Hide and **Close browser** take you back to where you opened it, such as a section of Settings.
 
+**Give to crewmate**, on the line under the address field, hands work on the page to a crewmate.
+Write what the crewmate should do, choose a new crewmate or one already working on a task, and press **Give** or Enter.
+A task that already has a browser open, or runs on another computer, is not offered.
+
+- The page stays private and open for you: the crewmate never gets the page itself.
+- The crewmate opens a clean page at the address you confirm, which leaves out the part after `?` or `#` and carries none of this page's sign-ins or saved data.
+  A crewmate already working on a task opens it in that task's own browser, where a sign-in you allowed that task may apply.
+- The task's record keeps your words with the clean page's address, never the page's title.
+- The crewmate never submits, buys or sends anything that matters on the page: it stops at the last step and asks you.
+
 To tell your first mate about the page, write it in your message yourself.
 A computer runs one browser of your own at a time, and it counts toward that computer's four task browsers.
 A download asks you where to save it, goes only there, and stays after you close the browser.

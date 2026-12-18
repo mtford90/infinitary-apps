@@ -203,6 +203,9 @@ import type { ProjectTagChange, ProjectTagChangeResult } from "./tags";
 import type { DeviceTailscale, TailscaleStatus } from "./tailscale";
 import type { TakeBackResult } from "./takeBack";
 import type {
+  BrowserGive,
+  BrowserGiveRecipient,
+  BrowserGiveResult,
   BrowserLaunch,
   BrowserLaunchedSignIn,
   BrowserLaunchResult,
@@ -1048,6 +1051,14 @@ export type FirstmateApi = {
       handle: TaskBrowserHandle,
       choice: BrowserLaunchedSignIn,
     ) => Promise<TaskBrowserCommandResult>;
+    /**
+     * Give to crewmate (docs/task-browser.md, "Giving a page to a crewmate"):
+     * a clean page at the confirmed address to a new or an open task's
+     * crewmate, as the view showed it, while the page stays private.
+     */
+    give: (taskId: string, request: BrowserGive) => Promise<BrowserGiveResult>;
+    /** The open tasks whose crewmate Give to crewmate may wake with a clean page. */
+    giveRecipients: (taskId: string) => Promise<BrowserGiveRecipient[]>;
   };
   projects: {
     /** Scratch plus every project the managed repositories belong to, with live counts. */

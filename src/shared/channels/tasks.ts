@@ -15,6 +15,9 @@ import {
   privateSitesViewSchema,
 } from "../privateSites";
 import {
+  browserGiveRecipientSchema,
+  browserGiveResultSchema,
+  browserGiveSchema,
   browserLaunchAddressSchema,
   browserLaunchedSignInSchema,
   browserLaunchResultSchema,
@@ -333,6 +336,23 @@ export const taskChannels = {
       browserLaunchedSignInSchema,
     ]),
     response: taskBrowserCommandResultSchema,
+  },
+  // The captain's Give to crewmate on a browser they opened, as their view
+  // showed it, and the open tasks it may go to (docs/task-browser.md,
+  // "Giving a page to a crewmate").
+  "inf:browser:give": {
+    effect: "change",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([z.string().min(1).max(64), browserGiveSchema]),
+    response: browserGiveResultSchema,
+  },
+  "inf:browser:give-recipients": {
+    effect: "read",
+    surface: "core",
+    reach: "home",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: z.array(browserGiveRecipientSchema),
   },
   // The website sign-ins saved on this Mac for task browsers, and the
   // captain's Remove in Settings (docs/task-browser.md, "Signed-in sites").
