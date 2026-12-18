@@ -17,7 +17,8 @@
       "!.lavish",
       "!src/core/runbooks/parts/map.js",
       "!src/core/runbooks/parts/map.*.js",
-      "!tests/share-page/cards"
+      "!tests/share-page/cards",
+      "!tests/fixtures/point-at-held/page.html"
     ]
   },
   "formatter": {
@@ -634,6 +635,7 @@
         "!src/core/devices/relay.test.ts",
         "!src/core/devices/dnsSd.test.ts",
         "!src/core/devices/computerUpdate.test.ts",
+        "!src/core/devices/forkWorkerUpdate.test.ts",
         "!src/core/devices/computerUpdateDownload.test.ts",
         "!src/core/devices/computerUpdateTrial.test.ts",
         "!src/core/devices/packageWorkerUpdate.test.ts",
@@ -653,6 +655,9 @@
         "!src/core/personal/liveWorkspace.test.ts",
         "!src/core/personal/personalExtensions.test.ts",
         "!src/core/personal/personalExtensionsKeptFiles.test.ts",
+        "!src/core/personal/personalExtensionsSaveFiles.test.ts",
+        "!src/core/bots/botsMemory.test.ts",
+        "!src/core/bots/webhooks.test.ts",
         "!src/core/personal/personalExtensions.twoBuilds.test.ts",
         "!src/core/personal/sequencesSkill.test.ts",
         "!src/core/personal/workspace.test.ts",
@@ -726,6 +731,7 @@
         "!src/main/host/darwinFreshAuthentication.test.ts",
         "!src/main/host/linuxSecretCustody.test.ts",
         "!src/main/host/chrome/chromeEngine.integration.test.ts",
+        "!src/main/host/chrome/placedPick.integration.test.ts",
         "!src/main/host/chrome/installedBrowserPolicy.integration.test.ts",
         "!src/main/host/linuxSecretCustody.thread.test.ts",
         "!src/main/host/linuxFreshAuthentication.test.ts",
@@ -772,6 +778,9 @@
         "!tests/failure-annotations.test.ts",
         "!tests/fork-stable-sync-publisher-guard.test.ts",
         "!tests/fork-stable-sync.test.ts",
+        "!tests/fork-update-source.test.ts",
+        "!tests/fork-mac-package.test.ts",
+        "!src/main/host/forkActivation.integration.test.ts",
         "!tests/batch-read.test.ts",
         "!tests/batch-confirm-action.test.ts",
         "!tests/android-gradle-retries.test.ts",

@@ -69,6 +69,8 @@ export const MAC_UNIT_FILES = [
   // Signing stand-ins, bundle tools and real Homebrew (where installed).
   "tests/local-codesign.test.ts",
   "tests/release-contract.test.ts",
+  // The fork packaging script's slice check, read by the Mac's own lipo.
+  "tests/fork-mac-package.test.ts",
   "tests/cask-consumers.test.ts",
   // ditto: the installed check's byte-tampered copy, made beside the kept signed copies.
   "tests/installer-tampered-copy.test.ts",

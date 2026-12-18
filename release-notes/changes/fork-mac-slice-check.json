@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-mac-slice-check",
+      "reason": "Fixes the argument order of the two-slice check in the fork's own signed packaging script, which refused every built app before upload; the published app and the release packaging do not change."
+    }
+  ]
+}
