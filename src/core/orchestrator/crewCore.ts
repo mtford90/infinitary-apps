@@ -1,5 +1,6 @@
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import type { EffectiveTaskPolicies, TaskPolicyEdits } from "@shared/taskPolicies";
+import type { HandoverFile } from "@shared/work";
 import type { CrewPrograms, ProgramRunner } from "../program/programRunner";
 import type { JobEnds } from "../session/conversationRules";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -25,6 +26,7 @@ import type { InPlaceWork } from "./inPlaceWork";
 import type { TaskIntake } from "./intake";
 import type { IntegrationAsks } from "./integrationAsks";
 import type { ReportIntake } from "./reportIntake";
+import type { ReportSortFacts, ReportSortRule } from "./reportSort";
 import type { WakeOpenReview } from "./reportWakes";
 import type { RestartWatch } from "./restartWatch";
 import type { ReviewRead } from "./reviewHandoff";
@@ -96,6 +98,8 @@ export type CrewCore = {
   ruleNotes(): RuleNotes | undefined;
   /** Make the rule of each step filed waiting for its declared outside event (`HoldRules.watchDeclaredSteps`). */
   watchDeclaredSteps(): void;
+  /** The bots whose chats and runs are crew tasks, once bound (docs/bots.md). */
+  bots(): CrewBots | undefined;
   /** Whether a task's events skip supervision: a review task itself. */
   bypassesSupervision(taskId: string): boolean;
   /** An emitter withdraws its own card (close_card). */
@@ -124,4 +128,22 @@ export type CrewCore = {
   reviewToReread(builder: TaskRecord, currentHead?: string): WakeOpenReview | undefined;
   /** The one router for crew lifecycle events. */
   routeCrewEvent(taskId: string, wake: TypedWake, origin: ServedWakeOrigin): number | null | void;
+};
+
+/**
+ * What the crew asks of the bots (docs/bots.md): whether a task is a bot's
+ * chat or run, a sorted report of one to post to its chat, the memory
+ * files its report hands back, and a refusal to open one whose session is
+ * not served the runbook skills its brief names.
+ */
+export type CrewBots = {
+  owns(taskId: string): boolean;
+  heard(
+    taskId: string,
+    report: string,
+    sorted: { rule: ReportSortRule },
+    facts: ReportSortFacts,
+  ): void;
+  takeBack(taskId: string, dir: string, files: readonly HandoverFile[]): Promise<void>;
+  checkServed(taskId: string, served: readonly string[]): void;
 };

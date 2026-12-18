@@ -15,6 +15,7 @@
   "panelChangeAutomationPauseAll": "暫停所有自動化",
   "panelChangeAutomationState": "暫停或恢復自動化",
   "panelChangeAwayMode": "離開模式",
+  "panelChangeBotMessage": "傳訊息給機器人",
   "panelChangeCardSize": "卡片大小",
   "panelChangeCopyStop": "停止在另一台電腦上保留副本",
   "panelChangeCostLimit": "任務何時在多花之前詢問",

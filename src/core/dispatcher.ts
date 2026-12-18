@@ -1374,6 +1374,12 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:observe:live": (sessionId) => services.observe.live(sessionId),
 
     ...automationHandlers(services, say),
+    // Bots (docs/bots.md): the one service answers each; its words are the trail.
+    "inf:bots:list": () => services.bots.list(),
+    "inf:bots:page": (args) => services.bots.page(args),
+    "inf:bots:edit": (edit) => services.bots.edit(edit),
+    "inf:bots:delete": (id) => services.bots.remove(id),
+    "inf:bots:message": (message) => services.bots.message(message),
     "inf:usage:summary": (query) => services.usage.summary(query),
     "inf:usage:tasks": (query) => services.usage.tasks(query),
     "inf:usage:task-costs": (query) => services.usage.taskCosts(query),

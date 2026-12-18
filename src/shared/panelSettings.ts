@@ -26,7 +26,7 @@ export const PANEL_UNREADABLE = {
     "its value names projects, folders, computers, accounts, sign-ins, sites, integrations, runbooks, directions or an install",
   layout: "its value places every panel, not only the panel reading it",
   home: "only the computer that holds it reads it, never a view of it",
-  read: "a panel reads it through a read of its own (quota.snapshot, automation.list or automation.kept)",
+  read: "a panel reads it through a read of its own (quota.snapshot, automation.list, automation.kept or bots.list)",
   unchecked: "how the crew's models are chosen: not yet checked field by field for a panel",
   own: "a person's own ambient styles or color themes, in their own words: read by the first mate and Settings, not yet offered to a panel",
   later:
@@ -170,6 +170,9 @@ export const PANEL_SETTINGS: Record<ActionName, PanelSetting> = {
   "automation-pause-all": { unreadable: "read" },
   "automation-notes": { unreadable: "read" },
   "automation-delete": { unreadable: "read" },
+  "bot-edit": { unreadable: "read" },
+  "bot-delete": { unreadable: "read" },
+  "bot-message": { unreadable: "read" },
   "automation-apply": { unreadable: "read" },
   "project-file-apply": { unreadable: "read" },
   "kept-job-remove": { unreadable: "read" },

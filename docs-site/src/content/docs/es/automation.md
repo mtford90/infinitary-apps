@@ -26,6 +26,8 @@ source:
     "09b619aef95c8a72"
   "#the-automation-panel":
     "1b9072414d50d0fb"
+  "#bots":
+    "a55b2881cfda7ca4"
 title: Automatización
 description: Dale a tu primer oficial una indicación que se ejecuta según un horario o cuando pasa algo, y pausa, cambia o vuelve a leer cualquiera de ellas en Configuración.
 ---
@@ -172,3 +174,14 @@ Cuando tienes una automatización, el panel **Automatización** aparece en el co
 Enumera el estado y la próxima ejecución de cada automatización.
 Haz clic en una para abrirla en Configuración.
 Consulta [Paneles](/es/panels/).
+
+## Bots {#bots}
+
+Un bot es un ayudante permanente que conservas: un nombre, un propósito, un runbook que sigue, una carpeta de memoria en tu espacio de trabajo personal, el ordenador en el que vive y un modelo.
+Pide a tu primer oficial que cree uno.
+En cuanto tienes un bot, el panel **Bots** aparece debajo de las tareas.
+Haz clic en un bot, o pulsa Intro sobre él, para abrir su página.
+**Chat** es su única conversación: escríbele ahí y lee lo que encontró, con las tarjetas que te esperan bajo **Te necesita**.
+**Memoria** muestra los archivos de su carpeta de memoria, y **Disparadores** lista las automatizaciones que lo ejecutan.
+Una automatización que nombra un bot lo ejecuta enseguida en su ordenador, sin tu primer oficial, y publica lo que encontró en su chat.
+Un bot pasa a tu primer oficial el trabajo que no hace él mismo, así que un cambio en un proyecto te sigue llegando como tarjeta.

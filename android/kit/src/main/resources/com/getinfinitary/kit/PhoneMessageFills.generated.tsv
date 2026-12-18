@@ -625,6 +625,54 @@ bedrockUnreachable	host
 bootOffRunAgain		
 bootOffStopRefusedLinux	reason,user	
 bootOffStopRefusedMac	reason,user	
+botsAdded	name	
+botsChanged	name	
+botsChatStarted	name,task	
+botsChatTitle	name	
+botsPanelChatEmpty	name	
+botsPanelChatLabel		
+botsPanelCount	count	count
+botsPanelEmpty		
+botsPanelFileCut		
+botsPanelFileSize	kib	
+botsPanelFromFirstmate		
+botsPanelFromRule		
+botsPanelFromYou		
+botsPanelListLabel		
+botsPanelLivesOn	computer	
+botsPanelLoading		
+botsPanelMemoryEmpty		
+botsPanelMemoryFiles		
+botsPanelMemoryMissing		
+botsPanelMessageLabel	name	
+botsPanelMessagePlaceholder		
+botsPanelNeedLabel	title	
+botsPanelNeedsCount	count	count
+botsPanelNeedsHeading		
+botsPanelNoTriggers		
+botsPanelOpenAutomation		
+botsPanelOpenTask		
+botsPanelPickFile		
+botsPanelRowLabel	computer,count,name,status	count
+botsPanelRowTrailing	computer,count	count
+botsPanelRunbook	runbook	
+botsPanelSend		
+botsPanelSending		
+botsPanelStatusIdle		
+botsPanelStatusWaiting		
+botsPanelStatusWorking		
+botsPanelTabChat		
+botsPanelTabMemory		
+botsPanelTabTriggers		
+botsPanelTabsLabel		
+botsPanelTriggerLabel	title,when	
+botsPanelTriggersLabel		
+botsPanelWorkingCount	count	count
+botsReadList		
+botsReadPage		
+botsRemoved	name	
+botsRunNotTaken	name,reason,rule	
+botsTold	name	
 cardAccountSwitchActiveMake	to	
 cardAccountSwitchActiveResumeRoom	to	
 cardAccountSwitchActiveRoom	to	
@@ -3076,6 +3124,7 @@ panelChangeAutomationEdit
 panelChangeAutomationPauseAll		
 panelChangeAutomationState		
 panelChangeAwayMode		
+panelChangeBotMessage		
 panelChangeCardSize		
 panelChangeCopyStop		
 panelChangeCostLimit		

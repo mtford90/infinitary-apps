@@ -613,6 +613,8 @@ describe("action permissions and channel parity", () => {
       "automation-state",
       "automation-pause-all",
       "automation-delete",
+      // Bots (docs/bots.md): the first mate passes the captain's words on to a bot when it judges they are for it.
+      "bot-message",
     ]);
     expect(ACTIONS["automation-edit"].tier).toBe("asked");
   });

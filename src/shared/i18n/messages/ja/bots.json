@@ -1,0 +1,65 @@
+{
+  "botsAdded": "ボット{name}を追加しました。",
+  "botsChanged": "ボット{name}を変更しました。",
+  "botsChatStarted": "あなたの言葉で{name}のチャット（{task}）を始めました。",
+  "botsChatTitle": "{name}：チャット",
+  "botsPanelChatEmpty": "{name}にはまだ何も伝えていません。下に書いてチャットを始めましょう。",
+  "botsPanelChatLabel": "チャット",
+  "botsPanelCount": {
+    "plural": "count",
+    "other": "ボット{count}件"
+  },
+  "botsPanelEmpty": "まだボットはありません",
+  "botsPanelFileCut": "このファイルは冒頭だけを表示しています。",
+  "botsPanelFileSize": "{kib} KB",
+  "botsPanelFromFirstmate": "一等航海士",
+  "botsPanelFromRule": "自動化",
+  "botsPanelFromYou": "あなた",
+  "botsPanelListLabel": "ボット",
+  "botsPanelLivesOn": "{computer}上",
+  "botsPanelLoading": "ボットを読み込み中",
+  "botsPanelMemoryEmpty": "メモリフォルダにはまだファイルがありません",
+  "botsPanelMemoryFiles": "メモリのファイル",
+  "botsPanelMemoryMissing": "メモリフォルダはまだ個人ワークスペースにありません。ボットが初めて何かを保存するときに作ります",
+  "botsPanelMessageLabel": "{name}へのメッセージ",
+  "botsPanelMessagePlaceholder": "質問するか、仕事を任せましょう",
+  "botsPanelNeedLabel": "{title} · 開く",
+  "botsPanelNeedsCount": {
+    "plural": "count",
+    "other": "{count}件があなたを待っています"
+  },
+  "botsPanelNeedsHeading": "あなたを待っています",
+  "botsPanelNoTriggers": "このボットを動かす自動化はまだありません。一等航海士にルールを向けるよう頼んでください。",
+  "botsPanelOpenAutomation": "自動化を開く",
+  "botsPanelOpenTask": "タスクを開く",
+  "botsPanelPickFile": "読むファイルを選んでください",
+  "botsPanelRowLabel": {
+    "plural": "count",
+    "other": "{name} · {status} · {computer} · カード{count}件があなたを待っています"
+  },
+  "botsPanelRowTrailing": {
+    "plural": "count",
+    "other": "{computer} · あなた宛て{count}件"
+  },
+  "botsPanelRunbook": "ランブック {runbook}",
+  "botsPanelSend": "送信",
+  "botsPanelSending": "送信中",
+  "botsPanelStatusIdle": "待機中",
+  "botsPanelStatusWaiting": "あなたを待っています",
+  "botsPanelStatusWorking": "作業中",
+  "botsPanelTabChat": "チャット",
+  "botsPanelTabMemory": "メモリ",
+  "botsPanelTabTriggers": "トリガー",
+  "botsPanelTabsLabel": "ボットのページ",
+  "botsPanelTriggerLabel": "{title} · {when} · 設定で開く",
+  "botsPanelTriggersLabel": "このボットを動かす自動化",
+  "botsPanelWorkingCount": {
+    "plural": "count",
+    "other": "{count}件が作業中"
+  },
+  "botsReadList": "あなたのボットとそれぞれが待っているもの",
+  "botsReadPage": "各ボットのチャットとメモリー",
+  "botsRemoved": "ボット{name}を削除しました。",
+  "botsRunNotTaken": "ボット{name}が「{rule}」の実行を引き受けられなかったため、一等航海士に回しました：{reason}",
+  "botsTold": "{name}に伝えました。"
+}

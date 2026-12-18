@@ -543,6 +543,96 @@
       <string>La comprobación que falló se superó al volver a ejecutarse. Se fusiona por su cuenta cuando terminen las otras %1$ld comprobaciones. No necesitas hacer nada.</string>
     </dict>
   </dict>
+  <key>botsPanelCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld bot</string>
+      <key>many</key>
+      <string>%1$ld bots</string>
+      <key>other</key>
+      <string>%1$ld bots</string>
+    </dict>
+  </dict>
+  <key>botsPanelNeedsCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld te necesita</string>
+      <key>many</key>
+      <string>%1$ld te necesitan</string>
+      <key>other</key>
+      <string>%1$ld te necesitan</string>
+    </dict>
+  </dict>
+  <key>botsPanelRowLabel</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld tarjeta te espera</string>
+      <key>many</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld tarjetas te esperan</string>
+      <key>other</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld tarjetas te esperan</string>
+    </dict>
+  </dict>
+  <key>botsPanelRowTrailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$@ · %2$ld para ti</string>
+      <key>many</key>
+      <string>%1$@ · %2$ld para ti</string>
+      <key>other</key>
+      <string>%1$@ · %2$ld para ti</string>
+    </dict>
+  </dict>
+  <key>botsPanelWorkingCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld trabajando</string>
+      <key>many</key>
+      <string>%1$ld trabajando</string>
+      <key>other</key>
+      <string>%1$ld trabajando</string>
+    </dict>
+  </dict>
   <key>cardAfterMergeWait</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

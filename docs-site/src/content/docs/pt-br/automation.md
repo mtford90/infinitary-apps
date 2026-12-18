@@ -26,6 +26,8 @@ source:
     "09b619aef95c8a72"
   "#the-automation-panel":
     "1b9072414d50d0fb"
+  "#bots":
+    "a55b2881cfda7ca4"
 title: Automação
 description: Dê ao seu imediato um pedido que roda em um horário marcado ou quando algo acontece, e pause, mude ou releia qualquer um deles em Ajustes.
 ---
@@ -172,3 +174,14 @@ Quando você tem uma automação, o painel **Automação** aparece na lateral da
 Ele lista o estado e a próxima execução de cada automação.
 Clique em uma para abri-la em Ajustes.
 Veja [Painéis](/pt-br/panels/).
+
+## Bots {#bots}
+
+Um bot é um ajudante permanente que você mantém: um nome, um propósito, um runbook que ele segue, uma pasta de memória no seu espaço de trabalho pessoal, o computador em que ele vive e um modelo.
+Peça ao seu imediato para criar um.
+Assim que você tem um bot, o painel **Bots** aparece abaixo das tarefas.
+Clique em um bot, ou pressione Enter nele, para abrir a página dele.
+**Chat** é a única conversa dele: escreva para ele ali e leia o que ele encontrou, com os cartões que esperam por você em **Precisa de você**.
+**Memória** mostra os arquivos da pasta de memória dele, e **Gatilhos** lista as automações que o executam.
+Uma automação que nomeia um bot o executa na hora no computador dele, sem o seu imediato, e publica no chat dele o que encontrou.
+Um bot passa ao seu imediato o trabalho que ele mesmo não faz, então uma mudança em um projeto continua chegando a você como cartão.

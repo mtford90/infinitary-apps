@@ -15,6 +15,7 @@
   "panelChangeAutomationPauseAll": "Zapauzowanie wszystkich automatyzacji",
   "panelChangeAutomationState": "Zapauzowanie lub wznowienie automatyzacji",
   "panelChangeAwayMode": "Tryb nieobecności",
+  "panelChangeBotMessage": "Wyślij wiadomość do bota",
   "panelChangeCardSize": "Rozmiar karty",
   "panelChangeCopyStop": "Zakończenie przechowywania kopii na innym komputerze",
   "panelChangeCostLimit": "Kiedy zadanie pyta, zanim wyda więcej",

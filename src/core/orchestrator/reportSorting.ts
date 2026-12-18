@@ -7,7 +7,13 @@ import { routineRepairReviewDeferred } from "./carefulRepair";
 import { ciFactOf } from "./ciFact";
 import type { CrewCore } from "./crewCore";
 import type { RelayWoken, TaskRuntime } from "./crewRuntime";
-import { type IdleRule, type ReportSortRule, sortReport, workStillRuns } from "./reportSort";
+import {
+  type IdleRule,
+  type ReportSortFacts,
+  type ReportSortRule,
+  sortReport,
+  workStillRuns,
+} from "./reportSort";
 import { type ReviewReturn, wakeBuiltOn } from "./reportWakes";
 import { earlierPassOf } from "./reviewCarry";
 import { renderWake, type TypedWake } from "./wakes";
@@ -384,7 +390,7 @@ export class ReportSorting {
       this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
       return;
     }
-    const sort = sortReport({
+    const facts: ReportSortFacts = {
       ...witnesses,
       filedFollowups: filed.length > 0,
       internalStep: record?.shape?.internal_step === true,
@@ -402,14 +408,17 @@ export class ReportSorting {
         returned !== "returned" &&
         !(declared?.wait !== undefined && witnesses.decisionCardOpen),
       programPart,
+      bot: this.core.bots()?.owns(task.id) === true,
       // A session that is gone cannot prove anything either; the record
       // keeps that the host could not tell, and the report still wakes.
       workObservable: task.session?.controlProfile.backgroundWork === "host",
-    });
+    };
+    const sort = sortReport(facts);
     this.recordSort(task.id, task.title, wake, sort.verdict, sort.reason, sort.rule, () => {
       if (sort.rule === "answer-up") this.core.options.inbox.recordOnce(task.id, ANSWER_UP_ONCE);
       if (sort.wake) this.core.hooks().notifyOp(wake, "crewmate-report", task.id);
     });
+    this.core.bots()?.heard(task.id, report, sort, facts);
     // Follow-ups it filed wake the first mate; the program still reads its answer.
     if (programPart && (sort.rule === "program-part" || sort.rule === "filed-followups"))
       void this.core.crewPrograms.closeProgramPart(task.id);

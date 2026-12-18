@@ -26,6 +26,8 @@ source:
     "09b619aef95c8a72"
   "#the-automation-panel":
     "1b9072414d50d0fb"
+  "#bots":
+    "a55b2881cfda7ca4"
 title: Automatisierung
 description: Gib deinem ersten Offizier eine Nachricht, die nach Zeitplan oder bei einem Ereignis läuft, und pausiere, ändere oder lies jede davon in den Einstellungen nach.
 ---
@@ -172,3 +174,14 @@ Sobald du eine Automatisierung hast, erscheint das Panel **Automatisierung** am 
 Es listet den Zustand und den nächsten Lauf jeder Automatisierung auf.
 Klick auf eine, um sie in den Einstellungen zu öffnen.
 Siehe [Panels](/de/panels/).
+
+## Bots {#bots}
+
+Ein Bot ist ein ständiger Helfer, den du behältst: ein Name, ein Zweck, ein Runbook, dem er folgt, ein Gedächtnisordner in deinem persönlichen Arbeitsbereich, der Computer, auf dem er lebt, und ein Modell.
+Bitte deinen ersten Offizier, einen anzulegen.
+Sobald du einen Bot hast, erscheint das Panel **Bots** unter den Aufgaben.
+Klick auf einen Bot oder drück Enter darauf, um seine Seite zu öffnen.
+**Chat** ist sein einziges Gespräch: Schreib ihm dort und lies, was er gefunden hat, mit den Karten, die auf dich warten, unter **Braucht dich**.
+**Gedächtnis** zeigt die Dateien in seinem Gedächtnisordner, und **Auslöser** listet die Automatisierungen auf, die ihn starten.
+Eine Automatisierung, die einen Bot nennt, startet ihn sofort auf seinem Computer, ohne deinen ersten Offizier, und schreibt, was er gefunden hat, in seinen Chat.
+Ein Bot gibt Arbeit, die er nicht selbst erledigt, an deinen ersten Offizier ab, sodass eine Änderung an einem Projekt dich weiterhin als Karte erreicht.

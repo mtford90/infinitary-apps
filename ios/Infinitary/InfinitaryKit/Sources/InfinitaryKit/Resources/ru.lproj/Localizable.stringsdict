@@ -603,6 +603,106 @@
       <string>Непройденная проверка прошла при повторном запуске. Пакет сольётся сам, как только завершатся ещё %1$ld проверки. От вас ничего не требуется.</string>
     </dict>
   </dict>
+  <key>botsPanelCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld бот</string>
+      <key>few</key>
+      <string>%1$ld бота</string>
+      <key>many</key>
+      <string>%1$ld ботов</string>
+      <key>other</key>
+      <string>%1$ld бота</string>
+    </dict>
+  </dict>
+  <key>botsPanelNeedsCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld ждёт тебя</string>
+      <key>few</key>
+      <string>%1$ld ждут тебя</string>
+      <key>many</key>
+      <string>%1$ld ждут тебя</string>
+      <key>other</key>
+      <string>%1$ld ждут тебя</string>
+    </dict>
+  </dict>
+  <key>botsPanelRowLabel</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld карточка ждёт тебя</string>
+      <key>few</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld карточки ждут тебя</string>
+      <key>many</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld карточек ждут тебя</string>
+      <key>other</key>
+      <string>%3$@ · %4$@ · %1$@ · %2$ld карточки ждут тебя</string>
+    </dict>
+  </dict>
+  <key>botsPanelRowTrailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$@ · %2$ld для тебя</string>
+      <key>few</key>
+      <string>%1$@ · %2$ld для тебя</string>
+      <key>many</key>
+      <string>%1$@ · %2$ld для тебя</string>
+      <key>other</key>
+      <string>%1$@ · %2$ld для тебя</string>
+    </dict>
+  </dict>
+  <key>botsPanelWorkingCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld работает</string>
+      <key>few</key>
+      <string>%1$ld работают</string>
+      <key>many</key>
+      <string>%1$ld работают</string>
+      <key>other</key>
+      <string>%1$ld работают</string>
+    </dict>
+  </dict>
   <key>cardAfterMergeWait</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

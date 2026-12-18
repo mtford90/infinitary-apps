@@ -689,6 +689,64 @@
     <string name="bootOffRunAgain">停止するには、もう一度実行してください。</string>
     <string name="bootOffStopRefusedLinux">Infinitary は %2$s として起動時に開始しなくなりましたが、systemd は実行中の処理を停止しませんでした：%1$s</string>
     <string name="bootOffStopRefusedMac">launchd が Infinitary の実行を停止しなかったため、引き続き %2$s として起動時に開始します：%1$s</string>
+    <string name="botsAdded">ボット%1$sを追加しました。</string>
+    <string name="botsChanged">ボット%1$sを変更しました。</string>
+    <string name="botsChatStarted">あなたの言葉で%1$sのチャット（%2$s）を始めました。</string>
+    <string name="botsChatTitle">%1$s：チャット</string>
+    <string name="botsPanelChatEmpty">%1$sにはまだ何も伝えていません。下に書いてチャットを始めましょう。</string>
+    <string name="botsPanelChatLabel">チャット</string>
+    <plurals name="botsPanelCount">
+        <item quantity="other">ボット%1$s件</item>
+    </plurals>
+    <string name="botsPanelEmpty">まだボットはありません</string>
+    <string name="botsPanelFileCut">このファイルは冒頭だけを表示しています。</string>
+    <string name="botsPanelFileSize">%1$s KB</string>
+    <string name="botsPanelFromFirstmate">一等航海士</string>
+    <string name="botsPanelFromRule">自動化</string>
+    <string name="botsPanelFromYou">あなた</string>
+    <string name="botsPanelListLabel">ボット</string>
+    <string name="botsPanelLivesOn">%1$s上</string>
+    <string name="botsPanelLoading">ボットを読み込み中</string>
+    <string name="botsPanelMemoryEmpty">メモリフォルダにはまだファイルがありません</string>
+    <string name="botsPanelMemoryFiles">メモリのファイル</string>
+    <string name="botsPanelMemoryMissing">メモリフォルダはまだ個人ワークスペースにありません。ボットが初めて何かを保存するときに作ります</string>
+    <string name="botsPanelMessageLabel">%1$sへのメッセージ</string>
+    <string name="botsPanelMessagePlaceholder">質問するか、仕事を任せましょう</string>
+    <string name="botsPanelNeedLabel">%1$s · 開く</string>
+    <plurals name="botsPanelNeedsCount">
+        <item quantity="other">%1$s件があなたを待っています</item>
+    </plurals>
+    <string name="botsPanelNeedsHeading">あなたを待っています</string>
+    <string name="botsPanelNoTriggers">このボットを動かす自動化はまだありません。一等航海士にルールを向けるよう頼んでください。</string>
+    <string name="botsPanelOpenAutomation">自動化を開く</string>
+    <string name="botsPanelOpenTask">タスクを開く</string>
+    <string name="botsPanelPickFile">読むファイルを選んでください</string>
+    <plurals name="botsPanelRowLabel">
+        <item quantity="other">%3$s · %4$s · %1$s · カード%2$s件があなたを待っています</item>
+    </plurals>
+    <plurals name="botsPanelRowTrailing">
+        <item quantity="other">%1$s · あなた宛て%2$s件</item>
+    </plurals>
+    <string name="botsPanelRunbook">ランブック %1$s</string>
+    <string name="botsPanelSend">送信</string>
+    <string name="botsPanelSending">送信中</string>
+    <string name="botsPanelStatusIdle">待機中</string>
+    <string name="botsPanelStatusWaiting">あなたを待っています</string>
+    <string name="botsPanelStatusWorking">作業中</string>
+    <string name="botsPanelTabChat">チャット</string>
+    <string name="botsPanelTabMemory">メモリ</string>
+    <string name="botsPanelTabTriggers">トリガー</string>
+    <string name="botsPanelTabsLabel">ボットのページ</string>
+    <string name="botsPanelTriggerLabel">%1$s · %2$s · 設定で開く</string>
+    <string name="botsPanelTriggersLabel">このボットを動かす自動化</string>
+    <plurals name="botsPanelWorkingCount">
+        <item quantity="other">%1$s件が作業中</item>
+    </plurals>
+    <string name="botsReadList">あなたのボットとそれぞれが待っているもの</string>
+    <string name="botsReadPage">各ボットのチャットとメモリー</string>
+    <string name="botsRemoved">ボット%1$sを削除しました。</string>
+    <string name="botsRunNotTaken">ボット%1$sが「%3$s」の実行を引き受けられなかったため、一等航海士に回しました：%2$s</string>
+    <string name="botsTold">%1$sに伝えました。</string>
     <string name="cardAccountSwitchActiveMake">%1$s をアクティブにする</string>
     <string name="cardAccountSwitchActiveResumeRoom">%1$s に利用枠があります。待機中の作業はそこで続行します。</string>
     <string name="cardAccountSwitchActiveRoom">%1$s には利用枠があります。移動したタスクはそこで新しい会話を始めます。</string>
@@ -3316,6 +3374,7 @@
     <string name="panelChangeAutomationPauseAll">すべての自動化を一時停止</string>
     <string name="panelChangeAutomationState">自動化の一時停止と再開</string>
     <string name="panelChangeAwayMode">離席モード</string>
+    <string name="panelChangeBotMessage">ボットにメッセージを送る</string>
     <string name="panelChangeCardSize">カードのサイズ</string>
     <string name="panelChangeCopyStop">別のコンピュータでのコピー保持をやめる</string>
     <string name="panelChangeCostLimit">タスクが追加の支出前に確認するタイミング</string>

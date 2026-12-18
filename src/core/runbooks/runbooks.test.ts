@@ -751,6 +751,50 @@ describe("runbooks over existing prompt and skill doors", () => {
     expect(fenced).toBe(new Runbooks(root, fixture().settings).crew(facts).text);
   });
 
+  // The approved Bots plan: a bot follows one runbook, so its tasks are told
+  // the skills that runbook serves a task with no project on its computer,
+  // and none once it is off there (docs/bots.md, "What a bot is told").
+  it("names the skills a runbook serves a task with no project, and none while it is off or fenced", () => {
+    const { settings } = fixture();
+    const personal = join(scratchDir("inf-bot-runbook-skills-"), "runbooks");
+    const books = new Runbooks(root, settings, () => [], personal);
+    expect(books.crewSkillsOf("lessons")).toEqual(readdirSync(join(root, "lessons/skills")).sort());
+    expect(books.crewSkillsOf("no-such-runbook")).toEqual([]);
+    // A copy that replaces it answers for it while it is on, and the
+    // built-in answers again where the person's own runbooks are fenced off.
+    books.copy("lessons", "my-lessons", "My lessons");
+    books.set("my-lessons", true);
+    const copied = books.list().find((book) => book.id === "my-lessons")?.path ?? "";
+    const copiedSkills = readdirSync(join(copied, "skills")).sort();
+    expect(books.crewSkillsOf("my-lessons")).toEqual(copiedSkills);
+    expect(books.crewSkillsOf("lessons")).toEqual(copiedSkills);
+    expect(books.crewSkillsOf("my-lessons", { personal: false })).toEqual([]);
+    expect(books.crewSkillsOf("lessons", { personal: false })).toEqual(
+      readdirSync(join(root, "lessons/skills")).sort(),
+    );
+    books.set("my-lessons", false);
+    books.set("lessons", false);
+    expect(books.crewSkillsOf("lessons")).toEqual([]);
+  });
+  // The Bots plan's review: a bot is told only the skills its runbook wins,
+  // since the crew stages the first folder of each name across every on runbook.
+  it("names none of a runbook's skills that another on runbook's folder of the same name wins", () => {
+    const { settings } = fixture();
+    const personal = join(scratchDir("inf-bot-runbook-collision-"), "runbooks");
+    new Runbooks(root, settings, () => [], personal).copy("feedback", "my-feedback", "My feedback");
+    const skills = join(personal, "my-feedback", "skills");
+    mkdirSync(join(skills, "lessons"), { recursive: true });
+    writeFileSync(
+      join(skills, "lessons", "SKILL.md"),
+      "---\nname: lessons\n---\nNot the lessons runbook's.\n",
+    );
+    const books = new Runbooks(root, settings, () => [], personal);
+    books.set("my-feedback", true);
+    const own = readdirSync(join(root, "feedback/skills")).sort();
+    expect(books.crewSkillsOf("my-feedback")).toEqual(own);
+    expect(books.crewSkillsOf("lessons")).toEqual(readdirSync(join(root, "lessons/skills")).sort());
+  });
+
   // The approved plan INF-10462 ("A task reads the strictest of its home's and
   // its computer's policy, lists included") with its part
   // "policy-install-sources" (docs/managed-policy.md, "Install sources"): a

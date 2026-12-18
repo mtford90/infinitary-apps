@@ -1476,3 +1476,96 @@ describe("Batched pull requests across the update that starts it off", () => {
     expect(await batches(next)).toBe(true);
   }, 60_000);
 });
+
+/**
+ * docs/fork-stable-sync.md: "The desktop trial holds boot work until the
+ * home connection opens and the launcher acknowledges a synced activation
+ * pointer." What the bots' retry timer does at boot - telling a chat the
+ * words that waited for it, closing a chat a settings change replaced -
+ * writes saved records, so it waits with the rest (docs/bots.md, "One owner").
+ */
+describe("a bot's saved chat work during an update trial", () => {
+  let core: Core | undefined;
+  let userDataDir: string;
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    await core?.dispose();
+    core = undefined;
+    await catalogRefreshesSettled();
+    rmSync(userDataDir, { recursive: true, force: true });
+  });
+
+  it("closes a replaced chat and tells the new one its waiting words only once the trial releases the boot work", async () => {
+    userDataDir = scratchDir("infinitary-bots-boot-");
+    process.env.PI_OFFLINE = "1";
+    // As an earlier run left them: the bot's settings changed while its old
+    // chat was answering, so the old chat waits to close, and the captain's
+    // next words wait for the new chat.
+    const db = openDatabase(userDataDir);
+    const tasks = new TaskService({ db });
+    for (const id of ["old-chat", "new-chat"])
+      seedTask(tasks, {
+        id,
+        title: "Insights chat",
+        status: "completed",
+        sessionFile: join(userDataDir, `${id}.jsonl`),
+      });
+    db.close();
+    const briefed = (task: string) => ({
+      task,
+      memory: "bots/insights",
+      runbook: "tiwtor-insights",
+      skills: ["tiwtor-insights"],
+    });
+    const saved = join(appPathsFor(userDataDir).userData, "bots", "bots.json");
+    mkdirSync(join(saved, ".."), { recursive: true });
+    writeFileSync(
+      saved,
+      JSON.stringify({
+        v: 1,
+        bots: [
+          {
+            id: "insights",
+            name: "Insights",
+            purpose: "Watch how learners use Tiwtor and say what changed.",
+            runbook: "tiwtor-insights",
+            memory: "bots/insights",
+            computer: "this-mac",
+            createdAt: Date.now(),
+            chat: briefed("new-chat"),
+            retiring: [briefed("old-chat")],
+            waiting: [
+              { id: "w-1", at: Date.now(), from: "captain", text: "How did last week go?" },
+            ],
+          },
+        ],
+      }),
+    );
+    const kept = () =>
+      JSON.parse(readFileSync(saved, "utf8")).bots[0] as {
+        retiring: unknown[];
+        waiting: unknown[];
+      };
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let release: (() => void) | undefined;
+    core = await startCore(fakeHost(userDataDir).host, {
+      holdBootWork: (given) => {
+        release = given;
+      },
+    });
+    const booted = core;
+
+    // Four of the timer's 15 s tries pass while the trial holds.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(booted.services.tasks.get("old-chat")?.status).toBe("active");
+    expect(kept().retiring).toHaveLength(1);
+    expect(kept().waiting).toHaveLength(1);
+
+    release?.();
+    await vi.advanceTimersByTimeAsync(15_000);
+    await waitFor(() => booted.services.tasks.get("old-chat")?.status === "done", 10_000);
+    expect(kept().retiring).toEqual([]);
+    await waitFor(() => kept().waiting.length === 0, 10_000);
+  }, 60_000);
+});

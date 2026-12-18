@@ -689,6 +689,64 @@
     <string name="bootOffRunAgain">再執行一次即可停止它。</string>
     <string name="bootOffStopRefusedLinux">Infinitary 不再以 %2$s 身分在開機時啟動，但 systemd 沒有停止正在進行的執行：%1$s</string>
     <string name="bootOffStopRefusedMac">launchd 沒有停止 Infinitary 的執行，因此它仍會以 %2$s 身分在開機時啟動：%1$s</string>
+    <string name="botsAdded">已新增機器人 %1$s。</string>
+    <string name="botsChanged">已變更機器人 %1$s。</string>
+    <string name="botsChatStarted">已用你的話開始 %1$s 的聊天（%2$s）。</string>
+    <string name="botsChatTitle">%1$s：聊天</string>
+    <string name="botsPanelChatEmpty">還沒有對 %1$s 說過什麼。在下方輸入即可開始聊天。</string>
+    <string name="botsPanelChatLabel">聊天</string>
+    <plurals name="botsPanelCount">
+        <item quantity="other">%1$s 個機器人</item>
+    </plurals>
+    <string name="botsPanelEmpty">還沒有機器人</string>
+    <string name="botsPanelFileCut">只顯示了這個檔案的開頭。</string>
+    <string name="botsPanelFileSize">%1$s KB</string>
+    <string name="botsPanelFromFirstmate">大副</string>
+    <string name="botsPanelFromRule">自動化</string>
+    <string name="botsPanelFromYou">你</string>
+    <string name="botsPanelListLabel">機器人</string>
+    <string name="botsPanelLivesOn">在 %1$s 上</string>
+    <string name="botsPanelLoading">正在讀取機器人</string>
+    <string name="botsPanelMemoryEmpty">它的記憶資料夾裡還沒有檔案</string>
+    <string name="botsPanelMemoryFiles">記憶檔案</string>
+    <string name="botsPanelMemoryMissing">它的記憶資料夾還不在個人工作區裡；機器人第一次儲存內容時會建立它</string>
+    <string name="botsPanelMessageLabel">傳訊息給 %1$s</string>
+    <string name="botsPanelMessagePlaceholder">問它點什麼，或交給它一項工作</string>
+    <string name="botsPanelNeedLabel">%1$s · 開啟</string>
+    <plurals name="botsPanelNeedsCount">
+        <item quantity="other">%1$s 個在等你</item>
+    </plurals>
+    <string name="botsPanelNeedsHeading">等你處理</string>
+    <string name="botsPanelNoTriggers">還沒有自動化執行這個機器人。請大副把一條規則指向它。</string>
+    <string name="botsPanelOpenAutomation">開啟自動化</string>
+    <string name="botsPanelOpenTask">開啟它的任務</string>
+    <string name="botsPanelPickFile">選擇一個檔案來閱讀</string>
+    <plurals name="botsPanelRowLabel">
+        <item quantity="other">%3$s · %4$s · %1$s · %2$s 張卡片在等你</item>
+    </plurals>
+    <plurals name="botsPanelRowTrailing">
+        <item quantity="other">%1$s · %2$s 個給你</item>
+    </plurals>
+    <string name="botsPanelRunbook">執行手冊 %1$s</string>
+    <string name="botsPanelSend">傳送</string>
+    <string name="botsPanelSending">正在傳送</string>
+    <string name="botsPanelStatusIdle">閒置</string>
+    <string name="botsPanelStatusWaiting">在等你</string>
+    <string name="botsPanelStatusWorking">工作中</string>
+    <string name="botsPanelTabChat">聊天</string>
+    <string name="botsPanelTabMemory">記憶</string>
+    <string name="botsPanelTabTriggers">觸發器</string>
+    <string name="botsPanelTabsLabel">機器人頁面</string>
+    <string name="botsPanelTriggerLabel">%1$s · %2$s · 在設定中開啟</string>
+    <string name="botsPanelTriggersLabel">執行這個機器人的自動化</string>
+    <plurals name="botsPanelWorkingCount">
+        <item quantity="other">%1$s 個工作中</item>
+    </plurals>
+    <string name="botsReadList">你的機器人及各自在等什麼</string>
+    <string name="botsReadPage">每個機器人的聊天和記憶</string>
+    <string name="botsRemoved">已移除機器人 %1$s。</string>
+    <string name="botsRunNotTaken">機器人 %1$s 無法接手「%3$s」的一次執行，因此交給了大副：%2$s</string>
+    <string name="botsTold">已轉告 %1$s。</string>
     <string name="cardAccountSwitchActiveMake">將 %1$s 設為目前帳號</string>
     <string name="cardAccountSwitchActiveResumeRoom">%1$s 目前有可用額度，等待中的工作將在那裡繼續。</string>
     <string name="cardAccountSwitchActiveRoom">%1$s 現在有額度。移過去的任務會在那裡開始新對話。</string>
@@ -3316,6 +3374,7 @@
     <string name="panelChangeAutomationPauseAll">暫停所有自動化</string>
     <string name="panelChangeAutomationState">暫停或恢復自動化</string>
     <string name="panelChangeAwayMode">離開模式</string>
+    <string name="panelChangeBotMessage">傳訊息給機器人</string>
     <string name="panelChangeCardSize">卡片大小</string>
     <string name="panelChangeCopyStop">停止在另一台電腦上保留副本</string>
     <string name="panelChangeCostLimit">任務何時在多花之前詢問</string>

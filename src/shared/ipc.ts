@@ -3,6 +3,7 @@ import { cardDraftSchema } from "./cardDrafts";
 import { cardOverlaySchema } from "./cardOverlay";
 import { cardsSnapshotSchema, cardThreadSchema } from "./cards";
 import { activityChannels } from "./channels/activity";
+import { botChannels } from "./channels/bots";
 import { callChannels } from "./channels/call";
 import { cardChannels } from "./channels/cards";
 import { type ChannelDeclaration, okSchema } from "./channels/common";
@@ -188,6 +189,7 @@ type InvokeContract = typeof healthcheckChannels &
   typeof secretsChannels &
   typeof shellChannels &
   typeof activityChannels &
+  typeof botChannels &
   typeof panelChannels &
   typeof ownWindowChannels &
   typeof workChannels;
@@ -207,6 +209,7 @@ export const invokeContract: InvokeContract = {
   ...secretsChannels,
   ...shellChannels,
   ...activityChannels,
+  ...botChannels,
   ...panelChannels,
   ...ownWindowChannels,
   ...workChannels,

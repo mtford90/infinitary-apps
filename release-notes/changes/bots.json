@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "bots",
+      "kind": "feature",
+      "title": "Keep bots: standing helpers with their own chat and memory",
+      "body": "Ask your first mate for a bot: a standing helper with a name, a purpose, a runbook, a memory folder in your personal workspace and a computer to live on. The Bots panel then shows under Tasks. A bot's page has Chat, its one conversation with the cards waiting for you under Needs you; Memory, its folder's files; and Triggers, the automations that run it. An automation that names a bot runs it straight away on its computer and posts what it found in its chat.",
+      "area": "crewmates",
+      "picture": {
+        "dark": "bots-dark.webp",
+        "light": "bots-light.webp",
+        "alt": "A bot's page, shown from its purpose line down, with its Chat tab holding two questions and the bot's answers, and the Bots panel under Tasks listing two bots"
+      },
+      "docsSite": [
+        "automation"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

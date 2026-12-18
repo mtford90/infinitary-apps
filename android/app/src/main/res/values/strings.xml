@@ -719,6 +719,69 @@
     <string name="bootOffRunAgain">Run this again to stop it.</string>
     <string name="bootOffStopRefusedLinux">Infinitary no longer starts at boot as %2$s, but systemd did not stop the run going now: %1$s</string>
     <string name="bootOffStopRefusedMac">launchd did not stop Infinitary\'s run, so it still starts at boot as %2$s: %1$s</string>
+    <string name="botsAdded">Added the bot %1$s.</string>
+    <string name="botsChanged">Changed the bot %1$s.</string>
+    <string name="botsChatStarted">Started %1$s\'s chat (%2$s) with your words.</string>
+    <string name="botsChatTitle">%1$s: chat</string>
+    <string name="botsPanelChatEmpty">Nothing said to %1$s yet. Write below to start its chat.</string>
+    <string name="botsPanelChatLabel">Chat</string>
+    <plurals name="botsPanelCount">
+        <item quantity="one">%1$s bot</item>
+        <item quantity="other">%1$s bots</item>
+    </plurals>
+    <string name="botsPanelEmpty">No bots yet</string>
+    <string name="botsPanelFileCut">Only the start of this file is shown.</string>
+    <string name="botsPanelFileSize">%1$s KB</string>
+    <string name="botsPanelFromFirstmate">First mate</string>
+    <string name="botsPanelFromRule">Automation</string>
+    <string name="botsPanelFromYou">You</string>
+    <string name="botsPanelListLabel">Bots</string>
+    <string name="botsPanelLivesOn">on %1$s</string>
+    <string name="botsPanelLoading">Reading the bot</string>
+    <string name="botsPanelMemoryEmpty">Its memory folder holds no files yet</string>
+    <string name="botsPanelMemoryFiles">Memory files</string>
+    <string name="botsPanelMemoryMissing">Its memory folder is not in the personal workspace yet; the bot makes it when it first saves something</string>
+    <string name="botsPanelMessageLabel">Message %1$s</string>
+    <string name="botsPanelMessagePlaceholder">Ask it something or hand it a job</string>
+    <string name="botsPanelNeedLabel">%1$s · Open</string>
+    <plurals name="botsPanelNeedsCount">
+        <item quantity="one">%1$s needs you</item>
+        <item quantity="other">%1$s need you</item>
+    </plurals>
+    <string name="botsPanelNeedsHeading">Needs you</string>
+    <string name="botsPanelNoTriggers">No automation runs this bot yet. Ask the first mate to point a rule at it.</string>
+    <string name="botsPanelOpenAutomation">Open Automation</string>
+    <string name="botsPanelOpenTask">Open its task</string>
+    <string name="botsPanelPickFile">Choose a file to read it</string>
+    <plurals name="botsPanelRowLabel">
+        <item quantity="one">%3$s · %4$s · %1$s · %2$s card waits for you</item>
+        <item quantity="other">%3$s · %4$s · %1$s · %2$s cards wait for you</item>
+    </plurals>
+    <plurals name="botsPanelRowTrailing">
+        <item quantity="one">%1$s · %2$s for you</item>
+        <item quantity="other">%1$s · %2$s for you</item>
+    </plurals>
+    <string name="botsPanelRunbook">runbook %1$s</string>
+    <string name="botsPanelSend">Send</string>
+    <string name="botsPanelSending">sending</string>
+    <string name="botsPanelStatusIdle">Idle</string>
+    <string name="botsPanelStatusWaiting">Waiting for you</string>
+    <string name="botsPanelStatusWorking">Working</string>
+    <string name="botsPanelTabChat">Chat</string>
+    <string name="botsPanelTabMemory">Memory</string>
+    <string name="botsPanelTabTriggers">Triggers</string>
+    <string name="botsPanelTabsLabel">Bot pages</string>
+    <string name="botsPanelTriggerLabel">%1$s · %2$s · Open in Settings</string>
+    <string name="botsPanelTriggersLabel">Automations that run this bot</string>
+    <plurals name="botsPanelWorkingCount">
+        <item quantity="one">%1$s working</item>
+        <item quantity="other">%1$s working</item>
+    </plurals>
+    <string name="botsReadList">your bots and what each waits on</string>
+    <string name="botsReadPage">each bot\'s chat and memory</string>
+    <string name="botsRemoved">Removed the bot %1$s.</string>
+    <string name="botsRunNotTaken">The bot %1$s could not take a run of “%3$s”, so it went to the first mate: %2$s</string>
+    <string name="botsTold">Told %1$s.</string>
     <string name="cardAccountSwitchActiveMake">Make %1$s active</string>
     <string name="cardAccountSwitchActiveResumeRoom">%1$s has allowance now. Waiting work carries on there.</string>
     <string name="cardAccountSwitchActiveRoom">%1$s has allowance now. Moved tasks start a new conversation there.</string>
@@ -3434,6 +3497,7 @@
     <string name="panelChangeAutomationPauseAll">Pause every automation</string>
     <string name="panelChangeAutomationState">Pause or resume an automation</string>
     <string name="panelChangeAwayMode">Away mode</string>
+    <string name="panelChangeBotMessage">Send a bot a message</string>
     <string name="panelChangeCardSize">Card size</string>
     <string name="panelChangeCopyStop">Stop keeping a copy on another computer</string>
     <string name="panelChangeCostLimit">When a task asks before it spends more</string>

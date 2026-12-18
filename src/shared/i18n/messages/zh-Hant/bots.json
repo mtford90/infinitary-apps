@@ -1,0 +1,65 @@
+{
+  "botsAdded": "已新增機器人 {name}。",
+  "botsChanged": "已變更機器人 {name}。",
+  "botsChatStarted": "已用你的話開始 {name} 的聊天（{task}）。",
+  "botsChatTitle": "{name}：聊天",
+  "botsPanelChatEmpty": "還沒有對 {name} 說過什麼。在下方輸入即可開始聊天。",
+  "botsPanelChatLabel": "聊天",
+  "botsPanelCount": {
+    "plural": "count",
+    "other": "{count} 個機器人"
+  },
+  "botsPanelEmpty": "還沒有機器人",
+  "botsPanelFileCut": "只顯示了這個檔案的開頭。",
+  "botsPanelFileSize": "{kib} KB",
+  "botsPanelFromFirstmate": "大副",
+  "botsPanelFromRule": "自動化",
+  "botsPanelFromYou": "你",
+  "botsPanelListLabel": "機器人",
+  "botsPanelLivesOn": "在 {computer} 上",
+  "botsPanelLoading": "正在讀取機器人",
+  "botsPanelMemoryEmpty": "它的記憶資料夾裡還沒有檔案",
+  "botsPanelMemoryFiles": "記憶檔案",
+  "botsPanelMemoryMissing": "它的記憶資料夾還不在個人工作區裡；機器人第一次儲存內容時會建立它",
+  "botsPanelMessageLabel": "傳訊息給 {name}",
+  "botsPanelMessagePlaceholder": "問它點什麼，或交給它一項工作",
+  "botsPanelNeedLabel": "{title} · 開啟",
+  "botsPanelNeedsCount": {
+    "plural": "count",
+    "other": "{count} 個在等你"
+  },
+  "botsPanelNeedsHeading": "等你處理",
+  "botsPanelNoTriggers": "還沒有自動化執行這個機器人。請大副把一條規則指向它。",
+  "botsPanelOpenAutomation": "開啟自動化",
+  "botsPanelOpenTask": "開啟它的任務",
+  "botsPanelPickFile": "選擇一個檔案來閱讀",
+  "botsPanelRowLabel": {
+    "plural": "count",
+    "other": "{name} · {status} · {computer} · {count} 張卡片在等你"
+  },
+  "botsPanelRowTrailing": {
+    "plural": "count",
+    "other": "{computer} · {count} 個給你"
+  },
+  "botsPanelRunbook": "執行手冊 {runbook}",
+  "botsPanelSend": "傳送",
+  "botsPanelSending": "正在傳送",
+  "botsPanelStatusIdle": "閒置",
+  "botsPanelStatusWaiting": "在等你",
+  "botsPanelStatusWorking": "工作中",
+  "botsPanelTabChat": "聊天",
+  "botsPanelTabMemory": "記憶",
+  "botsPanelTabTriggers": "觸發器",
+  "botsPanelTabsLabel": "機器人頁面",
+  "botsPanelTriggerLabel": "{title} · {when} · 在設定中開啟",
+  "botsPanelTriggersLabel": "執行這個機器人的自動化",
+  "botsPanelWorkingCount": {
+    "plural": "count",
+    "other": "{count} 個工作中"
+  },
+  "botsReadList": "你的機器人及各自在等什麼",
+  "botsReadPage": "每個機器人的聊天和記憶",
+  "botsRemoved": "已移除機器人 {name}。",
+  "botsRunNotTaken": "機器人 {name} 無法接手「{rule}」的一次執行，因此交給了大副：{reason}",
+  "botsTold": "已轉告 {name}。"
+}

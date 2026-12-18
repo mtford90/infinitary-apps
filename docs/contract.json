@@ -143414,6 +143414,513 @@
         ]
       }
     },
+    "inf:bots:list": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "bots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "purpose": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "runbook": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "memory": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "computer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "computerName": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "idle",
+                    "working",
+                    "waiting"
+                  ]
+                },
+                "needsYou": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "cardId": {
+                        "type": "string"
+                      },
+                      "taskId": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "cardId",
+                      "taskId",
+                      "title"
+                    ]
+                  }
+                },
+                "rules": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "purpose",
+                "runbook",
+                "memory",
+                "computer",
+                "computerName",
+                "status",
+                "needsYou",
+                "rules"
+              ]
+            }
+          }
+        },
+        "required": [
+          "bots"
+        ]
+      }
+    },
+    "inf:bots:page": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+              },
+              "file": {
+                "type": "string",
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "bot": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "runbook": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "memory": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "computer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "computerName": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "idle",
+                  "working",
+                  "waiting"
+                ]
+              },
+              "needsYou": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "cardId": {
+                      "type": "string"
+                    },
+                    "taskId": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "cardId",
+                    "taskId",
+                    "title"
+                  ]
+                }
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "purpose",
+              "runbook",
+              "memory",
+              "computer",
+              "computerName",
+              "status",
+              "needsYou",
+              "rules"
+            ]
+          },
+          "chat": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "number"
+                },
+                "from": {
+                  "type": "string",
+                  "enum": [
+                    "captain",
+                    "firstmate",
+                    "bot",
+                    "rule"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "task": {
+                  "type": "string"
+                },
+                "rule": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "from",
+                "text"
+              ]
+            }
+          },
+          "memory": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "missing"
+                ]
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "bytes"
+                  ]
+                }
+              },
+              "file": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "cut": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "path",
+                  "text",
+                  "cut"
+                ]
+              }
+            },
+            "required": [
+              "state",
+              "files"
+            ]
+          }
+        },
+        "required": [
+          "bot",
+          "chat",
+          "memory"
+        ]
+      }
+    },
+    "inf:bots:edit": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "runbook": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "memory": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "computer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "model": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rules": {
+                "maxItems": 40,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    "inf:bots:delete": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    "inf:bots:message": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "bot": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "from": {
+                "type": "string",
+                "enum": [
+                  "captain",
+                  "firstmate"
+                ]
+              }
+            },
+            "required": [
+              "bot",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
     "inf:plugins:fetch": {
       "effect": "change",
       "reach": "views",
@@ -143860,6 +144367,7 @@
                       "automation-edit",
                       "automation-state",
                       "automation-pause-all",
+                      "bot-message",
                       "update-channel",
                       "update-check",
                       "models-check",
@@ -143892,6 +144400,8 @@
                       "forge.changes",
                       "automation.list",
                       "automation.kept",
+                      "bots.list",
+                      "bots.page",
                       "batches.list",
                       "knowledge.collections",
                       "knowledge.graph",
@@ -144549,6 +145059,7 @@
                       "automation-edit",
                       "automation-state",
                       "automation-pause-all",
+                      "bot-message",
                       "update-channel",
                       "update-check",
                       "models-check",
@@ -144581,6 +145092,8 @@
                       "forge.changes",
                       "automation.list",
                       "automation.kept",
+                      "bots.list",
+                      "bots.page",
                       "batches.list",
                       "knowledge.collections",
                       "knowledge.graph",
@@ -145398,6 +145911,8 @@
                       "forge.changes",
                       "automation.list",
                       "automation.kept",
+                      "bots.list",
+                      "bots.page",
                       "batches.list",
                       "knowledge.collections",
                       "knowledge.graph",
@@ -178532,6 +179047,7 @@
                       "automation-edit",
                       "automation-state",
                       "automation-pause-all",
+                      "bot-message",
                       "update-channel",
                       "update-check",
                       "models-check",
@@ -178564,6 +179080,8 @@
                       "forge.changes",
                       "automation.list",
                       "automation.kept",
+                      "bots.list",
+                      "bots.page",
                       "batches.list",
                       "knowledge.collections",
                       "knowledge.graph",
@@ -179221,6 +179739,7 @@
                       "automation-edit",
                       "automation-state",
                       "automation-pause-all",
+                      "bot-message",
                       "update-channel",
                       "update-check",
                       "models-check",
@@ -179253,6 +179772,8 @@
                       "forge.changes",
                       "automation.list",
                       "automation.kept",
+                      "bots.list",
+                      "bots.page",
                       "batches.list",
                       "knowledge.collections",
                       "knowledge.graph",
@@ -179930,6 +180451,8 @@
                       "forge.changes",
                       "automation.list",
                       "automation.kept",
+                      "bots.list",
+                      "bots.page",
                       "batches.list",
                       "knowledge.collections",
                       "knowledge.graph",

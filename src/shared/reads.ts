@@ -269,6 +269,46 @@ export const readCatalog = {
     },
     description: "Every automation rule: its name, state, schedule, prompt and next run.",
   }),
+  // Bots (docs/bots.md): an edit's trail is a feed line; a bot's task
+  // moving or reporting is a task event; a chat line from the 15-second
+  // delivery of waiting words is read by the poll.
+  "bots.list": entry({
+    channel: "inf:bots:list",
+    args: noArgs,
+    toRequest: () => [],
+    invalidate: {
+      events: (event) =>
+        event.type === "firstmate_note" ||
+        event.type === "task_event" ||
+        event.type === "task_report" ||
+        event.type === "task_finished" ||
+        event.type === "personalized",
+      pollMs: 15_000,
+    },
+    // i18n-exempt: served only to the first mate, as the read's description
+    description:
+      "Every bot: its name, purpose, runbook, memory folder, computer, state, the rules whose runs go to it and the cards waiting for the captain.",
+  }),
+  "bots.page": entry({
+    channel: "inf:bots:page",
+    args: z.strictObject({
+      id: z.string().min(1).max(40),
+      file: z.string().min(1).max(400).optional(),
+    }),
+    toRequest: (args) => [args],
+    invalidate: {
+      events: (event) =>
+        event.type === "firstmate_note" ||
+        event.type === "task_event" ||
+        event.type === "task_report" ||
+        event.type === "task_finished" ||
+        event.type === "personalized",
+      pollMs: 15_000,
+    },
+    // i18n-exempt: served only to the first mate, as the read's description
+    description:
+      "One bot whole: its newest chat lines, its memory folder's files and the text of the file asked for.",
+  }),
   // Kept running (docs/leftover-programs.md, "Kept running"): a close keeps
   // a job and writes its timeline line; a Remove's trail is a feed line.
   "automation.kept": entry({

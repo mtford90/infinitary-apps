@@ -26,6 +26,8 @@ source:
     "09b619aef95c8a72"
   "#the-automation-panel":
     "1b9072414d50d0fb"
+  "#bots":
+    "a55b2881cfda7ca4"
 title: Automatisation
 description: Donnez à votre second une consigne qui s’exécute selon un horaire ou quand quelque chose se produit, et mettez en pause, modifiez ou relisez chacune dans les Réglages.
 ---
@@ -172,3 +174,14 @@ Dès que vous avez une automatisation, le panneau **Automatisation** s’affiche
 Il liste l’état et la prochaine exécution de chaque automatisation.
 Cliquez sur l’une d’elles pour l’ouvrir dans les Réglages.
 Voir [Panneaux](/fr/panels/).
+
+## Bots {#bots}
+
+Un bot est un assistant permanent que tu gardes : un nom, un but, un runbook qu'il suit, un dossier de mémoire dans ton espace de travail personnel, l'ordinateur sur lequel il vit et un modèle.
+Demande à ton second d'en créer un.
+Dès que tu as un bot, le panneau **Bots** apparaît sous les tâches.
+Clique sur un bot, ou appuie sur Entrée dessus, pour ouvrir sa page.
+**Discussion** est son unique conversation : écris-lui là et lis ce qu'il a trouvé, avec les cartes qui t'attendent sous **T'attend**.
+**Mémoire** montre les fichiers de son dossier de mémoire, et **Déclencheurs** liste les automatisations qui le lancent.
+Une automatisation qui nomme un bot le lance tout de suite sur son ordinateur, sans ton second, et publie ce qu'il a trouvé dans sa discussion.
+Un bot confie à ton second le travail qu'il ne fait pas lui-même, donc une modification d'un projet t'arrive toujours sous forme de carte.

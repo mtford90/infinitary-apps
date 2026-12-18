@@ -40,7 +40,7 @@ import { FIRSTMATE_CARD_PREFIX, type OwnCardWrite } from "./cardEmit";
 import { CardService } from "./cardService";
 import { CostLimits } from "./costLimits";
 import { CrewBrief } from "./crewBrief";
-import type { CrewCore } from "./crewCore";
+import type { CrewBots, CrewCore } from "./crewCore";
 import { CrewFacts, serveabilityOf } from "./crewFacts";
 import { CrewmateCards } from "./crewmateCards";
 import { QUIT_SETTLE_MS, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
@@ -212,6 +212,8 @@ export class CrewSupervisor {
   private readonly stopDirectionWatch: () => void;
   /** A rule's notes as a file: bound once the Scheduler exists, which is built after the crew. */
   private ruleNotes: RuleNotes | undefined;
+  /** The bots, bound once they exist, which are built after the crew (docs/bots.md). */
+  private bots: CrewBots | undefined;
 
   constructor(private readonly options: CrewSupervisorOptions) {
     this.mergeDirections = options.mergeDecision
@@ -336,6 +338,7 @@ export class CrewSupervisor {
         return supervisor.costLimits;
       },
       ruleNotes: () => this.ruleNotes,
+      bots: () => this.bots,
       bypassesSupervision: (taskId) => this.bypassesSupervision(taskId),
       closeCard: (cardId, actor, reason) => this.closeCard(cardId, actor, reason),
       openReviewOf: (builderId) => this.reviewReads.openReviewOf(builderId),
@@ -833,7 +836,9 @@ export class CrewSupervisor {
       answerNoteForTask: (taskId) => this.cards.answerNoteForTask(taskId),
       threadsAwaitingAuthor: (taskId) => this.cards.threadsAwaitingAuthor(taskId),
       ownMergeCard: (cardId) => ownMergeThread(this.cards.get(cardId), options.cardStore),
-      bypassesSupervision: (taskId) => this.bypassesSupervision(taskId),
+      // A bot's chat and runs are no one's to nudge: the bot is told, or reports, when it has something (docs/bots.md).
+      bypassesSupervision: (taskId) =>
+        this.bypassesSupervision(taskId) || this.bots?.owns(taskId) === true,
       notifyOp: (wake, origin, taskId) => this.hooks.notifyOp(wake, origin, taskId),
       premiumCanServe: () => this.facts.premiumCanServe(),
       recordSort: (taskId, title, wake, verdict, reason, rule, effect) =>
@@ -895,6 +900,11 @@ export class CrewSupervisor {
       (taskId, path, name, sha256) => this.sessions.deliverHandover(taskId, path, name, sha256),
       this.options.broadcastEvent,
     );
+  }
+
+  /** The bots reach their chats and runs once built, after the crew (docs/bots.md). */
+  bindBots(bots: CrewBots): void {
+    this.bots = bots;
   }
 
   setFirstmateHooks(hooks: FirstmateHooks): void {
