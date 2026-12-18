@@ -71,13 +71,16 @@ That wake carries the report's work wait, recovery ways and the stall they make,
 The turn's end sends no second wake for that relay when nothing came after it: the same report, request, work wait and recovery ways, and no filing, withdrawal or check-back since; anything new wakes it again with the whole report.
 Wait or recovery facts too long for their band wake again at the turn's end, which names the file holding their full text.
 The request stands on the record from the relay's wake (`delivery.needsFirstmate.at`), so an act of the first mate's while the turn still runs answers it and the idle ladder does not raise it again.
-A captain reply still waiting for the crewmate's answer holds the relay to the turn's end (row 0), and a reviewer's or a repair assessment's report, which settles through its own owner at the turn's end, keeps its request for that owner.
+A captain reply still waiting for the crewmate's answer holds the relay (row 0), and a reviewer's or a repair assessment's report, which settles through its own owner at the turn's end, keeps its request for that owner.
+A later report in the same turn that omits `needs_firstmate` carries the unsent request and its cited captain words alongside its own update, even a wait on the captain.
+Once the crewmate answers the reply, that report can send the request immediately, or the turn's end sends it if the answer comes after the report.
+A new explicit request takes precedence, and an omitted request never repeats a relay that already woke the first mate.
 It sits below row 0: the captain's reply is answered first (`HANDOFF`: one thread line naming who is next), and the report tool's receipt says so when that reply is still open.
 The wake carries the request beside the report's own words (`needsFirstmate` on the facts) and says it authorizes nothing by itself: the first mate checks the captain's words and starts the existing successor once (`HANDOFF`).
 The `report` event keeps the request, and so do the record's delivery facts (`delivery.needsFirstmate`) until the crewmate's next turn starts, as they keep a declared wait (FI3-714); the durable inbox's content dedupe keeps a repeated relay to one wake.
 While it stands and the first mate has not acted on the task since, the idle ladder raises it again ("The idle ladder" below).
 It may ride beside `finished` or `waiting_on_captain`; an empty one is refused.
-A report without it sorts exactly as before, and the receipt no longer promises a wake: it says whether the first mate is woken depends on the task's state.
+With no explicit or pending request, the receipt says whether the first mate is woken depends on the task's state.
 
 **A hold on a task's finding ends when that task reports it** (INF-735, INF-720's Fix 2: "file a fix so a hold on another task's finding ends when that task reports it").
 A wait the first mate records on started work is a `blocks` link (`docs/task-graph.md`), and the waiter reads as waiting on work underway, which nothing nudges until that work closes (row 3).
