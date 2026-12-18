@@ -104,6 +104,15 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       { key: "head_ref", value: new data.StringData(headRef) },
       { key: "base_ref", value: new data.StringData(eventName === "pull_request" ? "main" : "") },
       { key: "ref", value: new data.StringData(ref) },
+      // The project's own repository, which GitHub names as no fork; a fork's
+      // own pull request reads its journeys list, covered below (INFI-58).
+      {
+        key: "event",
+        value: new data.Dictionary({
+          key: "repository",
+          value: new data.Dictionary({ key: "fork", value: new data.BooleanData(false) }),
+        }),
+      },
     );
     // INF-5577's review, the captain's pick "Split the branch check into
     // three jobs that run side by side": the branch check is three jobs,
@@ -241,6 +250,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     // waiting for the rest of code-checks.
     const journeyStatus = gate.find((step) => step.name === "Journeys the change requests");
     expect(ci.jobs["journeys-list"]?.steps).toContain(journeyStatus);
+    const pullJourneyStatus = gate.find((step) => step.id === "pull-journeys");
+    expect(ci.jobs["journeys-list"]?.steps).toContain(pullJourneyStatus);
     const testTools = gate.filter((step) => step.uses === "./.github/actions/linux-test-tools");
     expect(testTools).toHaveLength(3);
     for (const [tools, reader] of [
@@ -293,6 +304,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       ...pathSteps,
       count,
       journeyStatus,
+      pullJourneyStatus,
       partCount,
       reach,
       later,
@@ -1549,27 +1561,46 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
     jobs: Record<string, Job>;
   };
 
-  it("posts the status from journeys-list on a pushed branch or a branch check request only", () => {
+  it("posts the status from journeys-list on a pushed branch or a branch check request, and in a fork from its own pull request only", () => {
     const listJob = loadCi().jobs["journeys-list"];
-    const step = listJob?.steps.find((candidate) => candidate.name === STEP);
-    expect(step?.run).toBe('node scripts/journey-status.ts branch --base "$CHANGE_BASE"');
-    const runs = (event_name: string, branch_check: boolean, batch: string) =>
-      workflowValue(listJob?.if ?? "", {
-        github: { event_name },
-        inputs: { branch_check },
-      }) === true &&
-      workflowValue(step?.if ?? "", {
-        github: { event_name },
+    const steps = listJob?.steps ?? [];
+    const branch = steps.find((step) => step.name === STEP);
+    const pull = steps.find((step) => step.id === "pull-journeys");
+    expect(branch?.run).toBe('node scripts/journey-status.ts branch --base "$CHANGE_BASE"');
+    const runs = (
+      event_name: string,
+      { branch_check = false, batch = "", fork = false, outside = false } = {},
+    ) => {
+      const contexts = {
+        github: {
+          event_name,
+          repository: "meter/app",
+          event: {
+            repository: { fork },
+            pull_request: { head: { repo: { full_name: outside ? "other/app" : "meter/app" } } },
+          },
+        },
         inputs: { branch_check },
         steps: { base: { outputs: { batch } } },
-      }) === true;
-    expect(runs("push", false, "")).toBe(true);
-    expect(runs("workflow_dispatch", true, "")).toBe(true);
+      };
+      return [branch, pull].map(
+        (step) =>
+          workflowValue(listJob?.if ?? "", contexts) === true &&
+          workflowValue(step?.if ?? "", contexts) === true,
+      );
+    };
+    expect(runs("push")).toEqual([true, false]);
+    expect(runs("workflow_dispatch", { branch_check: true })).toEqual([true, false]);
     // A held batch's fix requests no journey, so a branch on a batch's version posts nothing.
-    expect(runs("push", false, "c".repeat(40))).toBe(false);
+    expect(runs("push", { batch: "c".repeat(40) })).toEqual([false, false]);
     // A pull request and a plain request are no task branch's push.
-    expect(runs("pull_request", false, "")).toBe(false);
-    expect(runs("workflow_dispatch", false, "")).toBe(false);
+    expect(runs("pull_request")).toEqual([false, false]);
+    expect(runs("workflow_dispatch")).toEqual([false, false]);
+    // INFI-58: in a fork, the pull request from the fork itself alone posts the status.
+    expect(runs("push", { fork: true })).toEqual([false, false]);
+    expect(runs("workflow_dispatch", { branch_check: true, fork: true })).toEqual([false, false]);
+    expect(runs("pull_request", { fork: true })).toEqual([false, true]);
+    expect(runs("pull_request", { fork: true, outside: true })).toEqual([false, false]);
   });
 
   it("requests the listed journeys once journeys-list reads the list, and cancels them when code-checks fails", () => {
@@ -1585,15 +1616,21 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
     expect(call?.uses).toBe("./.github/workflows/journeys.yml");
     // Only journeys-list, which reads the list, comes first: code-checks and the other jobs run beside it.
     expect(call?.needs).toBe("journeys-list");
-    const runs = (journeys: string, result = "success") =>
+    const runs = (
+      journeys: string,
+      result = "success",
+      files = journeys ? "tests/e2e/a.spec.ts" : "",
+    ) =>
       workflowValue(
         call?.if ?? "",
-        { needs: { "journeys-list": { result, outputs: { journeys } } } },
+        { needs: { "journeys-list": { result, outputs: { journeys, "journeys-files": files } } } },
         { success: false, failure: false, always: true, cancelled: false },
       );
     expect(runs("3")).toBe(true);
     // An empty list, or a proof that already holds, requests nothing.
     expect(runs("")).toBe(false);
+    // A fork pull request holds its list but requests its journeys by hand against its target.
+    expect(runs("3", "success", "")).toBe(false);
     expect(runs("3", "failure")).toBe(false);
     expect(call?.with?.files).toBe("${{ needs.journeys-list.outputs.journeys-files }}");
     expect(call?.with?.platforms).toBe("${{ needs.journeys-list.outputs.journeys-platforms }}");
@@ -1672,14 +1709,21 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
       );
     expect(writers(ci.jobs)).toEqual(["journeys-list", "journeys", "hold-for-journeys"]);
     expect(ci.jobs["code-checks"]?.permissions).toBeUndefined();
-    expect(ci.jobs["hold-for-journeys"]?.permissions).toEqual({ statuses: "write" });
+    expect(ci.jobs["hold-for-journeys"]?.permissions).toEqual({
+      statuses: "write",
+      "pull-requests": "read",
+    });
     expect(ci.jobs["journeys-list"]?.permissions).toEqual({
       contents: "read",
       actions: "read",
       statuses: "write",
+      "pull-requests": "read",
     });
     expect(writers(journeys.jobs)).toEqual(["mark-the-change-proved"]);
-    expect(journeys.jobs["mark-the-change-proved"]?.permissions).toEqual({ statuses: "write" });
+    expect(journeys.jobs["mark-the-change-proved"]?.permissions).toEqual({
+      statuses: "write",
+      "pull-requests": "read",
+    });
   });
 
   it("holds the change only after every other branch check job passed", () => {
@@ -1753,7 +1797,11 @@ describe("the journeys the change requests (ci.yml, journeys.yml)", () => {
     expect(marks("true", "success", "success", true)).toBe(false);
     const covers = chooserSteps().find((step) => step.id === "covers");
     expect(covers?.run).toBe(
-      'node scripts/journey-status.ts covers --files "$NAMED" --platforms "$PLATFORMS" --base "$BASE"',
+      'node scripts/journey-status.ts covers --files "$NAMED" --platforms "$PLATFORMS" --base "$BASE" $PULL_SCOPE',
     );
+    const proofScope = (fork: boolean) =>
+      workflowValue(covers?.env?.PULL_SCOPE ?? "", { github: { event: { repository: { fork } } } });
+    expect(proofScope(true)).toBe("--for-pull");
+    expect(proofScope(false)).toBe("");
   });
 });

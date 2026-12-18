@@ -126,6 +126,7 @@ jobs:
       contents: read
       actions: write
       statuses: write
+      pull-requests: read
     uses: ./.github/workflows/journeys.yml
     with:
       trigger: Pull request

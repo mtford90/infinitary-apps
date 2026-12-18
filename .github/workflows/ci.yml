@@ -669,23 +669,27 @@ jobs:
   # call skips its own chooser's checkout and install (INF-14129's velocity
   # review, the captain's pick).
   # A branch the base step leaves to the batch's run, a held batch's fix or a
-  # told rebuild, skips after its base step and requests none.
+  # told rebuild, skips after its base step and requests none. In a fork, a
+  # pull request from the fork itself reads the list against its target
+  # instead of a push, and requests its journeys by hand.
   journeys-list:
-    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' && inputs.branch_check }}
-    name: ${{ github.event_name == 'push' && 'Branch push · Journeys list (Linux)' || 'Manual request · Journeys list (Linux)' }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' && inputs.branch_check || github.event_name == 'pull_request' && github.event.repository.fork && github.event.pull_request.head.repo.full_name == github.repository }}
+    name: ${{ github.event_name == 'pull_request' && 'Pull request · Journeys list (Linux)' || github.event_name == 'push' && 'Branch push · Journeys list (Linux)' || 'Manual request · Journeys list (Linux)' }}
     runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     # The workflow's reads, and the success the journeys step posts for a proof that still holds.
     permissions:
       contents: read
       actions: read
       statuses: write
+      pull-requests: read
     outputs:
       # How many journeys the change requests with no proof yet, and at which
       # version, for hold-for-journeys; empty when the list is empty, when an
       # earlier proof holds, or when the step skips for a held batch's fix or
       # a told rebuild.
-      journeys: ${{ steps.journeys.outputs.hold }}
-      journeys-head: ${{ steps.journeys.outputs.head }}
+      journeys: ${{ steps.journeys.outputs.hold || steps.pull-journeys.outputs.hold }}
+      journeys-head: ${{ steps.journeys.outputs.head || steps.pull-journeys.outputs.head }}
+      journeys-comparison: ${{ steps.pull-journeys.outputs.comparison }}
       # The request the `journeys` job makes beside the branch check, and the
       # change's base its chooser reads the list from.
       journeys-files: ${{ steps.journeys.outputs.files }}
@@ -723,7 +727,7 @@ jobs:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
       - name: Journeys the change requests
         id: journeys
-        if: ${{ steps.base.outputs.batch == '' }}
+        if: ${{ !github.event.repository.fork && github.event_name != 'pull_request' && steps.base.outputs.batch == '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/journey-status.ts branch --base "$CHANGE_BASE"
@@ -738,6 +742,19 @@ jobs:
           every-on-mac: ${{ steps.journeys.outputs.mac-once }}
           base: ${{ steps.journeys.outputs.base }}
           hosted-timings: ${{ !vars.LINUX_RUNNER && !fromJSON(vars.LINUX_QUEUES || '{}').journeys }}
+      # In a fork, the PR alone owns the status: a push can start before GitHub
+      # knows the target. Deepen its two parents for merge-base and commit trailers.
+      - name: Journeys the fork pull request requests
+        id: pull-journeys
+        if: ${{ github.event_name == 'pull_request' && github.event.repository.fork && github.event.pull_request.head.repo.full_name == github.repository && steps.base.outputs.batch == '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PULL: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            git fetch --unshallow --no-tags origin "$(git rev-parse HEAD^1)" "$(git rev-parse HEAD^2)"
+          fi
+          node scripts/journey-status.ts branch --base "$CHANGE_BASE" --pull "$PULL"
 
   # The journeys the change's chooser lists, run beside the branch check's
   # own jobs once journeys-list has read the list, so they no longer wait for
@@ -754,12 +771,13 @@ jobs:
     # Entered with cancel-in-progress by cancel-journeys when code-checks fails.
     concurrency: ci-${{ github.run_id }}-${{ github.run_attempt }}-journeys
     needs: journeys-list
-    if: ${{ !cancelled() && needs.journeys-list.result == 'success' && needs.journeys-list.outputs.journeys != '' }}
+    if: ${{ !cancelled() && needs.journeys-list.result == 'success' && needs.journeys-list.outputs.journeys-files != '' }}
     name: Branch push · Journeys the change requests
     permissions:
       contents: read
       actions: write
       statuses: write
+      pull-requests: read
     uses: ./.github/workflows/journeys.yml
     with:
       trigger: Branch push
@@ -783,9 +801,9 @@ jobs:
     steps:
       - run: echo "Code checks failed; cancelled the change's journeys."
 
-  # Holds a pushed branch whose journeys have no proof yet: it posts the
-  # commit status "Journeys the change requests" failed, naming how many, only
-  # once every other branch check job passed, so the check watch wakes a
+  # Holds a pushed branch or an in-fork pull request whose journeys have no
+  # proof yet: it posts the failed commit status "Journeys the change requests",
+  # naming how many, only once every other check job passed, so the watch wakes a
   # waiting crewmate once, when the journey request is due (INF-10364's
   # review, the captain's picks "Show the status red until the journeys pass"
   # and "Turn it red from a last job once checks pass"). A failed job already
@@ -794,26 +812,35 @@ jobs:
   hold-for-journeys:
     needs: [code-checks, journeys-list, reached-tests, reached-tests-parts, reached-tests-wide-parts, browser-tests, build, journeys]
     if: ${{ !cancelled() && needs.journeys-list.outputs.journeys != '' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
-    name: ${{ github.event_name == 'push' && 'Branch push · Hold for the journeys the change requests' || 'Manual request · Hold for the journeys the change requests' }}
-    # Two API calls with no checkout, as journeys.yml's mark job.
+    name: ${{ github.event_name == 'pull_request' && 'Pull request · Hold for the journeys the change requests' || github.event_name == 'push' && 'Branch push · Hold for the journeys the change requests' || 'Manual request · Hold for the journeys the change requests' }}
+    # Status API calls with no checkout, as journeys.yml's mark job.
     runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').light_gate || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     permissions:
       statuses: write
+      pull-requests: read
     steps:
       - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         env:
           JOURNEYS: ${{ needs.journeys-list.outputs.journeys }}
           HEAD: ${{ needs.journeys-list.outputs.journeys-head }}
+          COMPARISON: ${{ needs.journeys-list.outputs.journeys-comparison }}
         with:
           retries: 3
           script: |
             const status = 'Journeys the change requests';
+            const snapshot = context.payload.pull_request;
+            if (snapshot) {
+              const { data: pull } = await github.rest.pulls.get({ ...context.repo, pull_number: snapshot.number });
+              if (pull.state !== 'open' || pull.head.sha !== process.env.HEAD || pull.base.ref !== snapshot.base.ref) return;
+            }
             const { data } = await github.rest.repos.getCombinedStatusForRef({
               ...context.repo,
               ref: process.env.HEAD,
               per_page: 100,
             });
-            if (data.statuses.find((found) => found.context === status)?.state === 'success') {
+            const current = data.statuses.find((found) => found.context === status);
+            const comparison = process.env.COMPARISON;
+            if (current?.state === 'success' && (!comparison || current.description?.endsWith(`(base ${comparison})`))) {
               core.info(`"${status}" already reads success on ${process.env.HEAD}.`);
               return;
             }
@@ -822,7 +849,9 @@ jobs:
               sha: process.env.HEAD,
               state: 'failure',
               context: status,
-              description: `Request journeys.yml for the ${process.env.JOURNEYS} journeys affected-journeys.ts --request lists at this version`,
+              description: (snapshot
+                ? `Request journeys.yml for ${process.env.JOURNEYS} journeys; list with affected-journeys.ts --request --base origin/${snapshot.base.ref}`
+                : `Request journeys.yml for the ${process.env.JOURNEYS} journeys affected-journeys.ts --request lists at this version`).slice(0, 140),
             });
 
   # The in-memory cohorts and the browser layer (docs/test-cohorts.md).

@@ -3,7 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changedPaths } from "./affected-probes.ts";
+import { comparisonBase } from "./journey-base.ts";
 import { type JourneyLane, laneFiles } from "./journey-groups.ts";
+
+export { comparisonBase } from "./journey-base.ts";
 
 /** INF-2259: ordinary proof once; directly edited selected files twice more.
  * Each round is fresh, without retries. A failure or interruption stops later rounds.
@@ -71,21 +74,6 @@ export function aloneArguments(
     ...(options.tag ? ["--tag", options.tag] : []),
     ...edited,
   ];
-}
-
-/**
- * The ref the edited files are read against: the requested base when this
- * checkout holds it, or else the branch of that name where the project
- * lives. A checkout fetches branches only as `origin/<name>`, so a request
- * naming `main` failed every job before it ran a journey (INF-6259's weekly
- * audit). A base neither names is refused with words rather than read as
- * no edits.
- */
-export function comparisonBase(base: string, resolves: (ref: string) => boolean): string {
-  if (resolves(base)) return base;
-  const remote = `origin/${base}`;
-  if (!base.startsWith("origin/") && resolves(remote)) return remote;
-  throw new Error(`The comparison base ${base} names no commit in this checkout, nor does ${remote}; request a branch where the project lives or a commit.`);
 }
 
 export function runJourneyRounds(

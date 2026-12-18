@@ -39,6 +39,12 @@ outputs:
     value: ${{ steps.covers.outputs.proves }}
   journeys:
     value: ${{ steps.covers.outputs.journeys }}
+  comparison:
+    value: ${{ steps.covers.outputs.comparison }}
+  pull:
+    value: ${{ steps.covers.outputs.pull }}
+  pull-base:
+    value: ${{ steps.covers.outputs.pull-base }}
   placement:
     description: Every output above as one JSON object, for journeys.yml's placement input
     value: ${{ steps.placement.outputs.placement }}
@@ -262,11 +268,16 @@ runs:
       continue-on-error: true
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: node scripts/journey-status.ts covers --files "$NAMED" --platforms "$PLATFORMS" --base "$BASE"
+      run: node scripts/journey-status.ts covers --files "$NAMED" --platforms "$PLATFORMS" --base "$BASE" $PULL_SCOPE
       env:
         NAMED: ${{ inputs.files }}
         PLATFORMS: ${{ inputs.platforms || 'linux' }}
         BASE: ${{ inputs.base || 'origin/main' }}
+        # In a fork only an open pull request from the same fork owns the journey
+        # status, so the request reads the list against that pull request's target
+        # (docs/testing.md); both callers pass the same inputs, so the fork is read here.
+        PULL_SCOPE: ${{ github.event.repository.fork && '--for-pull' || '' }}
+        GITHUB_TOKEN: ${{ github.token }}
     - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: journey-placement

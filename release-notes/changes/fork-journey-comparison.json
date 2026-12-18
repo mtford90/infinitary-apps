@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-journey-comparison",
+      "reason": "Repository CI measures required journeys against a fork pull request's target; the app does not change."
+    }
+  ]
+}
