@@ -40,3 +40,20 @@ The script puts the fork keychain on the user's keychain search list for the pac
 `codesign --verify --deep --strict`, `spctl --assess --type execute` (source: Notarized Developer ID) and `xcrun stapler validate` on the unzipped app all pass.
 The script runs the first two.
 Before it makes the upload archive, it checks that the app's executable carries both the `arm64` and `x86_64` slices, and stops without contacting Apple if either is missing.
+
+## Publishing a private offer
+
+Run `mise exec -- pnpm exec node scripts/publish-fork-update.ts HOSTNAME FORK_DATA_DIR CURRENT_VERSION CURRENT_COMMIT LOCAL_MIRROR ARCHIVE VERSION COMMIT SHA256` on the selected home Mac from a trusted checkout.
+Use its exact hostname, the running fork's version and full embedded commit, and the canonical absolute path of its existing `infinitary-dev` directory, not the stock profile or the inbox itself.
+Give the canonical absolute path of a trusted local Git mirror containing both build commits, not just their upstream tags.
+Supply the canonical absolute path of a private, single-link archive and the independently trusted build version, full source commit and SHA-256 from the signed build handoff, not values inferred from the received zip or a later branch tip.
+The command refuses another computer, linked paths and unsafe permissions rather than changing them.
+
+Before preparing an offer, the command reads `DATABASE_VERSION` (the migration count) and `PERSISTED_FORMAT_REVISION` from the two exact Git commits without running their code.
+It refuses unreadable formats or a difference in either number, because the launcher's independent check requires equality even for a newer build.
+The command locks `fork-update/inbox` for one publisher, requires a version strictly above both the running version and any previous offer, and checks a private copy through the packaged verifier with the fork overlay's publisher.
+It syncs the complete digest-named archive before atomically replacing `offer.json` and prints the published pins as JSON.
+A competing writer fails while the lock is held; the kernel releases the lock on exit.
+After interruption, an unchanged receipt leaves the old offer in force; rerunning verifies any already placed archive before reusing it and refuses a replay if the receipt advanced.
+Older archives stay available to paired workers.
+The [installed reader](fork-stable-sync.md) verifies the offer again on its next check before offering Restart; publishing never activates an update.
