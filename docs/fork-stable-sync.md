@@ -69,7 +69,7 @@ It refuses a profile that already has an owner rather than launching beside that
 The desktop trial holds boot work until the home connection opens and the launcher acknowledges a synced activation pointer.
 The supervisor needs both the owner's exact release message and proof of exit before starting the trial; closing the release channel without that message cancels the trial.
 The private artifact reader expects an owner-only `offer.json` with the version, commit and SHA-256 in the fork's update inbox.
-The delivery side places the complete archive as an owner-only regular file named `<sha256>.zip` before renaming the receipt into place.
+The [private publication command](fork-signed-build.md#publishing-a-private-offer) places the complete archive as an owner-only regular file named `<sha256>.zip` before renaming the receipt into place.
 Only after durable home activation can the healthy home send those exact bytes to the paired Macs approved by the Restart click, even if a newer offer arrives.
 An eligible Mac that missed that click can separately approve the retained build and its own restart in Devices; that approval never restarts the home or another Mac.
 It does not publish the archive to a public feed or look up a newer source commit.

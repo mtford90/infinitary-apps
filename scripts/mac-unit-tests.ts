@@ -69,6 +69,8 @@ export const MAC_UNIT_FILES = [
   "tests/release-contract.test.ts",
   // The fork packaging script's slice check, read by the Mac's own lipo.
   "tests/fork-mac-package.test.ts",
+  // Native Darwin inbox lock, ditto, PlistBuddy and universal executable.
+  "tests/fork-update-publisher.test.ts",
   "tests/cask-consumers.test.ts",
   // LaunchServices and Apple's compiler: the app's own executables.
   "tests/mac-app-launcher.test.ts",

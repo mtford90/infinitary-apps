@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-update-publisher",
+      "reason": "Adds a fork-only delivery command for the existing private update inbox without changing the app or publishing an update."
+    }
+  ]
+}
