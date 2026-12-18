@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   closeSync,
@@ -19,7 +20,9 @@ import { createRequire } from "node:module";
 import { hostname } from "node:os";
 import { basename, join } from "node:path";
 import { pipeline } from "node:stream/promises";
+import ts from "typescript";
 import { z } from "zod";
+import { hostEnv } from "../src/core/hostEnv";
 import { GIT_COMMIT, SHA256 } from "../src/core/update/updateChannels";
 import { forkUpdateRoot } from "../src/main/host/forkActivation";
 import { installedForkUpdateDriver } from "../src/main/host/forkStaging";
@@ -33,6 +36,67 @@ const receipt = z.strictObject({
   commit: z.string().regex(GIT_COMMIT),
   sha256: z.string().regex(SHA256),
 });
+
+// Read both pins without executing either build or consulting the profile. A new way of
+// defining a format needs a new reader before it can qualify an offer.
+function activationFormat(mirror: string, commit: string) {
+  const env = hostEnv({
+    GIT_NO_REPLACE_OBJECTS: "1",
+    GIT_NO_LAZY_FETCH: "1",
+    GIT_ALLOW_PROTOCOL: "",
+  });
+  const read = (...args: string[]) =>
+    execFileSync("git", ["cat-file", ...args], {
+      cwd: mirror,
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  const unavailable = new Error(
+    `Cannot verify DATABASE_VERSION and PERSISTED_FORMAT_REVISION at ${commit} in the local mirror.`,
+  );
+  function initializer(file: string, name: string) {
+    const source = read("blob", `${commit}:src/core/storage/${file}.ts`);
+    const tree = ts.createSourceFile(`${file}.ts`, source, ts.ScriptTarget.Latest);
+    for (const statement of tree.statements) {
+      if (
+        !ts.isVariableStatement(statement) ||
+        !(statement.declarationList.flags & ts.NodeFlags.Const) ||
+        !statement.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+      )
+        continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (
+          ts.isIdentifier(declaration.name) &&
+          declaration.name.text === name &&
+          declaration.initializer
+        )
+          return declaration.initializer;
+      }
+    }
+    throw unavailable;
+  }
+  try {
+    if (read("-t", commit).trim() !== "commit") throw unavailable;
+    const database = initializer("db", "DATABASE_VERSION");
+    const migrations = initializer("migrations", "MIGRATIONS");
+    const revision = initializer("savedDataCompatibility", "PERSISTED_FORMAT_REVISION");
+    if (
+      !ts.isPropertyAccessExpression(database) ||
+      !ts.isIdentifier(database.expression) ||
+      database.expression.text !== "MIGRATIONS" ||
+      database.name.text !== "length" ||
+      !ts.isArrayLiteralExpression(migrations) ||
+      migrations.elements.some(ts.isSpreadElement) ||
+      !ts.isNumericLiteral(revision)
+    )
+      throw unavailable;
+    return { database: migrations.elements.length, persisted: Number(revision.text) };
+  } catch (cause) {
+    if (cause === unavailable) throw cause;
+    throw new Error(unavailable.message, { cause });
+  }
+}
 
 // Trust the checkout's packaging overlay, never a publisher supplied alongside the archive.
 function forkPublisher() {
@@ -129,11 +193,24 @@ async function publish(
 }
 
 export async function publishForkUpdate(args: string[]) {
-  const [home, dataDir, currentVersion, archive, version, commit, sha256, ...extra] = args;
+  const [
+    home,
+    dataDir,
+    currentVersion,
+    currentCommit,
+    mirror,
+    archive,
+    version,
+    commit,
+    sha256,
+    ...extra
+  ] = args;
   if (
     !home ||
     !dataDir ||
     !currentVersion ||
+    !currentCommit ||
+    !mirror ||
     !archive ||
     !version ||
     !commit ||
@@ -141,11 +218,19 @@ export async function publishForkUpdate(args: string[]) {
     extra.length
   )
     throw new Error(
-      "Usage: publish-fork-update.ts HOSTNAME FORK_DATA_DIR CURRENT_VERSION ARCHIVE VERSION COMMIT SHA256",
+      "Usage: publish-fork-update.ts HOSTNAME FORK_DATA_DIR CURRENT_VERSION CURRENT_COMMIT LOCAL_MIRROR ARCHIVE VERSION COMMIT SHA256",
     );
   if (process.platform !== "darwin" || home !== hostname()) throw new Error("fork-wrong-home");
   const pins = receipt.parse({ version, commit, sha256 });
   if (!isNewerVersion(version, currentVersion)) throw new Error("fork-candidate-not-newer");
+  if (!GIT_COMMIT.test(currentCommit) || realpathSync.native(mirror) !== mirror)
+    throw new Error("Expected a full receiving build commit and canonical local mirror path.");
+  const receiving = activationFormat(mirror, currentCommit);
+  const candidate = activationFormat(mirror, pins.commit);
+  if (receiving.database !== candidate.database || receiving.persisted !== candidate.persisted)
+    throw new Error(
+      `Incompatible fork update: receiving DATABASE_VERSION=${receiving.database}, PERSISTED_FORMAT_REVISION=${receiving.persisted}; candidate DATABASE_VERSION=${candidate.database}, PERSISTED_FORMAT_REVISION=${candidate.persisted}. Both must match for Restart.`,
+    );
   const data = lstatSync(dataDir);
   if (
     basename(dataDir) !== DEV_USER_DATA_FOLDER ||

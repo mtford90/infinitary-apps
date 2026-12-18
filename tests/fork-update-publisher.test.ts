@@ -17,11 +17,15 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { publishForkUpdate } from "../scripts/forkUpdatePublisher";
 import { hostEnv } from "../src/core/hostEnv";
+import { DATABASE_VERSION } from "../src/core/storage/db";
+import { MIGRATIONS } from "../src/core/storage/migrations";
+import { PERSISTED_FORMAT_REVISION } from "../src/core/storage/savedDataCompatibility";
 import { createForkUpdateChecker } from "../src/core/update/forkUpdates";
 import { createUpdateSaving } from "../src/core/update/updateWork";
 import { installedForkUpdateDriver } from "../src/main/host/forkStaging";
 import { packagedForkPublisher } from "../src/main/userDataDir";
 import { DEV_USER_DATA_FOLDER } from "../src/shared/userDataFolders";
+import { git, commit as record } from "./helpers/forkStableSync";
 import { loadYamlFile } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
 
@@ -60,7 +64,6 @@ vi.mock("node:fs", async (original) => {
 afterEach(() => vi.resetAllMocks());
 
 const current = "0.8.20-alpha.218";
-const commit = "20a40a3c5c9591f981a40be6212ba639d3bd6dfd";
 const publisher = packagedForkPublisher(() =>
   JSON.stringify(loadYamlFile("electron-builder.fork.yml").extraMetadata),
 );
@@ -68,6 +71,27 @@ if (!publisher) throw new Error("Missing fork publisher");
 
 function home() {
   const dir = realpathSync.native(scratchDir("fork-publish-"));
+  const mirror = join(dir, "mirror");
+  mkdirSync(mirror);
+  git(mirror, "init", "--quiet");
+  const storage = "src/core/storage";
+  mkdirSync(join(mirror, storage), { recursive: true });
+  for (const file of ["db.ts", "migrations.ts", "savedDataCompatibility.ts"]) {
+    copyFileSync(join(storage, file), join(mirror, storage, file));
+  }
+  git(mirror, "add", storage);
+  const receiver = record(
+    mirror,
+    "Receiving build",
+    "package.json",
+    JSON.stringify({ version: current }),
+  );
+  const commit = record(
+    mirror,
+    "Candidate source",
+    "package.json",
+    readFileSync("package.json", "utf8"),
+  );
   const dataDir = join(dir, DEV_USER_DATA_FOLDER);
   mkdirSync(dataDir, { mode: 0o700 });
   const inbox = join(dataDir, "fork-update", "inbox");
@@ -95,13 +119,17 @@ function home() {
     const pins = { version, commit, sha256 };
     const destination = join(inbox, `${sha256}.zip`);
     const publish = (
-      overrides: Partial<typeof pins & { archive: string; current: string; host: string }> = {},
+      overrides: Partial<
+        typeof pins & { archive: string; current: string; receiver: string; host: string }
+      > = {},
     ) => {
-      const p = { ...pins, archive, current, host: hostname(), ...overrides };
+      const p = { ...pins, archive, current, receiver, host: hostname(), ...overrides };
       return publishForkUpdate([
         p.host,
         dataDir,
         p.current,
+        p.receiver,
+        mirror,
         p.archive,
         p.version,
         p.commit,
@@ -110,7 +138,7 @@ function home() {
     };
     return { archive, destination, pins, publish };
   }
-  return { dir, dataDir, inbox, offer, build };
+  return { dir, dataDir, inbox, offer, build, mirror, receiver };
 }
 
 // INFI-237: publishing alone must give the installed fork an exact, private Restart offer.
@@ -152,14 +180,12 @@ describe.skipIf(process.platform !== "darwin")("private fork publication", () =>
   });
 
   it("refuses the wrong Mac, stale version, mismatched pins and failed signature without publishing", async () => {
-    const { inbox, build } = home();
+    const { inbox, build, receiver } = home();
     const { publish } = build("0.8.20");
     await expect(publish({ host: `other-${hostname()}` })).rejects.toThrow("fork-wrong-home");
     await expect(publish({ current: "0.8.20+local" })).rejects.toThrow("fork-candidate-not-newer");
     await expect(publish({ version: "0.8.21" })).rejects.toThrow("fork-bundle-commit-mismatch");
-    await expect(publish({ commit: "6336265ede787a4c82301899f431a44621bc48bb" })).rejects.toThrow(
-      "fork-bundle-commit-mismatch",
-    );
+    await expect(publish({ commit: receiver })).rejects.toThrow("fork-bundle-commit-mismatch");
     const other = build("0.8.21");
     await expect(publish({ sha256: other.pins.sha256 })).rejects.toThrow(
       "fork-archive-digest-mismatch",
@@ -169,6 +195,44 @@ describe.skipIf(process.platform !== "darwin")("private fork publication", () =>
     });
     await expect(publish()).rejects.toThrow("signature rejected");
     expect(readdirSync(inbox)).toEqual([]);
+  });
+
+  // INFI-20: an offer that would fail the launcher's exact format check must never reach staging.
+  it("checks both pinned formats before preparing anything, even when the mirror tip moves", async () => {
+    const { build, mirror, dataDir } = home();
+    const { publish } = build("0.8.20");
+    const revision = record(
+      mirror,
+      "Earlier persisted format",
+      "src/core/storage/savedDataCompatibility.ts",
+      "export const PERSISTED_FORMAT_REVISION = 1;\n",
+    );
+    await expect(publish({ receiver: revision })).rejects.toThrow(
+      `receiving DATABASE_VERSION=${DATABASE_VERSION}, PERSISTED_FORMAT_REVISION=1; candidate DATABASE_VERSION=${DATABASE_VERSION}, PERSISTED_FORMAT_REVISION=${PERSISTED_FORMAT_REVISION}`,
+    );
+    git(
+      mirror,
+      "restore",
+      "--source=HEAD^",
+      "--staged",
+      "--worktree",
+      "src/core/storage/savedDataCompatibility.ts",
+    );
+    const database = record(
+      mirror,
+      "First database migration",
+      "src/core/storage/migrations.ts",
+      `export const MIGRATIONS = ${JSON.stringify(MIGRATIONS.slice(0, 1))};\n`,
+    );
+    await expect(publish({ commit: database })).rejects.toThrow(
+      `candidate DATABASE_VERSION=1, PERSISTED_FORMAT_REVISION=${PERSISTED_FORMAT_REVISION}`,
+    );
+    await expect(publish({ commit: "6336265ede787a4c82301899f431a44621bc48bb" })).rejects.toThrow(
+      "Cannot verify DATABASE_VERSION",
+    );
+    expect(checks.signature).not.toHaveBeenCalled();
+    expect(readdirSync(dataDir)).toEqual([]);
+    await expect(publish()).resolves.toMatchObject({ version: "0.8.20" });
   });
 
   it("keeps the previous receipt until the archive is complete and reuses an interrupted delivery without losing worker bytes", async () => {
