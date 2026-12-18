@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "low-disk-counts-purgeable-space",
+      "kind": "fix",
+      "area": "devices",
+      "title": "The low disk space warning counts space your Mac can free on its own",
+      "body": "On a Mac, Activity no longer warns that the disk is nearly full when most of the missing space is old Time Machine snapshots and other files macOS removes itself when an app needs room. The warning now follows the space apps can actually use.",
+      "noPicture": "The change moves when the existing warning appears; no view or control looks different.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

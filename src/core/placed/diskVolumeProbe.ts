@@ -4,6 +4,38 @@
  */
 const READ_ONE = `
   const { realpathSync, statSync, statfsSync } = require("node:fs");
+  const { execFile, execFileSync } = require("node:child_process");
+  // macOS counts space it can purge (Time Machine local snapshots, caches) as available to apps,
+  // but statfs does not, so the plain figure can read near-full on a disk apps can still fill.
+  // This asks Foundation for the difference once a minute per volume, in a short-lived osascript,
+  // and adds it to each fresh statfs reading so the figure still moves every round.
+  // A first read waits for the answer so no reading starts from the plain figure; a stale one is
+  // reused while a refresh runs. A failed lookup counts no purgeable space.
+  const PURGEABLE_MS = 60000;
+  const PURGEABLE_SCRIPT = 'ObjC.import("Foundation"); function run(argv) { const url = $.NSURL.fileURLWithPath(argv[0]); const value = (key) => { const ref = Ref(); url.getResourceValueForKeyError(ref, key, null); return Number(ObjC.unwrap(ref[0])); }; return JSON.stringify(value("NSURLVolumeAvailableCapacityForImportantUsageKey") - value("NSURLVolumeAvailableCapacityKey")); }';
+  const purgeable = new Map();
+  const parsePurgeable = (text) => { const bytes = Number(JSON.parse(text)); return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : 0; };
+  const purgeableArgs = (mountPath) => ["-l", "JavaScript", "-e", PURGEABLE_SCRIPT, mountPath];
+  const purgeableBytes = (mountPath) => {
+    if (process.platform !== "darwin") return 0;
+    const known = purgeable.get(mountPath);
+    const now = Date.now();
+    if (!known) {
+      let bytes = 0;
+      try { bytes = parsePurgeable(execFileSync("/usr/bin/osascript", purgeableArgs(mountPath), { encoding: "utf8", timeout: 2000 })); } catch {}
+      purgeable.set(mountPath, { bytes, at: now, refreshing: false });
+      return bytes;
+    }
+    if (now - known.at >= PURGEABLE_MS && !known.refreshing) {
+      known.refreshing = true;
+      execFile("/usr/bin/osascript", purgeableArgs(mountPath), { encoding: "utf8", timeout: 2000 }, (error, out) => {
+        let bytes = 0;
+        try { if (!error) bytes = parsePurgeable(out); } catch {}
+        purgeable.set(mountPath, { bytes, at: Date.now(), refreshing: false });
+      });
+    }
+    return known.bytes;
+  };
   const { dirname } = require("node:path");
   const { createHash } = require("node:crypto");
   const read = (path) => { try {
@@ -20,8 +52,8 @@ const READ_ONE = `
     }
     const current = statSync(path, { bigint: true });
     const currentMount = statSync(mountPath, { bigint: true });
-    const freeBytes = Number(fs.bavail * fs.bsize);
     const totalBytes = Number(fs.blocks * fs.bsize);
+    const freeBytes = Math.min(totalBytes, Number(fs.bavail * fs.bsize) + purgeableBytes(mountPath));
     const stable = root(meta) === root(current) && root(mount) === root(currentMount);
     return stable && Number.isSafeInteger(freeBytes) && Number.isSafeInteger(totalBytes) &&
       freeBytes >= 0 && totalBytes > 0 && freeBytes <= totalBytes ? {

@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { subscribe, unsubscribe } from "node:diagnostics_channel";
 import { once } from "node:events";
@@ -140,7 +140,12 @@ it("reports work locations on the same real filesystem once, in bytes", async ()
   // Other work can allocate blocks between the two native observations.
   const tolerance = 16 * 1024 * 1024;
   expect(actual.volumes[0]?.freeBytes).toBeGreaterThanOrEqual(Math.min(...free) - tolerance);
-  expect(actual.volumes[0]?.freeBytes).toBeLessThanOrEqual(Math.max(...free) + tolerance);
+  // On a Mac the figure adds purgeable space, which diskVolumes.test.ts owns; it stays within the volume.
+  const ceiling =
+    process.platform === "darwin"
+      ? Number(after.blocks * after.bsize)
+      : Math.max(...free) + tolerance;
+  expect(actual.volumes[0]?.freeBytes).toBeLessThanOrEqual(ceiling);
 });
 
 it("delivers a real mount reading from the reader's own worker when its first answer misses the round", async () => {
@@ -577,3 +582,37 @@ it("names a task folder that grew after a writer closed its output", async () =>
     },
   ]);
 });
+
+/**
+ * The captain's ask (SCR-549): on a Mac the disk warning counts what macOS reports as available
+ * for important usage, so purgeable Time Machine snapshot space is not a low-disk warning.
+ */
+it.skipIf(process.platform !== "darwin")(
+  "on a Mac the probe's free space is what macOS reports as available for important usage, not the plain statfs figure",
+  async () => {
+    const path = scratchDir("disk-important-usage");
+    const reported = Number(
+      execFileSync(
+        "/usr/bin/osascript",
+        [
+          "-l",
+          "JavaScript",
+          "-e",
+          'ObjC.import("Foundation"); function run(argv) { const ref = Ref(); $.NSURL.fileURLWithPath(argv[0]).getResourceValueForKeyError(ref, "NSURLVolumeAvailableCapacityForImportantUsageKey", null); return String(ObjC.unwrap(ref[0])); }',
+          path,
+        ],
+        { encoding: "utf8" },
+      ),
+    );
+    const plain = await statfs(path, { bigint: true });
+    const plainBytes = Number(plain.bavail * plain.bsize);
+    const reading = await new Promise<PathReading>((resolve) => {
+      const worker = new Worker(READ_VOLUME, { eval: true, workerData: path, env: hostEnv() });
+      worker.once("message", resolve);
+    });
+    // Disk writes by other processes move both figures between the two reads.
+    const drift = 2 * 1024 ** 3;
+    expect(Math.abs((reading?.freeBytes ?? -1) - reported)).toBeLessThan(drift);
+    expect(reading?.freeBytes).toBeGreaterThanOrEqual(plainBytes - drift);
+  },
+);
