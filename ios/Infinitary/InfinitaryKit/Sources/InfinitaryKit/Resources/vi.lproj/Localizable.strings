@@ -1899,6 +1899,7 @@
 "feedAnswered" = "Đã trả lời";
 "feedAnsweredWith" = "Đã trả lời: %1$@";
 "feedAsksFirst" = "hỏi trước";
+"feedAwayModeEnded" = "Đã tắt chế độ vắng mặt · Bạn đã quay lại";
 "feedBatchBlocked" = "%3$@: %1$@ đã đạt các kiểm tra, nhưng %2$@ đang tạm giữ vì cần rà soát bắt buộc hoặc một quy tắc khác trên nhánh chính. Lô sẽ được gộp khi quy tắc đó cho phép.";
 "feedBatchBlockedHost" = "%2$@: %1$@ đã đạt các kiểm tra, nhưng máy chủ dự án đang tạm giữ vì cần rà soát bắt buộc hoặc một quy tắc khác trên nhánh chính. Lô sẽ được gộp khi quy tắc đó cho phép.";
 "feedBatchChecksNotCancelled" = "%3$@: %2$@ đã dừng, nhưng các kiểm tra vẫn đang chạy cho lô này không được hủy tại nơi lưu trữ dự án, nên chúng sẽ chạy cho đến khi xong: %1$@";
@@ -2932,6 +2933,7 @@
 "panelChangeAutomationEdit" = "Viết hoặc sửa một tự động hóa";
 "panelChangeAutomationPauseAll" = "Tạm dừng mọi tự động hóa";
 "panelChangeAutomationState" = "Tạm dừng hoặc tiếp tục một tự động hóa";
+"panelChangeAwayMode" = "Chế độ vắng mặt";
 "panelChangeCardSize" = "Kích thước thẻ";
 "panelChangeCopyStop" = "Ngừng giữ bản sao trên máy tính khác";
 "panelChangeCostLimit" = "Khi nào tác vụ hỏi trước khi chi thêm";
@@ -5403,6 +5405,8 @@
 "settingsForgeThisMacRole" = "máy tính này · mở, kiểm tra và gộp pull request";
 "settingsForgeTryAgain" = "Thử lại";
 "settingsForgeUnreachable" = "Không thể liên lạc với %1$@ — hãy thử lại.";
+"settingsGeneralAwayMode" = "Chế độ vắng mặt";
+"settingsGeneralAwayModeDescription" = "Khi bạn vắng mặt, máy tính này chạy tối đa %1$@ bản dựng hoặc bộ kiểm thử cùng lúc, kể cả khi bộ xử lý đang bận. Chế độ tự tắt khi bạn quay lại.";
 "settingsGeneralCustomApi" = "API tùy chỉnh";
 "settingsGeneralDictation" = "Đọc chính tả";
 "settingsGeneralDictationDescription" = "Nhấn hoặc giữ phím để nói thay vì gõ, được chuyển thành chữ trên %1$@. Khi tắt, phím và micrô được dành cho các ứng dụng khác.";

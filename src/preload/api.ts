@@ -661,6 +661,11 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         readableRequest("inf:settings:notifications:set", () =>
           invoke("inf:settings:notifications:set", enabled),
         ),
+      getAwayMode: () => invoke("inf:settings:away-mode:get"),
+      setAwayMode: (on) =>
+        readableRequest("inf:settings:away-mode:set", () =>
+          invoke("inf:settings:away-mode:set", on),
+        ),
       getAppearance: () => invoke("inf:settings:appearance:get"),
       setAppearance: (appearance) =>
         readableRequest("inf:settings:appearance:set", () =>

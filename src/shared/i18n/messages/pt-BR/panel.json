@@ -14,6 +14,7 @@
   "panelChangeAutomationEdit": "Escrever ou alterar uma automação",
   "panelChangeAutomationPauseAll": "Pausar todas as automações",
   "panelChangeAutomationState": "Pausar ou retomar uma automação",
+  "panelChangeAwayMode": "Modo ausente",
   "panelChangeCardSize": "Tamanho dos cartões",
   "panelChangeCopyStop": "Parar de manter uma cópia em outro computador",
   "panelChangeCostLimit": "Quando uma tarefa pergunta antes de gastar mais",

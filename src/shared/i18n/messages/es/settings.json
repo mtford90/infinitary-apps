@@ -979,6 +979,8 @@
   "settingsForgeThisMacRole": "esta computadora · abre, comprueba y fusiona solicitudes de incorporación de cambios",
   "settingsForgeTryAgain": "Volver a intentar",
   "settingsForgeUnreachable": "No se pudo conectar con {host}: vuelve a intentarlo.",
+  "settingsGeneralAwayMode": "Modo ausente",
+  "settingsGeneralAwayModeDescription": "Mientras no estés, esta computadora ejecuta hasta {runs} compilaciones o conjuntos de pruebas a la vez, aunque sus procesadores estén ocupados. Se apaga cuando regresas.",
   "settingsGeneralCustomApi": "API personalizada",
   "settingsGeneralDictation": "Dictado",
   "settingsGeneralDictationDescription": "Presiona o mantén la tecla para hablar en lugar de escribir; se transcribe en {place}. Desactivado deja la tecla y el micrófono a otras apps.",

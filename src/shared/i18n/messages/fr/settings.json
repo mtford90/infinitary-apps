@@ -979,6 +979,8 @@
   "settingsForgeThisMacRole": "cet ordinateur · ouvre, vérifie et fusionne les demandes de tirage",
   "settingsForgeTryAgain": "Réessayer",
   "settingsForgeUnreachable": "Impossible de joindre {host} – réessayez.",
+  "settingsGeneralAwayMode": "Mode absence",
+  "settingsGeneralAwayModeDescription": "En votre absence, cet ordinateur exécute jusqu’à {runs} compilations ou suites de tests à la fois, même quand ses processeurs sont occupés. Il se désactive à votre retour.",
   "settingsGeneralCustomApi": "API personnalisée",
   "settingsGeneralDictation": "Dictée",
   "settingsGeneralDictationDescription": "Appuyez sur la touche ou maintenez-la pour parler au lieu d’écrire, avec une transcription sur {place}. Désactivé, la touche et le micro restent aux autres apps.",

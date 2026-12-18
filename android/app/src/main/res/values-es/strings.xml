@@ -2292,6 +2292,7 @@
     <string name="feedAnswered">Respondida</string>
     <string name="feedAnsweredWith">Respuesta: %1$s</string>
     <string name="feedAsksFirst">pregunta antes</string>
+    <string name="feedAwayModeEnded">Modo ausente desactivado · Regresaste</string>
     <string name="feedBatchBlocked">%3$s: %1$s superó sus comprobaciones, y %2$s lo retiene por una revisión obligatoria u otra regla de la rama principal. Se fusiona en cuanto esa regla lo permita.</string>
     <string name="feedBatchBlockedHost">%2$s: %1$s superó sus comprobaciones, y el sitio que aloja el proyecto lo retiene por una revisión obligatoria u otra regla de la rama principal. Se fusiona en cuanto esa regla lo permita.</string>
     <string name="feedBatchChecksNotCancelled">%3$s: %2$s se detuvo, pero las comprobaciones que seguían en marcha no se cancelaron donde vive el proyecto, así que siguen hasta terminar: %1$s</string>
@@ -3525,6 +3526,7 @@
     <string name="panelChangeAutomationEdit">Escribir o cambiar una automatización</string>
     <string name="panelChangeAutomationPauseAll">Pausar todas las automatizaciones</string>
     <string name="panelChangeAutomationState">Pausar o reanudar una automatización</string>
+    <string name="panelChangeAwayMode">Modo ausente</string>
     <string name="panelChangeCardSize">Tamaño de las tarjetas</string>
     <string name="panelChangeCopyStop">Dejar de guardar una copia en otra computadora</string>
     <string name="panelChangeCostLimit">Cuándo una tarea pregunta antes de gastar más</string>
@@ -6451,6 +6453,8 @@
     <string name="settingsForgeThisMacRole">esta computadora · abre, comprueba y fusiona solicitudes de incorporación de cambios</string>
     <string name="settingsForgeTryAgain">Volver a intentar</string>
     <string name="settingsForgeUnreachable">No se pudo conectar con %1$s: vuelve a intentarlo.</string>
+    <string name="settingsGeneralAwayMode">Modo ausente</string>
+    <string name="settingsGeneralAwayModeDescription">Mientras no estés, esta computadora ejecuta hasta %1$s compilaciones o conjuntos de pruebas a la vez, aunque sus procesadores estén ocupados. Se apaga cuando regresas.</string>
     <string name="settingsGeneralCustomApi">API personalizada</string>
     <string name="settingsGeneralDictation">Dictado</string>
     <string name="settingsGeneralDictationDescription">Presiona o mantén la tecla para hablar en lugar de escribir; se transcribe en %1$s. Desactivado deja la tecla y el micrófono a otras apps.</string>

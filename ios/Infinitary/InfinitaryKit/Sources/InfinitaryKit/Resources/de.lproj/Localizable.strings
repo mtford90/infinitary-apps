@@ -1899,6 +1899,7 @@
 "feedAnswered" = "Beantwortet";
 "feedAnsweredWith" = "Beantwortet: %1$@";
 "feedAsksFirst" = "fragt vorher";
+"feedAwayModeEnded" = "Abwesenheitsmodus aus · Du bist zurück";
 "feedBatchBlocked" = "%3$@: %1$@ hat seine Überprüfungen bestanden, und %2$@ hält ihn für ein erforderliches Review oder eine andere Regel des Hauptbranchs zurück. Er wird zusammengeführt, sobald diese Regel ihn durchlässt.";
 "feedBatchBlockedHost" = "%2$@: %1$@ hat seine Überprüfungen bestanden, und der Host des Projekts hält ihn für ein erforderliches Review oder eine andere Regel des Hauptbranchs zurück. Er wird zusammengeführt, sobald diese Regel ihn durchlässt.";
 "feedBatchChecksNotCancelled" = "%3$@: %2$@ wurde gestoppt, aber die noch laufenden Überprüfungen wurden dort, wo das Projekt liegt, nicht abgebrochen und laufen bis zu ihrem Ende weiter: %1$@";
@@ -2932,6 +2933,7 @@
 "panelChangeAutomationEdit" = "Automatisierung schreiben oder ändern";
 "panelChangeAutomationPauseAll" = "Alle Automatisierungen pausieren";
 "panelChangeAutomationState" = "Automatisierung pausieren oder fortsetzen";
+"panelChangeAwayMode" = "Abwesenheitsmodus";
 "panelChangeCardSize" = "Kartengröße";
 "panelChangeCopyStop" = "Kopie auf einem anderen Computer nicht mehr führen";
 "panelChangeCostLimit" = "Wann eine Aufgabe fragt, bevor sie mehr ausgibt";
@@ -5403,6 +5405,8 @@
 "settingsForgeThisMacRole" = "dieser Computer · öffnet, prüft und führt Pull Requests zusammen";
 "settingsForgeTryAgain" = "Erneut versuchen";
 "settingsForgeUnreachable" = "%1$@ war nicht erreichbar – versuch es erneut.";
+"settingsGeneralAwayMode" = "Abwesenheitsmodus";
+"settingsGeneralAwayModeDescription" = "Solange du weg bist, führt dieser Computer bis zu %1$@ Builds oder Testläufe gleichzeitig aus, auch wenn seine Prozessoren ausgelastet sind. Er schaltet sich ab, sobald du zurück bist.";
 "settingsGeneralCustomApi" = "Eigene API";
 "settingsGeneralDictation" = "Diktat";
 "settingsGeneralDictationDescription" = "Drück oder halte die Taste, um zu sprechen statt zu tippen, transkribiert auf %1$@. Aus überlässt die Taste und das Mikrofon anderen Apps.";

@@ -949,6 +949,8 @@
   "settingsForgeThisMacRole": "이 컴퓨터 · 끌어오기 요청을 열고, 검사하고, 병합해요",
   "settingsForgeTryAgain": "다시 시도",
   "settingsForgeUnreachable": "{host}에 연결할 수 없어요. 다시 시도하세요.",
+  "settingsGeneralAwayMode": "자리 비움 모드",
+  "settingsGeneralAwayModeDescription": "자리를 비운 동안 이 컴퓨터는 프로세서가 바빠도 빌드나 테스트를 최대 {runs}개까지 동시에 실행해요. 돌아오면 꺼져요.",
   "settingsGeneralCustomApi": "사용자 지정 API",
   "settingsGeneralDictation": "받아쓰기",
   "settingsGeneralDictationDescription": "타이핑 대신 말하려면 키를 누르거나 누르고 있으세요. 받아쓰기는 {place}에서 처리돼요. 끄면 키와 마이크를 다른 앱이 쓸 수 있어요.",

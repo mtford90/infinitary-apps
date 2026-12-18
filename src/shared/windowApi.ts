@@ -1105,6 +1105,9 @@ export type FirstmateApi = {
     removeWebSearchService: (service: SearchService) => Promise<WebSearchView>;
     getNotifications: () => Promise<boolean>;
     setNotifications: (enabled: boolean) => Promise<boolean>;
+    /** Away mode on the first mate's own computer (docs/heavy-runs.md, "Away mode"). */
+    getAwayMode: () => Promise<boolean>;
+    setAwayMode: (on: boolean) => Promise<boolean>;
     getAppearance: () => Promise<Appearance>;
     setAppearance: (appearance: Appearance) => Promise<Appearance>;
     /** Removes one own style or theme from the one list, so from every computer. */

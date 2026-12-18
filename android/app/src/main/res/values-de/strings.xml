@@ -2214,6 +2214,7 @@
     <string name="feedAnswered">Beantwortet</string>
     <string name="feedAnsweredWith">Beantwortet: %1$s</string>
     <string name="feedAsksFirst">fragt vorher</string>
+    <string name="feedAwayModeEnded">Abwesenheitsmodus aus · Du bist zurück</string>
     <string name="feedBatchBlocked">%3$s: %1$s hat seine Überprüfungen bestanden, und %2$s hält ihn für ein erforderliches Review oder eine andere Regel des Hauptbranchs zurück. Er wird zusammengeführt, sobald diese Regel ihn durchlässt.</string>
     <string name="feedBatchBlockedHost">%2$s: %1$s hat seine Überprüfungen bestanden, und der Host des Projekts hält ihn für ein erforderliches Review oder eine andere Regel des Hauptbranchs zurück. Er wird zusammengeführt, sobald diese Regel ihn durchlässt.</string>
     <string name="feedBatchChecksNotCancelled">%3$s: %2$s wurde gestoppt, aber die noch laufenden Überprüfungen wurden dort, wo das Projekt liegt, nicht abgebrochen und laufen bis zu ihrem Ende weiter: %1$s</string>
@@ -3407,6 +3408,7 @@
     <string name="panelChangeAutomationEdit">Automatisierung schreiben oder ändern</string>
     <string name="panelChangeAutomationPauseAll">Alle Automatisierungen pausieren</string>
     <string name="panelChangeAutomationState">Automatisierung pausieren oder fortsetzen</string>
+    <string name="panelChangeAwayMode">Abwesenheitsmodus</string>
     <string name="panelChangeCardSize">Kartengröße</string>
     <string name="panelChangeCopyStop">Kopie auf einem anderen Computer nicht mehr führen</string>
     <string name="panelChangeCostLimit">Wann eine Aufgabe fragt, bevor sie mehr ausgibt</string>
@@ -6242,6 +6244,8 @@
     <string name="settingsForgeThisMacRole">dieser Computer · öffnet, prüft und führt Pull Requests zusammen</string>
     <string name="settingsForgeTryAgain">Erneut versuchen</string>
     <string name="settingsForgeUnreachable">%1$s war nicht erreichbar – versuch es erneut.</string>
+    <string name="settingsGeneralAwayMode">Abwesenheitsmodus</string>
+    <string name="settingsGeneralAwayModeDescription">Solange du weg bist, führt dieser Computer bis zu %1$s Builds oder Testläufe gleichzeitig aus, auch wenn seine Prozessoren ausgelastet sind. Er schaltet sich ab, sobald du zurück bist.</string>
     <string name="settingsGeneralCustomApi">Eigene API</string>
     <string name="settingsGeneralDictation">Diktat</string>
     <string name="settingsGeneralDictationDescription">Drück oder halte die Taste, um zu sprechen statt zu tippen, transkribiert auf %1$s. Aus überlässt die Taste und das Mikrofon anderen Apps.</string>

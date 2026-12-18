@@ -9,6 +9,7 @@
   "feedAnswered": "Đã trả lời",
   "feedAnsweredWith": "Đã trả lời: {answer}",
   "feedAsksFirst": "hỏi trước",
+  "feedAwayModeEnded": "Đã tắt chế độ vắng mặt · Bạn đã quay lại",
   "feedBatchBlocked": "{project}: {label} đã đạt các kiểm tra, nhưng {place} đang tạm giữ vì cần rà soát bắt buộc hoặc một quy tắc khác trên nhánh chính. Lô sẽ được gộp khi quy tắc đó cho phép.",
   "feedBatchBlockedHost": "{project}: {label} đã đạt các kiểm tra, nhưng máy chủ dự án đang tạm giữ vì cần rà soát bắt buộc hoặc một quy tắc khác trên nhánh chính. Lô sẽ được gộp khi quy tắc đó cho phép.",
   "feedBatchChecksNotCancelled": "{project}: {label} đã dừng, nhưng các kiểm tra vẫn đang chạy cho lô này không được hủy tại nơi lưu trữ dự án, nên chúng sẽ chạy cho đến khi xong: {detail}",

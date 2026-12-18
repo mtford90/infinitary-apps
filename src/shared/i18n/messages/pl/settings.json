@@ -1006,6 +1006,8 @@
   "settingsForgeThisMacRole": "ten komputer · otwiera, sprawdza i scala pull requesty",
   "settingsForgeTryAgain": "Spróbuj ponownie",
   "settingsForgeUnreachable": "Nie udało się połączyć z serwisem {host} – spróbuj ponownie.",
+  "settingsGeneralAwayMode": "Tryb nieobecności",
+  "settingsGeneralAwayModeDescription": "Pod twoją nieobecność ten komputer uruchamia jednocześnie do {runs} kompilacji lub zestawów testów, nawet gdy jego procesory są zajęte. Wyłącza się, gdy wracasz.",
   "settingsGeneralCustomApi": "Własne API",
   "settingsGeneralDictation": "Dyktowanie",
   "settingsGeneralDictationDescription": "Naciśnij lub przytrzymaj klawisz, aby mówić zamiast pisać; mowę zamienia na tekst {place}. Po wyłączeniu klawisz i mikrofon zostają dla innych aplikacji.",

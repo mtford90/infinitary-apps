@@ -2214,6 +2214,7 @@
     <string name="feedAnswered">Answered</string>
     <string name="feedAnsweredWith">Answered: %1$s</string>
     <string name="feedAsksFirst">asks first</string>
+    <string name="feedAwayModeEnded">Away mode off · You\'re back</string>
     <string name="feedBatchBlocked">%3$s: %1$s passed its checks, and %2$s holds it for a required review or another rule on the main branch. It merges once that rule lets it through.</string>
     <string name="feedBatchBlockedHost">%2$s: %1$s passed its checks, and the project\'s host holds it for a required review or another rule on the main branch. It merges once that rule lets it through.</string>
     <string name="feedBatchChecksNotCancelled">%3$s: %2$s stopped, but the checks still running for it were not cancelled where the project lives, so they run until they finish: %1$s</string>
@@ -3407,6 +3408,7 @@
     <string name="panelChangeAutomationEdit">Write or change an automation</string>
     <string name="panelChangeAutomationPauseAll">Pause every automation</string>
     <string name="panelChangeAutomationState">Pause or resume an automation</string>
+    <string name="panelChangeAwayMode">Away mode</string>
     <string name="panelChangeCardSize">Card size</string>
     <string name="panelChangeCopyStop">Stop keeping a copy on another computer</string>
     <string name="panelChangeCostLimit">When a task asks before it spends more</string>
@@ -6242,6 +6244,8 @@
     <string name="settingsForgeThisMacRole">this computer · opens, checks and merges pull requests</string>
     <string name="settingsForgeTryAgain">Try again</string>
     <string name="settingsForgeUnreachable">Could not reach %1$s - try again.</string>
+    <string name="settingsGeneralAwayMode">Away mode</string>
+    <string name="settingsGeneralAwayModeDescription">While you\'re away, this computer runs up to %1$s builds or test suites at once, even when its processors are busy. It turns off when you\'re back.</string>
     <string name="settingsGeneralCustomApi">Custom API</string>
     <string name="settingsGeneralDictation">Dictation</string>
     <string name="settingsGeneralDictationDescription">Press or hold the key to talk instead of typing, transcribed on %1$s. Off leaves the key and the microphone to other apps.</string>

@@ -72,6 +72,7 @@ import type { LaunchWatch } from "./personal/safeMode";
 import type { AccountVault } from "./pi/accountVault";
 import type { AuthInteractionBridge, PiAuthService } from "./pi/piAuth";
 import type { AutomaticPlacement } from "./placed/automaticPlacement";
+import type { AwayMode } from "./placed/awayMode";
 import type { ComputerLoads } from "./placed/computerLoads";
 import type { ComputerResourceFeed } from "./placed/computerResourceFeed";
 import type { ComputerResources } from "./placed/computerResources";
@@ -379,6 +380,8 @@ export type CoreServices = {
   computerResources: ComputerResources;
   computerResourceFeed: ComputerResourceFeed;
   loadLine: LoadLine;
+  /** Away mode over this Mac's own heavy-run line (docs/heavy-runs.md, "Away mode"). */
+  awayMode: AwayMode;
   computerLoads: ComputerLoads;
   automaticPlacement: AutomaticPlacement;
   /** What the standing directions said of each computer, for its Devices row. */

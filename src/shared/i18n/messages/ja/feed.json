@@ -9,6 +9,7 @@
   "feedAnswered": "回答済み",
   "feedAnsweredWith": "回答：{answer}",
   "feedAsksFirst": "先に確認",
+  "feedAwayModeEnded": "離席モードをオフにしました · おかえりなさい",
   "feedBatchBlocked": "{project}：{label} はチェックに合格しましたが、{place} が必須のレビューなどメインブランチのルールにより保留しています。そのルールが許可すると、マージされます。",
   "feedBatchBlockedHost": "{project}：{label} はチェックに合格しましたが、プロジェクトのホストが必須のレビューなどメインブランチのルールにより保留しています。そのルールが許可すると、マージされます。",
   "feedBatchChecksNotCancelled": "{project}：{label} を停止しましたが、実行中のチェックをプロジェクトの置き場所で取り消せなかったため、終わるまで実行されます：{detail}",

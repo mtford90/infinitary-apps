@@ -9,6 +9,7 @@
   "feedAnswered": "Réponse donnée",
   "feedAnsweredWith": "Réponse : {answer}",
   "feedAsksFirst": "demande d’abord",
+  "feedAwayModeEnded": "Mode absence désactivé · Vous êtes de retour",
   "feedBatchBlocked": "{project} : {label} a réussi ses vérifications, et {place} le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.",
   "feedBatchBlockedHost": "{project} : {label} a réussi ses vérifications, et l’hébergeur du projet le retient pour une revue requise ou une autre règle de la branche principale. Il sera fusionné dès que cette règle le laissera passer.",
   "feedBatchChecksNotCancelled": "{project} : {label} a été arrêté, mais les vérifications encore en cours n’ont pas été annulées là où se trouve le projet ; elles continuent jusqu’à leur fin : {detail}",

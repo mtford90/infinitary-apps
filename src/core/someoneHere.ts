@@ -18,6 +18,7 @@ export class SomeoneHere {
   private ownWord: boolean | undefined;
   private was = false;
   private readonly leaving = new Set<() => void>();
+  private readonly ownHeard = new Set<(here: boolean) => void>();
 
   /** An older window's `inf:window:front`. */
   front(window: BrowserViewer, inFront: boolean): void {
@@ -33,6 +34,13 @@ export class SomeoneHere {
   own(here: boolean): void {
     this.ownWord = here;
     this.changed();
+    for (const listener of [...this.ownHeard]) listener(here);
+  }
+
+  /** Runs `listener` with each word this program's own windows say of its computer (`own`). */
+  onOwn(listener: (here: boolean) => void): () => void {
+    this.ownHeard.add(listener);
+    return () => this.ownHeard.delete(listener);
   }
 
   /** Whether this program's own windows say anything, which only a program with a window does. */

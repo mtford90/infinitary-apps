@@ -9,6 +9,7 @@
   "feedAnswered": "已回答",
   "feedAnsweredWith": "已回答：{answer}",
   "feedAsksFirst": "先問過你",
+  "feedAwayModeEnded": "離開模式已關閉 · 你回來了",
   "feedBatchBlocked": "{project}：{label} 已通過檢查，但 {place} 因必要的審查或主分支的其他規則擋下它。等這條規則放行後，它就會合併。",
   "feedBatchBlockedHost": "{project}：{label} 已通過檢查，但專案的主機因必要的審查或主分支的其他規則擋下它。等這條規則放行後，它就會合併。",
   "feedBatchChecksNotCancelled": "{project}：{label} 已停止，但在專案所在之處仍在執行的檢查未能取消，它們會執行到結束：{detail}",

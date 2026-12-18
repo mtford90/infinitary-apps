@@ -1899,6 +1899,7 @@
 "feedAnswered" = "Respondida";
 "feedAnsweredWith" = "Respuesta: %1$@";
 "feedAsksFirst" = "pregunta antes";
+"feedAwayModeEnded" = "Modo ausente desactivado · Regresaste";
 "feedBatchBlocked" = "%3$@: %1$@ superó sus comprobaciones, y %2$@ lo retiene por una revisión obligatoria u otra regla de la rama principal. Se fusiona en cuanto esa regla lo permita.";
 "feedBatchBlockedHost" = "%2$@: %1$@ superó sus comprobaciones, y el sitio que aloja el proyecto lo retiene por una revisión obligatoria u otra regla de la rama principal. Se fusiona en cuanto esa regla lo permita.";
 "feedBatchChecksNotCancelled" = "%3$@: %2$@ se detuvo, pero las comprobaciones que seguían en marcha no se cancelaron donde vive el proyecto, así que siguen hasta terminar: %1$@";
@@ -2932,6 +2933,7 @@
 "panelChangeAutomationEdit" = "Escribir o cambiar una automatización";
 "panelChangeAutomationPauseAll" = "Pausar todas las automatizaciones";
 "panelChangeAutomationState" = "Pausar o reanudar una automatización";
+"panelChangeAwayMode" = "Modo ausente";
 "panelChangeCardSize" = "Tamaño de las tarjetas";
 "panelChangeCopyStop" = "Dejar de guardar una copia en otra computadora";
 "panelChangeCostLimit" = "Cuándo una tarea pregunta antes de gastar más";
@@ -5403,6 +5405,8 @@
 "settingsForgeThisMacRole" = "esta computadora · abre, comprueba y fusiona solicitudes de incorporación de cambios";
 "settingsForgeTryAgain" = "Volver a intentar";
 "settingsForgeUnreachable" = "No se pudo conectar con %1$@: vuelve a intentarlo.";
+"settingsGeneralAwayMode" = "Modo ausente";
+"settingsGeneralAwayModeDescription" = "Mientras no estés, esta computadora ejecuta hasta %1$@ compilaciones o conjuntos de pruebas a la vez, aunque sus procesadores estén ocupados. Se apaga cuando regresas.";
 "settingsGeneralCustomApi" = "API personalizada";
 "settingsGeneralDictation" = "Dictado";
 "settingsGeneralDictationDescription" = "Presiona o mantén la tecla para hablar en lugar de escribir; se transcribe en %1$@. Desactivado deja la tecla y el micrófono a otras apps.";

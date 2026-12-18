@@ -1899,6 +1899,7 @@
 "feedAnswered" = "已回答";
 "feedAnsweredWith" = "已回答：%1$@";
 "feedAsksFirst" = "先询问";
+"feedAwayModeEnded" = "离开模式已关闭 · 你回来了";
 "feedBatchBlocked" = "%3$@：%1$@ 已通过检查，但 %2$@ 因必需的审查或主分支的其他规则暂缓了它。等这条规则放行后，它就会合并。";
 "feedBatchBlockedHost" = "%2$@：%1$@ 已通过检查，但项目的托管平台因必需的审查或主分支的其他规则暂缓了它。等这条规则放行后，它就会合并。";
 "feedBatchChecksNotCancelled" = "%3$@：%2$@ 已停止，但在项目所在之处仍在运行的检查未能取消，它们会运行到结束：%1$@";
@@ -2932,6 +2933,7 @@
 "panelChangeAutomationEdit" = "编写或修改自动化";
 "panelChangeAutomationPauseAll" = "暂停所有自动化";
 "panelChangeAutomationState" = "暂停或恢复自动化";
+"panelChangeAwayMode" = "离开模式";
 "panelChangeCardSize" = "卡片大小";
 "panelChangeCopyStop" = "停止在另一台电脑上保留副本";
 "panelChangeCostLimit" = "任务何时在多花之前询问";
@@ -5403,6 +5405,8 @@
 "settingsForgeThisMacRole" = "这台电脑 · 创建、检查和合并拉取请求";
 "settingsForgeTryAgain" = "重试";
 "settingsForgeUnreachable" = "无法连接 %1$@——请重试。";
+"settingsGeneralAwayMode" = "离开模式";
+"settingsGeneralAwayModeDescription" = "你离开时，这台电脑会同时运行最多 %1$@ 个构建或测试套件，即使处理器正忙。你回来后自动关闭。";
 "settingsGeneralCustomApi" = "自定义 API";
 "settingsGeneralDictation" = "听写";
 "settingsGeneralDictationDescription" = "按下或按住这个键即可用说话代替打字，在 %1$@ 上转写。关闭后，这个键和麦克风会留给其他应用。";

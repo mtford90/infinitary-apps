@@ -545,4 +545,20 @@ export const settingsChannels = {
     request: z.tuple([z.boolean()]),
     response: z.boolean(),
   },
+  // Away mode on the first mate's own computer (docs/heavy-runs.md, "Away mode"),
+  // which ends by itself, so the row reads it again while it shows.
+  "inf:settings:away-mode:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.boolean(),
+  },
+  "inf:settings:away-mode:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.boolean()]),
+    response: z.boolean(),
+  },
 } as const satisfies Record<string, ChannelDeclaration>;

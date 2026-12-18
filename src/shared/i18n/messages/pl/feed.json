@@ -9,6 +9,7 @@
   "feedAnswered": "Odpowiedziano",
   "feedAnsweredWith": "Odpowiedziano: {answer}",
   "feedAsksFirst": "najpierw pyta",
+  "feedAwayModeEnded": "Tryb nieobecności wyłączony · Witaj z powrotem",
   "feedBatchBlocked": "{project}: pakiet {label} ma zaliczone kontrole, ale {place} blokuje go z powodu wymaganej recenzji lub innej reguły gałęzi głównej. Zostanie scalony, gdy tylko ta reguła go przepuści.",
   "feedBatchBlockedHost": "{project}: pakiet {label} ma zaliczone kontrole, ale hosting projektu blokuje go z powodu wymaganej recenzji lub innej reguły gałęzi głównej. Zostanie scalony, gdy tylko ta reguła go przepuści.",
   "feedBatchChecksNotCancelled": "{project}: pakiet {label} przerwano, ale trwających jeszcze kontroli nie anulowano tam, gdzie znajduje się projekt, więc będą działać do końca: {detail}",

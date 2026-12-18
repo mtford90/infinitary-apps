@@ -145,6 +145,7 @@ export const PANEL_CHANGES = {
     "Crew actions is the captain's choice of how much the crew does without a yes",
   ],
   notifications: true,
+  "away-mode": true,
   runbook: true,
   "runbook-copy": true,
   "personal-resources": true,

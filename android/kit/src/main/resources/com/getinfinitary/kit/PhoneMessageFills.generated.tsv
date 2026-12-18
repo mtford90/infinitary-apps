@@ -1976,6 +1976,7 @@ feedAmbientMusicOnThere	computer,style,volume,who
 feedAnswered		
 feedAnsweredWith	answer	
 feedAsksFirst		
+feedAwayModeEnded		
 feedBatchBlocked	label,place,project	
 feedBatchBlockedHost	label,project	
 feedBatchChecksNotCancelled	detail,label,project	
@@ -3049,6 +3050,7 @@ panelChangeAmbientOwnStyle
 panelChangeAutomationEdit		
 panelChangeAutomationPauseAll		
 panelChangeAutomationState		
+panelChangeAwayMode		
 panelChangeCardSize		
 panelChangeCopyStop		
 panelChangeCostLimit		
@@ -5611,6 +5613,8 @@ settingsForgeStarting
 settingsForgeThisMacRole		
 settingsForgeTryAgain		
 settingsForgeUnreachable	host	
+settingsGeneralAwayMode		
+settingsGeneralAwayModeDescription	runs	
 settingsGeneralCustomApi		
 settingsGeneralDictation		
 settingsGeneralDictationDescription	place	

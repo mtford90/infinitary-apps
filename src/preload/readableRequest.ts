@@ -243,6 +243,7 @@ export const REQUEST_COPY = {
     fallback: "Could not save notifications. Please try again.",
     prefix: "Could not save notifications: ",
   },
+  "inf:settings:away-mode:set": APPEARANCE_SAVE,
   "inf:presence:set": {
     fallback: "Could not save start-at-login and dock settings. Please try again.",
     prefix: "Could not save start-at-login and dock settings: ",

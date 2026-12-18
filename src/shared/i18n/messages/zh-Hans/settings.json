@@ -949,6 +949,8 @@
   "settingsForgeThisMacRole": "这台电脑 · 创建、检查和合并拉取请求",
   "settingsForgeTryAgain": "重试",
   "settingsForgeUnreachable": "无法连接 {host}——请重试。",
+  "settingsGeneralAwayMode": "离开模式",
+  "settingsGeneralAwayModeDescription": "你离开时，这台电脑会同时运行最多 {runs} 个构建或测试套件，即使处理器正忙。你回来后自动关闭。",
   "settingsGeneralCustomApi": "自定义 API",
   "settingsGeneralDictation": "听写",
   "settingsGeneralDictationDescription": "按下或按住这个键即可用说话代替打字，在 {place} 上转写。关闭后，这个键和麦克风会留给其他应用。",

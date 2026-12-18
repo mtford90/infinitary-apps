@@ -1899,6 +1899,7 @@
 "feedAnswered" = "回答済み";
 "feedAnsweredWith" = "回答：%1$@";
 "feedAsksFirst" = "先に確認";
+"feedAwayModeEnded" = "離席モードをオフにしました · おかえりなさい";
 "feedBatchBlocked" = "%3$@：%1$@ はチェックに合格しましたが、%2$@ が必須のレビューなどメインブランチのルールにより保留しています。そのルールが許可すると、マージされます。";
 "feedBatchBlockedHost" = "%2$@：%1$@ はチェックに合格しましたが、プロジェクトのホストが必須のレビューなどメインブランチのルールにより保留しています。そのルールが許可すると、マージされます。";
 "feedBatchChecksNotCancelled" = "%3$@：%2$@ を停止しましたが、実行中のチェックをプロジェクトの置き場所で取り消せなかったため、終わるまで実行されます：%1$@";
@@ -2932,6 +2933,7 @@
 "panelChangeAutomationEdit" = "自動化を作成・変更";
 "panelChangeAutomationPauseAll" = "すべての自動化を一時停止";
 "panelChangeAutomationState" = "自動化の一時停止と再開";
+"panelChangeAwayMode" = "離席モード";
 "panelChangeCardSize" = "カードのサイズ";
 "panelChangeCopyStop" = "別のコンピュータでのコピー保持をやめる";
 "panelChangeCostLimit" = "タスクが追加の支出前に確認するタイミング";
@@ -5403,6 +5405,8 @@
 "settingsForgeThisMacRole" = "このコンピューター · プルリクエストの作成、チェック、マージ";
 "settingsForgeTryAgain" = "再試行";
 "settingsForgeUnreachable" = "%1$@ に接続できませんでした - もう一度お試しください。";
+"settingsGeneralAwayMode" = "離席モード";
+"settingsGeneralAwayModeDescription" = "離席中は、プロセッサーが混んでいても、このコンピューターでビルドやテストを最大 %1$@ 件同時に実行します。戻るとオフになります。";
 "settingsGeneralCustomApi" = "カスタム API";
 "settingsGeneralDictation" = "音声入力";
 "settingsGeneralDictationDescription" = "キーを押すか押し続けると、入力する代わりに話せます。文字起こしは %1$@ で行われます。オフにすると、キーとマイクはほかのアプリが使えます。";

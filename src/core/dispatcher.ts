@@ -1159,6 +1159,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       return services.settings.getNotificationsEnabled();
     },
 
+    "inf:settings:away-mode:get": () => services.awayMode.on(),
+
+    "inf:settings:away-mode:set": (on) => {
+      services.awayMode.set(on);
+      return services.awayMode.on();
+    },
+
     "inf:settings:firstmate-model:get": () => services.settings.getFirstmateModel(),
 
     "inf:settings:firstmate-model:set": async (model) => {

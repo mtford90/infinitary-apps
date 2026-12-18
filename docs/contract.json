@@ -126410,6 +126410,36 @@
         "type": "boolean"
       }
     },
+    "inf:settings:away-mode:get": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "boolean"
+      }
+    },
+    "inf:settings:away-mode:set": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "boolean"
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "boolean"
+      }
+    },
     "inf:secrets:approvals": {
       "effect": "read",
       "reach": "views",
@@ -142271,6 +142301,7 @@
                       "cost-limit",
                       "summary-point",
                       "notifications",
+                      "away-mode",
                       "runbook",
                       "runbook-copy",
                       "personal-resources",
@@ -142959,6 +142990,7 @@
                       "cost-limit",
                       "summary-point",
                       "notifications",
+                      "away-mode",
                       "runbook",
                       "runbook-copy",
                       "personal-resources",
@@ -176873,6 +176905,7 @@
                       "cost-limit",
                       "summary-point",
                       "notifications",
+                      "away-mode",
                       "runbook",
                       "runbook-copy",
                       "personal-resources",
@@ -177561,6 +177594,7 @@
                       "cost-limit",
                       "summary-point",
                       "notifications",
+                      "away-mode",
                       "runbook",
                       "runbook-copy",
                       "personal-resources",

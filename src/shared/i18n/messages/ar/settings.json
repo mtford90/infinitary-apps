@@ -1024,6 +1024,8 @@
   "settingsForgeThisMacRole": "هذا الحاسوب · يفتح طلبات السحب ويفحصها ويدمجها",
   "settingsForgeTryAgain": "المحاولة مجددًا",
   "settingsForgeUnreachable": "تعذّر الوصول إلى {host} - حاول مجددًا.",
+  "settingsGeneralAwayMode": "وضع الغياب",
+  "settingsGeneralAwayModeDescription": "أثناء ابتعادك يشغّل هذا الحاسوب حتى {runs} عمليات بناء أو مجموعات اختبار في الوقت نفسه، حتى لو كانت معالجاته مشغولة. يتوقف عند رجوعك.",
   "settingsGeneralCustomApi": "واجهة API مخصصة",
   "settingsGeneralDictation": "الإملاء",
   "settingsGeneralDictationDescription": "اضغط المفتاح أو اضغط عليه مطولًا لتتحدث بدل الكتابة، ويُحوَّل كلامك إلى نص على {place}. الإيقاف يترك المفتاح والميكروفون للتطبيقات الأخرى.",
